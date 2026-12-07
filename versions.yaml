@@ -1,0 +1,256 @@
+# Verified versions and platform facts used by the course.
+#
+# Rules:
+# - Every entry carries source_url and verified_date (YYYY-MM-DD).
+# - Values come from official sources only; anything that could not be
+#   verified is listed under "unverified" instead of being guessed.
+# - When a version here changes, every lab listed in used_by must be
+#   re-validated.
+# - Prices are intentionally NOT stored here (they change too often);
+#   see docs/references.md for pricing sources.
+
+schema_version: 1
+last_reviewed: "2026-12-07"
+
+openshift_local:
+  product: Red Hat OpenShift Local (CRC)
+  version: "2.65.0"
+  release_date: "2026-11-13"
+  release_status: latest
+  bundled:
+    openshift: "5.0.0"
+    microshift: "5.0.0"
+    okd: "5.0.0-okd-scos.4"
+  upgrade_path: none   # no supported in-place upgrade; delete and recreate
+  bundle_cert_validity: "1 year after the release; crc start renews automatically when needed"
+  download:
+    linux_amd64: https://developers.redhat.com/content-gateway/file/pub/cgw/crc/2.65.0/crc-linux-amd64.tar.xz
+    sha256sum: https://developers.redhat.com/content-gateway/rest/mirror/pub/cgw/crc/2.65.0/sha256sum.txt
+    openshift_bundle_libvirt_bytes: 5345623457   # crc_libvirt_5.0.0_amd64.crcbundle, downloaded by crc setup
+  pull_secret:
+    required_for_presets: [openshift]
+    source: https://console.redhat.com/openshift/create/local
+    requires: Red Hat account
+  presets:
+    openshift: { min_cpus: 4, min_memory: "10.5 GB", min_disk: "35 GB", default_memory_mib: 10752, default_cpus: 4 }
+    okd:       { min_cpus: 4, min_memory: "10.5 GB", min_disk: "35 GB", default_memory_mib: 10752, default_cpus: 4, arch: [amd64] }
+    microshift: { min_cpus: 2, min_memory: "4 GB", min_disk: "35 GB", default_memory_mib: 4096, default_cpus: 2 }
+  default_disk_size_gib: 31
+  cluster_monitoring:
+    default: disabled
+    recommended_memory_mib_when_enabled: 14336
+  host_os_linux:
+    supported:
+      - "RHEL: latest two minor releases; host registered with Red Hat Customer Portal"
+      - "CentOS: latest two 8 and 9 minor releases"
+      - "Fedora: latest two stable releases"
+    not_supported:
+      - "Ubuntu 18.04 LTS or later"
+      - "Debian 10 or later"
+    required_packages: [libvirt, NetworkManager]
+  nested_virtualization: unsupported   # "does not support nested virtualization"
+  support_note: >-
+    Running OpenShift Local inside a cloud VM with nested virtualization is
+    an UNSUPPORTED / experimental configuration. Cloud-VM networking
+    regression introduced with self-sufficient bundles was fixed in 2.55.1.
+  source_url:
+    - https://github.com/crc-org/crc/releases/tag/v2.65.0
+    - https://developers.redhat.com/content-gateway/rest/mirror/pub/cgw/crc/2.65.0/release-info.json
+    - https://crc.dev/docs/installing/
+    - https://github.com/crc-org/docs/tree/main/modules/ROOT/pages
+    - https://github.com/crc-org/crc/blob/v2.65.0/pkg/crc/constants/constants.go
+    - https://github.com/crc-org/crc/issues/4909
+  verified_date: "2026-12-07"
+  used_by: [ENV-01, M06, M07, M08, M09, M10]   # per module environment plan
+  unverified:
+    - "docs.redhat.com product page for 2.65 returned HTTP 403 to automated access; upstream crc.dev / crc-org/docs used instead"
+    - "Whether RHEL 10 / CentOS Stream 10 are supported hosts (docs do not name major versions for RHEL)"
+
+openshift_local_previous:
+  product: Red Hat OpenShift Local (CRC)
+  version: "2.64.0"
+  release_date: "2026-09-24"
+  release_status: previous
+  bundled:
+    openshift: "4.22.14"
+    microshift: "4.22.13"
+    okd: "4.22.0-okd-scos.10"
+  note: Pin this release if the course targets OpenShift 4.22 instead of 5.0.
+  source_url:
+    - https://github.com/crc-org/crc/releases/tag/v2.64.0
+  verified_date: "2026-12-07"
+  used_by: []
+
+openshift_container_platform_5:
+  product: Red Hat OpenShift Container Platform
+  version: "5.0"
+  release_status: generally available
+  ga_announcement_date: "2026-11-09"
+  source_url:
+    - https://redhat.com/en/about/press-releases/red-hat-openshift-5-transforms-hybrid-cloud-operations-real-time-intelligence-and-zero-trust-security
+  verified_date: "2026-12-07"
+  used_by: [ENV-01]
+
+gcp_nested_virtualization:
+  product: Google Compute Engine nested virtualization
+  l1_hypervisor: Linux KVM only
+  enable_method_recommended: "gcloud compute instances create VM_NAME --enable-nested-virtualization --zone=ZONE"
+  enable_method_legacy: "custom image with license projects/vm-options/global/licenses/enable-vmx (no extra charge; Intel min CPU platform Haswell)"
+  verify_command: "grep -cwE 'vmx|svm' /proc/cpuinfo"
+  org_policy_constraint: "Disable VM nested virtualization - not enforced by default"
+  unsupported_machines:
+    - E2
+    - "Memory-optimized (except M4 and M4N)"
+    - "Arm-based VMs"
+    - "AMD-based VMs (except N4D)"
+    - "C3 bare metal"
+  intel_series_not_excluded: [N1, N2, N4, C2, C3, C4]
+  performance_note: "CPU-bound workloads may lose 10% or more; I/O-bound possibly more"
+  recommended_for_openshift_local:
+    machine_type: n2-standard-8
+    vcpus: 8
+    memory_gib: 32
+    cpu_platform_default: Intel Cascade Lake
+    boot_disk: { type: pd-balanced, size_gb: 100 }
+    rationale: >-
+      8 vCPU equals 4 physical cores (2 threads per core), matching the
+      openshift preset minimum of 4 physical cores; 32 GiB leaves room to
+      give the CRC instance 24 GiB and enable cluster monitoring.
+    alternatives:
+      - "n2-highmem-8 (8 vCPU / 64 GiB) for extra memory headroom"
+      - "n4-standard-8 (Hyperdisk only; no Persistent Disk support)"
+  source_url:
+    - https://docs.cloud.google.com/compute/docs/instances/nested-virtualization/overview
+    - https://docs.cloud.google.com/compute/docs/instances/nested-virtualization/enabling
+    - https://docs.cloud.google.com/compute/docs/instances/nested-virtualization/managing-constraint
+    - https://docs.cloud.google.com/compute/docs/general-purpose-machines
+    - https://docs.cloud.google.com/sdk/gcloud/reference/compute/instances/create
+  verified_date: "2026-12-07"
+  used_by: [ENV-01, ENV-06]
+  unverified:
+    - "Default vCPU quota for Free Trial accounts (not stated in current docs)"
+
+gcp_host_images:
+  product: Compute Engine public images for an OpenShift Local host
+  images:
+    - { project: rhel-byos-cloud, example: rhel-9-byos, license_fee: "none (Red Hat Cloud Access / BYOS)" }
+    - { project: centos-cloud, family: centos-stream-9, license_fee: none, image_eos: "2027-05-31" }
+    - { project: rhel-cloud, family: rhel-9, license_fee: "premium image (core-hour billing)" }
+  source_url:
+    - https://docs.cloud.google.com/compute/docs/images/os-details
+    - https://docs.cloud.google.com/compute/docs/instances/create-rhel-byos-vm
+  verified_date: "2026-12-07"
+  used_by: [ENV-01]
+
+red_hat_developer_subscription_individuals:
+  product: Red Hat Developer Subscription for Individuals
+  cost: no-cost
+  term: "1 year (renewable)"
+  rhel_systems: 16
+  allowed_use: [demos, prototyping, QA, small production, cloud access]
+  support: self-supported
+  source_url:
+    - https://developers.redhat.com/articles/faqs-no-cost-red-hat-enterprise-linux
+    - https://developers.redhat.com/products/rhel/download
+  verified_date: "2026-12-07"
+  used_by: [M05, ENV-01]
+
+# --- Platform lifecycle, Sandbox, upstream KubeVirt and tooling (verified 2026-12-07) ---
+openshift:
+  latest_ga:
+    version: "5.0"
+    latest_z: "5.0.3"
+    kubernetes: "1.36.6"
+    ga_date: "2026-11-03"
+    full_support_end: "2027-11-30"
+    maintenance_end: "2028-11-30"
+    lifecycle_model: "ELC (first ELC release is 5.2); 5.0 is not ELC"
+    source: "https://access.redhat.com/product-life-cycles/api/v1/products?name=OpenShift%20Container%20Platform"
+    verified: "2026-12-07"
+  latest_4x_eus:
+    version: "4.22"
+    latest_z: "4.22.24"
+    ga_date: "2026-06-09"
+    full_support_end: "2026-12-31"
+    maintenance_end: "2027-12-31"
+    eus_term1_end: "2028-06-30"
+    eus_term2_end: "2029-06-30"
+    source: "https://access.redhat.com/product-life-cycles/api/v1/products?name=OpenShift%20Container%20Platform"
+    verified: "2026-12-07"
+  previous_eus:
+    version: "4.20"
+    latest_z: "4.20.48"
+    ga_date: "2025-10-21"
+    maintenance_end: "2027-04-21"
+    eus_term1_end: "2027-10-21"
+    eus_term2_end: "2028-10-21"
+    source: "https://access.redhat.com/product-life-cycles/api/v1/products?name=OpenShift%20Container%20Platform"
+    verified: "2026-12-07"
+  oc_client:
+    note: "oc version matches cluster release"
+    source: "https://mirror.openshift.com/pub/openshift-v4/clients/ocp/"
+    verified: "2026-12-07"
+openshift_virtualization:
+  "5.0": { ga_date: "2026-11-03", maintenance_end: "2028-11-30", hco_api: "hco.kubevirt.io/v1 (v1beta1 deprecated)" }
+  "4.22": { ga_date: "2026-06-16", maintenance_end: "2027-12-31", eus_end: "2028-06-30" }
+  "4.20": { ga_date: "2025-10-21", maintenance_end: "2027-04-21", eus_end: "2027-10-21" }
+  gcp_support: "GA as of 4.21.1 (bare-metal; C3 metal named in Red Hat blog); nested on standard GCP VMs: not supported"
+  source:
+    - "https://access.redhat.com/product-life-cycles/api/v1/products"
+    - "https://raw.githubusercontent.com/openshift/openshift-docs/enterprise-4.22/modules/virt-cloud-platforms.adoc"
+    - "https://raw.githubusercontent.com/openshift/openshift-docs/enterprise-5.0/virt/release_notes/virt-5-0-release-notes.adoc"
+  verified: "2026-12-07"
+okd:
+  version: "5.0.0-okd-scos.9"
+  next: "5.1 (engineering candidates only)"
+  source: ["https://okd.io/", "https://github.com/okd-project/okd/releases"]
+  verified: "2026-12-07"
+kubevirt_upstream:
+  kubevirt: "v1.10.0"
+  cdi: "v1.67.0"
+  hco: "v1.19.1"
+  recommended_kubernetes: "1.36.x (1.10 matrix row not yet published)"
+  source:
+    - "https://github.com/kubevirt/kubevirt/releases"
+    - "https://github.com/kubevirt/containerized-data-importer/releases"
+    - "https://github.com/kubevirt/hyperconverged-cluster-operator/releases"
+    - "https://raw.githubusercontent.com/kubevirt/sig-release/main/releases/k8s-support-matrix.md"
+  verified: "2026-12-07"
+kubernetes:
+  kubectl_stable: "v1.37.3"
+  stable_1_36: "v1.36.7"
+  k3s_stable: "v1.37.3+k3s1"
+  k3s_1_36: "v1.36.7+k3s1"
+  source: ["https://dl.k8s.io/release/stable.txt", "https://update.k3s.io/v1-release/channels/stable"]
+  verified: "2026-12-07"
+tools:
+  podman: { version: "v6.2.1", maintenance_line: "v5.8.11", source: "https://github.com/containers/podman/releases", verified: "2026-12-07" }
+  podman_desktop: { version: "v1.31.0", source: "https://github.com/podman-desktop/podman-desktop/releases", verified: "2026-12-07" }
+  kind: { version: "v0.33.0", source: "https://github.com/kubernetes-sigs/kind/releases", verified: "2026-12-07" }
+  minikube: { version: "v1.39.0", source: "https://github.com/kubernetes/minikube/releases", verified: "2026-12-07" }
+developer_sandbox:
+  duration_days: 30
+  phone_verification: true
+  credit_card: false
+  pod_idle_delete_hours: 12
+  linux_vm_shutdown_hours: 1
+  namespaces: 1
+  role: "edit (+ rbac-edit) in <user>-dev; no cluster-admin"
+  quotas_note: "upstream base1ns template differs from 2024 blog; verify with oc describe quota"
+  openshift_version: "unverified"
+  source:
+    - "https://developers.redhat.com/developer-sandbox"
+    - "https://developers.redhat.com/developer-sandbox/faq"
+    - "https://github.com/codeready-toolchain/host-operator/tree/master/deploy/templates/nstemplatetiers/base1ns"
+  verified: "2026-12-07"
+trials:
+  ocp_self_managed: { days: 60, support: "self-supported", reactivation_wait_days: 90, source: "https://www.redhat.com/en/products/trials", verified: "2026-12-07" }
+gcp_account_facts:
+  nested_virtualization_excluded: ["E2", "Arm", "AMD except N4D", "memory-optimized except M4/M4N"]
+  free_trial: { credit_usd: 300, days: 90, quota_increase_blocked: true }
+  rhel_images_premium: true
+  source:
+    - "https://docs.cloud.google.com/compute/docs/instances/nested-virtualization/overview"
+    - "https://docs.cloud.google.com/free/docs/free-cloud-features"
+    - "https://docs.cloud.google.com/compute/docs/images/os-details"
+  verified: "2026-12-07"
