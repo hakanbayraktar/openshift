@@ -13,8 +13,10 @@ Read-only checks (always):
   - CPU virtualization flag (vmx/svm) present -> nested virtualization works
   - /dev/kvm present
   - OS is RHEL 10, RHEL 9, CentOS Stream 10 or CentOS Stream 9
-    (RHEL: 'subscription-manager status' must show the system as registered
-    before any dnf install; the script only prints how to register)
+    (RHEL: packages must be reachable before any dnf install. BYOS images
+    must be registered with subscription-manager; PAYG images from the
+    rhel-cloud project use Google RHUI repositories and need no registration.
+    If neither is true the script only prints how to register)
   - memory and free disk space for OpenShift Local
   - SELinux mode (reported only; never changed)
 
@@ -114,7 +116,7 @@ esac
 
 if [ "$CRC_HOST_UNCONFIRMED" -eq 1 ]; then
   warn "OpenShift Local on a $OS_ID $OS_MAJOR host is not confirmed by an official page yet (docs name RHEL 'latest two minor releases' and CentOS 8/9)."
-  warn "If 'crc setup' or 'crc start' fails on this host, recreate the VM with RHEL 9 BYOS (IMAGE_FAMILY=rhel-9-byos) or CentOS Stream 9."
+  warn "If 'crc setup' or 'crc start' fails on this host, recreate the VM with RHEL 9 (IMAGE_PROJECT=rhel-cloud IMAGE_FAMILY=rhel-9, or BYOS rhel-9-byos) or CentOS Stream 9."
   # RHEL 10 / CentOS Stream 10 require x86-64-v3 (Red Hat solution 7066628).
   # The OS would not boot otherwise; this only confirms the key AVX2 flag.
   if grep -qw avx2 /proc/cpuinfo; then
@@ -125,15 +127,21 @@ if [ "$CRC_HOST_UNCONFIRMED" -eq 1 ]; then
 fi
 
 if [ "$OS_ID" = "rhel" ]; then
-  echo "== Red Hat registration =="
-  command -v subscription-manager >/dev/null 2>&1 || die "subscription-manager not found on this RHEL image."
-  # 'subscription-manager status' returns non-zero when the system is not registered.
+  echo "== Red Hat package access =="
+  # PAYG images (project rhel-cloud, course default) get packages from Google
+  # RHUI repositories and must NOT be registered with subscription-manager.
+  # BYOS images (rhel-byos-cloud) have no enabled repositories until registered.
   # TODO(verify): exit code of 'subscription-manager status' on a registered system with
   # Simple Content Access; 'identity' is used as a second check.
-  if sudo subscription-manager status >/dev/null 2>&1 || sudo subscription-manager identity >/dev/null 2>&1; then
-    ok "System is registered with Red Hat"
+  # Count enabled repositories (header line "repo id ..." excluded). Never fails under set -e.
+  ENABLED_REPOS="$( { sudo dnf -q repolist --enabled 2>/dev/null || true; } | grep -v -c '^repo id' || true)"
+  if command -v subscription-manager >/dev/null 2>&1 && \
+     { sudo subscription-manager status >/dev/null 2>&1 || sudo subscription-manager identity >/dev/null 2>&1; }; then
+    ok "System is registered with Red Hat (BYOS)"
+  elif [ "${ENABLED_REPOS:-0}" -gt 0 ]; then
+    ok "Not registered with subscription-manager, but $ENABLED_REPOS enabled dnf repositories found (expected on a PAYG image: Google RHUI). No registration needed."
   else
-    warn "System is NOT registered with Red Hat. BYOS images get packages only after registration."
+    warn "System is NOT registered with Red Hat and has no enabled dnf repositories. BYOS images get packages only after registration."
     info "      Register it yourself, interactively (you are asked for your Red Hat login;"
     info "      never put a password or activation key into a script or a repository file):"
     info "        sudo subscription-manager register"

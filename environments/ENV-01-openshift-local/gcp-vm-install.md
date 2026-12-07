@@ -6,11 +6,13 @@ Bu rehber, OpenShift Local'ı (CRC) Google Cloud Compute Engine üzerindeki bir 
 |---|---|
 | **Ortam** | ENV-01 (OpenShift Local) — varyant B: Google Cloud Linux VM |
 | **Seviye** | Ön koşul rehberi (Seviye 1 lablarından önce) |
-| **Süre** | İlk kurulum ~2–3 saat, çoğu bekleme (tahmin). Buna ek olarak, Red Hat Cloud Access bağlantısının etkinleşmesi için tek seferlik 3–4 saat bekleme. Günlük açılış ~10–20 dk (tahmin) |
-| **Gerekli yetki** | Google Cloud projesinde Owner (veya Compute Admin + IAM yönetimi); VM içinde `sudo` yetkili normal kullanıcı; cluster içinde `kubeadmin` (cluster-admin) ve `developer` |
-| **Öğrenci başına ortam** | Her öğrenciye kendi Google Cloud projesi, kendi Red Hat hesabı ve kendi VM'i. Paylaşımlı VM uygun değildir |
-| **Maliyet** | **Ücretli.** Oturum başına birkaç USD, VM dururken aylık disk ücreti; ayrıntı [Maliyet](#maliyet) bölümünde |
-| **Doğrulama durumu** | `DOCUMENTED` |
+| **Süre** | İlk kurulum ~2–3 saat, çoğu bekleme (tahmin). İsteğe bağlı BYOS yolunu seçerseniz, Red Hat Cloud Access bağlantısının etkinleşmesi için ayrıca tek seferlik 3–4 saat bekleme. Günlük açılış ~10–20 dk (tahmin) |
+| **Gerekli yetki** | Google Cloud projesinde Owner (veya Compute Admin + IAM yönetimi); bütçe için faturalandırma hesabında bütçe oluşturma yetkisi; VM içinde `sudo` yetkili normal kullanıcı; cluster içinde `kubeadmin` (cluster-admin) ve `developer` |
+| **Öğrenci başına ortam** | Her öğrenciye kendi Google Cloud projesi, kendi Red Hat hesabı (pull secret için) ve kendi VM'i. Paylaşımlı VM uygun değildir |
+| **Maliyet** | **Ücretli.** Oturum başına birkaç USD (ana yoldaki RHEL PAYG imajının saatlik lisans ücreti dahil), VM dururken aylık disk ücreti; ayrıntı [Maliyet](#maliyet) bölümünde |
+| **Doğrulama durumu** | `DOCUMENTED` — kısmen çalıştırıldı (Faz A–E, 2026-12-07); `FUNCTIONALLY_VERIFIED` değil |
+
+> **Not — Gerçek çalıştırma durumu (2026-12-07):** Bu rehberin **Faz A–E** adımları (isteğe bağlı BYOS adımları A.3 ve D.3 hariç), bir Google Cloud ücretsiz deneme (Free Trial) projesinde gerçekten uygulandı: `n2-standard-8`, `europe-west1-b`, 150 GB `pd-balanced`, iç içe sanallaştırma açık, RHEL 10 PAYG imajı (açılan sürüm RHEL 10.3). İki OpenShift Local sürümü (2.65.0 ve 2.64.0) yan yana kuruldu ve `crc setup` RHEL 10.3 üzerinde "Your system is correctly setup for using CRC" iletisiyle tamamlandı. **Faz F–H (`crc start`, ilk giriş, günlük düzen, sürüm geçişi) henüz çalıştırılmadı** (pull secret bekleniyor); bu fazlar ve Faz J (temizlik) resmî dokümana dayanarak yazıldığı haliyle duruyor. Ayrıntılı tablo: [Doğrulama durumu](#doğrulama-durumu). Rehberdeki ekran görüntüleri bu çalıştırmadan alınmıştır (proje kimliği ve IP adresleri maskelendi). Metindeki çıktı blokları hâlâ "Örnek çıktı"dır.
 
 > **Uyarı — Desteklenmeyen yapılandırma:** OpenShift Local'ın resmî dokümanı açıkça **"CRC does not support nested virtualization."** der (kaynak: <https://crc.dev/docs/installing/>, doğrulama 2026-12-07). Bakımcılar GitHub'da da bulut VM'leri içinde iç içe kullanımı desteklemediklerini yazmıştır (<https://github.com/crc-org/crc/issues/4909>). Bu rehberdeki kurulum **desteklenmiyor / deneysel** bir yapılandırmadır. Pratikte bunun anlamı şudur:
 >
@@ -36,7 +38,7 @@ Bu rehber, OpenShift Local'ı (CRC) Google Cloud Compute Engine üzerindeki bir 
 - [Maliyet](#maliyet)
 - [Ön koşullar](#ön-koşullar)
 - [Yardımcı betikler hakkında](#yardımcı-betikler-hakkında)
-- [Faz A — Google Cloud projesi, gcloud ve Red Hat Cloud Access](#faz-a--google-cloud-projesi-gcloud-ve-red-hat-cloud-access)
+- [Faz A — Google Cloud projesi, gcloud ve (isteğe bağlı) Red Hat Cloud Access](#faz-a--google-cloud-projesi-gcloud-ve-isteğe-bağlı-red-hat-cloud-access)
 - [Faz B — İç içe sanallaştırmalı VM'i oluşturma](#faz-b--iç-içe-sanallaştırmalı-vmi-oluşturma)
 - [Faz C — Otomatik durdurma zamanlaması](#faz-c--otomatik-durdurma-zamanlaması)
 - [Faz D — VM'e bağlanma ve host hazırlığı](#faz-d--vme-bağlanma-ve-host-hazırlığı)
@@ -67,8 +69,10 @@ Bu rehber, OpenShift Local'ı (CRC) Google Cloud Compute Engine üzerindeki bir 
 | Kota (quota) | Projenizin aynı anda kullanabileceği kaynak üst sınırı (ör. vCPU sayısı) |
 | Cloud Shell | Tarayıcıda açılan, `gcloud` kurulu, ücretsiz geçici Linux terminali |
 | IAP (Identity-Aware Proxy) | Google'ın, VM'e internete port açmadan kimlik doğrulamalı SSH bağlantısı sağlayan hizmeti |
-| Kendi aboneliğini getirme (bring your own subscription, BYOS) | Lisansı Red Hat'ten (burada ücretsiz Developer Subscription), altyapıyı Google'dan almak |
-| Red Hat Cloud Access | Red Hat aboneliğinizi bir bulut sağlayıcısındaki hesabınıza bağlayan Red Hat hizmeti |
+| Kullandıkça öde (pay-as-you-go, PAYG) imajı | RHEL lisansının Google tarafından saatlik olarak VM faturasına eklendiği imaj (`rhel-cloud` projesi). Hesap bağlama ve kayıt gerekmez |
+| Red Hat Update Infrastructure (RHUI) | PAYG RHEL imajlarının paketleri aldığı, Google Cloud içindeki Red Hat paket deposu altyapısı |
+| Kendi aboneliğini getirme (bring your own subscription, BYOS) | Lisansı Red Hat'ten (burada ücretsiz Developer Subscription), altyapıyı Google'dan almak. Bu rehberde isteğe bağlı yol |
+| Red Hat Cloud Access | Red Hat aboneliğinizi bir bulut sağlayıcısındaki hesabınıza bağlayan Red Hat hizmeti. Yalnızca BYOS için gerekir |
 | Pull secret | Red Hat imaj depolarından OpenShift imajlarını indirmek için gereken kişisel kimlik dosyası. Gizlidir |
 | Bundle | OpenShift Local'ın indirdiği, hazır OpenShift diskini içeren büyük paket dosyası |
 | Preset | OpenShift Local'ın hangi platformu çalıştıracağı: `openshift`, `okd` veya `microshift` |
@@ -76,24 +80,26 @@ Bu rehber, OpenShift Local'ı (CRC) Google Cloud Compute Engine üzerindeki bir 
 
 ## Host işletim sistemi seçimi
 
-Host, OpenShift Local'ı çalıştıran Google Cloud VM'idir. Bu rehberin ana yolu **Red Hat Enterprise Linux 10 (RHEL 10), BYOS imajı, ücretsiz Red Hat Developer Subscription for Individuals** ile.
+Host, OpenShift Local'ı çalıştıran Google Cloud VM'idir. Bu rehberin ana yolu **Red Hat Enterprise Linux 10 (RHEL 10), Google'ın kullandıkça öde (PAYG) imajı** (`rhel-cloud` projesi, `rhel-10` ailesi) ile. Kendi Red Hat aboneliğinizle çalışan **BYOS imajı** isteğe bağlı bir yoldur; Red Hat Cloud Access bağlantısını kurduktan sonra kullanılabilir.
 
-**Neden RHEL 10:**
+**Neden RHEL 10 PAYG:**
 
-- **Ücretsiz:** Developer Subscription bireyler için ücretsizdir, en fazla 16 sistemde kullanılabilir ve bulut erişimini (Cloud Access) kapsar. BYOS imajında Google'a lisans ücreti ödenmez; yalnızca altyapı ücreti ödenir.
-- **OpenShift Local'ın desteklediği aile:** Resmî liste RHEL için "son iki minor sürüm" ve "host'un Red Hat Customer Portal'a kayıtlı olması" şartını koyar. BYOS imajını `subscription-manager` ile kaydettiğinizde bu şart karşılanır.
+- **Hızlı başlangıç:** Hesap bağlama, Google Grubu ve bekleme yoktur; imaj her Google Cloud projesinde hemen görünür. 2026-12-07 tarihli gerçek çalıştırmada RHEL 10 BYOS imajları (`rhel-byos-cloud`) erişilebilir **değildi**, çünkü BYOS önce Red Hat Cloud Access bağlantısı ister. Çalıştırma bu yüzden `IMAGE_PROJECT=rhel-cloud`, `IMAGE_FAMILY=rhel-10` ile yapıldı ve VM RHEL 10.3 ile açıldı.
+- **Kayıt gerekmez:** PAYG imajları paketleri Google'ın RHUI depolarından alır; `subscription-manager` ile kayıt yapılmaz (Faz D.3 yalnızca BYOS içindir).
+- **Bedeli:** Google, RHEL lisansını saatlik olarak VM faturasına ekler: 8 veya daha az vCPU'lu VM'lerde vCPU başına saatte 0.0144 USD, yani `n2-standard-8` için saatte ≈ 0.1152 USD (<https://cloud.google.com/compute/disks-image-pricing>, doğrulama 2026-12-07). Ayrıntı [Maliyet](#maliyet) bölümünde.
 - **RHCSA ile uyum:** Red Hat'in EX200 (RHCSA) sınav sayfası "This exam is based on Red Hat® Enterprise Linux® 10." der (<https://www.redhat.com/en/services/training/ex200-red-hat-certified-system-administrator-rhcsa-exam>, doğrulama 2026-12-07). Host'u yönetirken sınavda kullanılan sürümü pratik edersiniz.
-- **Kurumsal gerçeklik:** Müşteri ortamlarında karşılaşacağınız abonelik, kayıt ve paket deposu akışını baştan öğrenirsiniz.
 
-> **Uyarı — RHEL 10 host desteği doğrulanmalı:** OpenShift Local dokümanı RHEL için yalnızca "Latest two minor releases" der; hiçbir güncel resmî sayfa RHEL 10'u host olarak **adıyla** anmıyor. RHEL 10 üzerinde `crc setup` veya `crc start` başarısız olursa şu sırayla yedek yola geçin: **(1) RHEL 9 BYOS → (2) CentOS Stream 9 → (3) CentOS Stream 10.** Yedek yollar [Ek A](#ek-a--yedek-yollar-rhel-9-ve-centos-stream)'dadır; rehberin geri kalanı aynıdır.
+**İsteğe bağlı BYOS yolu ne zaman mantıklı:** Lisans ücretini ödemek istemiyorsanız ve Red Hat Cloud Access bağlantısını (A.3) kurmaya, etkinleşmesi için 3–4 saat beklemeye hazırsanız. BYOS'ta lisans ücretsiz Red Hat Developer Subscription for Individuals'tan gelir (bireyler için, en fazla 16 sistem, Cloud Access dahil); Google'a lisans ücreti ödenmez, ama VM'i `subscription-manager` ile kaydetmeniz gerekir (D.3). Abonelik, kayıt ve paket deposu akışını öğrenmek için de iyi bir alıştırmadır.
+
+> **Uyarı — RHEL 10 host desteği resmî olarak doğrulanmadı:** OpenShift Local dokümanı RHEL için yalnızca "Latest two minor releases" ve host'un "Red Hat Customer Portal'a kayıtlı" olmasını der; hiçbir güncel resmî sayfa RHEL 10'u host olarak **adıyla** anmıyor. PAYG host'un bu kayıt şartını nasıl karşıladığı da resmî olarak doğrulanmadı. Gerçek çalıştırmada `crc setup`, RHEL 10.3 PAYG host'ta başarıyla tamamlandı; `crc start` henüz denenmedi. RHEL 10 üzerinde `crc start` başarısız olursa şu sırayla yedek yola geçin: **(1) RHEL 9 → (2) CentOS Stream 9 → (3) CentOS Stream 10.** Yedek yollar [Ek A](#ek-a--yedek-yollar-rhel-9-ve-centos-stream)'dadır; rehberin geri kalanı aynıdır.
 
 | Seçenek | Google Cloud imajı | Ek lisans ücreti | Hesap bağlama | OpenShift Local listesinde | Rehberdeki yeri |
 |---|---|---|---|---|---|
-| **RHEL 10 BYOS** | `rhel-byos-cloud` projesi; aile adı doğrulanmalı (Faz B.0) | Yok | Gerekli, 3–4 saat | RHEL "son iki minor sürüm" — RHEL 10 adıyla geçmiyor, doğrulanmalı | **Ana yol** |
-| RHEL 9 BYOS | `rhel-byos-cloud` projesi, ör. `rhel-9-byos` | Yok | Gerekli | Evet (RHEL) | Ek A, yedek 1 |
-| CentOS Stream 9 | `centos-cloud` / `centos-stream-9` (destek sonu 2027-05-31) | Yok | Yok | Evet ("CentOS 8 ve 9") | Ek A, yedek 2 — **hemen başlamak için** |
+| **RHEL 10 PAYG (kullandıkça öde)** | `rhel-cloud` / `rhel-10` | **vCPU başına saatte 0.0144 USD** (8 vCPU'ya kadar) → 8 vCPU için ≈ 0.1152 USD/saat (6 saatlik oturumda ≈ +0.69 USD); 2026-12-07 | Yok | RHEL "son iki minor sürüm" — RHEL 10 adıyla geçmiyor; `crc setup` gerçek çalıştırmada geçti | **Ana yol** |
+| RHEL 10 BYOS | `rhel-byos-cloud` projesi; aile adı doğrulanmalı (Faz B.0) | Yok | Gerekli (Cloud Access), 3–4 saat | Kayıt şartı `subscription-manager` ile karşılanır; RHEL 10 adıyla geçmiyor | İsteğe bağlı (A.3 sonrası) |
+| RHEL 9 PAYG / BYOS | `rhel-cloud` / `rhel-9` veya `rhel-byos-cloud` projesi, ör. `rhel-9-byos` | PAYG'de var, BYOS'ta yok | PAYG'de yok, BYOS'ta gerekli | Evet (RHEL) | Ek A, yedek 1 |
+| CentOS Stream 9 | `centos-cloud` / `centos-stream-9` (destek sonu 2027-05-31) | Yok | Yok | Evet ("CentOS 8 ve 9") | Ek A, yedek 2 — **lisans ücreti olmadan** |
 | CentOS Stream 10 | `centos-cloud` / `centos-stream-10` (destek sonu 2030-01-01) | Yok | Yok | Listede adıyla yok, doğrulanmalı | Ek A, yedek 3 |
-| RHEL 10 PAYG (kullandıkça öde) | `rhel-cloud` / `rhel-10` | **vCPU başına saatte 0.0144 USD** → 8 vCPU için ≈ 0.1152 USD/saat (6 saatlik oturumda ≈ +0.69 USD) | Yok | PAYG host'un "Customer Portal'a kayıtlı" şartını karşılayıp karşılamadığı doğrulanmalı | Önerilmez |
 
 > **Not — CentOS Linux ile CentOS Stream farkı:** Eski **CentOS Linux**, RHEL'in yeniden derlenmiş bir kopyasıydı ve RHEL'in *arkasından* gelirdi. CentOS Linux 8'in desteği 2021 sonunda, CentOS Linux 7'nin desteği 2024 ortasında sona erdi; artık güncelleme almazlar. **CentOS Stream** ise RHEL'in *önünden* giden, sürekli güncellenen geliştirme dağıtımıdır: bir sonraki RHEL minor sürümüne girecek değişiklikler önce Stream'e gelir. Red Hat'in sponsor olduğu CentOS Projesi tarafından, Red Hat mühendislerinin katkısıyla geliştirilir. Bu kursta "CentOS" dendiğinde her zaman CentOS Stream kastedilir.
 
@@ -105,10 +111,10 @@ Host, OpenShift Local'ı çalıştıran Google Cloud VM'idir. Bu rehberin ana yo
 flowchart LR
   subgraph L["Sizin tarafınız"]
     MAC["Mac<br/>tarayıcı + oc"]
-    CS["Google Cloud Shell<br/>gcloud"]
+    CS["Cloud Shell veya<br/>yerel terminal: gcloud"]
   end
   subgraph G["Google Cloud — europe-west1-b"]
-    subgraph VM["GCP VM: crc-host<br/>n2-standard-8, RHEL 10 (BYOS)<br/>(L1, iç içe sanallaştırma açık)"]
+    subgraph VM["GCP VM: crc-host<br/>n2-standard-8, RHEL 10 (PAYG)<br/>(L1, iç içe sanallaştırma açık)"]
       SSHD["sshd :22"]
       LV["libvirt (virtqemud) / KVM"]
       subgraph CRC["CRC VM (L2), RHCOS"]
@@ -117,7 +123,7 @@ flowchart LR
       LV --> CRC
     end
   end
-  RH["Red Hat CDN<br/>(paketler, bundle, imajlar)"]
+  RH["Google RHUI (RHEL paketleri)<br/>Red Hat CDN (bundle, imajlar)"]
   CS -- "gcloud compute ssh<br/>--tunnel-through-iap" --> SSHD
   MAC -- "ssh -D 1080<br/>(SOCKS tüneli)" --> SSHD
   SSHD -. "VM içinden 127.0.0.1<br/>üzerinden" .-> OCP
@@ -150,39 +156,96 @@ Ağ yolu:
 | Geçici (ephemeral) dış IP, çalışan normal VM'de | 0.005 USD/saat |
 | Geçici dış IP, çalışan Spot VM'de | 0.0025 USD/saat |
 | Balanced Persistent Disk (`pd-balanced`) | 0.10 USD/GiB-ay → 150 GB ≈ 15 USD/ay, 100 GB ≈ 10 USD/ay |
-| RHEL BYOS imajı | Google'a lisans ücreti yok (lisans Red Hat'ten; Developer Subscription ücretsiz) |
+| RHEL PAYG imajı (`rhel-cloud`, **ana yol**) | 8 veya daha az vCPU'lu VM'de vCPU başına 0.0144 USD/saat → `n2-standard-8` için ≈ 0.1152 USD/saat. 1 dakika asgari, sonrası saniye bazında; Spot VM bu ücreti düşürmez (<https://cloud.google.com/compute/disks-image-pricing>, 2026-12-07) |
+| RHEL BYOS imajı (isteğe bağlı) | Google'a lisans ücreti yok (lisans Red Hat'ten; Developer Subscription ücretsiz) |
 
 **Senaryo maliyetleri** (`n2-standard-8` + **150 GB** `pd-balanced` + geçici IP; giden trafik hariç):
 
 | Senaryo | 4 saatlik oturum | 6 saatlik oturum | VM durdurulmuşken (yalnızca disk) | 7/24 açık bir ay |
 |---|---|---|---|---|
-| europe-west1, on-demand | ≈ 1.73 USD | ≈ 2.59 USD | ≈ 15.00 USD/ay | ≈ 330.61 USD (sürekli kullanım indirimiyle ≈ 268.22 USD) |
-| europe-west1, Spot | ≈ 0.39 USD | ≈ 0.59 USD | ≈ 15.00 USD/ay | ≈ 86.80 USD |
-| europe-west3 (Frankfurt), on-demand — karşılaştırma | ≈ 2.02 USD | ≈ 3.03 USD | ≈ 18.00 USD/ay | ≈ 387.01 USD |
-| europe-west3, Spot — karşılaştırma | ≈ 0.95 USD | ≈ 1.43 USD | ≈ 18.00 USD/ay | ≈ 191.95 USD |
+| **europe-west1, on-demand, RHEL 10 PAYG (ana yol)** | ≈ 2.19 USD | ≈ 3.29 USD | ≈ 15.00 USD/ay | ≈ 414.70 USD (sürekli kullanım indirimiyle ≈ 352.31 USD) |
+| europe-west1, on-demand, lisans ücretsiz imaj (RHEL BYOS / CentOS Stream) | ≈ 1.73 USD | ≈ 2.59 USD | ≈ 15.00 USD/ay | ≈ 330.61 USD (sürekli kullanım indirimiyle ≈ 268.22 USD) |
+| europe-west1, Spot, lisans ücretsiz imaj — **ücretsiz denemede kullanılamaz** | ≈ 0.39 USD | ≈ 0.59 USD | ≈ 15.00 USD/ay | ≈ 86.80 USD |
+| europe-west3 (Frankfurt), on-demand, lisans ücretsiz imaj — karşılaştırma | ≈ 2.02 USD | ≈ 3.03 USD | ≈ 18.00 USD/ay | ≈ 387.01 USD |
+| europe-west3, Spot, lisans ücretsiz imaj — karşılaştırma | ≈ 0.95 USD | ≈ 1.43 USD | ≈ 18.00 USD/ay | ≈ 191.95 USD |
 
-Hesap yöntemi: oturum = saat × (makine + IP). Disk, VM durmuş olsa da her saat ücretlenir (europe-west1'de 150 GB için ≈ 0.0205 USD/saat); oturum sütunlarına eklenmedi. Aylık = 730 saat × (makine + IP) + disk. Sürekli kullanım indirimi (sustained use discount) N2 makinelerinde en fazla %20'dir ve yalnızca ayın büyük kısmında açık kalan VM'de anlamlıdır. Yalnızca tek OpenShift sürümü kullanacaksanız 100 GB disk yeter; bu durumda disk ücreti ayda ≈ 10 USD olur (Faz B'deki disk hesabına bakın).
+Hesap yöntemi: oturum = saat × (makine + IP + varsa RHEL lisansı). PAYG satırında saatlik toplam 0.427336 + 0.005 + 0.1152 = 0.547536 USD'dir. Disk, VM durmuş olsa da her saat ücretlenir (europe-west1'de 150 GB için ≈ 0.0205 USD/saat); oturum sütunlarına eklenmedi. Aylık = 730 saat × (makine + IP + lisans) + disk. Sürekli kullanım indirimi (sustained use discount) N2 makinelerinde en fazla %20'dir, yalnızca makine ücretine uygulanır (lisans ücretine uygulanmadığı varsayıldı) ve yalnızca ayın büyük kısmında açık kalan VM'de anlamlıdır. PAYG ile Spot birlikte kullanılırsa lisans ücreti indirimsiz eklenir (≈ +0.1152 USD/saat). Yalnızca tek OpenShift sürümü kullanacaksanız 100 GB disk yeter; bu durumda disk ücreti ayda ≈ 10 USD olur (Faz B'deki disk hesabına bakın).
 
 Bilmeniz gerekenler:
 
-- **VM durdurulduğunda makine ücreti durur, disk ücreti durmaz.** Disk ücreti VM'i silene kadar sürer.
-- **Unutulan VM pahalıdır:** europe-west1'de on-demand VM açık kaldığı her gün ≈ 10.38 USD tutar. Bu rehber üç koruma kullanır: çalışma süresi sınırı (Faz B), gece otomatik durdurma (Faz C) ve bütçe uyarısı (aşağıda).
+- **VM durdurulduğunda makine ve lisans ücreti durur, disk ücreti durmaz.** Disk ücreti VM'i silene kadar sürer. (RHEL lisansı, VM'in çalıştığı süreye göre saniye bazında ücretlenir.)
+- **Unutulan VM pahalıdır:** europe-west1'de RHEL 10 PAYG imajlı on-demand VM açık kaldığı her gün ≈ 13.14 USD tutar (lisans ücretsiz imajla ≈ 10.38 USD). Bu rehber üç koruma kullanır: çalışma süresi sınırı (Faz B), gece otomatik durdurma (Faz C) ve bütçe uyarısı (aşağıda).
 - **Statik IP kullanmayın.** Statik IP, VM durmuşken de ücretlenir. Geçici IP, VM durunca bırakılır ve ücretlenmez; dezavantajı, her açılışta IP adresinin değişmesidir.
 - **İndirmeler ücretsizdir.** İnternetten VM'e gelen trafik (paketler, bundle) ücretlendirilmez. VM'den size giden trafik (SSH tüneli, Console) ayda ilk 1 GiB'tan sonra ücretlenir (Premium katman, Avrupa'ya ≈ 0.12 USD/GiB); lab kullanımında küçük bir tutardır.
-- **Spot VM** pratik ve hazırlık için iyidir; ama Google kapasiteye ihtiyaç duyduğunda VM'i en fazla ~30 saniyelik uyarıyla durdurur. CRC VM temiz kapanmaz, cluster bozulabilir. Canlı derste on-demand kullanın.
-- **Ücretsiz deneme (Free Trial):** 300 USD kredi, 90 gün. 6 saatlik on-demand oturumla, disk dahil kabaca 90–100 oturuma yeter (tahmin).
+- **Spot VM ücretsiz denemede oluşturulamaz.** 2026-12-07 tarihli gerçek çalıştırmada ücretsiz deneme projesinin kotaları `CPUS_ALL_REGIONS = 16` ve `PREEMPTIBLE_CPUS = 0` idi (A.7); Spot VM'ler bu kotayı kullanır ve deneme hesabında kota artışı istenemez. Ücretli bir hesapta Spot, pratik ve hazırlık için ucuz bir seçenektir; ama Google kapasiteye ihtiyaç duyduğunda VM'i en fazla ~30 saniyelik uyarıyla durdurur, CRC VM temiz kapanmaz ve cluster bozulabilir. Canlı derste on-demand kullanın.
+- **Ücretsiz deneme (Free Trial):** 300 USD kredi, 90 gün. RHEL 10 PAYG ile 6 saatlik on-demand oturumlarda, 90 günlük disk ücreti (≈ 45 USD) düşüldükten sonra kabaca 75 oturuma yeter (lisans ücretsiz imajla kabaca 95 oturum; tahmin).
 
 ### Bütçe uyarısı kurun (zorunlu öneri)
 
 Bütçe (budget), harcamanız belirlediğiniz tutarın belirli yüzdelerine ulaştığında size e-posta gönderir. **Harcamayı durdurmaz**, yalnızca uyarır. İlk uyarı birkaç saat gecikebilir.
 
-Google Cloud Console'da:
+> **Uyarı — Ücretsiz denemede krediler bütçeyi susturur:** Google, bütçe uyarılarını indirimler ve krediler düşüldükten sonraki tutara göre hesaplar; kredi harcamayı karşıladığı sürece eşik hiç aşılmaz ve **e-posta gelmez** (<https://docs.cloud.google.com/billing/docs/how-to/budgets>, doğrulama 2026-12-07). Bu yüzden varsayılan ayarlarla (aylık dönem, krediler dahil) kurulan bir bütçe ücretsiz denemede hiç uyarmaz. 2026-12-07 tarihli gerçek çalıştırmada bunun yerine **kredileri hariç tutan** (`EXCLUDE_ALL_CREDITS`), deneme süresini kapsayan **özel dönemli** (custom range) ve yalnızca bu projeyi kapsayan bir bütçe kullanıldı. Böylece bütçe, kredinizden ne kadar tükettiğinizi brüt tutar olarak izler.
+
+**Console'da:**
 
 1. Sol üstteki menüden **Billing (Faturalandırma)** → **Cost management** → **Budgets & alerts** sayfasını açın.
-2. **Create budget**'a tıklayın. Seçenek sorulursa **Alerts only** (yalnızca uyarı) seçin. Bütçeye bir ad verin, ör. `crc-aylik-butce`. **Next**.
-3. **Scope (Kapsam):** Zaman aralığı **Monthly** kalsın. **Projects** filtresinde yalnızca bu rehber için açtığınız projeyi seçin. **Next**.
-4. **Amount (Tutar):** **Specified amount** seçip aylık bir tutar girin, ör. 25 USD (faturalandırma hesabınızın para birimiyle). **Next**.
+2. **Create budget**'a tıklayın. Seçenek sorulursa **Alerts only** (yalnızca uyarı) seçin. Bütçeye bir ad verin, ör. `crc-kredi-esigi`. **Next**.
+3. **Scope (Kapsam):**
+   - **Time range:** **Custom range** seçin; başlangıç olarak bugünü, bitiş olarak ücretsiz denemenin bittiği günü girin. (Ücretli hesapta **Monthly** kalabilir.)
+   - **Projects:** Yalnızca bu rehber için açtığınız projeyi seçin.
+   - **Krediler:** Kredi/indirim kutularının **hepsinin işaretini kaldırın** (özellikle **Promotions**). Console sürümüne göre bu bölüm **Credits** veya **Savings** adıyla görünür. Bu, "kredileri hariç tut" demektir.
+   - **Next**.
+4. **Amount (Tutar):** **Specified amount** seçip tutarı faturalandırma hesabınızın para birimiyle girin. Krediler hariç tutulduğu için bu tutar, deneme kredinizin ne kadarını tüketince uyarılmak istediğinizi gösterir (ör. kredinin tamamı veya bir kısmı). **Next**.
 5. **Actions (Eylemler):** Varsayılan eşikler %50, %90 ve %100'dür (gerçekleşen harcama). İsterseniz bir de **Forecasted** (öngörülen) %100 eşiği ekleyin. E-posta alıcıları varsayılan olarak faturalandırma hesabı yöneticileri ve kullanıcılarıdır; tek projelik bütçede proje sahiplerine de gönderilebilir. **Finish**.
+
+**Aynı işi `gcloud` ile (Cloud Shell'de veya yerel terminalde):** Önce faturalandırma hesabınızın kimliğini ve para birimini öğrenin:
+
+```bash
+gcloud billing accounts list
+export BILLING_ACCOUNT="000000-000000-000000"
+gcloud billing accounts describe "$BILLING_ACCOUNT" --format="value(displayName,currencyCode,open)"
+```
+
+- `gcloud billing accounts list`: Erişebildiğiniz faturalandırma hesaplarını ve kimliklerini (`ACCOUNT_ID`) listeler. İkinci satırdaki örnek kimliği kendi kimliğinizle değiştirin.
+- `--format="value(...)"`: Hesabın adını, para birimini (ör. `USD`, `TRY`) ve açık olup olmadığını gösterir. Bütçe tutarı bu para biriminde yazılmalıdır.
+
+Sonra bütçeyi oluşturun (tutarı, para birimini ve tarihleri kendinize göre değiştirin):
+
+```bash
+gcloud billing budgets create \
+  --billing-account="$BILLING_ACCOUNT" \
+  --display-name="crc-kredi-esigi" \
+  --budget-amount=300USD \
+  --filter-projects="projects/$PROJECT_ID" \
+  --credit-types-treatment=exclude-all-credits \
+  --start-date=2026-12-07 \
+  --end-date=2027-03-06 \
+  --threshold-rule=percent=0.5 \
+  --threshold-rule=percent=0.9 \
+  --threshold-rule=percent=1.0
+```
+
+- `--budget-amount=300USD`: Bütçe tutarı. Para birimi yazılırsa faturalandırma hesabının para birimiyle aynı olmalıdır (ör. hesap `TRY` ise `...TRY`).
+- `--filter-projects="projects/$PROJECT_ID"`: Bütçeyi yalnızca bu projeyle sınırlar. Verilmezse hesaptaki tüm projeler sayılır. (`$PROJECT_ID` değişkeni A.5'te tanımlanır; bütçeyi A.5'ten önce kuruyorsanız proje kimliğinizi doğrudan yazın.)
+- `--credit-types-treatment=exclude-all-credits`: Kredileri hesaba katmaz; ücretsiz denemede uyarının çalışmasını sağlayan ayar budur.
+- `--start-date` / `--end-date`: Yinelenmeyen özel dönem. Bitiş tarihi olarak denemenizin bittiği günü yazın. Özel dönem kullanırken `--calendar-period` **verilmez**; ikisi birlikte kullanılamaz. Ücretli hesapta özel dönem yerine `--calendar-period=month` yazabilirsiniz.
+- `--threshold-rule=percent=0.5`: Uyarı eşiği, 0.0–1.0 arası oran (0.5 = %50). Birden çok kez verilebilir. Öngörülen harcamaya göre eşik için `percent=1.0,basis=forecasted-spend` yazılır.
+
+Bayraklar resmî `gcloud billing budgets create` başvurusundan doğrulandı (<https://docs.cloud.google.com/sdk/gcloud/reference/billing/budgets/create>, 2026-12-07). Başvuru tarih biçimini belirtmez; `YYYY-AA-GG` biçimi gerçek çalıştırmada kullanıldı. Gerçek çalıştırmada bütçe önce dönem verilmeden oluşturuldu, ardından `gcloud billing budgets update BUTCE_KIMLIGI --billing-account="$BILLING_ACCOUNT" --start-date=... --end-date=...` ile özel döneme çevrildi; iki yol aynı sonucu verir. Komut Cloud Billing Budget API'sinin etkin olmadığını söylerse hata iletisindeki API'yi etkinleştirip tekrar deneyin.
+
+Kontrol edin:
+
+```bash
+gcloud billing budgets list --billing-account="$BILLING_ACCOUNT" --format="value(name,displayName)"
+gcloud billing budgets describe BUTCE_KIMLIGI --billing-account="$BILLING_ACCOUNT" --format="yaml(displayName,amount.specifiedAmount,budgetFilter.customPeriod,budgetFilter.creditTypesTreatment)"
+```
+
+- `BUTCE_KIMLIGI`: `list` çıktısındaki `name` değerinin son parçası (`billingAccounts/.../budgets/` sonrası).
+- Beklenen: `creditTypesTreatment: EXCLUDE_ALL_CREDITS` ve `customPeriod` altında başlangıç ve bitiş tarihleri.
+
+![Bütçe: kredileri hariç tutan, özel dönemli bütçenin gcloud ile oluşturulması ve describe çıktısı](images/a-budget.png)
+
+*Gerçek çalıştırma (2026-12-07): bütçe `exclude-all-credits` ile oluşturuldu, `update` ile özel döneme çevrildi; `describe` çıktısında `EXCLUDE_ALL_CREDITS` ve `customPeriod` görünüyor.*
 
 > **Not:** Bazı hizmetler için "spend cap" (harcama tavanı) türü bütçe de vardır; tavan aşılınca ilgili hizmetler durdurulur. Compute Engine'in bu türe uygun olup olmadığı doğrulanmadı (doğrulanmalı). Bu rehber yalnızca uyarı bütçesine dayanır.
 
@@ -193,12 +256,13 @@ Google Cloud Console'da:
   - 300 USD kredi, 90 gün; müşteri başına bir kez.
   - Deneme hesabıyla **kota artışı istenemez**, GPU eklenemez, Windows Server VM çalıştırılamaz, Marketplace kullanılamaz.
   - Süre veya kredi bitince kaynaklar durdurulur; ücretli hesaba geçmezseniz bir süre sonra silinir. Ücretli hesaba kendiniz geçmedikçe kartınızdan ücret alınmaz.
-  - Deneme hesabının varsayılan vCPU kotası güncel dokümanda yazmıyor. Bu rehberdeki VM 8 vCPU ister; Faz A'da kotayı kontrol edeceksiniz. Kota yetmezse deneme hesabında artıramazsınız.
-  - İç içe sanallaştırma ve Spot VM, deneme hesabının kısıt listesinde geçmiyor; ama açıkça izin verildiği de yazmıyor (doğrulanmalı).
-- [ ] **Red Hat hesabı ve Developer Subscription for Individuals** (ücretsiz): <https://developers.redhat.com> üzerinden Red Hat Developer programına katılın; abonelik hesabınıza eklenir. Koşullar (<https://developers.redhat.com/articles/faqs-no-cost-red-hat-enterprise-linux>, doğrulama 2026-12-07): bireyler için; 1 yıllık, yenilenebilir; en fazla 16 fiziksel veya sanal sistem; Cloud Access dahil; destek yok (self-support).
-- [ ] **Google Grubu:** Red Hat Cloud Access, BYOS imajlarını bir Google Grubu e-posta adresine açar (Faz A.3'te oluşturacaksınız).
+  - Deneme hesabının varsayılan vCPU kotası güncel dokümanda yazmıyor. 2026-12-07 tarihli gerçek çalıştırmadaki deneme projesinde `CPUS_ALL_REGIONS` kotası **16**, `PREEMPTIBLE_CPUS` kotası **0** idi. Bu rehberdeki VM 8 vCPU ister ve 16'ya sığar; Faz A.7'de kendi kotanızı kontrol edeceksiniz. Kota yetmezse deneme hesabında artıramazsınız.
+  - İç içe sanallaştırma deneme hesabında çalıştı (gerçek çalıştırma, Faz D.2). **Spot VM ücretsiz denemede oluşturulamaz** (`PREEMPTIBLE_CPUS = 0`); on-demand VM kullanın.
+- [ ] **Red Hat hesabı** (ücretsiz): pull secret'ı indirmek için gerekir. Ana yoldaki RHEL 10 PAYG host için Red Hat aboneliği veya kayıt gerekmez.
+- [ ] *(Yalnızca isteğe bağlı BYOS yolu için)* **Developer Subscription for Individuals** (ücretsiz): <https://developers.redhat.com> üzerinden Red Hat Developer programına katılın; abonelik hesabınıza eklenir. Koşullar (<https://developers.redhat.com/articles/faqs-no-cost-red-hat-enterprise-linux>, doğrulama 2026-12-07): bireyler için; 1 yıllık, yenilenebilir; en fazla 16 fiziksel veya sanal sistem; Cloud Access dahil; destek yok (self-support).
+- [ ] *(Yalnızca isteğe bağlı BYOS yolu için)* **Google Grubu:** Red Hat Cloud Access, BYOS imajlarını bir Google Grubu e-posta adresine açar (Faz A.3'te oluşturacaksınız).
 - [ ] **Pull secret:** Red Hat hesabınızla <https://console.redhat.com/openshift/create/local> sayfasından indirilir (Faz F). Sayfadaki düğme adları giriş gerektirdiği için doğrulanmadı.
-- [ ] **Bilgisayarınızda:** güncel bir tarayıcı ve macOS'un kendi `ssh` istemcisi. Google Cloud CLI'ı bilgisayarınıza kurmak **zorunlu değildir**; tüm `gcloud` komutları Cloud Shell'de çalışır.
+- [ ] **Bilgisayarınızda:** güncel bir tarayıcı ve macOS'un kendi `ssh` istemcisi. `gcloud` komutları için iki yol da geçerlidir: tarayıcıdaki **Cloud Shell** (kurulum gerekmez) veya bilgisayarınıza kurduğunuz **Google Cloud CLI** ile yerel terminal. Komutlar iki yerde de aynıdır.
 - [ ] **Bilgi:** Linux komut satırına temel aşinalık (M01) ve SSH'nin ne olduğu (M02). Bilmiyorsanız da komutlar tek tek açıklanmıştır.
 
 > **Uyarı — Gizli bilgiler:** Pull secret, Red Hat parolanız, `kubeadmin` parolası, SSH özel anahtarı ve oturum token'ları gizlidir. Bunları hiçbir repoya, ekran görüntüsüne, sohbet kanalına veya `evidence/` dosyasına koymayın. Kanıt kaydederken proje kimliğinizi, grup e-postanızı ve IP adreslerinizi de maskeleyin.
@@ -210,7 +274,7 @@ Her fazda önce komutları **elle** çalıştırmayı öğreneceksiniz; ardında
 | Betik | Nerede çalışır | Ne yapar | Onay |
 |---|---|---|---|
 | `config.env.example` | — | Ayar şablonu. `config.env` adıyla kopyalayıp düzenlersiniz. Gizli bilgi içermez. İmaj (`IMAGE_PROJECT`, `IMAGE_FAMILY`/`IMAGE_NAME`), disk, SSH erişimi (`SSH_SOURCE_RANGE`) ve OpenShift Local sürümü (`CRC_VERSION`) buradan seçilir | — |
-| `01-preflight-local.sh` | Cloud Shell / yerel gcloud | Salt okunur ön kontroller: kimlik, proje, faturalandırma, API, ağ, makine tipi, imaj (BYOS erişimi dahil), kota | Değişiklik yapmaz |
+| `01-preflight-local.sh` | Cloud Shell / yerel gcloud | Salt okunur ön kontroller: kimlik, proje, faturalandırma, API, ağ, makine tipi, imaj (BYOS seçildiyse erişim dahil), kota | Değişiklik yapmaz |
 | `02-create-vm.sh` | Cloud Shell / yerel gcloud | SSH güvenlik duvarı kuralını ve VM'i oluşturur; VM'e betikleri kopyalama komutunu yazdırır | `--yes` + `yes` yazma; **ücretli** |
 | `03-auto-stop-schedule.sh` | Cloud Shell / yerel gcloud | Gece otomatik durdurma zamanlamasını kurar; hizmet hesabı rolünü yalnızca `--grant-service-agent-role` ile verir | `--yes` (rol için ayrıca onay) |
 | `04-tunnel.sh` | Mac (gcloud gerekir) veya Cloud Shell | SOCKS tünelini yalnızca `127.0.0.1` üzerinde açar; `oc` ve tarayıcı ayarlarını yazdırır | Değişiklik yapmaz |
@@ -228,13 +292,13 @@ Ortak davranış:
 - Ücretli veya yıkıcı betikler `--yes` ile bile etkileşimli onay ister (`yes`, VM adı veya `delete` yazmanız gerekir) ve bir terminale bağlı değillerse (ör. bir boru hattında) çalışmayı reddeder.
 - `SSH_SOURCE_RANGE="35.235.240.0/20"` ise tüm `ssh`/`scp` işlemleri IAP üzerinden (`--tunnel-through-iap`) yapılır; başka bir aralık (ör. kendi IP'niz `/32`) verirseniz doğrudan SSH kullanılır. `0.0.0.0/0` reddedilir.
 
-Betiklerin seçeneklerini her zaman önce `--help` ile okuyun. Betikleri anlamadan çalıştırmayın; her biri, rehberdeki elle adımların otomatik halidir. Betiklerin kendi özeti: [gcp/README.md](gcp/README.md). Red Hat kaydı (`subscription-manager register`) ve Cloud Access bağlantısı betiklere bırakılmaz; elle yapılır.
+Betiklerin seçeneklerini her zaman önce `--help` ile okuyun. Betikleri anlamadan çalıştırmayın; her biri, rehberdeki elle adımların otomatik halidir. Betiklerin kendi özeti: [gcp/README.md](gcp/README.md). BYOS yolunda gereken Red Hat kaydı (`subscription-manager register`) ve Cloud Access bağlantısı betiklere bırakılmaz; elle yapılır. Ana yoldaki PAYG imajında kayıt gerekmez.
 
 ---
 
-## Faz A — Google Cloud projesi, gcloud ve Red Hat Cloud Access
+## Faz A — Google Cloud projesi, gcloud ve (isteğe bağlı) Red Hat Cloud Access
 
-**Ne ve neden:** Tüm kaynakları yalnızca bu kurs için açılmış ayrı bir projede toplayacaksınız. Böylece maliyeti tek yerden izler, işiniz bitince projeyi bütünüyle kapatabilirsiniz. Ayrıca Red Hat aboneliğinizi Google Cloud'a bağlayacaksınız; bu bağlantının etkinleşmesi saatler sürebildiği için **ilk iş olarak** başlatılır. `gcloud` komutlarını Cloud Shell'de çalıştıracaksınız; bilgisayarınıza bir şey kurmanız gerekmez.
+**Ne ve neden:** Tüm kaynakları yalnızca bu kurs için açılmış ayrı bir projede toplayacaksınız. Böylece maliyeti tek yerden izler, işiniz bitince projeyi bütünüyle kapatabilirsiniz. İsteğe bağlı BYOS yolunu seçerseniz Red Hat aboneliğinizi Google Cloud'a da bağlarsınız (A.3); ana yoldaki PAYG imajı için bu adım gerekmez. `gcloud` komutlarını Cloud Shell'de veya Google Cloud CLI kurulu yerel terminalinizde çalıştırabilirsiniz; ikisi de geçerlidir.
 
 ### A.1 Ücretsiz deneme veya faturalandırma
 
@@ -252,7 +316,9 @@ Proje oluşunca projenin faturalandırma hesabına bağlı olduğunu kontrol edi
 
 > **İpucu:** Aynı işi Cloud Shell'den de yapabilirsiniz: `gcloud projects create PROJE_ID` ve ardından `gcloud billing accounts list` ile hesap kimliğini bulup `gcloud billing projects link PROJE_ID --billing-account=HESAP_KIMLIGI`. İlk seferde Console yolu daha anlaşılırdır.
 
-### A.3 Red Hat Cloud Access bağlantısını başlatın (bekleme süresi var)
+### A.3 (İsteğe bağlı, yalnızca BYOS) Red Hat Cloud Access bağlantısını başlatın
+
+> **Not:** Ana yolu (RHEL 10 PAYG) izliyorsanız bu adımı **atlayın** ve A.4'e geçin. A.3 yalnızca, lisans ücreti ödemeden kendi Developer Subscription'ınızla BYOS imajını kullanmak istiyorsanız gerekir. 2026-12-07 tarihli gerçek çalıştırmada Cloud Access bağlantısı kurulmadığı için `rhel-byos-cloud` imajları erişilebilir değildi; çalıştırma PAYG imajıyla yapıldı.
 
 Red Hat, BYOS imajlarını Google Cloud'da `rhel-byos-cloud` adlı herkese açık bir projede yayınlar, ama bu imajları yalnızca Red Hat aboneliğine bağlanmış Google kimliklerine gösterir. Bağlantı, tek tek kullanıcılarla değil bir **Google Grubu** ile kurulur (<https://docs.cloud.google.com/compute/docs/instances/create-rhel-byos-vm>, doğrulama 2026-12-07).
 
@@ -262,11 +328,16 @@ Red Hat, BYOS imajlarını Google Cloud'da `rhel-byos-cloud` adlı herkese açı
 4. **Google Compute Engine ID** alanına grubun e-posta adresini yazın.
 5. Etkinleştirilecek ürünlerde Red Hat Enterprise Linux'u seçip **Enable**'a tıklayın.
 
-Google'ın dokümanına göre bağlantının etkinleşmesi **3–4 saat** sürebilir. Bu sürede Faz A'nın kalanını ve Faz C'ye kadar olan hazırlığı yapabilirsiniz; VM'i oluşturmak (Faz B.3) için bağlantının etkinleşmesini beklersiniz. Developer Subscription'ın Cloud Access ürün listesinde nasıl göründüğü ve bu akışın uçtan uca çalıştığı doğrulanmalı.
+Google'ın dokümanına göre bağlantının etkinleşmesi **3–4 saat** sürebilir. Bu sürede Faz A'nın kalanını yapabilirsiniz; BYOS imajıyla VM oluşturmak (Faz B.3) için bağlantının etkinleşmesini beklersiniz. Developer Subscription'ın Cloud Access ürün listesinde nasıl göründüğü ve bu akışın uçtan uca çalıştığı doğrulanmalı.
 
-> **İpucu:** Beklemek istemiyorsanız aynı gün CentOS Stream 9 ile başlayabilirsiniz ([Ek A](#ek-a--yedek-yollar-rhel-9-ve-centos-stream)); RHEL 10'a sonra geçmek, VM'i silip yeniden oluşturmak demektir.
+> **İpucu:** Beklemek istemiyorsanız ana yoldaki PAYG imajıyla hemen başlayın. PAYG'den BYOS'a sonra geçmek, VM'i silip BYOS imajıyla yeniden oluşturmak demektir (J.1 + J.2, sonra B.0 ve B.3).
 
-### A.4 Cloud Shell'i açma
+### A.4 Cloud Shell'i veya yerel terminali açma
+
+`gcloud` komutlarını iki yerden çalıştırabilirsiniz; ikisi de geçerlidir ve komutlar aynıdır:
+
+- **Cloud Shell** (aşağıda): kurulum gerektirmez.
+- **Yerel terminal:** Google Cloud CLI'ı bilgisayarınıza kurup (<https://cloud.google.com/sdk/docs/install>) `gcloud init` ile hesabınızı ve projenizi seçtiyseniz rehberdeki tüm `gcloud` komutları orada da aynen çalışır. Rehberde "Cloud Shell'de" yazan her yer, sizin için "`gcloud` çalıştırdığınız terminalde" demektir.
 
 Console'un sağ üstündeki **Activate Cloud Shell** (`>_`) simgesine tıklayın. Alt tarafta bir terminal açılır. Cloud Shell'de `gcloud` kurulu ve hesabınızla oturum açılmış durumdadır.
 
@@ -277,11 +348,11 @@ Cloud Shell sınırları (<https://docs.cloud.google.com/shell/docs/quotas-limit
 - Haftalık varsayılan kullanım kotası 50 saattir.
 - 120 gün hiç kullanılmazsa ev dizini silinir.
 
-> **Not:** Google Cloud CLI'ı bilgisayarınıza kurmayı tercih ederseniz (<https://cloud.google.com/sdk/docs/install>), aşağıdaki komutların hepsi orada da aynen çalışır. Kurulum birkaç yüz MB disk kaplar; disk alanınız azsa Cloud Shell'de kalın.
+> **Not:** Google Cloud CLI kurulumu birkaç yüz MB disk kaplar; disk alanınız azsa Cloud Shell'de kalın.
 
 ### A.5 Oturum değişkenleri
 
-Komutları her seferinde proje kimliği yazmadan, hatasız çalıştırmak için değişkenleri bir dosyada tutacaksınız. Cloud Shell'in ev dizini kalıcı olduğu için dosya oturumlar arasında korunur.
+Komutları her seferinde proje kimliği yazmadan, hatasız çalıştırmak için değişkenleri bir dosyada tutacaksınız. Cloud Shell'in ev dizini kalıcı olduğu için dosya oturumlar arasında korunur; yerel terminalde de ev dizininizde kalır.
 
 ```bash
 cat > ~/crc-env.sh <<'EOF'
@@ -289,10 +360,14 @@ export PROJECT_ID="kendi-proje-kimliginiz"
 export REGION="europe-west1"
 export ZONE="europe-west1-b"
 export VM_NAME="crc-host"
-# Host image. Main path: RHEL 10 BYOS (family name to be confirmed in Faz B.0).
-export IMAGE_PROJECT="rhel-byos-cloud"
-export IMAGE_FAMILY="rhel-10-byos"
+# Host image. Main path: RHEL 10 pay-as-you-go (PAYG), license billed hourly by Google.
+export IMAGE_PROJECT="rhel-cloud"
+export IMAGE_FAMILY="rhel-10"
+# Optional: RHEL 10 BYOS, only after Red Hat Cloud Access is linked (A.3);
+# family name to be confirmed in Faz B.0.
+#   RHEL 10 BYOS:     IMAGE_PROJECT="rhel-byos-cloud" IMAGE_FAMILY="rhel-10-byos"
 # Fallbacks (Ek A):
+#   RHEL 9 PAYG:      IMAGE_PROJECT="rhel-cloud"      IMAGE_FAMILY="rhel-9"
 #   RHEL 9 BYOS:      IMAGE_PROJECT="rhel-byos-cloud" IMAGE_FAMILY="rhel-9-byos"
 #   CentOS Stream 9:  IMAGE_PROJECT="centos-cloud"    IMAGE_FAMILY="centos-stream-9"
 #   CentOS Stream 10: IMAGE_PROJECT="centos-cloud"    IMAGE_FAMILY="centos-stream-10"
@@ -339,10 +414,10 @@ gcloud compute machine-types describe n2-standard-8 --zone="$ZONE" --format="val
 n2-standard-8	8	32768
 ```
 
-Şimdi kotaları kontrol edin. VM 8 vCPU ister; hem bölgesel N2 kotası hem de tüm bölgeler için toplam CPU kotası en az 8 boş vCPU bırakmalıdır.
+Şimdi kotaları kontrol edin. VM 8 vCPU ister; hem bölgesel N2 kotası hem de tüm bölgeler için toplam CPU kotası en az 8 boş vCPU bırakmalıdır. `PREEMPTIBLE_CPUS` satırı, Spot VM oluşturup oluşturamayacağınızı gösterir.
 
 ```bash
-gcloud compute regions describe "$REGION" --flatten="quotas[]" --format="table(quotas.metric,quotas.limit,quotas.usage)" | grep -E "METRIC|^CPUS |^N2_CPUS |^DISKS_TOTAL_GB |^IN_USE_ADDRESSES "
+gcloud compute regions describe "$REGION" --flatten="quotas[]" --format="table(quotas.metric,quotas.limit,quotas.usage)" | grep -E "METRIC|^CPUS |^N2_CPUS |^PREEMPTIBLE_CPUS |^DISKS_TOTAL_GB |^IN_USE_ADDRESSES "
 gcloud compute project-info describe --flatten="quotas[]" --format="table(quotas.metric,quotas.limit,quotas.usage)" | grep -E "METRIC|CPUS_ALL_REGIONS"
 ```
 
@@ -350,19 +425,28 @@ gcloud compute project-info describe --flatten="quotas[]" --format="table(quotas
 - `--format="table(...)"`: Yalnızca kota adı, sınır ve kullanım sütunlarını gösterir.
 - `grep -E`: İlgili satırları süzer.
 
-**Örnek çıktı** (sayılar hesabınıza göre değişir):
+**Örnek çıktı** (sayılar hesabınıza göre değişir; değerler 2026-12-07 tarihli ücretsiz deneme projesindeki gerçek çalıştırmadan):
 
 ```text
-METRIC            LIMIT   USAGE
-CPUS              24.0    0.0
-DISKS_TOTAL_GB    4096.0  0.0
-IN_USE_ADDRESSES  8.0     0.0
-N2_CPUS           24.0    0.0
-METRIC            LIMIT   USAGE
-CPUS_ALL_REGIONS  32.0    0.0
+METRIC                LIMIT   USAGE
+CPUS                  200.0   0.0
+DISKS_TOTAL_GB        2458.0  0.0
+IN_USE_ADDRESSES      8.0     0.0
+N2_CPUS               200.0   0.0
+PREEMPTIBLE_CPUS      0.0     0.0
+METRIC                LIMIT   USAGE
+CPUS_ALL_REGIONS      16.0    0.0
 ```
 
-Beklenen: `N2_CPUS`, `CPUS` ve `CPUS_ALL_REGIONS` için `LIMIT - USAGE` en az 8; `DISKS_TOTAL_GB` için en az 150. Aynı bilgiyi Console'da **IAM & Admin** → **Quotas & system limits** sayfasında da görebilirsiniz. Komut çıktısındaki sütun düzeni gcloud sürümüne göre değişebilir (doğrulanmalı).
+Beklenen: `N2_CPUS`, `CPUS` ve `CPUS_ALL_REGIONS` için `LIMIT - USAGE` en az 8; `DISKS_TOTAL_GB` için en az 150. Aynı bilgiyi Console'da **IAM & Admin** → **Quotas & system limits** sayfasında da görebilirsiniz. Komut çıktısındaki sütun düzeni gcloud sürümüne göre değişebilir. (Örnekteki `IN_USE_ADDRESSES` satırı gerçek çalıştırmada süzülmedi; değeri örnektir.)
+
+Ücretsiz denemede tablodaki en dar kota `CPUS_ALL_REGIONS = 16`'dır: bölgesel `CPUS` ve `N2_CPUS` 200 görünse bile tüm projede aynı anda en fazla 16 vCPU kullanabilirsiniz. 8 vCPU'luk bir VM buna sığar.
+
+> **Uyarı — Ücretsiz denemede Spot yok:** `PREEMPTIBLE_CPUS` sınırı `0` ise Spot VM oluşturamazsınız. Ücretsiz denemede bu kota artırılamaz; B.3'teki **on-demand** komutu kullanın, Spot varyantını atlayın.
+
+![A.7 kota kontrolü: n2-standard-8 makine tipi, PREEMPTIBLE_CPUS 0, N2_CPUS 200 ve CPUS_ALL_REGIONS 16](images/a7-quota.png)
+
+*Gerçek çalıştırma (ücretsiz deneme, 2026-12-07): `n2-standard-8` zone'da mevcut; `PREEMPTIBLE_CPUS` 0 (Spot yok), `CPUS_ALL_REGIONS` 16.*
 
 > **Uyarı:** Kota yetersizse ücretsiz deneme hesabında artış isteyemezsiniz. Seçenekleriniz: başka bir bölgeyi denemek, ücretli hesaba geçmek (sizin kararınız, maliyet doğurur) veya bu rehber yerine Developer Sandbox'ı (ENV-00) kullanmak. Daha küçük bir makine (ör. 4 vCPU) **önerilmez**: OpenShift Local en az 4 CPU ister ve host'a hiç pay kalmaz.
 
@@ -383,7 +467,7 @@ nano config.env
 ./01-preflight-local.sh
 ```
 
-Red Hat Cloud Access bağlantısı (A.3) betikle yapılmaz; her zaman Console'dan elle yapılır.
+`config.env.example` varsayılan olarak ana yoldaki PAYG imajını (`IMAGE_PROJECT="rhel-cloud"`, `IMAGE_FAMILY="rhel-10"`) kullanır; BYOS satırları açıklama olarak durur. İsteğe bağlı Red Hat Cloud Access bağlantısı (A.3) betikle yapılmaz; her zaman Console'dan elle yapılır.
 
 ### Doğrulama (Faz A)
 
@@ -408,7 +492,7 @@ compute.googleapis.com
 iap.googleapis.com
 ```
 
-Beklenen: `project` sizin proje kimliğiniz; iki API de listede; A.7'de kota yeterli; A.3'te Cloud Access sağlayıcısı Red Hat portalında görünüyor.
+Beklenen: `project` sizin proje kimliğiniz; iki API de listede; A.7'de kota yeterli; bütçe krediler hariç ve proje kapsamlı olarak kurulu. Yerel terminalde `Your active configuration is` satırında `default` gibi farklı bir ad görebilirsiniz. BYOS yolunu seçtiyseniz A.3'teki Cloud Access sağlayıcısı Red Hat portalında görünüyor.
 
 ---
 
@@ -421,29 +505,46 @@ Beklenen: `project` sizin proje kimliğiniz; iki API de listede; A.7'de kota yet
 | Makine tipi | `n2-standard-8` (8 vCPU, 32 GiB) | Intel işlemcili; iç içe sanallaştırmayı destekler. 8 vCPU = 4 fiziksel çekirdek × 2 iş parçacığı; OpenShift Local'ın "4 fiziksel çekirdek" asgarisini karşılar. 32 GiB, CRC VM'ine 24 GiB verip izlemeyi açmaya yeter |
 | Desteklenmeyen seriler | E2, Arm, AMD (N4D hariç), bellek optimize (M4/M4N hariç) | Google Cloud bu serilerde iç içe sanallaştırma sunmaz |
 | İşlemci seviyesi | x86-64-v3 | RHEL 10, x86-64-v3 (AVX2 gibi komut setleri) gerektirir. N2'nin Intel Cascade Lake / Ice Lake işlemcileri bu seviyeyi karşılar; Google Cloud'un RHEL 10 için hariç tuttuğu seriler arasında N2 yoktur. Faz D.2'de kontrol edeceksiniz |
-| İşletim sistemi | RHEL 10 BYOS (`rhel-byos-cloud`) | [Host işletim sistemi seçimi](#host-işletim-sistemi-seçimi) |
+| İşletim sistemi | RHEL 10 PAYG (`rhel-cloud` / `rhel-10`); isteğe bağlı RHEL 10 BYOS (`rhel-byos-cloud`) | [Host işletim sistemi seçimi](#host-işletim-sistemi-seçimi) |
 | Disk | **150 GB** `pd-balanced` | İki OpenShift sürümünün bundle'ını birlikte tutmak için (hesap aşağıda) |
 | Çalışma süresi sınırı | 8 saat, sonra `STOP` | Unutulan VM'e karşı güvenlik ağı. Süre VM her başlatıldığında yeniden sayılır |
 | Ağ etiketi | `crc-host-ssh` | Yalnızca bu VM'e uygulanan SSH güvenlik duvarı kuralı için |
 
-**Disk hesabı** (yardımcı betiklerle aynı varsayımlar):
+**Disk hesabı** (2026-12-07 tarihli gerçek çalıştırmadaki ölçümlerle güncellendi):
 
 | Kalem | Boyut | Dayanak |
 |---|---|---|
-| OpenShift 5.0.0 bundle (sıkıştırılmış) | 5,345,623,457 bayt ≈ 5.0 GiB | `versions.yaml`, doğrulandı |
-| OpenShift 4.22.14 bundle (sıkıştırılmış) | 6,332,459,209 bayt ≈ 5.9 GiB | `versions.yaml`, doğrulandı |
-| Açılmış bundle'lar | Sıkıştırılmış boyutun en fazla 3 katı kabul edildi ≈ 32.7 GiB | **Varsayım, doğrulanmadı** |
-| Çalışan tek cluster'ın diski | En fazla 80 GiB (`disk-size 80`, Faz F.3) | Aynı anda tek instance |
-| İşletim sistemi, paketler, `crc` programları | ≈ 10 GiB | Varsayım |
-| **Toplam** | ≈ 134 GiB | 150 GB seçildi, ~16 GiB pay kalır |
+| OpenShift 5.0.0 bundle (sıkıştırılmış, indirilen) | 5,345,623,457 bayt ≈ 5.0 GiB | `versions.yaml`, doğrulandı |
+| OpenShift 4.22.14 bundle (sıkıştırılmış, indirilen) | 6,332,459,209 bayt ≈ 5.9 GiB | `versions.yaml`, doğrulandı |
+| Bir sürümün bundle önbelleği (`~/.crc/cache`, sıkıştırılmış + açılmış) | ≈ 25 GB | **Ölçüldü** (gerçek çalıştırma, `crc setup` sonrası) |
+| İki sürümün önbelleği birlikte | ≈ 50 GB | Tahmin: ölçülen değerin iki katı. İkinci sürümün önbelleği ölçülmedi; 4.22 bundle'ı daha büyük olduğu için biraz fazla olabilir |
+| Çalışan tek cluster'ın diski | En fazla 80 GiB (`disk-size 80`, Faz F.3) | Aynı anda tek instance; ölçülmedi (Faz F çalıştırılmadı) |
+| İşletim sistemi, paketler, `crc` programları, indirilen arşivler | ≈ 7 GB | **Ölçüldü**: `crc setup` sonrası toplam kullanım 32 GB − önbellek 25 GB |
+| **Toplam** | ≈ 137 GB | 150 GB seçildi, ~13 GB pay kalır |
 
-- Çapraz kontrol: Bir kullanıcı raporunda (OpenShift 4.18, crc-org/crc#4730) tek sürümün önbelleği ~28 GB görünüyor. Bu değer iki sürüm için de geçerliyse toplam ~146 GiB'e çıkar ve pay çok azalır. Gerçek değerleri `df -h /` ve `du -sh ~/.crc/cache` ile ölçüp `field-notes.md`'ye yazın; disk daralırsa kullanmadığınız sürümün önbelleğini silin (H.5).
+- Ölçüm: Gerçek çalıştırmada iki OpenShift Local programı kurulu ve bir sürümün önbelleği hazırken kök dosya sisteminde 150 GB'ın 32 GB'ı kullanılıyordu. Kendi değerlerinizi `df -h /` ve `du -sh ~/.crc/cache` ile ölçüp `field-notes.md`'ye yazın; disk daralırsa kullanmadığınız sürümün önbelleğini silin (H.5).
 - Yalnızca tek sürüm kullanacaksanız 100 GB disk ile `disk-size 60` yeterli olmalıdır.
 - Disk sonradan büyütülebilir ama küçültülemez.
 
-### B.0 BYOS imajını bulun (Cloud Shell'de)
+### B.0 İmajı kontrol edin (Cloud Shell'de)
 
-A.3'teki Cloud Access bağlantısı etkinleştiyse RHEL BYOS imajlarını görebilirsiniz:
+**Ana yol — RHEL 10 PAYG:** `rhel-cloud` projesindeki imajlar her projede görünür. Ailenin hangi imaja çözümlendiğini kontrol edin:
+
+```bash
+gcloud compute images describe-from-family "$IMAGE_FAMILY" --project="$IMAGE_PROJECT" --format="value(name,family,status)"
+```
+
+- `describe-from-family`: Ailenin (`rhel-10`) o anki en güncel imajını gösterir. `IMAGE_PROJECT` ve `IMAGE_FAMILY` A.5'te tanımlandı.
+
+**Örnek çıktı** (imaj adındaki tarih değişir):
+
+```text
+rhel-10-v20261201	rhel-10	READY
+```
+
+Komut bir imaj adı döndürüyorsa B.1'e geçin. 2026-12-07 tarihli gerçek çalıştırmada bu aileden açılan VM RHEL 10.3 ile geldi.
+
+**İsteğe bağlı — RHEL 10 BYOS:** A.3'teki Cloud Access bağlantısı etkinleştiyse RHEL BYOS imajlarını görebilirsiniz:
 
 ```bash
 gcloud compute images list --project=rhel-byos-cloud --filter="name~rhel-10" --format="table(name,family,status)"
@@ -459,13 +560,13 @@ NAME                       FAMILY        STATUS
 rhel-10-byos-v20261201     rhel-10-byos  READY
 ```
 
-- Listede bir `FAMILY` değeri görüyorsanız `~/crc-env.sh` içindeki `IMAGE_FAMILY`'yi ona eşitleyin. Aile her zaman en güncel imajı seçer.
+- Listede bir `FAMILY` değeri görüyorsanız `~/crc-env.sh` içindeki `IMAGE_PROJECT="rhel-byos-cloud"` ve `IMAGE_FAMILY`'yi ona eşitleyin, `source ~/crc-env.sh` çalıştırın. Aile her zaman en güncel imajı seçer.
 - `FAMILY` boşsa B.3'teki komutta `--image-family="$IMAGE_FAMILY"` yerine `--image=IMAJ_ADI` kullanın.
-- Liste boşsa bağlantı henüz etkinleşmemiştir veya Google Cloud'a girdiğiniz hesap grupta değildir; bekleyin veya Ek A'daki CentOS Stream 9 yoluna geçin.
+- Liste boşsa bağlantı henüz etkinleşmemiştir veya Google Cloud'a girdiğiniz hesap grupta değildir. 2026-12-07 tarihli gerçek çalıştırmada Cloud Access kurulmadığı için BYOS imajları erişilebilir değildi. Bekleyin veya ana yoldaki PAYG imajıyla devam edin.
 
 ### B.1 SSH için güvenlik duvarı kuralı (IAP)
 
-Cloud Shell'in sabit bir IP adresi yoktur. Bu yüzden Cloud Shell'den VM'e **IAP üzerinden** bağlanacaksınız. IAP bağlantıları Google'ın `35.235.240.0/20` adres aralığından gelir; bu aralığa yalnızca 22. portu açan bir kural oluşturun:
+Cloud Shell'in sabit bir IP adresi yoktur. Bu yüzden Cloud Shell'den (ve yerel terminalden `gcloud` ile) VM'e **IAP üzerinden** bağlanacaksınız. IAP bağlantıları Google'ın `35.235.240.0/20` adres aralığından gelir; bu aralığa yalnızca 22. portu açan bir kural oluşturun:
 
 ```bash
 gcloud compute firewall-rules create crc-host-allow-ssh \
@@ -506,7 +607,7 @@ default-allow-rdp       default  INGRESS    0.0.0.0/0        tcp:3389
 default-allow-ssh       default  INGRESS    0.0.0.0/0        tcp:22
 ```
 
-Bu proje yalnızca bu kurs içinse, tüm internete açık SSH ve RDP kurallarını silmenizi öneririz:
+2026-12-07 tarihli gerçek çalıştırmadaki projede de `default-allow-ssh` kuralı (kaynak `0.0.0.0/0`) hazır bulunuyordu. Bu adım bir **öneridir**; rehberin geri kalanı bu kurallar silinse de silinmese de çalışır, çünkü bağlantı B.1'deki IAP kuralıyla yapılır. Bu proje yalnızca bu kurs içinse, tüm internete açık SSH ve RDP kurallarını silmenizi öneririz:
 
 > **Uyarı:** Aşağıdaki komut güvenlik duvarı kurallarını siler. Aynı projede başka VM'leriniz varsa ve onlara bu kurallarla bağlanıyorsanız bağlantınız kesilir. Yalnızca bu kurs için açtığınız projede çalıştırın. Komut onay ister.
 
@@ -516,7 +617,7 @@ gcloud compute firewall-rules delete default-allow-ssh default-allow-rdp --proje
 
 ### B.3 VM'i oluşturun
 
-> **Uyarı — Ücretli adım:** Bu komut ücretli bir VM oluşturur ve VM **hemen çalışmaya başlar**. europe-west1'de on-demand fiyatla saatte ≈ 0.43 USD makine ücreti ve ayda ≈ 15 USD disk ücreti başlar. Devam etmeden önce bütçe uyarısını kurduğunuzdan emin olun.
+> **Uyarı — Ücretli adım:** Bu komut ücretli bir VM oluşturur ve VM **hemen çalışmaya başlar**. europe-west1'de on-demand fiyatla saatte ≈ 0.43 USD makine ücreti, RHEL 10 PAYG imajıyla saatte ≈ 0.12 USD lisans ücreti (toplam ≈ 0.55 USD/saat, IP dahil) ve ayda ≈ 15 USD disk ücreti başlar. Devam etmeden önce bütçe uyarısını (krediler hariç) kurduğunuzdan emin olun.
 
 ```bash
 gcloud compute instances create "$VM_NAME" \
@@ -537,7 +638,7 @@ gcloud compute instances create "$VM_NAME" \
 
 - `--machine-type=n2-standard-8`: 8 vCPU, 32 GiB bellek.
 - `--enable-nested-virtualization`: VM'e Intel VT-x uzantısını iletir; VM içinde KVM çalışabilir. **Bu bayrak olmadan OpenShift Local çalışmaz.**
-- `--image-family="$IMAGE_FAMILY" --image-project="$IMAGE_PROJECT"`: B.0'da doğruladığınız RHEL 10 BYOS imaj ailesi. Aile yoksa bu iki satır yerine `--image=IMAJ_ADI --image-project=rhel-byos-cloud` yazın.
+- `--image-family="$IMAGE_FAMILY" --image-project="$IMAGE_PROJECT"`: B.0'da doğruladığınız imaj ailesi. Ana yolda `rhel-10` / `rhel-cloud` (PAYG). İsteğe bağlı BYOS yolunda aile yoksa bu iki satır yerine `--image=IMAJ_ADI --image-project=rhel-byos-cloud` yazın.
 - `--boot-disk-size=150GB --boot-disk-type=pd-balanced`: 150 GB dengeli kalıcı disk.
 - `--tags=crc-host-ssh`: B.1'deki güvenlik duvarı kuralı bu VM'e uygulanır.
 - `--no-service-account --no-scopes`: VM'e hiçbir Google Cloud hizmet hesabı ve API yetkisi verilmez. VM'in Google Cloud API'lerini çağırması gerekmez; bu yüzden en az yetki ilkesine uygun olarak yetki vermeyiz. VM yine internete çıkabilir, paket ve bundle indirebilir.
@@ -546,7 +647,11 @@ gcloud compute instances create "$VM_NAME" \
 
 > **Not:** 8 saatlik bir ders gününde süre dolabilir; VM durursa yeniden başlatırsınız ve süre sıfırdan sayılır. Daha kısa bir güvenlik ağı isterseniz `--max-run-duration=6h` kullanın.
 
-**Spot varyantı (pratik için, daha ucuz):** Aynı komuta `--provisioning-model=SPOT` satırını ekleyin:
+**Spot varyantı (yalnızca ücretli hesapta; pratik için, daha ucuz):**
+
+> **Uyarı:** Ücretsiz denemede Spot VM oluşturulamaz (`PREEMPTIBLE_CPUS = 0`, bkz. A.7). Ücretsiz denemedeyseniz bu varyantı atlayın. PAYG imajında RHEL lisans ücreti Spot'ta da indirimsiz ödenir.
+
+Aynı komuta `--provisioning-model=SPOT` satırını ekleyin:
 
 ```bash
 gcloud compute instances create "$VM_NAME" \
@@ -574,11 +679,17 @@ Aynı adla iki VM oluşturamazsınız; on-demand **veya** Spot'tan yalnızca bir
 
 ```text
 Created [https://www.googleapis.com/compute/v1/projects/ornek-proje-123456/zones/europe-west1-b/instances/crc-host].
+WARNING: Some requests generated warnings:
+ - Disk size: '150 GB' is larger than image size: '20 GB'. You might need to resize the root repartition manually if the operating system does not support automatic resizing.
 NAME      ZONE            MACHINE_TYPE   PREEMPTIBLE  INTERNAL_IP  EXTERNAL_IP   STATUS
 crc-host  europe-west1-b  n2-standard-8               10.132.0.2   203.0.113.25  RUNNING
 ```
 
-Disk boyutu imaj boyutundan büyük olduğu için bir uyarı görebilirsiniz. Kök dosya sisteminin ilk açılışta diske göre büyüdüğünü Faz D'de `df -h /` ile kontrol edeceksiniz; büyümediyse [Faz I](#faz-i--sorun-giderme)'ya bakın.
+Disk boyutu imaj boyutundan büyük olduğu için yukarıdaki uyarıyı görürsünüz. **Elle bir şey yapmanız gerekmez:** 2026-12-07 tarihli gerçek çalıştırmada RHEL 10 PAYG imajının kök dosya sistemi ilk açılışta 150 GB diske kendiliğinden büyüdü (`growpart` / `xfs_growfs` gerekmedi). Faz D.2'de bunu yalnızca `df -h /` ile kontrol edeceksiniz; büyümediyse [Faz I](#faz-i--sorun-giderme)'ya bakın.
+
+![B.1–B.3: SSH güvenlik duvarı kuralı ve VM oluşturma çıktısı, disk boyutu uyarısı ve RUNNING durumu](images/b3-create-vm.png)
+
+*Gerçek çalıştırma (2026-12-07): IAP SSH kuralı oluşturuldu, VM `RUNNING`; "Disk size ... larger than image size" uyarısı göründü ama elle büyütme gerekmedi.*
 
 ### B.4 Aynı işi betikle yapmak
 
@@ -591,7 +702,7 @@ cd ~/openshift/environments/ENV-01-openshift-local/gcp
 
 - `./02-create-vm.sh` (seçeneksiz): Yalnızca planı yazdırır: VM adı, makine tipi, disk, imaj, bölge/zone, fiyatlandırma modeli, iç içe sanallaştırma, SSH kuralı. Hiçbir şey oluşturmaz.
 - `./02-create-vm.sh --yes`: Planı yeniden gösterir ve sizden `yes` yazmanızı ister. Onaydan sonra, yoksa, SSH kuralını (`crc-host-allow-ssh`, kaynak `SSH_SOURCE_RANGE`) ve VM'i oluşturur. Var olan kural veya VM'e dokunmaz. VM'i `--no-service-account --no-scopes` ve `MAX_RUN_DURATION` (varsayılan `8h`, sonra `STOP`) ile oluşturur. Bir terminale bağlı değilseniz çalışmayı reddeder.
-- Değerler `config.env`'den gelir: imaj için `IMAGE_PROJECT` ve `IMAGE_FAMILY`/`IMAGE_NAME`, disk için `BOOT_DISK_SIZE_GB` (varsayılan 150), Spot için `PROVISIONING_MODEL="SPOT"`.
+- Değerler `config.env`'den gelir: imaj için `IMAGE_PROJECT` ve `IMAGE_FAMILY`/`IMAGE_NAME` (varsayılan `rhel-cloud` / `rhel-10`, PAYG), disk için `BOOT_DISK_SIZE_GB` (varsayılan 150), Spot için `PROVISIONING_MODEL="SPOT"` (ücretsiz denemede kullanılamaz).
 - Betik B.2'deki varsayılan kuralları **silmez**; `01-preflight-local.sh` yalnızca listeler.
 - Betik sonunda VM'e yardımcı betikleri kopyalama komutunu yazdırır (D.6'da kullanacaksınız).
 
@@ -611,8 +722,10 @@ scheduling:
   automaticRestart: true
   instanceTerminationAction: STOP
   maxRunDuration:
+    nanos: 0
     seconds: '28800'
   onHostMaintenance: MIGRATE
+  preemptible: false
   provisioningModel: STANDARD
 status: RUNNING
 tags:
@@ -620,7 +733,11 @@ tags:
   - crc-host-ssh
 ```
 
-Beklenen: `enableNestedVirtualization: true`, `instanceTerminationAction: STOP`, `maxRunDuration` 28800 saniye (8 saat), etiket `crc-host-ssh`. Spot seçtiyseniz `provisioningModel: SPOT`. Alanların tam görünümü gcloud sürümüne göre değişebilir (doğrulanmalı).
+Beklenen: `enableNestedVirtualization: true`, `instanceTerminationAction: STOP`, `maxRunDuration` 28800 saniye (8 saat), etiket `crc-host-ssh`. Spot seçtiyseniz (yalnızca ücretli hesapta) `provisioningModel: SPOT`. Alanların tam görünümü gcloud sürümüne göre değişebilir; yukarıdaki alanlar 2026-12-07 tarihli gerçek çalıştırmadakiyle aynıdır.
+
+![Faz B doğrulaması: iç içe sanallaştırma açık, STOP eylemi, 28800 saniye çalışma sınırı ve crc-host-ssh etiketi](images/b-verify-vm.png)
+
+*Gerçek çalıştırma (2026-12-07): `enableNestedVirtualization: true`, `instanceTerminationAction: STOP`, `maxRunDuration` 28800 saniye, etiket `crc-host-ssh`.*
 
 ---
 
@@ -656,6 +773,7 @@ gcloud projects add-iam-policy-binding "$PROJECT_ID" \
 - `--member`: Compute Engine Service Agent'ın e-posta biçimi `service-PROJE_NUMARASI@compute-system.iam.gserviceaccount.com`'dur.
 - `--role`: VM başlatma/durdurma izinlerini (`compute.instances.start`, `compute.instances.stop`) içeren rol. Geniş bir roldür; daha sıkı güvenlik isteyen ortamlarda yalnızca bu iki izni içeren özel rol tanımlanabilir.
 - `--condition=None`: Koşulsuz bağlama. Projede koşullu bağlama yoksa gcloud bu bayrağı sormadan geçebilir.
+- İsterseniz komutun sonuna `--format=none` ekleyin: komut projenin tüm IAM politikasını ekrana basmaz, yalnızca `Updated IAM policy for project [...]` satırını yazar.
 
 ### C.2 Zamanlamayı oluşturun ve VM'e bağlayın
 
@@ -714,21 +832,27 @@ status: READY
 https://www.googleapis.com/compute/v1/projects/ornek-proje-123456/regions/europe-west1/resourcePolicies/crc-host-auto-stop
 ```
 
-Beklenen: politika `READY`, VM'in `resourcePolicies` alanında politikanın adresi görünüyor. İlk gece VM'in 23:00–23:15 arasında durduğunu Console'daki VM sayfasından veya ertesi gün `gcloud compute operations list --filter="targetLink~$VM_NAME" --limit=5` ile kontrol edin.
+Beklenen: politika `READY`, VM'in `resourcePolicies` alanında politikanın adresi görünüyor.
+
+![Faz C: hizmet hesabına rol verilmesi, 23:00 durdurma zamanlamasının oluşturulup VM'e bağlanması](images/c-auto-stop.png)
+
+*Gerçek çalıştırma (2026-12-07): IAM rolü verildi, `crc-host-auto-stop` zamanlaması oluşturuldu ve VM'in `resourcePolicies` alanında görünüyor.*
+
+İlk gece VM'in 23:00–23:15 arasında durduğunu Console'daki VM sayfasından veya ertesi gün `gcloud compute operations list --filter="targetLink~$VM_NAME" --limit=5` ile kontrol edin.
 
 ---
 
 ## Faz D — VM'e bağlanma ve host hazırlığı
 
-**Ne ve neden:** VM'e SSH ile bağlanıp iç içe sanallaştırmanın gerçekten çalıştığını doğrulayacak, RHEL'i Red Hat'e kaydedecek, OpenShift Local'ın ihtiyaç duyduğu paketleri kuracak ve kullanıcınızı hazırlayacaksınız.
+**Ne ve neden:** VM'e SSH ile bağlanıp iç içe sanallaştırmanın gerçekten çalıştığını doğrulayacak, (yalnızca BYOS'ta) RHEL'i Red Hat'e kaydedecek, OpenShift Local'ın ihtiyaç duyduğu paketleri kuracak ve kullanıcınızı hazırlayacaksınız.
 
-### D.1 Cloud Shell'den bağlanın
+### D.1 Cloud Shell'den (veya yerel terminalden) bağlanın
 
 ```bash
 gcloud compute ssh "$VM_NAME" --zone="$ZONE" --tunnel-through-iap
 ```
 
-- `gcloud compute ssh`: VM'e SSH bağlantısı açar. İlk seferde Cloud Shell'de bir SSH anahtar çifti (`~/.ssh/google_compute_engine`) oluşturur ve genel anahtarı projeye ekler. Anahtar için parola (passphrase) sorar; bir parola belirlemeniz önerilir.
+- `gcloud compute ssh`: VM'e SSH bağlantısı açar. İlk seferde Cloud Shell'de (veya yerel bilgisayarınızda) bir SSH anahtar çifti (`~/.ssh/google_compute_engine`) oluşturur ve genel anahtarı projeye ekler. Anahtar için parola (passphrase) sorar; bir parola belirlemeniz önerilir.
 - `--tunnel-through-iap`: Bağlantıyı IAP üzerinden kurar (B.1'deki kural sayesinde).
 
 Bağlandığınızda komut istemi `kullaniciadi@crc-host` biçimine döner. Bu kullanıcı **root değildir** ve parolasız `sudo` yetkisine sahiptir. OpenShift Local root ile çalıştırılmaz; tüm `crc` komutlarını bu kullanıcıyla çalıştıracaksınız.
@@ -751,8 +875,8 @@ lsmod | grep kvm
 - `/etc/os-release`: Dağıtım ve sürüm.
 - `nproc`: Görünen vCPU sayısı (8 beklenir).
 - `free -g`: Bellek, GiB cinsinden (toplam ~31 beklenir).
-- `df -h /`: Kök dosya sisteminin boyutu (~150G beklenir).
-- `grep -cwE 'vmx|svm' /proc/cpuinfo`: CPU bayraklarında Intel `vmx` veya AMD `svm` geçen satırları sayar. **0 dışındaki her sonuç** iç içe sanallaştırmanın açık olduğunu gösterir (Google Cloud dokümanındaki doğrulama komutu). Her vCPU için bir satır olduğundan 8 beklenir.
+- `df -h /`: Kök dosya sisteminin boyutu (~150G beklenir). Bu yalnızca bir kontroldür: gerçek çalıştırmada kök dosya sistemi ilk açılışta diske kendiliğinden büyüdü; elle `growpart` / `xfs_growfs` gerekmedi.
+- `grep -cwE 'vmx|svm' /proc/cpuinfo`: CPU bayraklarında Intel `vmx` veya AMD `svm` geçen satırları sayar. **0'dan büyük her sonuç** iç içe sanallaştırmanın açık olduğunu gösterir (Google Cloud dokümanındaki doğrulama komutu). Sayının vCPU sayısına eşit olması beklenmez: güncel çekirdekler her CPU için `flags` satırına ek olarak ayrı bir `vmx flags` satırı da yazar. Gerçek çalıştırmada `n2-standard-8` (8 vCPU) üzerinde sonuç **16** idi.
 - `ls -l /dev/kvm`: KVM aygıt dosyası. OpenShift Local'ın ön kontrolü bu dosyayı arar.
 - `lsmod | grep kvm`: Yüklü KVM çekirdek modülleri (`kvm_intel` ve `kvm`).
 - `ld-linux-x86-64.so.2 --help`: Sistem kütüphane yükleyicisinin, işlemcinin hangi x86-64 seviyelerini desteklediğini gösteren çıktısı. RHEL 10 için `x86-64-v3 (supported, ...)` beklenir. VM RHEL 10 ile açıldıysa bu zaten sağlanmıştır; komut bunu kayıt altına almanızı sağlar.
@@ -761,25 +885,32 @@ lsmod | grep kvm
 
 ```text
 NAME="Red Hat Enterprise Linux"
-VERSION="10.1 (Coughlan)"
+VERSION="10.3 (Coughlan)"
 8
                total        used        free      shared  buff/cache   available
 Mem:              31           0          30           0           0          30
 Swap:              0           0           0
 Filesystem      Size  Used Avail Use% Mounted on
-/dev/sda2       150G  3.1G  147G   3% /
-8
-crw-rw-rw-. 1 root kvm 10, 232 Dec  7 09:12 /dev/kvm
-kvm_intel             450560  0
-kvm                  1404928  1 kvm_intel
+/dev/sda2       150G  5.7G  145G   4% /
+16
+crw-rw-rw-. 1 root kvm 10, 232 Dec  7 14:04 /dev/kvm
+kvm_intel             540672  0
+kvm                  1437696  1 kvm_intel
+irqbypass              12288  1 kvm
   x86-64-v4 (supported, searched)
   x86-64-v3 (supported, searched)
   x86-64-v2 (supported, searched)
 ```
 
+![D.2 host kontrolleri: RHEL 10.3, 150G kök dosya sistemi, vmx sayısı 16, /dev/kvm, kvm_intel ve x86-64-v3 desteği](images/d2-host-checks.png)
+
+*Gerçek çalıştırma (2026-12-07, RHEL 10.3 PAYG): kök dosya sistemi kendiliğinden 150G olmuş, `vmx|svm` sayısı 16 (8 vCPU), `/dev/kvm` ve `kvm_intel` mevcut, x86-64-v3 destekleniyor.*
+
 > **Uyarı:** `grep -cwE` sonucu `0` ise veya `/dev/kvm` yoksa **devam etmeyin**. VM iç içe sanallaştırma olmadan oluşturulmuştur veya desteklenmeyen bir makine serisi seçilmiştir. Çözüm: [Faz I](#faz-i--sorun-giderme), ilk satırlar.
 
-### D.3 RHEL'i Red Hat'e kaydedin (VM'de, yalnızca RHEL)
+### D.3 RHEL'i Red Hat'e kaydedin (VM'de, yalnızca RHEL BYOS)
+
+> **Not — PAYG ana yolunda bu adımı atlayın:** RHEL 10 PAYG imajı (`rhel-cloud`) paketleri Google'ın RHUI depolarından alır; `subscription-manager` ile kayıt **gerekmez**, yapmayın. Paket depolarının geldiğini görmek için yalnızca `sudo dnf repolist` çalıştırın; BaseOS ve AppStream depoları listelenmelidir (depo adları BYOS'takinden farklıdır). Doğrudan D.4'e geçin. Aşağıdaki adımlar yalnızca isteğe bağlı BYOS yolu içindir.
 
 BYOS imajı kayıtsız gelir; kayıt olmadan Red Hat paket depolarına erişemezsiniz ve OpenShift Local'ın "Customer Portal'a kayıtlı host" şartı karşılanmaz.
 
@@ -817,7 +948,7 @@ rhel-10-for-x86_64-baseos-rpms                  Red Hat Enterprise Linux 10 for 
 
 > **Not:** Kayıt için alternatif araç `sudo rhc connect`'tir; hangisinin önerileceği doğrulanmalı. Kayıtlı her sistem Developer Subscription'ın 16 sistem hakkından birini kullanır; VM'i silmeden önce kaydı kaldırmayı unutmayın (Faz J.1).
 
-CentOS Stream kullanıyorsanız bu adımı atlayın.
+RHEL PAYG veya CentOS Stream kullanıyorsanız bu adımı atlayın.
 
 ### D.4 Paketleri kurun (VM'de)
 
@@ -832,8 +963,10 @@ sudo dnf -y upgrade
 Güncelleme çekirdeği (kernel) de yenilediyse VM'i yeniden başlatın ve 1–2 dakika sonra D.1'deki komutla yeniden bağlanın:
 
 ```bash
-sudo systemctl reboot
+sudo reboot
 ```
+
+> **Not:** Yeniden başlatmadan hemen sonraki ilk `gcloud compute ssh ... --tunnel-through-iap` denemesi IAP hatası **4003** ile başarısız olabilir: VM henüz SSH bağlantısı kabul edecek kadar açılmamıştır. Gerçek çalıştırmada (2026-12-07) bu hata görüldü; yaklaşık 1 dakika bekleyip aynı komutu tekrar çalıştırınca bağlantı kuruldu. Hata sürerse [Faz I](#faz-i--sorun-giderme)'ya bakın.
 
 OpenShift Local'ın resmî olarak istediği paketleri kurun:
 
@@ -882,7 +1015,7 @@ gcloud compute ssh "$VM_NAME" --zone="$ZONE" --tunnel-through-iap
 
 ### D.6 Aynı işi betikle yapmak
 
-Betikleri Cloud Shell'den VM'e kopyalayın, sonra VM'de çalıştırın. Red Hat kaydı (D.3) betiğe dahil değildir; önce elle yapın. `02-create-vm.sh` sizin ayarlarınıza göre tam kopyalama komutunu yazdırır; IAP kullanıyorsanız şu biçimdedir.
+Betikleri Cloud Shell'den VM'e kopyalayın, sonra VM'de çalıştırın. BYOS yolundaysanız Red Hat kaydı (D.3) betiğe dahil değildir; önce elle yapın. PAYG ana yolunda kayıt gerekmez. `02-create-vm.sh` sizin ayarlarınıza göre tam kopyalama komutunu yazdırır; IAP kullanıyorsanız şu biçimdedir.
 
 Cloud Shell'de:
 
@@ -906,8 +1039,9 @@ VM'de:
 ~/crc-gcp/10-host-prep.sh --yes
 ```
 
-- Seçeneksiz çalıştırma yalnızca kontrolleri yapar: root olmama, `sudo`, `vmx`/`svm`, `/dev/kvm`, işletim sistemi (RHEL 10/9, CentOS Stream 10/9), RHEL kaydı, bellek ve disk, SELinux kipi (yalnızca raporlar, değiştirmez).
-- `--yes`: D.4–D.5'teki işleri yapar: `libvirt`, `libvirt-daemon-kvm`, `qemu-kvm`, `NetworkManager`, `tar`, `xz` kurulumu; NetworkManager ve libvirt soketlerinin etkinleştirilmesi; `libvirt` grubu; linger. RHEL kayıtlı değilse paket kurmaz, kayıt komutunu yazdırır.
+- Seçeneksiz çalıştırma yalnızca kontrolleri yapar: root olmama, `sudo`, `vmx`/`svm`, `/dev/kvm`, işletim sistemi (RHEL 10/9, CentOS Stream 10/9), RHEL paket deposu erişimi, bellek ve disk, SELinux kipi (yalnızca raporlar, değiştirmez).
+- RHEL paket deposu kontrolü: Sistem `subscription-manager` ile kayıtlıysa (BYOS) veya kayıtsız olup etkin `dnf` depoları varsa (PAYG imajındaki RHUI depoları) devam eder. Kayıtsız ve hiç etkin depo yoksa paket kurmaz, kayıt komutunu yazdırır.
+- `--yes`: D.4–D.5'teki işleri yapar: `libvirt`, `libvirt-daemon-kvm`, `qemu-kvm`, `NetworkManager`, `tar`, `xz` kurulumu; NetworkManager ve libvirt soketlerinin etkinleştirilmesi; `libvirt` grubu; linger.
 - Betik çalıştıktan sonra oturumu kapatıp yeniden bağlanın (grup üyeliği için).
 
 ### Doğrulama (Faz D)
@@ -915,17 +1049,21 @@ VM'de:
 VM'de:
 
 ```bash
-sudo subscription-manager status | grep -i "overall status"
 id -nG
 loginctl show-user "$USER" --property=Linger
 rpm -q libvirt NetworkManager
 systemctl is-active virtqemud.socket
 ```
 
-**Örnek çıktı:**
+Yalnızca BYOS yolunda ek olarak kaydı kontrol edin:
+
+```bash
+sudo subscription-manager status | grep -i "overall status"
+```
+
+**Örnek çıktı** (ilk dört komut):
 
 ```text
-Overall Status: Registered
 kullaniciadi adm google-sudoers libvirt
 Linger=yes
 libvirt-11.5.0-1.el10.x86_64
@@ -933,7 +1071,7 @@ NetworkManager-1.54.0-1.el10.x86_64
 active
 ```
 
-Beklenen: kayıtlı (yalnızca RHEL), grup listesinde `libvirt` var, `Linger=yes`, iki paket kurulu (sürüm numaraları farklı olabilir), `virtqemud.socket` `active`.
+Beklenen: grup listesinde `libvirt` var, `Linger=yes`, iki paket kurulu (sürüm numaraları farklı olabilir), `virtqemud.socket` `active`. BYOS yolunda ayrıca `Overall Status: Registered`.
 
 ---
 
@@ -993,16 +1131,29 @@ crc version
 - `command -v crc || echo ... >> ~/.bashrc`: `crc` bulunamazsa `~/.local/bin`'i kalıcı olarak `PATH`'e ekler (RHEL'de `~/.local/bin` genellikle zaten `PATH` içindedir).
 - `crc version`: Etkin sürümü ve paketlediği OpenShift sürümünü gösterir.
 
-**Örnek çıktı:**
+İki sürümü de kurduysanız etkin olmayan sürümü, programı tam adıyla çağırarak kontrol edebilirsiniz (etkin sürümü değiştirmez):
+
+```bash
+crc-2.64.0 version
+```
+
+**Örnek çıktı** (iki sürüm kurulduktan sonra; dosya boyutları ve sürüm sonekleri 2026-12-07 tarihli gerçek çalıştırmadaki gibidir):
 
 ```text
-lrwxrwxrwx. 1 kullaniciadi kullaniciadi       40 Dec  7 10:01 crc -> /home/kullaniciadi/.local/bin/crc-2.65.0
--rwxr-xr-x. 1 kullaniciadi kullaniciadi 98765432 Dec  7 10:00 crc-2.64.0
--rwxr-xr-x. 1 kullaniciadi kullaniciadi 99887766 Dec  7 10:01 crc-2.65.0
-CRC version: 2.65.0+abc1234
+lrwxrwxrwx. 1 kullaniciadi kullaniciadi        40 Dec  7 14:09 crc -> /home/kullaniciadi/.local/bin/crc-2.65.0
+-rwxr-xr-x. 1 kullaniciadi kullaniciadi 111421672 Dec  7 14:09 crc-2.64.0
+-rwxr-xr-x. 1 kullaniciadi kullaniciadi 114497856 Dec  7 14:09 crc-2.65.0
+CRC version: 2.65.0+e202c0
 OpenShift version: 5.0.0
 MicroShift version: 5.0.0
+CRC version: 2.64.0+458092
+OpenShift version: 4.22.14
+MicroShift version: 4.22.13
 ```
+
+![E.1–E.3: iki sürümün SHA256 doğrulaması, ~/.local/bin içindeki crc bağlantısı ve iki programın sürüm çıktısı](images/e3-two-versions.png)
+
+*Gerçek çalıştırma (2026-12-07): iki arşiv de `OK`; `crc` bağlantısı 2.65.0'ı gösteriyor; 2.65.0 OpenShift 5.0.0, 2.64.0 OpenShift 4.22.14 paketliyor.*
 
 ### E.4 Ayarlar ve `crc setup` (VM'de)
 
@@ -1044,7 +1195,7 @@ Your system is correctly setup for using CRC. Use 'crc start' to start the insta
 
 > **Not:** `Checking if active user/process is currently part of the libvirt group` adımında hata alırsanız D.5'teki yeniden bağlanmayı atlamışsınızdır. `exit` ile çıkın, yeniden bağlanın ve `crc setup`'ı tekrar çalıştırın.
 
-> **Uyarı — RHEL 10 ilk deneme noktası:** RHEL 10'un host olarak çalıştığı ilk kez burada ve Faz F'de görülür. `crc setup` libvirt sürümü, ağ veya başka bir ön kontrolde çözülemeyen bir hata verirse hatayı `field-notes.md`'ye kaydedip yedek yola geçin: RHEL 9 BYOS, sonra CentOS Stream 9 ([Ek A](#ek-a--yedek-yollar-rhel-9-ve-centos-stream)).
+> **Not — RHEL 10'da `crc setup` gerçek çalıştırmada geçti:** 2026-12-07 tarihli gerçek çalıştırmada `crc setup`, RHEL 10.3 PAYG host'ta "Your system is correctly setup for using CRC" iletisiyle tamamlandı. RHEL 10'un host olarak asıl sınavı Faz F'deki `crc start`'tır (henüz denenmedi). `crc setup` sizde libvirt sürümü, ağ veya başka bir ön kontrolde çözülemeyen bir hata verirse hatayı `field-notes.md`'ye kaydedip yedek yola geçin: RHEL 9, sonra CentOS Stream 9 ([Ek A](#ek-a--yedek-yollar-rhel-9-ve-centos-stream)).
 
 ### E.5 Aynı işi betikle yapmak (VM'de)
 
@@ -1078,12 +1229,12 @@ df -h /
 
 - `crc setup --check-only`: Yalnızca ön kontrolleri çalıştırır, hiçbir şeyi değiştirmez.
 - `crc config view`: Kaydedilmiş ayarları listeler.
-- `ls -lh` / `du -sh ~/.crc/cache`: Bundle dosyaları ve önbelleğin toplam boyutu (açılmış bundle boyutu doğrulanmadı; gerçek değeri kaydedin).
+- `ls -lh` / `du -sh ~/.crc/cache`: Bundle dosyaları ve önbelleğin toplam boyutu. Gerçek çalıştırmada bir sürümün önbelleği yaklaşık **25 GB** tuttu; o noktada kök dosya sisteminde 150 GB'ın **32 GB**'ı kullanılıyordu (iki `crc` programı kurulu, bir sürümün bundle'ı hazır). Kendi değerlerinizi `field-notes.md`'ye yazın.
 
-**Örnek çıktı:**
+**Örnek çıktı** (önbellek ve disk değerleri gerçek çalıştırmadaki ölçümlere yuvarlandı):
 
 ```text
-CRC version: 2.65.0+abc1234
+CRC version: 2.65.0+e202c0
 OpenShift version: 5.0.0
 MicroShift version: 5.0.0
 ...
@@ -1091,16 +1242,18 @@ Your system is correctly setup for using CRC. Use 'crc start' to start the insta
 - consent-telemetry                     : no
 - preset                                : openshift
 total 5.0G
-drwxr-xr-x. 2 kullaniciadi kullaniciadi 4.0K Dec  7 10:20 crc_libvirt_5.0.0_amd64
--rw-r--r--. 1 kullaniciadi kullaniciadi 5.0G Dec  7 10:15 crc_libvirt_5.0.0_amd64.crcbundle
-27G	/home/kullaniciadi/.crc/cache
+drwxr-xr-x. 2 kullaniciadi kullaniciadi 4.0K Dec  7 14:30 crc_libvirt_5.0.0_amd64
+-rw-r--r--. 1 kullaniciadi kullaniciadi 5.0G Dec  7 14:25 crc_libvirt_5.0.0_amd64.crcbundle
+25G	/home/kullaniciadi/.crc/cache
 Filesystem      Size  Used Avail Use% Mounted on
-/dev/sda2       150G   38G  113G  26% /
+/dev/sda2       150G   32G  119G  22% /
 ```
 
 ---
 
 ## Faz F — Pull secret ve `crc start`
+
+> **Not:** Faz F, G ve H, 2026-12-07 tarihli gerçek çalıştırmada **henüz uygulanmadı** (pull secret bekleniyor). Bu fazlar resmî dokümana ve kaynak koda dayanır; çıktılar yalnızca örnektir.
 
 **Ne ve neden:** `openshift` preset'i, Red Hat imaj depolarından imaj çekebilmek için hesabınıza özel bir **pull secret** ister. Dosyayı VM'e güvenle koyacak, CRC VM'inin kaynaklarını ayarlayacak ve cluster'ı ilk kez başlatacaksınız. Pull secret iki OpenShift sürümü için de aynıdır.
 
@@ -1582,6 +1735,8 @@ Betikle: önce `./06-start-vm.sh` (durumu ve güvenlik ağlarını gösterir), s
 
 Yol A kullanıyorsanız Mac'teki `~/.ssh/config` dosyasında `HostName` satırını yeni IP ile güncelleyin.
 
+> **İpucu:** VM'i başlattıktan hemen sonra `gcloud compute ssh ... --tunnel-through-iap` IAP hatası 4003 verirse VM henüz açılmamıştır; yaklaşık 1 dakika bekleyip tekrar deneyin (D.4'teki nota bakın).
+
 VM'de (Cloud Shell'den `gcloud compute ssh ... --tunnel-through-iap` ile veya Mac'ten `ssh crc-gcp` ile):
 
 ```bash
@@ -1632,7 +1787,7 @@ Beklenen: `TERMINATED`. Google Cloud'da durdurulmuş VM'in durumu `TERMINATED` o
 | Spot kullanıyorsanız | Beklenmedik durmalar için H.4 |
 | Ayda bir | `sudo dnf -y upgrade` (RHEL güncellemeleri); `crc version` ile `versions.yaml`'ı karşılaştırın |
 
-### H.4 Spot VM durdurulduysa
+### H.4 Spot VM durdurulduysa (yalnızca ücretli hesap)
 
 Spot VM'iniz siz durdurmadan `TERMINATED` olduysa Google kapasite için durdurmuş (preemption) olabilir. Cloud Shell'de:
 
@@ -1721,14 +1876,16 @@ df -h /
 |---|---|---|
 | `grep -cwE 'vmx\|svm' /proc/cpuinfo` sonucu `0` | VM `--enable-nested-virtualization` olmadan oluşturuldu veya desteklenmeyen seri (E2, AMD, Arm) seçildi | En temiz yol: VM'i silip (Faz J) Faz B'deki komutla yeniden oluşturmak. Mevcut VM için Google'ın yöntemi: `gcloud compute instances export` ile YAML'a alın, `advancedMachineFeatures: enableNestedVirtualization: true` ekleyin, `gcloud compute instances update-from-file ... --most-disruptive-allowed-action=RESTART` ile uygulayın |
 | `/dev/kvm` yok | `vmx` yok veya `kvm_intel` modülü yüklenmedi | Önce üst satır. `vmx` varsa `sudo modprobe kvm_intel` ve `lsmod \| grep kvm` |
-| B.0'da BYOS imaj listesi boş | Cloud Access bağlantısı henüz etkinleşmedi veya Google Cloud hesabınız grupta değil | 3–4 saat bekleyin; grup üyeliğini ve Red Hat portalındaki sağlayıcı kaydını kontrol edin. Beklemeden başlamak için Ek A (CentOS Stream 9) |
+| B.0'da BYOS imajları görünmüyor veya erişilemiyor | Cloud Access bağlantısı kurulmadı, henüz etkinleşmedi veya Google Cloud hesabınız grupta değil (gerçek çalıştırmada Cloud Access kurulmadığı için BYOS imajları erişilebilir değildi) | Ana yoldaki PAYG imajını kullanın (`IMAGE_PROJECT="rhel-cloud"`, `IMAGE_FAMILY="rhel-10"`). BYOS'ta ısrar ediyorsanız A.3'ü yapın, 3–4 saat bekleyin; grup üyeliğini ve Red Hat portalındaki sağlayıcı kaydını kontrol edin |
 | VM oluştururken imaj bulunamadı (`was not found`) | `IMAGE_FAMILY` adı yanlış veya o adla bir aile yok | B.0 çıktısındaki `FAMILY` değerini kullanın; aile yoksa `--image=IMAJ_ADI` |
-| VM oluştururken `Quota 'N2_CPUS' exceeded` veya `CPUS_ALL_REGIONS` | Projenin vCPU kotası 8'den az | Faz A.7. Ücretsiz denemede kota artırılamaz: başka bölge, ücretli hesap (sizin kararınız) veya ENV-00 |
+| VM oluştururken `Quota 'N2_CPUS' exceeded` veya `CPUS_ALL_REGIONS` | Projenin vCPU kotası 8'den az veya başka VM'ler kotayı kullanıyor (ücretsiz denemede `CPUS_ALL_REGIONS` = 16) | Faz A.7; `gcloud compute instances list` ile çalışan başka VM var mı bakın. Ücretsiz denemede kota artırılamaz: başka bölge, ücretli hesap (sizin kararınız) veya ENV-00 |
+| Spot VM oluştururken `PREEMPTIBLE_CPUS` kota hatası | Ücretsiz denemede `PREEMPTIBLE_CPUS` = 0 | Ücretsiz denemede Spot kullanılamaz; B.3'teki on-demand komutunu kullanın |
 | `ZONE_RESOURCE_POOL_EXHAUSTED` | Zone'da o an yeterli kapasite yok | `ZONE`'u aynı bölgede `europe-west1-c` veya `europe-west1-d` yapıp tekrar deneyin |
-| `df -h /` 150G yerine çok daha küçük gösteriyor | Kök bölüm ilk açılışta büyümedi | İmajın bölümleme yapısına göre (`lsblk` ile bakın) bölüm ve dosya sistemi büyütülmelidir; RHEL imajında otomatik büyüme davranışı doğrulanmalı. Kaydedip VM'i yeniden başlatmayı deneyin |
-| `dnf`: `This system is not registered` veya hiç depo yok | RHEL kaydı yapılmadı | D.3'ü uygulayın; `sudo subscription-manager status` ile kontrol edin |
+| `df -h /` 150G yerine çok daha küçük gösteriyor | Kök bölüm ilk açılışta büyümedi (RHEL 10 PAYG imajında gerçek çalıştırmada kendiliğinden büyüdü; başka imajlarda farklı olabilir) | `lsblk` ile bölümleme yapısına bakın; durumu kaydedip VM'i bir kez yeniden başlatmayı deneyin. Yine büyümezse bölüm ve dosya sistemi elle büyütülmelidir (bu rehberin kapsamı dışında; imajın dokümanına bakın) |
+| `dnf`: `This system is not registered` veya hiç depo yok (BYOS) | RHEL BYOS kaydı yapılmadı | D.3'ü uygulayın; `sudo subscription-manager status` ile kontrol edin |
+| `dnf` depo hatası (PAYG imajı) | Google RHUI depolarına ulaşılamıyor; kayıt eksikliği **değildir** | `sudo dnf repolist` ile depoları görün; VM'in internete çıkışını kontrol edin. PAYG VM'i `subscription-manager` ile **kaydetmeyin** |
 | `subscription-manager register` kimlik hatası veya abonelik bulunamadı | Yanlış kullanıcı adı/parola, Developer programına katılım veya abonelik etkin değil | <https://developers.redhat.com> hesabınızda aboneliğin göründüğünü kontrol edin; 16 sistem sınırını aşmadığınızdan emin olun (eski VM'lerin kaydını Customer Portal'dan kaldırın) |
-| RHEL 10'da `crc setup` / `crc start` aşılamayan bir hata veriyor | RHEL 10 host desteği doğrulanmadı | Hatayı ve `crc --log-level debug setup` çıktısını kaydedin. Yedek yol sırası: RHEL 9 BYOS → CentOS Stream 9 → CentOS Stream 10 (Ek A) |
+| RHEL 10'da `crc setup` / `crc start` aşılamayan bir hata veriyor | RHEL 10 host desteği resmî olarak doğrulanmadı (`crc setup` RHEL 10.3 PAYG'de gerçek çalıştırmada geçti; `crc start` henüz denenmedi) | Hatayı ve `crc --log-level debug setup` çıktısını kaydedin. Yedek yol sırası: RHEL 9 → CentOS Stream 9 → CentOS Stream 10 (Ek A) |
 | `crc setup`: `active user/process is currently part of the libvirt group` | Grup üyeliği henüz etkin değil | `exit`, yeniden bağlanın, `crc setup`'ı tekrarlayın |
 | `crc setup`: `found no active libvirtd systemd unit` veya libvirt servisi başlamıyor | Modüler libvirt servisi etkin değil; OpenShift Local'ın düzeltme adımı eski `libvirtd`'yi başlatmaya çalışıyor | `sudo systemctl enable --now virtqemud.socket` (D.4), sonra `crc setup`. Paket eksikse `sudo dnf -y install libvirt libvirt-daemon-kvm qemu-kvm` |
 | `crc setup` bundle indirirken kesildi | Ağ kesintisi, Cloud Shell/SSH oturumu kapandı | `crc setup`'ı tekrar çalıştırın. Uzun işlemleri `tmux` gibi bir oturum yöneticisinde çalıştırmak bağlantı kopmasına karşı korur (`sudo dnf -y install tmux`) |
@@ -1738,6 +1895,7 @@ df -h /
 | Mac'te `oc`: `lookup api.crc.testing: no such host` | `HTTPS_PROXY` ayarlı değil, `socks5` yazılmış (`socks5h` olmalı) veya tünel kapalı | `echo $HTTPS_PROXY` ile kontrol edin; tünel penceresinin açık olduğundan emin olun. Olmazsa G.4'teki yedek yol |
 | Mac'te `oc`: sürüm uyarısı veya beklenmedik davranış | Mac'teki `oc` sürümü cluster sürümüyle eşleşmiyor | `ln -sfn ~/bin/oc-SURUM ~/bin/oc` ile eşleşen sürüme geçin (G.3) |
 | Tünel: `bind [127.0.0.1]:1080: Address already in use` | Başka bir tünel zaten açık | `lsof -i :1080` ile bulup kapatın veya başka port kullanın (her yerde aynı portu yazın) |
+| `gcloud compute ssh ... --tunnel-through-iap`: IAP hatası `4003`, özellikle `sudo reboot` veya VM başlatıldıktan hemen sonra | VM henüz SSH bağlantısı kabul edecek kadar açılmadı. IAP SSS'si 4003'ü bağlantı veya güvenlik duvarı sorunu olarak tanımlar: VM'deki sürecin çalışıp ilgili portu dinlediğini ve güvenlik duvarının o porta izin verdiğini kontrol edin der (<https://docs.cloud.google.com/iap/docs/faq>, 2026-12-07) | Yaklaşık 1 dakika bekleyip aynı komutu tekrar çalıştırın (gerçek çalıştırmada bu yeterli oldu). Sürerse VM'in `RUNNING` olduğunu (`gcloud compute instances describe "$VM_NAME" --zone="$ZONE" --format="value(status)"`) ve B.1'deki IAP kuralının durduğunu kontrol edin |
 | Mac'ten `ssh`: `Connection timed out` | VM durmuş, VM'in IP'si değişmiş veya ev IP'niz değişmiş | VM'in `RUNNING` olduğunu ve IP'sini kontrol edin (H.1); güvenlik duvarı kuralındaki IP'nizi güncelleyin (G.2 Yol A, adım 3) |
 | Mac'ten `ssh`: `Permission denied (publickey)` | Anahtar eklenmemiş veya kullanıcı adı yanlış | G.2 Yol A adım 2'yi tekrarlayın; `User` satırı VM'deki `whoami` ile aynı olmalı |
 | Tarayıcı: "Server not found" | Proxy ayarlı değil veya "Proxy DNS" işaretsiz | G.5 adımlarını kontrol edin |
@@ -1752,7 +1910,7 @@ df -h /
 
 ## Faz J — Tam temizlik ve faturalandırma kontrolü
 
-**Ne ve neden:** Kursu bitirdiğinizde veya ortamı bir süre kullanmayacağınızda, faturalandırılan **hiçbir şey** kalmamalıdır. VM durdurulmuş olsa da disk ücreti işlemeye devam eder; tek gerçek temizlik silmektir. RHEL kullandıysanız sistemin Red Hat kaydını da kaldırırsınız; aksi halde silinmiş VM, Developer Subscription'ın 16 sistem hakkından birini işgal etmeye devam eder.
+**Ne ve neden:** Kursu bitirdiğinizde veya ortamı bir süre kullanmayacağınızda, faturalandırılan **hiçbir şey** kalmamalıdır. VM durdurulmuş olsa da disk ücreti işlemeye devam eder; tek gerçek temizlik silmektir. RHEL BYOS kullandıysanız sistemin Red Hat kaydını da kaldırırsınız; aksi halde silinmiş VM, Developer Subscription'ın 16 sistem hakkından birini işgal etmeye devam eder.
 
 > **Uyarı — Yıkıcı adımlar:** Bu fazdaki komutlar geri alınamaz. CRC instance'ı, GCP VM'i ve diski içindeki **her şeyle birlikte** silinir. Saklamak istediğiniz YAML dosyalarını, notları ve temizlenmiş kanıtları önce kendi bilgisayarınıza veya repoya alın.
 
@@ -1764,13 +1922,18 @@ VM'de:
 crc delete -f
 crc cleanup
 shred -u ~/pull-secret.txt
+```
+
+Yalnızca BYOS yolunda (D.3'te kayıt yaptıysanız):
+
+```bash
 sudo subscription-manager unregister
 ```
 
 - `crc delete -f`: CRC instance'ını onay sormadan siler (`-f` = force). VM'i tümüyle sileceğiniz için isteğe bağlıdır.
 - `crc cleanup`: `crc setup`'ın host'ta yaptığı yapılandırma değişikliklerini geri alır. VM'i tümüyle sileceğiniz için isteğe bağlıdır.
 - `shred -u`: Pull secret dosyasının içeriğini üzerine yazarak siler.
-- `subscription-manager unregister`: **RHEL'de zorunlu.** Sistemi Red Hat'ten kaydını kaldırır, abonelik hakkınızı serbest bırakır. CentOS Stream'de bu satırı atlayın.
+- `subscription-manager unregister`: **RHEL BYOS'ta zorunlu.** Sistemin Red Hat kaydını kaldırır, abonelik hakkınızı serbest bırakır. Ana yoldaki RHEL PAYG imajında ve CentOS Stream'de kayıt yapılmadığı için bu komutu atlayın; PAYG lisansı VM silinince kendiliğinden biter.
 
 VM'e artık erişemiyorsanız (ör. önce sildiyseniz), kaydı Red Hat Customer Portal'daki sistem listesinden kaldırın (menü yolu doğrulanmalı).
 
@@ -1864,17 +2027,17 @@ Bütçe uyarısını faturalandırma hesabında tutabilir veya **Budgets & alert
 
 ## Ek A — Yedek yollar: RHEL 9 ve CentOS Stream
 
-Ana yol (RHEL 10 BYOS) çalışmazsa veya Red Hat Cloud Access bağlantısını beklemek istemiyorsanız aşağıdaki yollardan birini kullanın. **Rehberin geri kalanı aynıdır;** yalnızca aşağıdaki farklar uygulanır.
+Ana yol (RHEL 10 PAYG) çalışmazsa veya RHEL lisans ücreti ödemek istemiyorsanız aşağıdaki yollardan birini kullanın. **Rehberin geri kalanı aynıdır;** yalnızca aşağıdaki farklar uygulanır.
 
 | Sıra | Yol | Ne zaman | `~/crc-env.sh` değerleri | Farklar |
 |---|---|---|---|---|
-| 1 | **RHEL 9 BYOS** | RHEL 10'da `crc setup`/`crc start` başarısız olduysa | `IMAGE_PROJECT="rhel-byos-cloud"`, `IMAGE_FAMILY` = B.0'da `name~rhel-9` süzgeciyle bulduğunuz aile (Google'ın dokümanındaki örnek ad `rhel-9-byos`) | Yok. D.3'teki kayıt aynen yapılır; RHEL 9 da modüler libvirt servislerini kullanır |
-| 2 | **CentOS Stream 9** | Hemen başlamak istiyorsanız (hesap bağlama yok) veya RHEL yolları başarısızsa | `IMAGE_PROJECT="centos-cloud"`, `IMAGE_FAMILY="centos-stream-9"` | Faz A.3 ve B.0 atlanır; D.3 (Red Hat kaydı) ve J.1'deki `unregister` atlanır. Google Cloud imajının destek sonu 2027-05-31'dir |
+| 1 | **RHEL 9** (PAYG veya BYOS) | RHEL 10'da `crc setup`/`crc start` başarısız olduysa | PAYG: `IMAGE_PROJECT="rhel-cloud"`, `IMAGE_FAMILY="rhel-9"`. BYOS: `IMAGE_PROJECT="rhel-byos-cloud"`, `IMAGE_FAMILY` = B.0'da `name~rhel-9` süzgeciyle bulduğunuz aile (Google'ın dokümanındaki örnek ad `rhel-9-byos`) | PAYG'de fark yok (kayıt yok, lisans ücreti var). BYOS'ta A.3 ve D.3'teki kayıt yapılır. RHEL 9 da modüler libvirt servislerini kullanır |
+| 2 | **CentOS Stream 9** | Lisans ücreti ödemek istemiyorsanız (hesap bağlama da yok) veya RHEL yolları başarısızsa | `IMAGE_PROJECT="centos-cloud"`, `IMAGE_FAMILY="centos-stream-9"` | Faz A.3 atlanır; D.3 (Red Hat kaydı) ve J.1'deki `unregister` atlanır. Google Cloud imajının destek sonu 2027-05-31'dir |
 | 3 | **CentOS Stream 10** | Yalnızca diğerleri başarısızsa | `IMAGE_PROJECT="centos-cloud"`, `IMAGE_FAMILY="centos-stream-10"` | CentOS Stream 9 ile aynı farklar. OpenShift Local'ın resmî listesi "CentOS 8 ve 9" dediği için host desteği doğrulanmalı; x86-64-v3 gerektirir (N2 karşılar) |
 
-Yol değiştirmek için mevcut VM'i silin (J.1 + J.2; RHEL'den çıkıyorsanız önce `unregister`), `~/crc-env.sh` dosyasındaki iki değeri değiştirin, `source ~/crc-env.sh` çalıştırın ve Faz B.3'ten devam edin. Betiklerle çalışıyorsanız aynı değerleri `config.env` içindeki `IMAGE_PROJECT` ve `IMAGE_FAMILY` alanlarına yazın.
+Yol değiştirmek için mevcut VM'i silin (J.1 + J.2; RHEL BYOS'tan çıkıyorsanız önce `unregister`), `~/crc-env.sh` dosyasındaki iki değeri değiştirin, `source ~/crc-env.sh` çalıştırın ve Faz B.3'ten devam edin. Betiklerle çalışıyorsanız aynı değerleri `config.env` içindeki `IMAGE_PROJECT` ve `IMAGE_FAMILY` alanlarına yazın.
 
-> **Uyarı:** Google Cloud'un `rhel-cloud` projesindeki normal RHEL imajları (`rhel-10`, `rhel-9`) **ücretli (premium)** imajlardır: vCPU başına saatte 0.0144 USD, yani bu rehberdeki 8 vCPU'luk VM için saatte ≈ 0.1152 USD ek ücret (2026-12-07). Kayıt ve hesap bağlama gerektirmezler; ama bu imajların OpenShift Local'ın "Customer Portal'a kayıtlı host" şartını karşılayıp karşılamadığı doğrulanmadı. Bu rehber BYOS'u önerir.
+> **Not:** Google Cloud'un `rhel-cloud` projesindeki RHEL imajları (`rhel-10`, `rhel-9`) **ücretli (premium)** imajlardır: 8 veya daha az vCPU'lu VM'de vCPU başına saatte 0.0144 USD, yani bu rehberdeki 8 vCPU'luk VM için saatte ≈ 0.1152 USD ek ücret (<https://cloud.google.com/compute/disks-image-pricing>, 2026-12-07). Kayıt ve hesap bağlama gerektirmezler; bu rehber hızlı başlangıç için `rhel-10`'u ana yol olarak kullanır. Bu imajların OpenShift Local'ın "Customer Portal'a kayıtlı host" şartını resmî olarak nasıl karşıladığı doğrulanmadı; `crc setup` gerçek çalıştırmada bu konuda hata vermedi.
 
 ---
 
@@ -1904,25 +2067,30 @@ Kurs hem OpenShift 4.22 hem 5.0 öğretir. Bir lab hangi sürüm için yazıldı
 
 **Ne zaman bu ortam:** Donanımı OpenShift Local'a yetmeyen öğrenciler için ücretli bir seçenektir. Seviye 1 lablarının hepsi ücretsiz Developer Sandbox (ENV-00) ile de yapılabilir; hiçbir öğrenciyi bu ortama zorlamayın.
 
-**Öğrenci başına maliyet:** Her öğrenciye kendi projesi ve kendi VM'i gerekir. 6 saatlik bir ders gününde europe-west1 on-demand ≈ 2.59 USD, Spot ≈ 0.59 USD, artı VM durdurulmuşken ≈ 15 USD/ay disk (150 GB; tek sürüm yeterliyse 100 GB ile ≈ 10 USD/ay). 5 günlük bir Seviye 1 bloğu, VM her akşam durdurulursa öğrenci başına kabaca 13 USD (on-demand) + disk eder; 2026-12-07 fiyatlarıyla tahmindir, güncel fiyatla yeniden hesaplayın.
+**Öğrenci başına maliyet:** Her öğrenciye kendi projesi ve kendi VM'i gerekir. 6 saatlik bir ders gününde europe-west1 on-demand, RHEL 10 PAYG ile ≈ 3.29 USD (lisans ücretsiz imajla ≈ 2.59 USD; Spot yalnızca ücretli hesapta, ≈ 0.59 USD + varsa lisans), artı VM durdurulmuşken ≈ 15 USD/ay disk (150 GB; tek sürüm yeterliyse 100 GB ile ≈ 10 USD/ay). 5 günlük bir Seviye 1 bloğu, VM her akşam durdurulursa öğrenci başına kabaca 16 USD (PAYG, on-demand) + disk eder; 2026-12-07 fiyatlarıyla tahmindir, güncel fiyatla yeniden hesaplayın.
+
+**Ücretsiz deneme kullanan öğrenciler:** Spot VM oluşturamazlar (`PREEMPTIBLE_CPUS = 0`) ve toplam 16 vCPU ile sınırlıdırlar (gerçek çalıştırma, 2026-12-07). Varsayılan ayarlarla kurulan bütçe kredi yüzünden hiç uyarmaz; Maliyet bölümündeki "krediler hariç, özel dönemli" bütçeyi kurdurun.
 
 **Kim öder:** Ders öncesinde netleştirin: öğrencinin kendi ücretsiz deneme kredisi mi, kurumun faturalandırma hesabı mı? Kurum öderse her öğrenci projesine bütçe uyarısı kurun ve kurs sonunda projeleri kapatın. Ücretli kaynak açmak için yetki ve bütçe onayı yazılı olmalıdır.
 
-**Red Hat hesapları:** Developer Subscription bireyseldir; her öğrenci kendi Red Hat hesabını, kendi Google Grubunu ve kendi Cloud Access bağlantısını kullanır. Bağlantının etkinleşmesi 3–4 saat sürebildiği için öğrencilerden A.3'ü **ders öncesinde** yapmalarını isteyin. Yapmamış öğrenciyi ders günü CentOS Stream 9 yedek yoluna (Ek A) yönlendirin; kalan her adım aynıdır.
+**Red Hat hesapları:** Her öğrencinin pull secret için kendi Red Hat hesabı olmalıdır. Ana yol (RHEL 10 PAYG) başka bir Red Hat hazırlığı istemez; ders günü hemen başlanabilir. İsteğe bağlı BYOS yolunu seçen öğrenci kendi Developer Subscription'ını, kendi Google Grubunu ve kendi Cloud Access bağlantısını kullanır; bağlantının etkinleşmesi 3–4 saat sürebildiği için A.3'ü **ders öncesinde** yapmalıdır. Lisans ücreti ödemek istemeyen öğrenciyi CentOS Stream 9 yedek yoluna (Ek A) yönlendirebilirsiniz.
 
-**Spot mı on-demand mı:** Evde pratik ve hazırlık için Spot önerin. Canlı derste on-demand kullanın: Spot kesintisi bir öğrencinin cluster'ını ders ortasında bozabilir.
+**Spot mı on-demand mı:** Ücretsiz denemede Spot yoktur. Ücretli hesapta evde pratik ve hazırlık için Spot önerilebilir. Canlı derste on-demand kullanın: Spot kesintisi bir öğrencinin cluster'ını ders ortasında bozabilir.
 
 **Paylaşımlı VM uygun değildir:** OpenShift Local tek kullanıcılı bir geliştirici aracıdır; bakımcılar çok geliştiricili kullanım için tam OpenShift kurulumunu önerir. Bir VM'de aynı anda tek instance çalışır; tek cluster'ı paylaşmak ise `kubeadmin` parolasını paylaşmak demektir. Paylaşımlı ortam gerekiyorsa ENV-04/ENV-07 gibi gerçek bir cluster ve öğrenci başına namespace + kota kullanın.
 
 **İki sürüm:** Sınıfta aynı gün hem 4.22 hem 5.0 labı yaptırmayın; geçiş (H.5) cluster silip yeniden kurmak demektir ve iç içe sanallaştırmada uzun sürer. Gün başında hedef sürümü duyurun.
 
-**Ders öncesi hazırlık:** Kurulumu (Faz A–F) derse bırakmayın; ilk kurulum, çoğu bekleme olmak üzere 2–3 saat sürebilir (tahmin), artı Cloud Access beklemesi. Öğrencilerden ders öncesinde Faz F doğrulamasının çıktısını (parola, proje kimliği ve IP'ler maskelenmiş) isteyin. Kota sorununu erken yakalamak için Faz A.7'yi ilk gün yaptırın.
+**Ders öncesi hazırlık:** Kurulumu (Faz A–F) derse bırakmayın; ilk kurulum, çoğu bekleme olmak üzere 2–3 saat sürebilir (tahmin); BYOS yolunda buna Cloud Access beklemesi eklenir. Öğrencilerden ders öncesinde Faz F doğrulamasının çıktısını (parola, proje kimliği ve IP'ler maskelenmiş) isteyin. Kota sorununu erken yakalamak için Faz A.7'yi ilk gün yaptırın.
 
 **Sık karşılaşılan öğrenci hataları:**
 
 - `--enable-nested-virtualization` bayrağını unutmak veya E2 makine seçmek → `vmx` 0 çıkar.
-- Cloud Access beklenmeden VM oluşturmaya çalışmak → imaj bulunamadı.
-- RHEL kaydını (D.3) atlamak → `dnf` depo bulamaz.
+- BYOS yolunda Cloud Access beklenmeden VM oluşturmaya çalışmak → imaj bulunamadı. (PAYG ana yolunda bu sorun yoktur.)
+- BYOS yolunda RHEL kaydını (D.3) atlamak → `dnf` depo bulamaz. Tersi de hatadır: PAYG VM'i `subscription-manager` ile kaydetmeye çalışmak.
+- Ücretsiz denemede Spot VM komutunu denemek → kota hatası (`PREEMPTIBLE_CPUS = 0`).
+- Bütçeyi varsayılan ayarlarla (krediler dahil) kurmak → ücretsiz denemede hiç uyarı gelmez.
+- `sudo reboot` sonrası hemen bağlanmaya çalışıp IAP 4003 hatasında takılmak → 1 dakika bekleyip tekrar deneyin.
 - D.5'teki yeniden bağlanmayı atlamak → `crc setup` libvirt grubu hatası.
 - Cloud Shell'de `source ~/crc-env.sh` çalıştırmadan komut girmek → boş değişkenler, "zone gerekli" hataları.
 - `socks5` yazmak (`socks5h` yerine) veya Firefox'ta "Proxy DNS" kutusunu işaretlememek.
@@ -1930,13 +2098,25 @@ Kurs hem OpenShift 4.22 hem 5.0 öğretir. Bir lab hangi sürüm için yazıldı
 - Akşam `crc stop` yapmadan VM'i kapatmak veya VM'i hiç kapatmamak. Her lab sonunda "VM'i durdurun" hatırlatması yapın.
 - Pull secret'ı sohbet kanalına veya ekran görüntüsüne koymak.
 
-**Ders sonrası sıfırlama:** Kurs bitince her öğrenciye Faz J'yi uygulatın (RHEL'de `unregister` dahil) ve J.3 çıktısını (boş listeler) teslim aldırın.
+**Ders sonrası sıfırlama:** Kurs bitince her öğrenciye Faz J'yi uygulatın (RHEL BYOS'ta `unregister` dahil) ve J.3 çıktısını (boş listeler) teslim aldırın.
 
 ## Doğrulama durumu
 
-**Durum: `DOCUMENTED`.** Bu rehber resmî dokümanlara ve kaynak koda dayanarak yazıldı; henüz gerçek bir Google Cloud projesinde uçtan uca çalıştırılmadı. Rehberdeki tüm çıktılar **örnek çıktıdır**.
+**Durum: `DOCUMENTED` (kısmen çalıştırıldı).** Bu rehber resmî dokümanlara ve kaynak koda dayanarak yazıldı. `FUNCTIONALLY_VERIFIED` **değildir**: uçtan uca çalıştırılmadı ve gerçek çıktılar henüz `evidence/` altına kaydedilmedi. Rehberdeki çıktı blokları **örnek çıktıdır**; bazıları gerçek çalıştırmadaki değerlerle güncellendi ve bu, bloğun başlığında belirtildi.
 
-Rehberi ilk kez uygulayan kişi (kursun sahibi):
+**2026-12-07 tarihli gerçek çalıştırma (ücretsiz deneme projesi):**
+
+| Faz | Durum | Gözlem |
+|---|---|---|
+| A — Proje, gcloud, kota, bütçe | Çalıştırıldı | Kotalar: `CPUS_ALL_REGIONS` 16, `PREEMPTIBLE_CPUS` 0 (Spot yok). Bütçe: proje kapsamlı, `EXCLUDE_ALL_CREDITS`, deneme süresini kapsayan özel dönem. A.3 (Cloud Access) yapılmadı |
+| B — VM | Çalıştırıldı | `n2-standard-8`, `europe-west1-b`, 150 GB `pd-balanced`, iç içe sanallaştırma açık; RHEL 10 PAYG (`rhel-cloud` / `rhel-10`). BYOS imajları erişilebilir değildi (Cloud Access yok). Projede `default-allow-ssh` (0.0.0.0/0) kuralı hazır vardı |
+| C — Otomatik durdurma | Çalıştırıldı | Rol, zamanlama ve VM bağlantısı oluşturuldu |
+| D — Host hazırlığı | Çalıştırıldı | RHEL 10.3; kök dosya sistemi kendiliğinden 150 GB; `vmx\|svm` sayısı 16; x86-64-v3 destekleniyor. PAYG'de kayıt yapılmadı (RHUI). `sudo reboot` sonrası ilk IAP bağlantısı 4003 verdi, ~1 dakika sonra bağlandı |
+| E — OpenShift Local ve `crc setup` | Çalıştırıldı | 2.65.0 (OpenShift 5.0.0) ve 2.64.0 (OpenShift 4.22.14) yan yana kuruldu; `crc setup` "Your system is correctly setup for using CRC" ile bitti. Bir sürümün önbelleği ≈ 25 GB; toplam disk kullanımı 32 / 150 GB |
+| F–H — `crc start`, giriş, günlük düzen, sürüm geçişi | **Çalıştırılmadı** | Pull secret bekleniyor |
+| I, J | Çalıştırılmadı | — |
+
+Rehberi uygulayan kişi (kursun sahibi):
 
 1. Her fazın komutlarını çalıştırır, karşılaştığı sorunları ve süreleri [field-notes.md](field-notes.md) dosyasına yazar.
 2. Gerçek çıktıları **temizleyerek** (proje kimliği, proje numarası, grup e-postası, IP adresleri, kullanıcı adı, Red Hat sistem kimliği, `kubeadmin` parolası, token'lar, pull secret maskelenmiş) `evidence/ENV-01-gcp/` altına kaydeder.
@@ -1944,24 +2124,24 @@ Rehberi ilk kez uygulayan kişi (kursun sahibi):
 
 Bu rehberde "doğrulanmalı" olarak işaretlenen noktalar:
 
-- **RHEL 10'un OpenShift Local host'u olarak çalışması** (resmî sayfalar RHEL 10'u adıyla anmıyor); CentOS Stream 10 host desteği.
-- RHEL 10 BYOS imajının `rhel-byos-cloud` içindeki adı ve aile adı (`rhel-10-byos` varsayımı); Developer Subscription ile Cloud Access → Google Grubu → BYOS imajı akışının uçtan uca çalışması; Cloud Access ürün listesindeki görünüm.
-- `subscription-manager register` sonrası ayrıca abonelik eklemenin gerekmemesi (Simple Content Access); `subscription-manager` / `rhc` tercihi; Customer Portal'da sistem kaydı kaldırma menü yolu.
-- RHEL imajında kök dosya sisteminin 150 GB diske otomatik büyümesi.
-- `crc setup`'ın RHEL 10'da modüler libvirt (`virtqemud`) ile sorunsuz çalışması.
+- **RHEL 10'un OpenShift Local host'u olarak `crc start` ile çalışması** (resmî sayfalar RHEL 10'u adıyla anmıyor; `crc setup` gerçek çalıştırmada geçti); CentOS Stream 10 host desteği.
+- (İsteğe bağlı BYOS yolu) RHEL 10 BYOS imajının `rhel-byos-cloud` içindeki adı ve aile adı (`rhel-10-byos` varsayımı); Developer Subscription ile Cloud Access → Google Grubu → BYOS imajı akışının uçtan uca çalışması; Cloud Access ürün listesindeki görünüm.
+- (İsteğe bağlı BYOS yolu) `subscription-manager register` sonrası ayrıca abonelik eklemenin gerekmemesi (Simple Content Access); `subscription-manager` / `rhc` tercihi; Customer Portal'da sistem kaydı kaldırma menü yolu.
+- `crc setup`'ın modüler libvirt (`virtqemud`) ile ayrıntılı davranışı (gerçek çalıştırmada `crc setup` başarıyla bitti; ön kontrol çıktısı kaydedilmedi).
 - İki OpenShift Local sürümünün `crc config` ayarlarını ortak kullanması, `crc daemon` servisinin `crc setup` ile doğru programa yeniden bağlanması; `~/.crc/cache` içindeki dosya ve klasör adları.
-- Açılmış bundle boyutları ve 150 GB disk hesabının yeterliliği ("sıkıştırılmışın en fazla 3 katı" varsayımı; tek sürüm için 100 GB + `disk-size 60`).
+- İkinci sürümün önbellek boyutu ve 150 GB disk hesabının çalışan cluster ile yeterliliği (bir sürümün önbelleği ≈ 25 GB ölçüldü; tek sürüm için 100 GB + `disk-size 60`).
 - IAP üzerinden SSH için IAP API'sinin etkinleştirilmesinin gerekip gerekmediği.
 - `loginctl enable-linger`'ın bu kurulumda gerekli olup olmadığı.
 - `oc`'un `socks5h://` vekil sunucusuyla tüm giriş akışında (OAuth dahil) çalışması; Chrome'un SOCKS5 ad çözümlemesi.
 - `oc config set-cluster --proxy-url` bayrağı ve cluster kayıt adı.
 - User-mode ağ kipinde kullanıcı Route adlarının host'un `/etc/hosts` dosyasına otomatik eklenmesi (kaynak koddan çıkarıldı).
 - `crc-admin` / `crc-developer` bağlam adları; örnek çıktılardaki biçimler.
-- gcloud çıktılarının sütun ve alan düzeni (kota tablosu, `describe` alanları).
-- Ücretsiz deneme hesabının varsayılan vCPU kotası; deneme hesabında iç içe sanallaştırma ve Spot kullanımı.
+- Ücretsiz deneme kotalarının (16 / 0) tüm deneme hesaplarında aynı olup olmadığı (resmî dokümanda yazmıyor; yalnızca bir projede gözlendi).
+- Console'daki bütçe Scope adımında kredi kutularının adı (**Credits** / **Savings**, **Promotions**); `gcloud billing budgets create` için `--start-date` / `--end-date` tarih biçimi (başvuru biçimi belirtmiyor; `YYYY-AA-GG` gerçek çalıştırmada `update` ile kullanıldı).
+- Sürekli kullanım indiriminin RHEL lisans ücretine uygulanmadığı varsayımı.
 - Compute Engine'in "spend cap" bütçe türüne uygunluğu.
 - Pull secret sayfasındaki düğme adları.
-- PAYG RHEL imajlarının "Customer Portal'a kayıtlı host" şartını karşılayıp karşılamadığı.
+- PAYG RHEL imajlarının OpenShift Local'ın "Customer Portal'a kayıtlı host" şartını resmî olarak karşılayıp karşılamadığı.
 - LAB-08-04 (HPA) için izlemenin gerekip gerekmediği.
 
 ## Kaynaklar
@@ -2001,10 +2181,13 @@ Tümü 2026-12-07 tarihinde erişildi. Tam liste: `docs/references.md`.
 - IAP ile SSH: <https://docs.cloud.google.com/iap/docs/using-tcp-forwarding>
 - İşletim sistemi imajları (RHEL, CentOS Stream aileleri, RHEL 10 hariç tutulan seriler, BYOS lisansları): <https://docs.cloud.google.com/compute/docs/images/os-details>
 - RHEL BYOS ve Cloud Access: <https://docs.cloud.google.com/compute/docs/instances/create-rhel-byos-vm>
-- Bütçe ve uyarılar: <https://docs.cloud.google.com/billing/docs/how-to/budgets>
+- Bütçe ve uyarılar (kredilerin uyarıya etkisi, özel dönem): <https://docs.cloud.google.com/billing/docs/how-to/budgets>
+- `gcloud billing budgets create`: <https://docs.cloud.google.com/sdk/gcloud/reference/billing/budgets/create>
+- IAP hata kodları (4003): <https://docs.cloud.google.com/iap/docs/faq>
+- Spot VM ve preemptible kota: <https://docs.cloud.google.com/compute/resource-usage>
 - Cloud Shell sınırları: <https://docs.cloud.google.com/shell/docs/quotas-limits>
 - Ücretsiz deneme: <https://docs.cloud.google.com/free/docs/free-cloud-features>
-- Fiyatlar: <https://cloud.google.com/products/compute/pricing/general-purpose>, <https://cloud.google.com/spot-vms/pricing>, <https://cloud.google.com/compute/disks-image-pricing>, <https://cloud.google.com/vpc/network-pricing>
+- Fiyatlar: <https://cloud.google.com/products/compute/pricing/general-purpose>, <https://cloud.google.com/spot-vms/pricing>, <https://cloud.google.com/compute/disks-image-pricing> (RHEL premium imaj: 8 vCPU'ya kadar vCPU başına 0.0144 USD/saat, Spot indirimi yok), <https://cloud.google.com/vpc/network-pricing>
 
 **Kubernetes**
 

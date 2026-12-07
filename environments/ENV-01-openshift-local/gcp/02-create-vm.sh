@@ -71,13 +71,14 @@ EOF
 print_access_mode
 case "$IMAGE_PROJECT" in
   rhel-byos-cloud) info "Host OS licensing   : RHEL BYOS - register the VM with your Red Hat Developer Subscription after boot (vm/10-host-prep.sh explains how)." ;;
-  rhel-cloud) warn "Host OS licensing: PAID premium RHEL image, billed per core-hour in addition to the VM." ;;
+  rhel-cloud) warn "Host OS licensing: PAID premium RHEL PAYG image (course default), license billed per vCPU-hour in addition to the VM. No subscription-manager registration needed; packages come from Google RHUI." ;;
 esac
 case "${IMAGE_NAME:-$IMAGE_FAMILY}" in
-  *rhel-10*|*centos-stream-10*) warn "RHEL 10 / CentOS Stream 10 as an OpenShift Local host is not confirmed by the CRC docs. Fallback: rhel-9-byos or centos-stream-9." ;;
+  *rhel-10*|*centos-stream-10*) warn "RHEL 10 / CentOS Stream 10 as an OpenShift Local host is not confirmed by the CRC docs. Fallback: rhel-9 (PAYG), rhel-9-byos or centos-stream-9." ;;
 esac
 if [ "$PROVISIONING_MODEL" = "SPOT" ]; then
   warn "SPOT VMs can be preempted at any time with up to 30 s notice. The CRC instance inside may not stop cleanly; prefer STANDARD for live classes."
+  warn "SPOT is not available on a Google Cloud Free Trial (PREEMPTIBLE_CPUS quota 0 in the 2026-12-07 test run)."
 fi
 warn "OpenShift Local does not support nested virtualization. This setup is UNSUPPORTED / experimental."
 info "Pricing sources: docs/references.md (\"Google Cloud: fiyatlandırma ve ücretsiz deneme\")."

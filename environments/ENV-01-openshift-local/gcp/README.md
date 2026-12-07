@@ -4,7 +4,7 @@ Bu klasördeki scriptlerle OpenShift Local'ı (CRC), iç içe sanallaştırması
 
 > **Uyarı:** OpenShift Local resmî olarak iç içe sanallaştırmayı **desteklemez**. Bu kurulum **desteklenmiyor / deneysel** bir yapılandırmadır. Sorun çıktığında Red Hat'ten veya CRC ekibinden destek alamazsınız. Canlı dersten önce ortamı mutlaka kendiniz deneyin.
 >
-> **Not:** Kanıt durumu: `STATICALLY_VALIDATED`. Scriptlerin yalnızca sözdizimi denetlendi ve sahte (stub) bir `gcloud` ile çevrimdışı kuru çalıştırma yapıldı. Hiçbiri gerçek bir Google Cloud projesinde ya da VM'de çalıştırılmadı. Kodda `TODO(verify)` ile işaretli satırlar henüz doğrulanmamış varsayımlardır.
+> **Not:** Kanıt durumu: `STATICALLY_VALIDATED`. Scriptlerin yalnızca sözdizimi denetlendi ve sahte (stub) bir `gcloud` ile çevrimdışı kuru çalıştırma yapıldı. Rehberin Faz A–E komutları 2026-12-07 tarihinde gerçek bir ücretsiz deneme projesinde uygulandı; o çalıştırmanın bulguları (PAYG imajı, kotalar, disk kullanımı) scriptlerin varsayılanlarına ve iletilerine işlendi. Scriptlerin kendisi için kaydedilmiş bir gerçek çalıştırma kanıtı yoktur. Kodda `TODO(verify)` ile işaretli satırlar henüz doğrulanmamış varsayımlardır.
 
 ## İçindekiler
 
@@ -28,7 +28,7 @@ Bu klasördeki scriptlerle OpenShift Local'ı (CRC), iç içe sanallaştırması
 | `05-stop-vm.sh` | Bilgisayarınız veya Cloud Shell | Önce VM içinde `crc stop` çalıştırır, sonra VM'i durdurur | `--yes` ile |
 | `06-start-vm.sh` | Bilgisayarınız veya Cloud Shell | Durmuş VM'i başlatır | `--yes` + onay ile; **ücretli** |
 | `99-delete-vm.sh` | Bilgisayarınız veya Cloud Shell | VM'i ve boot diskini siler; isterseniz firewall kuralını ve schedule'ı da siler; geride kalan ücretli kaynakları listeler | `--yes` + VM adını yazma; **yıkıcı** |
-| `vm/10-host-prep.sh` | **VM içinde**, normal kullanıcı | vmx ve `/dev/kvm` kontrolü, işletim sistemi tespiti, RHEL kayıt kontrolü, libvirt ve NetworkManager kurulumu, `libvirt` grubu | `--yes` ile |
+| `vm/10-host-prep.sh` | **VM içinde**, normal kullanıcı | vmx ve `/dev/kvm` kontrolü, işletim sistemi tespiti, RHEL paket deposu kontrolü (BYOS'ta kayıt, PAYG'de RHUI depoları), libvirt ve NetworkManager kurulumu, `libvirt` grubu | `--yes` ile |
 | `vm/20-install-crc.sh` | **VM içinde**, normal kullanıcı | Seçilen CRC sürümünü indirir, SHA-256 ile doğrular, `~/.local/bin/crc-<sürüm>` olarak kurar; etkin sürümse `crc config set` ve `crc setup` çalıştırır | `--yes` ile |
 | `vm/25-switch-crc-version.sh` | **VM içinde**, normal kullanıcı | Etkin CRC sürümünü değiştirir: mevcut kümeyi durdurur ve **siler**, `crc` bağlantısını yeni sürüme yöneltir | `--yes` + `delete` yazma; **küme verisi için yıkıcı** |
 | `vm/30-start-crc.sh` | **VM içinde**, normal kullanıcı | Pull secret dosyasını denetler (izin 600, içerik gösterilmez), `crc start -p` ve `crc status` çalıştırır | `--yes` ile |
@@ -37,12 +37,12 @@ Bu klasördeki scriptlerle OpenShift Local'ı (CRC), iç içe sanallaştırması
 
 ## Sıra
 
-1. `cp config.env.example config.env` komutuyla yapılandırma dosyasını oluşturun. En az `PROJECT_ID` değerini girin ve imaj seçimini kontrol edin.
+1. `cp config.env.example config.env` komutuyla yapılandırma dosyasını oluşturun. En az `PROJECT_ID` değerini girin ve imaj seçimini kontrol edin (varsayılan: RHEL 10 PAYG). Başlamadan önce krediler hariç bir bütçe uyarısı kurun (rehberin "Maliyet" bölümü).
 2. `./01-preflight-local.sh`
 3. `./02-create-vm.sh` ile planı okuyun, ardından `./02-create-vm.sh --yes` çalıştırın.
 4. `./03-auto-stop-schedule.sh`, ardından `./03-auto-stop-schedule.sh --yes`
 5. `vm/` klasörünü VM'e kopyalayın (tam komutu `02-create-vm.sh` yazdırır) ve VM'e bağlanın.
-6. RHEL kullanıyorsanız VM içinde sistemi etkileşimli olarak kaydedin: `sudo subscription-manager register`
+6. Yalnızca RHEL BYOS kullanıyorsanız VM içinde sistemi etkileşimli olarak kaydedin: `sudo subscription-manager register`. Varsayılan PAYG imajında bu adımı atlayın; paketler Google'ın RHUI depolarından gelir.
 7. VM içinde `~/crc-gcp/10-host-prep.sh --yes` çalıştırın, ardından oturumu kapatıp yeniden bağlanın.
 8. VM içinde: `~/crc-gcp/20-install-crc.sh --yes`
 9. Pull secret dosyasını VM'e kopyalayıp `chmod 600` uygulayın. Ardından VM içinde: `~/crc-gcp/30-start-crc.sh ~/pull-secret.txt --yes`
@@ -55,16 +55,16 @@ Her script `--help` ile kullanımını gösterir. Değişiklik yapan scriptler `
 
 | Seçenek | `IMAGE_PROJECT` / `IMAGE_FAMILY` | Not |
 | --- | --- | --- |
-| **Varsayılan:** RHEL 10 BYOS | `rhel-byos-cloud` / `rhel-10-byos` | Ücretsiz Red Hat Developer Subscription for Individuals ile kullanılır. Bir kerelik Red Hat Cloud Access kurulumu gerekir (Google Compute Engine sağlayıcısı + Google Group; bağlantının etkinleşmesi 3–4 saat sürebilir). OpenShift Local dokümanı RHEL 10'u host olarak henüz adıyla anmıyor. |
-| RHEL 9 BYOS | `rhel-byos-cloud` / `rhel-9-byos` | Aynı Cloud Access kurulumunu kullanır. RHEL 10'da `crc setup` başarısız olursa bu seçeneğe geçin. |
+| **Varsayılan:** RHEL 10 PAYG (kullandıkça öde, **lisans ücretli**) | `rhel-cloud` / `rhel-10` | Her projede hemen görünür; hesap bağlama ve `subscription-manager` kaydı gerekmez (paketler Google RHUI depolarından). Google, RHEL lisansını VM ücretine ek olarak vCPU-saat başına faturalandırır: 8 vCPU'ya kadar vCPU başına 0.0144 USD/saat, `n2-standard-8` için ≈ 0.1152 USD/saat (<https://cloud.google.com/compute/disks-image-pricing>, 2026-12-07). 2026-12-07 tarihli gerçek çalıştırmada kullanıldı (RHEL 10.3); `crc setup` geçti. OpenShift Local dokümanı RHEL 10'u host olarak henüz adıyla anmıyor. |
+| İsteğe bağlı: RHEL 10 BYOS | `rhel-byos-cloud` / `rhel-10-byos` | Ücretsiz Red Hat Developer Subscription for Individuals ile kullanılır; Google'a lisans ücreti ödenmez. Önce bir kerelik Red Hat Cloud Access kurulumu gerekir (Google Compute Engine sağlayıcısı + Google Group; bağlantının etkinleşmesi 3–4 saat sürebilir). Bağlantı olmadan BYOS imajlarına erişilemez (gerçek çalıştırmada görüldü). |
+| RHEL 9 PAYG / BYOS | `rhel-cloud` / `rhel-9` veya `rhel-byos-cloud` / `rhel-9-byos` | RHEL 10'da `crc setup` veya `crc start` başarısız olursa bu seçeneğe geçin. BYOS, aynı Cloud Access kurulumunu kullanır. |
 | CentOS Stream 9 / 10 | `centos-cloud` / `centos-stream-9` veya `centos-stream-10` | Host için Red Hat hesabı gerekmez, lisans ücreti yoktur. CentOS Stream 9 yedek yoldur. CentOS Stream 10'un CRC host desteği doğrulanmadı. |
-| RHEL PAYG (**ücretli**) | `rhel-cloud` / `rhel-10` veya `rhel-9` | Premium imajdır; lisans ücreti VM ücretine ek olarak çekirdek-saat başına faturalandırılır. |
 
 > **Not:** BYOS imaj ailesi adları (`rhel-10-byos`, `rhel-9-byos`) doğrulanmadı. Cloud Access bağlantısı tamamlandıktan sonra `gcloud compute images list --project=rhel-byos-cloud --filter="name~rhel"` komutuyla gerçek adları kontrol edin. `01-preflight-local.sh` imaj görünmüyorsa bunu bildirir.
 >
 > **Not:** RHEL 10 ve CentOS Stream 10, x86-64-v3 uyumlu bir işlemci ister. Varsayılan `n2` serisi bu şartı karşılar. `n1` seçerseniz scriptler sizden `MIN_CPU_PLATFORM` belirlemenizi ister.
 
-RHEL'de kayıt işlemini kendiniz, etkileşimli olarak yaparsınız. Kullanıcı adı, parola veya etkinleştirme anahtarı hiçbir script ya da dosyaya yazılmaz.
+RHEL BYOS'ta kayıt işlemini kendiniz, etkileşimli olarak yaparsınız. Kullanıcı adı, parola veya etkinleştirme anahtarı hiçbir script ya da dosyaya yazılmaz. PAYG imajı kayıt gerektirmez; `vm/10-host-prep.sh` kayıtsız ama etkin `dnf` depoları olan sistemi PAYG olarak kabul eder.
 
 ## İki OpenShift sürümü yan yana
 
@@ -83,7 +83,7 @@ Kursta iki sürüm de işlenir:
 
 ## Disk boyutu
 
-`BOOT_DISK_SIZE_GB` varsayılanı **150**'dir. Hesap şöyledir (doğrulanmamış varsayımlar işaretlidir):
+`BOOT_DISK_SIZE_GB` varsayılanı **150**'dir. Hesap şöyledir (doğrulanmamış varsayımlar işaretlidir). 2026-12-07 tarihli gerçek çalıştırmada bir sürümün bundle önbelleği (`~/.crc/cache`) yaklaşık **25 GB** tuttu ve `crc setup` sonrası toplam disk kullanımı 150 GB'ın **32 GB**'ıydı; bu ölçüme göre güncel hesap rehberin "Disk hesabı" tablosundadır ([../gcp-vm-install.md](../gcp-vm-install.md#faz-b--iç-içe-sanallaştırmalı-vmi-oluşturma)). Kök dosya sistemi ilk açılışta diske kendiliğinden büyüdü.
 
 | Kalem | Boyut | Dayanak |
 | --- | --- | --- |
@@ -98,8 +98,10 @@ Yalnızca tek sürüm kullanacaksanız `BOOT_DISK_SIZE_GB="100"` ile `CRC_DISK_S
 
 ## Cloud Shell mi, yerel gcloud mu?
 
+İkisi de geçerlidir; scriptler ve rehberdeki `gcloud` komutları iki yerde de aynı çalışır.
+
 - **Cloud Shell:** Bilgisayarınıza hiçbir şey kurmanız gerekmez. Disk alanı veya belleği kısıtlı bilgisayarlar için uygundur. Cloud Shell'in sabit bir dış IP adresi yoktur. Bu yüzden `SSH_SOURCE_RANGE` değerini `35.235.240.0/20` (Identity-Aware Proxy, IAP) olarak bırakın. Cloud Shell'de açılan SOCKS tüneli yalnızca Cloud Shell içinde çalışan araçlara hizmet eder; kendi bilgisayarınızdaki tarayıcı bu tünele bağlanamaz.
-- **Yerel gcloud:** Web konsoluna tarayıcıyla erişmek için gerekir; `04-tunnel.sh` bilgisayarınızda çalışmalıdır. Google Cloud CLI kurulumu disk alanı ister, kurmadan önce boş alanınızı kontrol edin.
+- **Yerel gcloud:** Tüm adımlar için kullanılabilir. OpenShift Web Console'a tarayıcıyla `04-tunnel.sh` üzerinden erişmek için gerekir; `04-tunnel.sh` bilgisayarınızda çalışmalıdır. Google Cloud CLI kurulumu disk alanı ister, kurmadan önce boş alanınızı kontrol edin.
 
 ## Güvenlik notları
 
@@ -114,7 +116,7 @@ Yalnızca tek sürüm kullanacaksanız `BOOT_DISK_SIZE_GB="100"` ile `CRC_DISK_S
 ## Maliyet notları
 
 - Çalışan VM saniye bazında ücretlendirilir. VM durmuşken de boot diski ücretlenmeye devam eder.
-- Güncel fiyat kaynakları için [docs/references.md](../../../docs/references.md) dosyasının "Google Cloud: fiyatlandırma ve ücretsiz deneme" bölümüne bakın. Başlamadan önce Billing → Budgets & alerts altında bir bütçe uyarısı tanımlayın.
+- Güncel fiyat kaynakları için [docs/references.md](../../../docs/references.md) dosyasının "Google Cloud: fiyatlandırma ve ücretsiz deneme" bölümüne bakın. Başlamadan önce Billing → Budgets & alerts altında bir bütçe uyarısı tanımlayın. Ücretsiz denemede bütçe **kredileri hariç** tutmalıdır (`--credit-types-treatment=exclude-all-credits`); krediler dahil bir bütçe hiç uyarmaz.
 - `MAX_RUN_DURATION` (varsayılan `8h`) ve günlük otomatik durdurma, unutulan VM'e karşı güvenlik ağıdır. Zamanlanmış durdurma 15 dakikaya kadar gecikebilir ve öncesinde `crc stop` çalıştırmaz.
-- `SPOT` modeli daha ucuzdur ama VM her an durdurulabilir; içerideki küme temiz kapanmayabilir. Canlı derste `STANDARD` kullanın.
-- `rhel-cloud` imajları ek lisans ücreti getirir. Varsayılan BYOS ve CentOS seçenekleri lisans ücreti getirmez.
+- `SPOT` modeli daha ucuzdur ama VM her an durdurulabilir; içerideki küme temiz kapanmayabilir. Canlı derste `STANDARD` kullanın. Ücretsiz denemede `SPOT` kullanılamaz (gerçek çalıştırmada `PREEMPTIBLE_CPUS` kotası 0, `CPUS_ALL_REGIONS` 16 idi).
+- Varsayılan `rhel-cloud` (PAYG) imajı, VM çalıştığı sürece ek lisans ücreti getirir (Spot'ta da indirimsiz). İsteğe bağlı BYOS ve CentOS Stream seçenekleri lisans ücreti getirmez.

@@ -145,7 +145,8 @@ else
     if [ "$IMAGE_PROJECT" = "rhel-byos-cloud" ]; then
       fail_check "BYOS image family $IMAGE_PROJECT/$IMAGE_FAMILY not visible. Either Red Hat Cloud Access for Google Compute Engine is not linked yet (can take 3-4 hours), your account is not in the linked Google Group, or the family name differs."
       info "      List the BYOS images you can see: gcloud compute images list --project=rhel-byos-cloud --filter=\"name~rhel\""
-      info "      Fallback without Red Hat Cloud Access: IMAGE_PROJECT=centos-cloud IMAGE_FAMILY=centos-stream-9"
+      info "      Without Red Hat Cloud Access use the course default PAYG image: IMAGE_PROJECT=rhel-cloud IMAGE_FAMILY=rhel-10 (license fee billed by Google)"
+      info "      No license fee and no Cloud Access: IMAGE_PROJECT=centos-cloud IMAGE_FAMILY=centos-stream-9"
     else
       fail_check "Image family $IMAGE_PROJECT/$IMAGE_FAMILY could not be resolved"
     fi
@@ -153,7 +154,7 @@ else
 fi
 case "${IMAGE_NAME:-$IMAGE_FAMILY}" in
   *rhel-10*|*centos-stream-10*)
-    warn "OpenShift Local docs do not yet confirm RHEL 10 / CentOS Stream 10 as a host OS. If 'crc setup' fails there, recreate the VM with rhel-9-byos (or centos-stream-9)." ;;
+    warn "OpenShift Local docs do not yet confirm RHEL 10 / CentOS Stream 10 as a host OS ('crc setup' passed on RHEL 10.3 PAYG in the 2026-12-07 test run; 'crc start' not tested yet). If it fails there, recreate the VM with rhel-9 (PAYG), rhel-9-byos or centos-stream-9." ;;
 esac
 
 header "CPU quota"
@@ -195,6 +196,15 @@ if [ -n "$QUOTA_METRIC" ]; then
 else
   warn "No quota metric mapping for $MACHINE_TYPE; check Console > IAM & Admin > Quotas."
 fi
+if [ "$PROVISIONING_MODEL" = "SPOT" ]; then
+  # Free Trial projects showed PREEMPTIBLE_CPUS limit 0 in the 2026-12-07 test run.
+  PRE_Q="$(gc compute regions describe "$REGION" --flatten='quotas[]' \
+      --filter="quotas.metric=PREEMPTIBLE_CPUS" --format='value(quotas.limit)' 2>/dev/null || true)"
+  PRE_Q="${PRE_Q%%.*}"
+  if [ "$PRE_Q" = "0" ]; then
+    warn "PREEMPTIBLE_CPUS limit in $REGION is 0 (typical for a Free Trial): SPOT VMs will most likely fail. Use PROVISIONING_MODEL=STANDARD."
+  fi
+fi
 GLOBAL_Q="$(gc compute project-info describe --flatten='quotas[]' \
     --filter='quotas.metric=CPUS_ALL_REGIONS' --format='value(quotas.limit,quotas.usage)' 2>/dev/null || true)"
 if [ -n "$GLOBAL_Q" ]; then
@@ -225,6 +235,10 @@ header "Cost reminder"
 cat <<EOF
 A running $MACHINE_TYPE VM is billed per second; a stopped VM still bills its
 ${BOOT_DISK_SIZE_GB} GB boot disk (and a reserved static IP, if you create one).
+IMAGE_PROJECT=rhel-cloud (PAYG) adds a RHEL license fee per vCPU-hour while
+the VM runs; BYOS and CentOS Stream images add none.
+On a Free Trial, a budget alert only fires if the budget EXCLUDES credits
+(gcloud: --credit-types-treatment=exclude-all-credits).
 Current prices and their sources: docs/references.md, section
 "Google Cloud: fiyatlandırma ve ücretsiz deneme". Set a budget alert in
 Console > Billing > Budgets & alerts before you start.

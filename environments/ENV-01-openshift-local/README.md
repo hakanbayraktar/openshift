@@ -2,7 +2,7 @@
 
 Bu sayfa, kursta kullanılan **ENV-01 (OpenShift Local)** ortam profilini tanıtır: ne işe yaradığını, hangi varyantlarının olduğunu, donanım gereksinimlerini, destek durumunu, maliyetini, hangi modüllerde kullanıldığını ve sınırlarını anlatır. Kurulum adımları ayrı rehberlerdedir.
 
-> **Doğrulama durumu:** `DOCUMENTED` — Bu profil henüz gerçek bir ortamda uçtan uca çalıştırılıp kanıtlanmadı. Kanıtlar `evidence/ENV-01-gcp/` altına eklendiğinde durum güncellenecek.
+> **Doğrulama durumu:** `DOCUMENTED` (kısmen çalıştırıldı) — Varyant B'nin Faz A–E adımları 2026-12-07 tarihinde bir Google Cloud ücretsiz deneme projesinde gerçekten uygulandı (VM oluşturma, host hazırlığı, iki OpenShift Local sürümünün kurulumu ve `crc setup`). `crc start` ve sonrası (Faz F–H) henüz çalıştırılmadı. Profil `FUNCTIONALLY_VERIFIED` değildir; kanıtlar `evidence/ENV-01-gcp/` altına eklendiğinde durum güncellenecek.
 
 ## İçindekiler
 
@@ -34,7 +34,7 @@ OpenShift Local bir üretim (production) ortamı değildir ve gerçek bir OpenSh
 | Varyant | Nerede çalışır | Kimler için | Destek durumu | Rehber |
 |---|---|---|---|---|
 | **A — Güçlü dizüstü/masaüstü** | Kendi bilgisayarınız: Windows 11, macOS 15 Sequoia veya üstü, desteklenen Linux | Gereksinimleri karşılayan bilgisayarı olanlar | **Destekleniyor** (resmî gereksinimler karşılanıyorsa) | Ayrı rehber planlandı; şimdilik resmî kurulum sayfası: <https://crc.dev/docs/installing/> |
-| **B — Google Cloud'da Linux VM** | Google Cloud Compute Engine üzerinde bir RHEL 10 VM'i (BYOS, ücretsiz Developer Subscription ile), içinde iç içe sanallaştırma (nested virtualization) | Bilgisayarı yetersiz olanlar (ör. 8 GB bellekli Apple M1) | **Desteklenmiyor / deneysel** | [gcp-vm-install.md](gcp-vm-install.md) |
+| **B — Google Cloud'da Linux VM** | Google Cloud Compute Engine üzerinde bir RHEL 10 VM'i (Google'ın kullandıkça öde (PAYG) imajı; isteğe bağlı BYOS), içinde iç içe sanallaştırma (nested virtualization) | Bilgisayarı yetersiz olanlar (ör. 8 GB bellekli Apple M1) | **Desteklenmiyor / deneysel** | [gcp-vm-install.md](gcp-vm-install.md) |
 
 **Varyant A notları:**
 
@@ -45,9 +45,9 @@ OpenShift Local bir üretim (production) ortamı değildir ve gerçek bir OpenSh
 **Varyant B notları:**
 
 - Kursun sahibi ve donanımı yetersiz öğrenciler için ana yoldur. Ağır işin tamamı Google Cloud'daki VM'de yapılır; kendi bilgisayarınızda yalnızca bir SSH istemcisi, bir tarayıcı ve isteğe bağlı olarak `oc` bulunur.
-- Host işletim sistemi: ana yol **RHEL 10 BYOS** (ücretsiz Red Hat Developer Subscription for Individuals + Red Hat Cloud Access; RHCSA sınavı da RHEL 10 tabanlıdır). OpenShift Local dokümanı RHEL 10'u host olarak adıyla anmadığı için desteği doğrulanmalıdır; yedek sıra: RHEL 9 BYOS → CentOS Stream 9 → CentOS Stream 10. Gerekçeler ve CentOS Linux / CentOS Stream farkı: [gcp-vm-install.md, Host işletim sistemi seçimi](gcp-vm-install.md#host-işletim-sistemi-seçimi).
+- Host işletim sistemi: ana yol **RHEL 10 PAYG** (`rhel-cloud` / `rhel-10`): hesap bağlama ve `subscription-manager` kaydı gerekmez, paketler Google'ın RHUI depolarından gelir; Google, RHEL lisansını saatlik olarak faturaya ekler. RHCSA sınavı da RHEL 10 tabanlıdır. Lisans ücreti ödemek istemeyenler için isteğe bağlı yol **RHEL 10 BYOS**'tur (ücretsiz Red Hat Developer Subscription for Individuals + Red Hat Cloud Access bağlantısı; bağlantı kurulmadan BYOS imajlarına erişilemez). OpenShift Local dokümanı RHEL 10'u host olarak adıyla anmıyor; gerçek çalıştırmada `crc setup` RHEL 10.3 üzerinde başarıyla tamamlandı, `crc start` henüz denenmedi. Yedek sıra: RHEL 9 → CentOS Stream 9 → CentOS Stream 10. Gerekçeler ve CentOS Linux / CentOS Stream farkı: [gcp-vm-install.md, Host işletim sistemi seçimi](gcp-vm-install.md#host-işletim-sistemi-seçimi).
 - Aynı VM'e iki OpenShift sürümü (4.22 ve 5.0) kurulabilir; aynı anda yalnızca biri çalışır.
-- **Ücretlidir.** Google Cloud ücretsiz deneme kredisi (Free Trial) kullanılabilir ama sınırları vardır. Ayrıntı: [gcp-vm-install.md, maliyet bölümü](gcp-vm-install.md#maliyet).
+- **Ücretlidir.** Google Cloud ücretsiz deneme kredisi (Free Trial) kullanılabilir ama sınırları vardır: gerçek çalıştırmadaki deneme projesinde toplam vCPU kotası 16, Spot (preemptible) vCPU kotası 0 idi, yani Spot VM kullanılamaz. Krediler dahil kurulan bir bütçe ücretsiz denemede uyarı göndermez; krediler hariç bir bütçe kurulmalıdır. Ayrıntı: [gcp-vm-install.md, maliyet bölümü](gcp-vm-install.md#maliyet).
 
 ## 3. Gereksinimler
 
@@ -92,14 +92,14 @@ Preset (ön ayar), OpenShift Local'ın hangi platformu çalıştıracağını se
 
 - **Red Hat hesabı** (ücretsiz): `openshift` preset'inin istediği pull secret dosyasını indirmek için gerekir.
 - **Google Cloud hesabı** ve faturalandırma: yalnızca varyant B için.
-- **Red Hat Developer Subscription for Individuals** (ücretsiz) ve bir **Google Grubu**: varyant B'nin RHEL 10 BYOS host'u için. Red Hat Cloud Access bağlantısının etkinleşmesi 3–4 saat sürebilir; ders öncesinde yapılmalıdır.
+- **Red Hat Developer Subscription for Individuals** (ücretsiz) ve bir **Google Grubu**: yalnızca varyant B'nin isteğe bağlı RHEL 10 BYOS host'u için. Red Hat Cloud Access bağlantısının etkinleşmesi 3–4 saat sürebilir; bu yolu seçen öğrenci bunu ders öncesinde yapmalıdır. Ana yol (RHEL 10 PAYG) için gerekmez.
 
 ## 4. Destek durumu
 
 | Yapılandırma | Durum | Dayanak |
 |---|---|---|
 | Varyant A, resmî gereksinimleri karşılayan bilgisayar | Destekleniyor | <https://crc.dev/docs/installing/> |
-| Varyant B, RHEL 10 host | **Doğrulanmalı** | Resmî liste RHEL için "son iki minor sürüm" der; RHEL 10'u adıyla anan güncel bir resmî sayfa yok |
+| Varyant B, RHEL 10 host | **Doğrulanmalı** | Resmî liste RHEL için "son iki minor sürüm" der; RHEL 10'u adıyla anan güncel bir resmî sayfa yok. Gerçek çalıştırmada (2026-12-07) `crc setup` RHEL 10.3 PAYG host'ta geçti; `crc start` henüz denenmedi |
 | Varyant B, bulut VM'i içinde iç içe sanallaştırma | **Desteklenmiyor / deneysel** | Resmî dokümandaki ifade: "CRC does not support nested virtualization." Bakımcılar da bulut VM'lerinde iç içe kullanımı desteklemediklerini belirtiyor (crc-org/crc#4909). |
 | OpenShift Virtualization'ı OpenShift Local içinde çalıştırmak | Pratik değil, desteklenmiyor | Resmî bir ifade yok; mimari değerlendirme: varyant B'de üç kat iç içe sanallaştırma oluşur (Google Cloud VM → CRC VM → KubeVirt VM). Google Cloud iç içe sanallaştırmayı yalnızca bir kat için sağlar. |
 
@@ -113,7 +113,7 @@ flowchart LR
     A1["İşletim sistemi<br/>(Windows / macOS / Linux)"] --> A2["Hipervizör<br/>(Hyper-V / macOS Virtualization / KVM)"] --> A3["CRC VM<br/>tek node OpenShift"]
   end
   subgraph B["Varyant B — Google Cloud"]
-    B0["Mac / Cloud Shell"] -- "SSH (IAP veya doğrudan)" --> B1["GCP VM<br/>RHEL 10 (BYOS)"] --> B2["libvirt / KVM"] --> B3["CRC VM<br/>tek node OpenShift"]
+    B0["Mac / Cloud Shell"] -- "SSH (IAP veya doğrudan)" --> B1["GCP VM<br/>RHEL 10 (PAYG)"] --> B2["libvirt / KVM"] --> B3["CRC VM<br/>tek node OpenShift"]
   end
 ```
 
@@ -124,16 +124,17 @@ Varyant B'nin ayrıntılı mimarisi ve ağ yolu: [gcp-vm-install.md](gcp-vm-inst
 | Varyant | Kurulum maliyeti | Kullanım maliyeti | Not |
 |---|---|---|---|
 | A — kendi bilgisayarınız | 0 | 0 (elektrik hariç) | Yeterli donanım gerekir |
-| B — Google Cloud VM | 0 (ücretsiz deneme kredisi varsa kredi düşer) | Saatlik makine ücreti + aylık disk ücreti | Fiyatlar ve oturum başına tahmin: [gcp-vm-install.md, maliyet bölümü](gcp-vm-install.md#maliyet) |
+| B — Google Cloud VM | 0 (ücretsiz deneme kredisi varsa kredi düşer) | Saatlik makine ücreti + saatlik RHEL lisans ücreti (PAYG) + aylık disk ücreti | Fiyatlar ve oturum başına tahmin: [gcp-vm-install.md, maliyet bölümü](gcp-vm-install.md#maliyet) |
 
-Varyant B için özet (europe-west1, `n2-standard-8` + 150 GB disk — iki OpenShift sürümünün bundle'ı için; RHEL BYOS imajında Google'a lisans ücreti yok; fiyatlar 2026-12-07 tarihinde doğrulandı, vergi hariç, USD):
+Varyant B için özet (europe-west1, `n2-standard-8` + 150 GB disk — iki OpenShift sürümünün bundle'ı için; ana yoldaki RHEL 10 PAYG imajının lisans ücreti 8 vCPU'ya kadar vCPU başına 0.0144 USD/saat, yani ≈ 0.1152 USD/saat; fiyatlar 2026-12-07 tarihinde <https://cloud.google.com/products/compute/pricing/general-purpose> ve <https://cloud.google.com/compute/disks-image-pricing> sayfalarından doğrulandı, vergi hariç, USD):
 
 | Kullanım | Tahmini maliyet |
 |---|---|
-| 6 saatlik oturum, normal (on-demand) VM | ≈ 2.59 USD |
-| 6 saatlik oturum, Spot VM (fiyat günlük değişir) | ≈ 0.59 USD |
+| 6 saatlik oturum, on-demand VM, RHEL 10 PAYG (ana yol) | ≈ 3.29 USD |
+| 6 saatlik oturum, on-demand VM, lisans ücretsiz imaj (RHEL BYOS / CentOS Stream) | ≈ 2.59 USD |
+| 6 saatlik oturum, Spot VM, lisans ücretsiz imaj (yalnızca ücretli hesap; fiyat günlük değişir) | ≈ 0.59 USD |
 | VM durdurulmuşken (yalnızca disk) | ≈ 15 USD / ay (tek sürüm ve 100 GB disk ile ≈ 10 USD / ay) |
-| Unutulup 7/24 açık kalırsa | ≈ 330 USD / ay |
+| Unutulup 7/24 açık kalırsa (RHEL 10 PAYG) | ≈ 415 USD / ay (lisans ücretsiz imajla ≈ 330 USD / ay) |
 
 > **Uyarı:** Varyant B'de en büyük risk, VM'i açık unutmaktır. Rehberdeki otomatik durdurma, çalışma süresi sınırı ve bütçe uyarısı adımlarını atlamayın.
 
@@ -192,7 +193,7 @@ crc cleanup
 
 - Sınıfta ENV-01'i zorunlu tutmayın: M06–M08 labları ENV-00 (Developer Sandbox) ile de yapılabilir.
 - Varyant A için öğrencilerden ders öncesinde gereksinim kontrolü isteyin (bellek, işletim sistemi sürümü, sanallaştırma desteği). Kurulum sorunlarını ders saatine bırakmayın.
-- Varyant B ücretlidir; kimin ödeyeceği ve bütçe ders öncesinde netleşmelidir. Cloud Access bağlantısını yapmamış öğrenci ders günü CentOS Stream 9 yedek yoluyla başlayabilir. Ayrıntılı sınıf notu: [gcp-vm-install.md, Eğitmen Notu](gcp-vm-install.md#eğitmen-notu).
+- Varyant B ücretlidir; kimin ödeyeceği ve bütçe ders öncesinde netleşmelidir. Ana yol (RHEL 10 PAYG) Cloud Access beklemesi istemez; lisans ücreti ödemek istemeyen öğrenci CentOS Stream 9 yedek yoluyla başlayabilir. Ücretsiz denemedeki öğrenciler Spot kullanamaz ve bütçeyi krediler hariç kurmalıdır. Ayrıntılı sınıf notu: [gcp-vm-install.md, Eğitmen Notu](gcp-vm-install.md#eğitmen-notu).
 
 ## 12. Kaynaklar
 
@@ -205,4 +206,5 @@ Tümü 2026-12-07 tarihinde doğrulandı. Tam liste: `docs/references.md`.
 - Bulut VM'lerinde iç içe kullanım hakkında bakımcı açıklaması: <https://github.com/crc-org/crc/issues/4909>
 - Google Cloud iç içe sanallaştırma: <https://docs.cloud.google.com/compute/docs/instances/nested-virtualization/overview>
 - Google Cloud RHEL BYOS ve Red Hat Cloud Access: <https://docs.cloud.google.com/compute/docs/instances/create-rhel-byos-vm>
+- Google Cloud premium imaj (RHEL PAYG) fiyatları: <https://cloud.google.com/compute/disks-image-pricing>
 - Red Hat Developer Subscription for Individuals: <https://developers.redhat.com/articles/faqs-no-cost-red-hat-enterprise-linux>

@@ -36,7 +36,7 @@ Her faz için aynı alanlar kullanılır.
 - **Takıldığım yer:**
 - **Çözüm:**
 - **Maliyet:**
-- **Ek gözlemler:** (kota değerleri; Cloud Access bağlantısının gerçekte ne kadar sürdüğü; Developer Subscription'ın Cloud Access ürün listesinde nasıl göründüğü)
+- **Ek gözlemler:** (kota değerleri: `CPUS_ALL_REGIONS`, `N2_CPUS`, `PREEMPTIBLE_CPUS`; bütçe ayarı — krediler hariç mi, dönem; BYOS seçildiyse Cloud Access bağlantısının gerçekte ne kadar sürdüğü ve Developer Subscription'ın Cloud Access ürün listesinde nasıl göründüğü)
 
 ### Faz B — VM oluşturma
 
@@ -46,7 +46,7 @@ Her faz için aynı alanlar kullanılır.
 - **Takıldığım yer:**
 - **Çözüm:**
 - **Maliyet:**
-- **Ek gözlemler:** (RHEL 10 BYOS imajının gerçek adı ve ailesi; `describe` çıktısındaki alan adları)
+- **Ek gözlemler:** (kullanılan imajın gerçek adı ve ailesi — PAYG `rhel-10` veya BYOS; `describe` çıktısındaki alan adları)
 
 ### Faz C — Otomatik durdurma
 
@@ -66,7 +66,7 @@ Her faz için aynı alanlar kullanılır.
 - **Takıldığım yer:**
 - **Çözüm:**
 - **Maliyet:**
-- **Ek gözlemler:** (`vmx` sayısı; x86-64-v3 çıktısı; `subscription-manager` çıktısı ve `attach` gerekip gerekmediği; kök dosya sistemi 150 GB'a büyüdü mü; `virtqemud.socket` durumu)
+- **Ek gözlemler:** (`vmx` sayısı; x86-64-v3 çıktısı; PAYG'de `dnf repolist` çıktısı, BYOS'ta `subscription-manager` çıktısı ve `attach` gerekip gerekmediği; kök dosya sistemi 150 GB'a büyüdü mü; `virtqemud.socket` durumu; yeniden başlatma sonrası IAP 4003 görüldü mü)
 
 ### Faz E — OpenShift Local kurulumu ve `crc setup`
 

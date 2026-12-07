@@ -60,8 +60,10 @@ load_config() {
   : "${MACHINE_TYPE:=n2-standard-8}"
   : "${BOOT_DISK_SIZE_GB:=150}"
   : "${BOOT_DISK_TYPE:=pd-balanced}"
-  : "${IMAGE_FAMILY:=rhel-10-byos}"
-  : "${IMAGE_PROJECT:=rhel-byos-cloud}"
+  # Default host image: RHEL 10 pay-as-you-go (PAYG). Optional BYOS:
+  # IMAGE_PROJECT=rhel-byos-cloud IMAGE_FAMILY=rhel-10-byos (needs Red Hat Cloud Access).
+  : "${IMAGE_FAMILY:=rhel-10}"
+  : "${IMAGE_PROJECT:=rhel-cloud}"
   : "${MIN_CPU_PLATFORM:=}"
   : "${IMAGE_NAME:=}"
   : "${PROVISIONING_MODEL:=STANDARD}"
@@ -126,9 +128,9 @@ validate_config() {
   # Host image notes.
   case "$IMAGE_PROJECT" in
     rhel-cloud)
-      warn "IMAGE_PROJECT=rhel-cloud is a PAID premium RHEL image (license billed per core-hour on top of the VM). The course default is BYOS (rhel-byos-cloud)." ;;
+      warn "IMAGE_PROJECT=rhel-cloud (course default) is a PAID premium RHEL image: Google bills the RHEL license per vCPU-hour on top of the VM (0.0144 USD per vCPU-hour up to 8 vCPUs, checked 2026-12-07)." ;;
     rhel-byos-cloud)
-      : ;; # requires Red Hat Cloud Access enrollment; checked by 01-preflight-local.sh
+      : ;; # optional path; requires Red Hat Cloud Access enrollment; checked by 01-preflight-local.sh
     centos-cloud) : ;;
     *) warn "IMAGE_PROJECT '$IMAGE_PROJECT' is not one of the documented options (rhel-byos-cloud, centos-cloud, rhel-cloud)." ;;
   esac
