@@ -1,0 +1,36 @@
+# hello-web v3 - multi-stage, non-root, small runtime image
+
+# Stage 1 (micro): the tiny runtime base; it has no package manager
+FROM registry.access.redhat.com/ubi10/ubi-micro:10.3 AS micro
+
+# Stage 2 (build): copy micro's root filesystem to /rootfs and use the dnf
+# of the full UBI image to install python3 into it. micro's rpm database
+# stays in /rootfs, so the final image keeps a complete package list.
+FROM registry.access.redhat.com/ubi10/ubi:10.3 AS build
+COPY --from=micro / /rootfs/
+RUN dnf install -y --installroot=/rootfs --releasever=/ \
+        --setopt=reposdir=/etc/yum.repos.d \
+        --setopt=install_weak_deps=false --nodocs \
+        python3 \
+    && dnf --installroot=/rootfs clean all
+
+# Stage 3 (runtime): the same micro image, overlaid with the prepared /rootfs
+# (same image as "FROM micro"; the full name keeps the version tag visible)
+FROM registry.access.redhat.com/ubi10/ubi-micro:10.3
+COPY --from=build /rootfs/ /
+
+WORKDIR /app
+COPY app.py /app/app.py
+
+# OpenShift runs the container with a random UID that belongs to group 0:
+# give the root group the same rights as the owner on everything the app writes
+RUN mkdir -p /app/data \
+    && chgrp -R 0 /app \
+    && chmod -R g=u /app
+
+ENV GREETING="Merhaba" \
+    APP_VERSION="v3"
+
+EXPOSE 8080
+USER 1001
+CMD ["python3", "/app/app.py"]

@@ -1,0 +1,6 @@
+# Keep these out of the build context
+.git
+*.log
+*.tar
+notlar*.txt
+gizli*
