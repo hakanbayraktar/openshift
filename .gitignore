@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+# Per-user helper script configuration (examples stay tracked as *.env.example)
+config.env
 *.pem
 *.key
 !**/examples/**/*.key.example

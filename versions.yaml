@@ -75,17 +75,23 @@ openshift_local_previous:
     openshift: "4.22.14"
     microshift: "4.22.13"
     okd: "4.22.0-okd-scos.10"
-  note: Pin this release if the course targets OpenShift 4.22 instead of 5.0.
+  note: Course teaches both tracks - this release is the OpenShift 4.22 track; openshift_local is the 5.0 track. No in-place upgrade between them.
+  download:
+    linux_amd64: https://developers.redhat.com/content-gateway/file/pub/cgw/crc/2.64.0/crc-linux-amd64.tar.xz
+    sha256sum: https://developers.redhat.com/content-gateway/rest/mirror/pub/cgw/crc/2.64.0/sha256sum.txt
+    openshift_bundle_libvirt_bytes: 6332459209   # crc_libvirt_4.22.14_amd64.crcbundle (HTTP Content-Length), downloaded by crc setup
   source_url:
     - https://github.com/crc-org/crc/releases/tag/v2.64.0
+    - https://developers.redhat.com/content-gateway/rest/mirror/pub/cgw/crc/2.64.0/release-info.json
+    - https://mirror.openshift.com/pub/openshift-v4/clients/crc/bundles/openshift/4.22.14/
   verified_date: "2026-12-07"
-  used_by: []
+  used_by: [ENV-01]   # side-by-side install, vm/20-install-crc.sh --version 2.64.0
 
 openshift_container_platform_5:
   product: Red Hat OpenShift Container Platform
   version: "5.0"
   release_status: generally available
-  ga_announcement_date: "2026-11-09"
+  ga_announcement_date: "2026-11-09"   # press release date; lifecycle GA date is openshift.latest_ga.ga_date (2026-11-03)
   source_url:
     - https://redhat.com/en/about/press-releases/red-hat-openshift-5-transforms-hybrid-cloud-operations-real-time-intelligence-and-zero-trust-security
   verified_date: "2026-12-07"
