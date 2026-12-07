@@ -1,975 +1,1108 @@
----
-title: "M00 — Kursa Giriş ve Çalışma Ortamının Hazırlanması"
-subtitle: "OpenShift Sıfırdan İleri Seviyeye"
-module: "M00"
-course: "OpenShift Eğitimi"
-author: "Hakan Bayraktar"
-lang: tr-TR
----
+# M00 — Kursa Giriş ve Çalışma Ortamı: Slayt Metni ve Konuşmacı Notları
 
-# M00 — Slayt Taslağı
+M00 destesinin (`M00-course-intro-setup.pptx`) slayt metinleri ve konuşmacı notları.
 
-Bu dosya, M00 slayt destesinin kaynağıdır: her `##` başlığı bir slayttır ve her slayt `::: notes` bloğunda konuşmacı notunu taşır. Sunum dosyası bu taslaktan üretilir; elle düzenlenmez. Bölüm–lab eşlemesi: `instructor/notes.md` bölüm 8.
+> **Not:** Bu dosya sunum kaynak betiğinden üretilir; slayt metinlerinin ve konuşmacı notlarının okunabilir kopyasıdır. Düzenleme sunum betiğinde yapılır.
 
-## Kursa Giriş ve Çalışma Ortamının Hazırlanması
-<!-- type: kapak -->
+## 1. Kursa Giriş ve Çalışma Ortamı
+<!-- type: cover -->
 
-Kursun işleyişi, bilgisayarın tanınması ve bütün lablarda kullanılacak araçların kurulumu.
-
-- **Seviye:** Seviye 0 — Ön Hazırlık
-- **Süre:** Anlatım ~90 dk + lab ~115 dk
-- **Ön koşul:** Yok; temel bilgisayar kullanımı yeterli
-- **Çıktı:** "Hazırım" kontrol listesi (`START_HERE.md`)
-
-::: notes
-Hoş geldiniz deyin ve kendinizi kısaca tanıtın. Bu modülün kursun "sıfırıncı günü" olduğunu söyleyin: bugün Linux, container veya OpenShift öğretilmiyor; kursun nasıl işlediği anlatılıyor ve herkesin çalışma ortamı hazırlanıyor. Kurulan araçlar yalnızca "çalışıyor mu" diye denenecek. Tanışma turunu hedefler slaytından sonraki bölüm açılışında yapacaksınız; burada yalnızca el kaldırma sorusu sorun.
-Süre: 2 dk
-Soru: "Daha önce terminalde komut çalıştıran kaç kişi var?"
-:::
-
-## Bu modülün sonunda: kurs ve ortam
-<!-- type: hedefler -->
-
-- **H1** — Kursun seviyelerini, modül akışını ve repo düzenini açıklar
-- **H2** — Bilgisayarın beş temel özelliğini salt-okunur komutlarla belirler, uygun kurs ortamını seçer
-- **H7** — Lab güvenliği ve maliyet kurallarını listeler, hazırlık kontrol listesini tamamlar
+- MODÜL 00 · SEVİYE 0 — ÖN HAZIRLIK
+- Kurs nasıl işler, bilgisayarınız ne durumda ve bütün lablarda kullanılacak araçlar nasıl kurulur?
+- Süre
+- Anlatım ~90 dk + lab ~115 dk
+- Ön koşul
+- Yok; temel bilgisayar kullanımı yeterli
+- Çıktı
+- "Hazırım" kontrol listesi (START_HERE.md)
+- Hesaplar
+- GitHub · Red Hat · Developer Sandbox
+- Container
+- Podman · linux-lab
+- Sürüm kontrolü
+- Git · kişisel not reposu
+- Terminal ve editör
+- shell · UTF-8 · LF · boşluk
+- Bilgisayarınız
+- işletim sistemi · CPU · RAM · disk
 
 ::: notes
-Hedefleri okumayın; her birini bir cümleyle günlük dile çevirin. H1: "Kursta kaybolmayacaksınız." H2: "Bilgisayarınızın neye yettiğini bileceksiniz." H7: "Para harcamadan ve parola sızdırmadan çalışacaksınız." Hedeflerin quiz ve mini projeyle birebir eşleştiğini, ders notunda izlenebilirlik tablosu olduğunu belirtin.
-Süre: 1 dk
-Soru: "Bu üç hedeften hangisi size en uzak geliyor?"
+Süre: 2 dk.
+Kursun ilk modülüne hoş geldiniz. Bu modülde OpenShift'e henüz dokunmuyoruz; bütün kurs boyunca kullanacağımız zemini hazırlıyoruz.
+Sağdaki katmanlar bugün aşağıdan yukarı kuracağımız şeyler: önce bilgisayarınızı tanıyacağız, sonra terminal ve editör, Git, Podman ve en üstte hesaplar.
+Modülün sonunda START_HERE.md dosyasındaki "Hazırım" listesinin M00 maddeleri tamamlanmış olacak.
+Soru: Bilgisayarınızda bugün terminal açıp bir komut çalıştırdığınız oluyor mu?
 :::
 
-## Bu modülün sonunda: araçlar ve hesaplar
-<!-- type: hedefler -->
+## 2. Bu modülde neler öğreneceğiz?
+<!-- type: cards -->
 
-- **H3** — Terminal, metin editörü ve Git'i kurar; Git kimliğini yapılandırır
-- **H4** — Bir repoyu klonlar, commit oluşturur ve GitHub'a gönderir
-- **H5** — Red Hat hesabı açar, Developer Sandbox'ı etkinleştirir
-- **H6** — Podman'ı kurar, test container'ı çalıştırır, `linux-lab` ortamını başlatır
+- Kursun haritası
+- Seviyeler, modül akışı, repo düzeni ve kimlikler. (H1)
+- Bilgisayarınızı tanıma
+- Beş bilgiyi salt-okunur komutlarla bulup ortam seçme. (H2)
+- Terminal, editör ve Git
+- Kurulum; Git kimliği ve varsayılan dal ayarı. (H3)
+- İlk commit
+- Repo klonlama, commit oluşturma, GitHub'a gönderme. (H4)
+- Red Hat ve Sandbox
+- Ücretsiz hesap ve Developer Sandbox etkinleştirme. (H5)
+- Podman ve linux-lab
+- Test container'ı ve M01–M02'nin ortak Linux'u. (H6)
+
+**Ana mesaj:** Kurallar baştan: bütçe sıfır, sırlar repoya girmez, önce oku sonra çalıştır. (H7)
 
 ::: notes
-Bu dört hedefin her biri bir laba karşılık gelir: H3 LAB-00-02, H4 LAB-00-03, H5 LAB-00-04, H6 LAB-00-05. Kurulumların ders zamanını yediğini, bu yüzden bazı labların ders öncesi ödev olarak verilmiş olabileceğini hatırlatın. Ödev modeli kullandıysanız burada kimlerin hangi labı bitirdiğini el kaldırarak yoklayın.
-Süre: 1 dk
-Soru: "Bu araçlardan hangisi bilgisayarınızda zaten kurulu?"
+Süre: 2 dk.
+Yedi öğrenme hedefimiz var. Altısı ekrandaki kartlarda, yedincisi alt satırda: lab güvenliği ve maliyet kuralları.
+Her hedefin yanında H1, H2 gibi bir kısa ad var. Quizdeki sorular ve mini projenin ölçütleri bu adlara bağlı; neyi neden ölçtüğümüz böylece izlenebiliyor.
+Soru: Bu altı karttan hangisini daha önce yaptınız, hangisi sizin için tamamen yeni?
 :::
 
-## Gündem: yedi bölüm, beş lab
-<!-- type: gundem -->
+## 3. Yedi bölüm, beş lab
+<!-- type: chevrons -->
 
-- **Kurs haritası ve çalışma yöntemi** — Tartışma: profile göre giriş noktası
-- **Bilgisayar ve ortam haritası** — Ardından LAB-00-01
-- **Terminal, shell ve editör** — Ardından LAB-00-02
-- **Git ve GitHub temelleri** — Canlı demo, ardından LAB-00-03
-- **Red Hat hesabı ve Developer Sandbox** — Ardından LAB-00-04
-- **Podman, `linux-lab`, güvenlik ve maliyet** — Ardından LAB-00-05
-- **"Hazırım" listesi ve kapanış** — Mini proje, quiz
+*Her bölüm kısa bir anlatımla başlar ve bir uygulamayla biter.*
+
+- Kurs haritası
+- Tartışma: giriş noktanız
+- Bilgisayar
+- LAB-00-01
+- Terminal ve editör
+- LAB-00-02
+- Git ve GitHub
+- Demo + LAB-00-03
+- Red Hat ve Sandbox
+- LAB-00-04
+- Podman ve kurallar
+- LAB-00-05
+- Hazırım
+- Mini proje, quiz
+
+**Ana mesaj:** Anlatım ~90 dakika, lab ~115 dakika: zamanın çoğu klavyede geçer.
 
 ::: notes
-Dersin ritmini anlatın: her bölümde kısa bir anlatım var, bölüm bir lab slaytıyla bitiyor ve o lab hemen yapılıyor. Slayt ve lab konu konu birlikte ilerliyor; "önce bütün teori, sonra bütün lablar" düzeni yok. Molaların yerini söyleyin. Tek oturumda toplam süre yaklaşık dört saattir; ödev modelinde ilk ders yaklaşık iki buçuk saat sürer.
-Süre: 1 dk
-Soru: "Ders öncesi ödev olarak hangi lablara başlayabildiniz?"
+Süre: 1 dk.
+Yedi bölüm var ve her birinin sonunda bir etkinlik bulunuyor. İlk bölüm bir tartışmayla, son bölüm mini proje ve quizle bitiyor; aradaki beş bölümün her biri bir labla kapanıyor.
+Kurulum içeren lablarda indirme süreleri değişkendir. Sınıfta indirmeleri ders öncesinde başlatmak zaman kazandırır.
 :::
 
-## Kurs haritası ve çalışma yöntemi
-<!-- type: bolum -->
+## 4. Kurs haritası ve çalışma yöntemi
+<!-- type: section -->
 
-Kurs nasıl kurgulandı, materyal nasıl okunur, repo nasıl kullanılır?
-
+- BÖLÜM 01
+- Kurs nasıl kurgulandı, materyal nasıl okunur, repo nasıl kullanılır?
 - Beş seviye ve altı adımlı modül akışı
 - Profiller ve giriş noktaları
-- Lab okuma kuralları, uyarı kutuları
-- Repo haritası, kimlikler, kanıt durumları
-
-> Bu kursa hangi profilden geliyorsunuz ve kursun sonunda ne yapabilmek istiyorsunuz?
-
-::: notes
-Tanışma turunu burada yapın: herkes adını, ne iş yaptığını ve kurstan beklentisini bir cümleyle söylesin. Yanıtları tahtaya profil tablosu olarak yazın; birkaç slayt sonra profil tablosunda geri döneceksiniz. Bu bölümün sonunda lab yok, kısa bir tartışma var.
-Süre: 8 dk
-Soru: "Bu kursa hangi profilden geliyorsunuz ve kursun sonunda ne yapabilmek istiyorsunuz?"
-:::
-
-## Beş seviye, her biri bir bitirme projesiyle kapanır
-<!-- type: tablo widths=1.9,2.6,1.75,5.6 -->
-
-Her seviye bir öncekinin üzerine kurulur.
-
-| Seviye | Ad | Modüller | Seviye sonunda |
-|---|---|---|---|
-| Seviye 0 | Ön Hazırlık | M00–M04 | Terminal, container image'ı, temel Kubernetes YAML'ı |
-| Seviye 1 | Başlangıç | M05–M08 | OpenShift'te uygulama dağıtma, yayımlama, sorun giderme |
-| Seviye 2 | Orta / Yönetici | M09–M19 | Cluster yönetimi, ağ, depolama, sıfırdan kurulum |
-| Seviye 3 | İleri | M20–M31 | OpenShift Virtualization, otomasyon, CI/CD, GitOps |
-| Seviye 4 | Uzman | M32–M37 | Ölçekleme, güvenlik, gözlem, yedekleme ve kurtarma |
+- Lab okuma kuralları
+- Takılınca izlenecek sıra
+- Repo haritası, kimlikler, kanıt
 
 ::: notes
-Tabloyu satır satır okumayın. Seviye 0 ve 1'in her zaman ücretsiz bir yolla tamamlanabildiğini vurgulayın. Her seviyenin bir bitirme projesiyle (capstone) kapandığını söyleyin; yalnızca CAP-00 ve CAP-01'i örnek verin: CAP-00 küçük bir web uygulamasını paketleyip Kubernetes'te çalıştırmak, CAP-01 üç parçalı bir uygulamayı OpenShift'e dağıtmak. Her seviyenin başında seviye tespit quizi olacağını, yeterli puanla seviyenin atlanabileceğini ekleyin (quizler hazırlanıyor).
-Süre: 3 dk
-Soru: "Hedefiniz hangi seviye ve neden?"
+Süre: 1 dk.
+Birinci bölümde kursun kendisini tanıyoruz. Materyali doğru okumayı bilmek, sonraki bütün labları hızlandırıyor.
+Soru: Bu kursa hangi profilden geliyorsunuz ve kursun sonunda ne yapabilmek istiyorsunuz?
 :::
 
-## Her modül aynı altı adımı izler
-<!-- type: adimlar -->
+## 5. Beş seviye, her biri bir capstone ile kapanır
+<!-- type: ladder -->
 
-1. **Kavram anlatımı** — Slaytlar ve ders notu (`README.md`)
-2. **Demo** — Konu canlı gösterilir
-3. **Rehberli lab** — Her komutu açıklanmış, adım adım uygulama
-4. **Challenge** — Yönlendirmesiz ek görev; yalnızca ipucu var
-5. **Quiz** — 10–15 soruluk kısa ölçme (`quiz.md`)
-6. **Mini proje** — Modülü bir araya getiren küçük görev
+*Her seviye bir öncekinin üzerine kurulur; atlanan basamak sonraki lablarda eksik olarak döner.*
+
+- Seviye 0 · M00–M04
+- Ön hazırlık
+- Terminal, container image'ı, temel Kubernetes YAML'ı · CAP-00
+- Seviye 1 · M05–M08
+- Başlangıç
+- OpenShift'te uygulama dağıtma, yayımlama, sorun giderme · CAP-01
+- Seviye 2 · M09–M19
+- Orta / Yönetici
+- Küme yönetimi, ağ, depolama, sıfırdan kurulum · CAP-02
+- Seviye 3 · M20–M31
+- İleri
+- OpenShift Virtualization, otomasyon, CI/CD, GitOps · CAP-03
+- Seviye 4 · M32–M37
+- Uzman
+- Ölçekleme, güvenlik, gözlem, yedekleme ve kurtarma · CAP-04
+
+**Ana mesaj:** Bugün en alttaki basamağın ilk adımındayız.
 
 ::: notes
-Bu düzeni bir kez öğrenen kişinin her modülde nerede olduğunu bileceğini söyleyin. Kendi başına çalışanlar için demo adımının karşılığı, ders notundaki örnek komutları kendilerinin tekrarlamasıdır. Dersi kaçıran biri için ders notu ve labların tek başına yeterli olacak biçimde yazıldığını belirtin. Mini projelerin bilerek bitirme projelerine doğru biriktiğini ekleyin: bugün açılacak kişisel not reposu kurs boyunca kullanılacak.
-Süre: 2 dk
-Soru: "Rehberli lab ile challenge arasındaki fark sizce neden önemli?"
+Süre: 2 dk.
+Kurs beş seviyeden oluşuyor. Her seviyenin sonunda bir capstone, yani o seviyenin bütün becerilerini birleştiren bir bitirme projesi var.
+Seviye 0'da OpenShift yok: Linux, ağ, container ve Kubernetes temeli. Bu temel olmadan OpenShift'teki hataların çoğu anlaşılmıyor.
+Soru: Sizin hedefiniz hangi seviye?
 :::
 
-## Profiller: herkes aynı yerden başlamaz
-<!-- type: tablo widths=4.4,4.25,3.2 -->
+## 6. Her modül aynı altı adımı izler
+<!-- type: chevrons -->
 
-M00'ı her profil yapar; bütün labların dayandığı ortam burada hazırlanır.
+- Kavram
+- Slaytlar ve ders notu (README.md)
+- Demo
+- Konu canlı gösterilir
+- Rehberli lab
+- Her komutu açıklanmış, adım adım
+- Challenge
+- Yönlendirmesiz ek görev; yalnızca ipucu
+- Quiz
+- Kısa ölçme (quiz.md)
+- Mini proje
+- Modülü birleştiren küçük görev
 
-| Profil | Önerilen giriş | Hedef |
-|---|---|---|
-| P1 — Yeni başlayan | Seviye 0 | Seviye 1–2 |
-| P2 — Yazılım geliştirici | Seviye 0 (hızlı) veya Seviye 1 | Seviye 1, sonra M28–M30 |
-| P3 — Sistem / ağ yöneticisi | M03'ten itibaren | Seviye 2–3 |
-| P4 — Sanallaştırma yöneticisi | Seviye 1 (hızlı), Seviye 2 | Seviye 3 |
-| P5 — DevOps / platform mühendisi | Seviye 2 | Seviye 3–4 |
+**Ana mesaj:** Anlat, göster, yaptır, zorla, ölç, birleştir.
 
 ::: notes
-Tanışma turunda tahtaya yazdığınız yanıtları bu tabloyla eşleştirin. Herkes kendine en yakın profili seçsin. Kritik mesaj: hangi profilde olursa olsun M00 atlanmaz, çünkü sonraki bütün lablar bugün kurulan ortama dayanır. Zaman daralırsa bu slaytı kısa geçebilirsiniz.
-Süre: 2 dk
-Soru: "Kendinizi hangi profile yakın görüyorsunuz; giriş noktanız neresi?"
+Süre: 2 dk.
+Bütün modüller bu ritmi izliyor. Kendi başınıza çalışıyorsanız demo adımının yerine ders notundaki örnekleri kendiniz çalıştırırsınız.
+Challenge rehberli labdan sonra gelir: önce yolu birlikte yürürüz, sonra aynı yolu yardımsız yürürsünüz. Çözümler eğitmen notlarında.
+Soru: Challenge'da takılırsanız ilk nereye bakarsınız? Birkaç slayt sonra bunun bir sırası olduğunu göreceğiz.
 :::
 
-## Lab nasıl okunur?
+## 7. Herkes aynı yerden başlamaz
+<!-- type: table -->
 
-- Komut blokları kopyalanmaya hazırdır; başlarında `$` yoktur
-- `shell` bloğu üç işletim sisteminde de aynen çalışır
-- `bash` yalnızca macOS/Linux, `powershell` yalnızca Windows içindir
-- `text` bloğu komut değildir: örnek çıktı ya da dosya içeriği
-- "Örnek çıktı" birebir eşleşmez; sürüm, tarih ve adlar değişir
+*M00'ı her profil yapar: bütün labların dayandığı ortam burada hazırlanır.*
 
-> Komut kopyalanmadan önce okunur: ne yaptığı anlaşılmayan komut çalıştırılmaz.
+- Profil
+- Önerilen giriş
+- Hedef
+- P1 — Yeni başlayan
+- Seviye 0
+- Seviye 1–2
+- P2 — Yazılım geliştirici
+- Seviye 0 (hızlı) veya Seviye 1
+- Seviye 1, sonra M28–M30
+- P3 — Sistem / ağ yöneticisi
+- M03'ten itibaren
+- Seviye 2–3
+- P4 — Sanallaştırma yöneticisi
+- Seviye 1 (hızlı), Seviye 2
+- Seviye 3
+- P5 — DevOps / platform mühendisi
+- Seviye 2
+- Seviye 3–4
+
+**Ana mesaj:** Giriş noktası profile göre değişir; M00 herkes için ortaktır.
 
 ::: notes
-Bir lab dosyasını ekranda açıp başlıklarını gösterin: Amaç, Ön Koşullar, Adımlar, Doğrulama, Sık Karşılaşılan Hatalar, Temizlik, Challenge. Blok etiketinin komutun nerede çalışacağını söylediğini örnekle gösterin. "Örnek çıktı" konusunda net olun: amaç çıktının neye benzeyeceğini göstermektir; sürüm numarası veya ad farkı hata değildir. Not tutma alışkanlığını burada anın: hata ve çözümünü yazmak, aynı sorunla ikinci karşılaşmada saatler kazandırır.
-Süre: 2 dk
-Soru: "Çıktınız örnek çıktıdan farklıysa ilk neye bakarsınız?"
+Süre: 2 dk.
+Profilinizi seçin ve hedef seviyenizi not edin. Sistem yöneticisiyseniz M01 ve M02'yi hızlı geçebilirsiniz, ama labların doğrulama adımlarını yine de yapın.
+Sınıfta bu tablo, gruplama ve tempo için de kullanılıyor.
+Soru: Kendinizi hangi profile yakın görüyorsunuz?
 :::
 
-## Uyarı kutuları: beş tür, beş anlam
-<!-- type: tablo widths=4.0,7.85 -->
+## 8. Lab nasıl okunur?
+<!-- type: diagram -->
 
-| Kutu | Anlamı |
-|---|---|
-| Not | Ek bilgi; okunur ama acil değildir |
-| İpucu | İşi kolaylaştıran kısayol ya da alışkanlık |
-| Dikkat | Sık hata yapılan yer; atlanırsa sonraki adımlar bozulur |
-| Uyarı (maliyet) | Bu adım para harcatabilir; Seviye 0–1'de zorunlu değildir |
-| Uyarı (yıkıcı işlem) | Komut bir şeyi kalıcı olarak siler ya da değiştirir |
+*Komut blokları kopyalanmaya hazırdır; başlarında $ yoktur.*
+
+- shell — üç işletim sisteminde aynı
+- # Git sürümünü göster
+- git --version
+- # Podman ile test container'ı
+- podman run --rm quay.io/podman/hello
+- Örnek çıktı
+- git version 2.x.y
+- Örnek çıktı birebir eşleşmez: sürüm, tarih ve adlar değişir.
+- shell
+- Windows, macOS, Linux: üçünde de aynen çalışır
+- bash
+- yalnızca macOS / Linux
+- powershell
+- yalnızca Windows
+- text
+- komut değil: örnek çıktı ya da dosya içeriği
+- Uyarı kutuları: beş tür, beş anlam
+- Not
+- ek bilgi
+- İpucu
+- kısayol
+- Dikkat
+- sık hata
+- Uyarı (maliyet)
+- ücretli
+- Uyarı (yıkıcı)
+- kalıcı siler
+
+**Ana mesaj:** Komut kopyalanmadan önce okunur: ne yaptığı anlaşılmayan komut çalıştırılmaz.
 
 ::: notes
-Son iki kutunun üzerinde durun. "Uyarı (maliyet)" görülen yerde durulur: bu kursta Seviye 0 ve 1 için para harcatan zorunlu bir adım yoktur. "Uyarı (yıkıcı işlem)" görülen yerde komutun neyi sileceği ve hangi ortamda çalışıldığı kontrol edilir. Bugünkü labda bunun bir örneği gelecek: `linux-lab` ortamını silen komut.
-Süre: 2 dk
-Soru: "Hangi iki kutuyu gördüğünüzde durup düşünmeniz gerekir?"
+Süre: 3 dk.
+Lablarda üç tür kod bloğu göreceksiniz. shell bloğu üç işletim sisteminde de aynen çalışır. bash bloğu yalnızca macOS ve Linux içindir, powershell bloğu yalnızca Windows içindir. text bloğu ise komut değildir; örnek çıktı ya da dosya içeriğidir, kopyalayıp çalıştırmayın.
+Komutların başında dolar işareti yok; böylece doğrudan kopyalayabilirsiniz. "Örnek çıktı" başlıklı bloklar sizin ekranınızla birebir aynı olmayacak: sürüm numaraları, tarihler ve adlar değişir.
+Sağ alttaki beş kutu türünü tanıyın. Özellikle iki uyarı kutusu önemli: maliyet uyarısı para harcatabilecek adımları, yıkıcı işlem uyarısı kalıcı olarak silen komutları işaretler.
+Soru: Word ile kopyalanan bir komut neden bazen çalışmaz?
 :::
 
-## Takılınca izlenecek sıra
-<!-- type: adimlar -->
+## 9. Takılınca izlenecek sıra
+<!-- type: flow -->
 
-1. **Hata mesajı** — Sonuna kadar okunur; en önemli bilgi çoğu zaman son satırlardadır
-2. **Labın hata tablosu** — "Sık Karşılaşılan Hatalar" bölümü
-3. **Ders notu** — "Sık Karşılaşılan Sorunlar ve Sorun Giderme" bölümü
-4. **Arama** — Mesajın ayırt edici kısmı, kişisel bilgiler çıkarılarak; önce resmî doküman
-5. **Soru** — Amaç, komut, tam hata mesajı, işletim sistemi ve CPU mimarisi birlikte
+- 1 · Hata mesajı
+- Sonuna kadar okunur; en önemli bilgi çoğu zaman son satırlardadır.
+- 2 · Labın hata tablosu
+- Her labın "Sık Karşılaşılan Hatalar" bölümü.
+- 3 · Ders notu
+- "Sorun Giderme" bölümü; kavramın kendisine dönmek.
+- 4 · Arama
+- Mesajın ayırt edici kısmı, kişisel bilgiler çıkarılarak; önce resmî doküman.
+- 5 · Soru sorma
+- Amaç, komut, tam hata mesajı, işletim sistemi ve CPU mimarisi birlikte.
+
+**Ana mesaj:** İyi sorulmuş soru yarı yarıya çözülmüştür: komut ve tam hata mesajı olmadan yardım istenmez.
 
 ::: notes
-Bu slayt M00'ın gizli hedefidir: hata mesajını okuma alışkanlığı. Lablar sırasında yardım isteyen kişiye önce "Hata mesajı ne diyor?" diye soracağınızı şimdiden söyleyin. Soru sorarken beş bilginin birlikte verilmesini isteyin; "çalışmıyor" tek başına yeterli değildir. Paylaşılan çıktıdan kullanıcı adı, e-posta ve IP gibi bilgilerin çıkarılması gerektiğini ekleyin.
-Süre: 2 dk
-Soru: "İyi bir yardım talebinde hangi beş bilgi bulunur?"
+Süre: 2 dk.
+Takıldığınızda bu sırayı izleyin. Çoğu sorun ilk iki adımda çözülüyor: hata mesajını sonuna kadar okumak ve labın hata tablosuna bakmak.
+Arama yaparken mesajın ayırt edici kısmını kullanın; kullanıcı adınız, IP adresiniz gibi kişisel bilgileri çıkarın.
+Soru sorarken beş bilgiyi birlikte verin: ne yapmak istediniz, hangi komutu çalıştırdınız, tam hata mesajı, işletim sistemi ve CPU mimarisi. Son ikisini bir sonraki bölümde öğreneceğiz.
 :::
 
-## Repo haritası: ne nerede durur?
-<!-- type: tablo widths=4.6,7.25 -->
+## 10. Repo haritası ve kimlikler
+<!-- type: diagram -->
 
-| Yol | İçerik |
-|---|---|
-| `START_HERE.md` | Başlangıç rehberi ve "Hazırım" kontrol listesi |
-| `modules/MNN-slug/` | Modül: ders notu, lablar, quiz, hızlı not sayfası |
-| `environments/` | Ortam profilleri ve kurulum kılavuzları |
-| `docs/glossary.md` | Türkçe–İngilizce terimler sözlüğü |
-| `evidence/` | Labların gerçekten çalıştırıldığını gösteren çıktılar |
-| `versions.yaml` | Doğrulanmış sürümler ve doğrulama tarihleri |
+*Her şeyin bir yeri ve kısa bir adı var; materyal birbirine bu adlarla başvurur.*
+
+- openshift/
+- kurs reposu
+- START_HERE.md
+- başlangıç + "Hazırım" listesi
+- modules/MNN-slug/
+- ders notu, lablar, quiz, slayt
+- README.md · labs/ · quiz.md
+- cheatsheet.md · instructor/
+- environments/
+- ortam profilleri ve kılavuzlar
+- docs/glossary.md
+- Türkçe–İngilizce sözlük
+- evidence/
+- gerçek çalıştırma kanıtları
+- versions.yaml
+- doğrulanmış sürümler, tarihli
+- MNN
+- modül
+- örnek: M00, M07
+- LAB-NN-NN
+- modül labı
+- örnek: LAB-00-03
+- ENV-NN
+- ortam profili
+- örnek: ENV-00: Sandbox
+- VM-NN
+- sanal makine labı
+- örnek: VM-01
+- CAP-NN
+- capstone
+- örnek: CAP-00
+- RB-NNN
+- sorun giderme el kitabı
+- örnek: RB-018
+
+**Ana mesaj:** START_HERE.md ile başlayın; bir kimlik gördüğünüzde dosyasını bu haritada bulursunuz.
 
 ::: notes
-Repoyu tarayıcıda açıp bu altı yolu gösterin. Kursun modül modül yazıldığını, bazı klasörlerin henüz oluşmamış olabileceğini ve "hazırlanıyor" notunun bunu gösterdiğini söyleyin. Sürüm numaralarının ders notlarına bilerek yazılmadığını, tek kaynağın `versions.yaml` olduğunu vurgulayın. Repoyu LAB-00-03'te klonlayacaklar.
-Süre: 2 dk
-Soru: "Bir terimin Türkçe karşılığını nerede ararsınız?"
+Süre: 3 dk.
+Soldaki ağaç kurs reposunun düzeni. START_HERE.md her zaman ilk açılacak dosya. Her modül modules klasörü altında aynı düzende duruyor: ders notu README.md, labs klasörü, quiz, hızlı not sayfası ve eğitmen klasörü.
+evidence klasörü özel: bir labın gerçekten çalıştırıldığını gösteren, kişisel bilgilerden temizlenmiş çıktılar burada.
+Sağdaki kimlikler materyalin ortak dili. LAB-00-03, M00'ın üçüncü labı demek; ENV-00 Developer Sandbox ortamı demek. Bir yerde bu adlardan birini gördüğünüzde dosyasını soldaki haritada bulursunuz.
+Soru: LAB-07-02 hangi modülün kaçıncı labı?
 :::
 
-## Kimlikler: her şeyin kısa bir adı var
-<!-- type: tablo widths=2.6,4.4,4.85 -->
+## 11. Bu lab gerçekten denendi mi?
+<!-- type: compare -->
 
-| Kimlik | Ne? | Örnek |
-|---|---|---|
-| `MNN` | Modül | `M00`, `M07` |
-| `LAB-NN-NN` | Modül labı | `LAB-00-03`: M00'ın 3. labı |
-| `ENV-NN` | Ortam profili | `ENV-00`: Developer Sandbox |
-| `VM-NN` | Sanal makine labı | `VM-01` |
-| `CAP-NN` | Bitirme projesi | `CAP-00` |
-| `RB-NNN` | Sorun giderme el kitabı | `RB-018` |
+*Her lab ve modülün en altında doğrulama durumu yazar.*
 
-::: notes
-Çapraz başvuruların bu kimliklerle yapıldığını söyleyin: "bkz. LAB-00-03" görülen yerde ne aranacağı bellidir. Lab kimliğinde modül numarasının M harfi olmadan yazıldığına dikkat çekin. Sınıf kanalında soru sorarken de kimlik kullanılmasını isteyin: "LAB-00-05 Adım 3'te takıldım" gibi.
-Süre: 1 dk
-Soru: "LAB-07-02 hangi modülün kaçıncı labıdır?"
-:::
-
-## Kanıt durumu: bu lab gerçekten denendi mi?
-<!-- type: iki-sutun -->
-
-Her lab ve modülün en altında doğrulama durumu yazar.
-
-### `DOCUMENTED` {amber}
-
+- DOCUMENTED · yazıldı
+- Adımlar yazılı ama henüz kimse sonuna kadar denemedi.
 - Yazıldı
-- Gerçek ortamda baştan sona denenmedi
-- Beklenmedik bir çıktı, materyalde düzeltilecek bir yer olabilir
-
-### `FUNCTIONALLY_VERIFIED` {green}
-
-- Gerçek ortamda baştan sona çalıştırıldı
-- Çıktıları `evidence/` altında
+- Adımlar ve açıklamalar hazır
+- Baştan sona denenmedi
+- Gerçek ortamda henüz uçtan uca çalıştırılmadı
+- Geri bildirim beklenir
+- Gördüğünüz her farklılık materyali düzeltir
+- FUNCTIONALLY_VERIFIED · doğrulandı
+- Çalıştırdım; çıktıları evidence/ klasöründe.
+- Çalıştırıldı
+- Gerçek ortamda baştan sona
+- Kanıtı var
+- Çıktılar evidence/ altında
+- Temizlenmiş
 - Kişisel bilgilerden arındırılmış
 
-> M00 lablarının durumu şu an `DOCUMENTED`: görülen her farklılık bildirilir.
+**Ana mesaj:** M00 lablarının durumu şu an DOCUMENTED: gördüğünüz her farklılığı bildirin.
 
 ::: notes
-Dokuz durum var ama sınıfta yalnızca bu ikisini anlatın; tam tablo ders notunda. Dürüst olun: M00 labları şu an DOCUMENTED durumunda, yani yazıldı ama henüz gerçek ortamda baştan sona denenmedi. Bu yüzden lablarda görülen her beklenmedik çıktı değerlidir; bildirilmesini isteyin. Sürüm ya da ad farkı normaldir; anlamca farklı bir sonuç ise materyalde düzeltilecek bir yer olabilir.
-Süre: 2 dk
-Soru: "Lab DOCUMENTED durumundaysa ve çıktınız örnekten farklıysa ne düşünürsünüz?"
+Süre: 2 dk.
+Bu kursta uydurma çıktı yok. Her labın sonunda bir kanıt durumu yazıyor. DOCUMENTED, labın yazıldığı ama henüz gerçek ortamda baştan sona çalıştırılmadığı anlamına geliyor. FUNCTIONALLY VERIFIED ise gerçekten çalıştırıldığı ve çıktılarının evidence klasöründe durduğu anlamına geliyor.
+M00'ın lablarını ilk kez siz çalıştırıyorsunuz; beklenmedik bir çıktı görürseniz bu bir hata değil, materyalin düzeltilmesi için bir fırsat. Not alın ve bildirin.
+Soru: Bir labın "çalışıyor" sayılması için sizce ne kanıtlanmalı?
 :::
 
-## Tartışma: giriş noktası ve hedef
-<!-- type: quiz label="Tartışma" -->
+## 12. Bilgisayar ve ortam haritası
+<!-- type: section -->
 
-- Profiliniz hangisi; kursa hangi seviyeden giriyorsunuz?
-- Hedef seviyeniz için hangi bitirme projesini teslim etmeniz gerekir?
-- Kendi başınıza mı çalışacaksınız, sınıfta mı; bu, demo adımını nasıl değiştirir?
-
-> Bu bölümün labı yok. Sıradaki bölüm LAB-00-01 ile biter.
-
-::: notes
-İkişerli gruplarda iki dakika konuşsunlar, sonra iki üç kişiden yanıt alın. Yanıtları tahtadaki profil tablosuna işleyin. Giriş noktası M00'dan farklı olan kişilere M00'ın yine de herkes için zorunlu olduğunu hatırlatın. Bu bölümün sonunda lab yoktur; bir sonraki bölüm ilk labla bitecek.
-Süre: 3 dk
-Soru: "Profiliniz hangisi; kursa hangi seviyeden giriyorsunuz?"
-:::
-
-## Bilgisayar ve ortam haritası
-<!-- type: bolum -->
-
-Bir araç kurmadan önce, hangi bilgisayara kurulduğu bilinmelidir.
-
+- BÖLÜM 02
+- Bir araç kurmadan önce, hangi bilgisayara kurulduğu bilinmelidir.
 - Kurs boyunca sorulacak beş bilgi
-- CPU mimarisi: `x86_64` ve `arm64`
-- Kurs ortamları ve ücret durumu
-- OpenShift Local gereksinimi, iki sürüm
-
-> Neden bir şey kurmadan önce bilgisayarı salt-okunur komutlarla inceliyoruz?
-
-::: notes
-Soruyu sorun ve iki üç yanıt alın. Beklenen yanıtın özü: değiştirmeden gözlem yapılır; yanlış sürüm ya da yanlış mimari için kurulum önlenir; sorun gidermenin ilk kuralı da budur. Aynı alışkanlığın ileride bir OpenShift cluster'ında sorun giderirken de geçerli olacağını söyleyin. Ödev modelinde bu bölüm makine kartlarının kontrolüne dönüşür.
-Süre: 1 dk
-Soru: "Neden bir şey kurmadan önce bilgisayarı salt-okunur komutlarla inceliyoruz?"
-:::
-
-## Kurs boyunca sorulacak beş bilgi
-
-- **İşletim sistemi ve sürümü** — kurulum yolu buna göre değişir
-- **CPU mimarisi** — program ve image, işlemcinin mimarisi için derlenmiş olmalıdır
-- **RAM** — sanal makine ve container'lar belleği paylaşır
-- **Boş disk** — image ve sanal makine diskleri gigabaytlarca yer kaplar
-- **Donanım sanallaştırma** — işlemci desteklese bile BIOS/UEFI'de kapalı olabilir
-
-> LAB-00-01 komutları yalnızca bilgi okur: hiçbir ayarı değiştirmez, hiçbir şey kurmaz.
+- CPU mimarisi: x86_64 ve arm64
+- Ortam haritası ve ücret
+- OpenShift Local gereksinimi
+- Seviye 1 için iki yol
 
 ::: notes
-Beş bilginin her birinin neden sorulduğunu birer cümleyle bağlayın. Sanallaştırma maddesinde durun: Podman macOS ve Windows'ta küçük bir sanal makine çalıştırır, OpenShift Local da bir sanal makinedir; bu özellik kapalıysa ikisi de çalışmaz. Kurumsal bilgisayarlarda BIOS ayarının BT ekibi dışında değiştirilmemesi gerektiğini şimdiden söyleyin. "Önce gözle, sonra değiştir" ilkesini vurgulayın.
-Süre: 2 dk
-Soru: "Bu beş bilgiden hangisini şu an ezbere biliyorsunuz?"
+Süre: 1 dk.
+İkinci bölümde bilgisayarınızı tanıyacağız. Bölümün sonunda LAB-00-01 ile bir "makine kartı" dolduracaksınız.
+Soru: Neden bir şey kurmadan önce bilgisayarı salt-okunur komutlarla inceliyoruz?
 :::
 
-## CPU mimarisi: iki aile
-<!-- type: iki-sutun -->
+## 13. Kurs boyunca sorulacak beş bilgi
+<!-- type: cards -->
 
-### `x86_64` (diğer adı `amd64`)
+- İşletim sistemi
+- Windows, macOS ya da Linux ve sürümü: kurulum yolu buna göre değişir.
+- CPU mimarisi
+- Program ve image, işlemcinin mimarisi için derlenmiş olmalıdır.
+- RAM
+- Sanal makine ve container'lar belleği paylaşır.
+- Boş disk
+- Image ve sanal makine diskleri gigabaytlarca yer kaplar.
+- Donanım sanallaştırma
+- İşlemci desteklese bile BIOS/UEFI'de kapalı olabilir.
+- Yalnızca okuma
+- LAB-00-01 hiçbir ayarı değiştirmez, hiçbir şey kurmaz.
 
+**Ana mesaj:** Bu beş bilgi makine kartına yazılır; kurulum ve soru sorma her zaman bu karttan başlar.
+
+::: notes
+Süre: 2 dk.
+Bu beş bilgi kurs boyunca tekrar tekrar karşınıza çıkacak. Podman'ı kurarken işletim sistemi ve mimari, OpenShift Local'ı düşünürken RAM, disk ve sanallaştırma desteği belirleyici.
+Donanım sanallaştırması ilginç bir durum: işlemci desteklese bile BIOS veya UEFI ayarlarında kapalı olabiliyor. Bunu LAB-00-01'de kontrol edeceğiz, ama değiştirmeyeceğiz.
+Soru: Kendi bilgisayarınızın RAM miktarını ezbere biliyor musunuz?
+:::
+
+## 14. CPU mimarisi: iki aile, tek komut
+<!-- type: diagram -->
+
+*Yanlış mimari için derlenmiş program ya hiç çalışmaz ya da yavaş öykünmeyle çalışır.*
+
+- x86_64
+- diğer adı amd64 · Windows'ta AMD64
 - Çoğu Intel ve AMD bilgisayar
-- Windows'ta `AMD64` yazar; Intel işlemcide de
 - Bazı image'lar yalnızca bu mimari için yayımlanır
-
-### `arm64` (diğer adı `aarch64`) {purple}
-
+- arm64
+- diğer adı aarch64 · ARM64
 - Apple Silicon (M serisi) Mac'ler
 - Bazı yeni Windows dizüstüleri
-- Yanlış mimari: ya hiç çalışmaz ya da yavaş öykünmeyle çalışır
+- macOS / Linux
+- uname -m
+- Windows (PowerShell)
+- $env:PROCESSOR_ARCHITECTURE
+- AMD64
 
-> `AMD64` bir mimari adıdır, üretici adı değildir.
-
-::: notes
-Bu ayrım kurs boyunca image ve araç indirmelerinde sürekli karşılarına çıkacak. En sık karışıklık: Windows'ta AMD64 yazısını "işlemcim AMD" diye yorumlamak. AMD64, x86_64 mimarisinin diğer adıdır ve Intel işlemcide de görünür. Öykünme (emulation) kavramını bir cümleyle açıklayın: başka mimari için derlenmiş program bir çeviri katmanında, yavaş çalışır.
-Süre: 2 dk
-Soru: "Bilgisayarınız sizce hangi mimaride; neye dayanarak söylüyorsunuz?"
-:::
-
-## Mimariyi öğrenmek tek komut
-<!-- type: kod -->
-
-```shell
-# macOS / Linux
-uname -m
-
-# Windows (PowerShell)
-$env:PROCESSOR_ARCHITECTURE
-```
-
-- `x86_64` = `AMD64`
-- `arm64` = `aarch64` = `ARM64`
-- M serisi Mac'te `x86_64` çıkıyorsa terminal Rosetta altındadır
+**Ana mesaj:** AMD64 bir mimari adıdır, üretici adı değildir: Intel işlemcide de AMD64 yazar.
 
 ::: notes
-Komutu kendi terminalinizde çalıştırıp çıktıyı gösterin. Sınıfın dağılımını tahtaya adsız olarak yazın: kaç x86_64, kaç arm64. Apple Silicon Mac'te x86_64 çıkması bir tuzaktır: terminal Rosetta öykünme katmanında açılmıştır; bu durumda kurulan araçlar da yanlış mimaride olabilir. Diğer keşif komutlarının tamamı LAB-00-01'de, işletim sistemine göre ayrı başlıklarda duruyor.
-Süre: 2 dk
-Soru: "Komut sizde ne yazdı?"
+Süre: 3 dk.
+Bilgisayarlar işlemci mimarisine göre iki aileye ayrılıyor. x86_64, çoğu Intel ve AMD işlemcinin mimarisi; Windows bunu AMD64 diye gösterir, Intel işlemcide de. arm64 ise Apple Silicon Mac'lerin ve bazı yeni Windows dizüstülerinin mimarisi.
+Bu neden önemli? Container image'ları belirli bir mimari için derlenir. Yanlış mimarideki bir image ya hiç çalışmaz ya da öykünmeyle yavaş çalışır.
+Alttaki pencerelerdeki komutlar mimariyi tek satırda gösterir. Pencerelerdeki çıktılar örnektir. M serisi bir Mac'te x86_64 görüyorsanız terminal Rosetta altında çalışıyor demektir.
+Soru: Sizin bilgisayarınızda bu komut ne yazıyor?
 :::
 
-## Ortam haritası: hangi ortam, hangi modül?
-<!-- type: tablo widths=4.9,3.2,3.75 -->
+## 15. Hangi ortam, hangi modül?
+<!-- type: ladder -->
 
-Seviye 0 ve Seviye 1 her zaman ücretsiz bir yolla tamamlanabilir.
+*Seviye 0 ve Seviye 1 her zaman ücretsiz bir yolla tamamlanabilir.*
 
-| Ortam | Modüller | Ücret |
-|---|---|---|
-| Kendi bilgisayarı: terminal, Git, Podman | Bütün kurs | Ücretsiz |
-| `linux-lab` | M01–M02 | Ücretsiz |
-| Yerel Kubernetes | M04 | Ücretsiz |
-| ENV-00 — Developer Sandbox | M05–M08 | Ücretsiz, 30 gün |
-| ENV-01 — OpenShift Local (yerel) | M06–M10, isteğe bağlı | Ücretsiz; güçlü bilgisayar ister |
-| ENV-01 — OpenShift Local (GCP VM) | M06–M10, isteğe bağlı | **Ücretli** |
+- Ücretsiz · bütün kurs
+- Kendi bilgisayarınız
+- Terminal, Git, Podman: kurs boyunca her gün.
+- Ücretsiz · M01–M02
+- linux-lab
+- Podman ile açılan, herkes için aynı Linux.
+- Ücretsiz · M04
+- Yerel Kubernetes
+- kind ile bilgisayarınızda küçük bir küme.
+- Ücretsiz · M05–M08
+- Developer Sandbox
+- ENV-00: tarayıcıdan OpenShift, 30 gün.
+- İsteğe bağlı · M06–M10
+- OpenShift Local
+- ENV-01: güçlü bir bilgisayarda ya da ücretli GCP VM'de.
+
+**Ana mesaj:** GCP hiçbir zaman zorunlu değildir; ücretsiz yol her zaman vardır.
 
 ::: notes
-En önemli mesaj: ücretsiz yol her zaman vardır. Seviye 0 herkesin kendi bilgisayarında, Seviye 1 Developer Sandbox'ta yapılabilir. GCP sanal makinesi isteğe bağlıdır ve ücretlidir; hiç kimse ödemeye zorlanmaz. Yerel Kubernetes için ortam kararının M04'te verileceğini söyleyin. Seviye 3 ve sonrasındaki üç sunuculu düzen o seviyede ayrıca anlatılacak; bugün girmeyin.
-Süre: 2 dk
-Soru: "Seviye 1 için ücretsiz ana ortam hangisi?"
+Süre: 2 dk.
+Basamaklar soldan sağa, kursta karşılaşacağınız sırayla dizildi. İlk dört basamak ücretsiz. Son basamak, OpenShift Local, isteğe bağlı: ya güçlü bir bilgisayarda ya da ücretli bir GCP sanal makinesinde çalışıyor.
+linux-lab bu modülün sonunda kuracağımız, herkes için aynı olan küçük Linux ortamı; M01 ve M02'nin lablarını orada yapacağız.
+Soru: Sizin bilgisayarınızla hangi basamaklara kadar çıkabilirsiniz? Bir sonraki slaytta bunu ölçeceğiz.
 :::
 
-## OpenShift Local kendi bilgisayarda çalışır mı?
+## 16. OpenShift Local kendi bilgisayarınızda çalışır mı?
+<!-- type: stats -->
 
-- En az **4 fiziksel CPU çekirdeği**
-- En az **10,5 GB boş bellek** — toplam değil, boş
-- En az **35 GB depolama alanı**
+*OpenShift preset'i için asgari değerler (crc.dev, 7 Aralık 2026).*
+
+- fiziksel çekirdek
+- En az; mantıksal iş parçacığı değil, fiziksel çekirdek
+- 10,5
+- GB boş bellek
+- En az; toplam değil, boşta olan bellek
+- GB depolama
+- En az; sürüm başına önbellek ayrıca yer tutar
+- 8 GB
+- RAM yetmez
 - 8 GB ya da daha az RAM'li dizüstü bu asgariyi karşılamaz
+- Yetmiyorsa: Developer Sandbox ile ücretsiz devam
+- İsteğe bağlı: GCP VM'de OpenShift Local (ücretli)
+- Karar makine kartına gerekçesiyle yazılır
 
-> Kaynak: crc.dev kurulum sayfası (2026-12-07'de kontrol edildi). Güncel değerler `versions.yaml` dosyasındadır.
+**Ana mesaj:** Bilgisayarınız yetmiyorsa bu bir engel değil; yol değişir, kurs aynı kalır.
 
 ::: notes
-Sayıların OpenShift ön ayarı (preset) için olduğunu ve resmî kurulum sayfasından alındığını söyleyin. "Boş bellek" ayrıntısına dikkat çekin: 16 GB RAM'li bir bilgisayarda bile tarayıcı ve diğer programlar açıkken 10,5 GB boş bellek bulunmayabilir. Bu asgariyi karşılamayan kişilerin bir şey kaybetmediğini hemen ekleyin; sıradaki slaytta iki yol var.
-Süre: 2 dk
-Soru: "8 GB RAM'li bir dizüstüyle Seviye 1'i nasıl yaparsınız?"
+Süre: 2 dk.
+OpenShift Local'ın OpenShift preset'i için asgari değerler bunlar: 4 fiziksel çekirdek, 10,5 GB boş bellek ve 35 GB disk. Dikkat edin: bellek için boşta olan miktar isteniyor, toplam değil.
+8 GB RAM'li bir dizüstü bu asgariyi karşılamıyor. Böyle bir bilgisayarla Seviye 1'i Developer Sandbox ile ücretsiz yaparsınız. İsterseniz OpenShift Local'ı GCP'deki bir VM'de çalıştırabilirsiniz; bu kursun ENV-01 rehberi tam olarak bunu anlatıyor, ama ücretli ve isteğe bağlı.
+Değerler crc.dev kurulum sayfasından 7 Aralık 2026'da alındı; güncel hali versions.yaml dosyasında.
+Soru: Makine kartınıza bakın: bu dört kutudan hangileri sizin için yeşil?
 :::
 
-## Seviye 1 için iki yol
-<!-- type: iki-sutun -->
+## 17. Seviye 1 için iki yol
+<!-- type: compare -->
 
-### ENV-00 — Developer Sandbox {green}
-
-- Ücretsiz; kurulum yok
-- Bütün Seviye 1 lablarında yeterli
+- ENV-00 · DEVELOPER SANDBOX
+- Tarayıcıyı açtım, OpenShift karşımda.
+- Ücretsiz
+- Kurulum yok; tarayıcı yeterli
+- Seviye 1 için yeterli
+- Bütün Seviye 1 lablarında kullanılır
+- Sınırlı yetki
 - Yapılamayan adım lab içinde işaretlenir
+- ENV-01 · GCP VM'DE OPENSHIFT LOCAL
+- Kendi kümem var, cluster-admin benim.
+- Ücretli
+- Ödemeyi kullanan yapar; durmuş VM'de disk ücreti sürer
+- Deneysel
+- İç içe sanallaştırma: desteklenmeyen yapılandırma
+- RHEL 10 host
+- Tam yetkili, tek node'lu OpenShift 5.0 ve 4.22
+- vs
 
-### ENV-01 — GCP VM'de OpenShift Local {red}
-
-- **Ücretli**; ödemeyi kullanan yapar
-- VM durunca disk ücreti sürer
-- İç içe sanallaştırma: desteklenmeyen, deneysel yapılandırma
-- Ana host: RHEL 10, ücretsiz geliştirici aboneliğiyle
-
-> GCP hiçbir zaman zorunlu değildir; ücretsiz yol her zaman vardır.
-
-::: notes
-İki yolu dengeli anlatın ama zorunlu olmadığını açıkça söyleyin. GCP yolunda maliyetin mantığını anlatın: sanal makine çalıştığı sürece işlemci ve bellek ücretlendirilir; durdurulunca bu ücret kesilir ama disk ücreti sanal makine silinene kadar sürer. Bu ders fiyat vermez; fiyatlar kurulum kılavuzunda doğrulanarak yazılacak. OpenShift Local'ın resmî dokümantasyonu iç içe sanallaştırmayı desteklemediğini söyler; GCP VM yolu bu yüzden deneyseldir. Host işletim sistemi olarak RHEL 10 seçildi: "kendi aboneliğini getir" (BYOS) image'ı, Red Hat hesabıyla gelen ücretsiz Developer Subscription for Individuals ile kaydedilir. Yedek sırası RHEL 9, ardından CentOS Stream.
-Süre: 2 dk
-Soru: "GCP sanal makinesini durdurduğunuzda hangi ücret devam eder?"
-:::
-
-## İki OpenShift sürümü birlikte: 4.22 ve 5.0
-
-- Kurs iki sürüm çizgisini birlikte öğretir
-- OpenShift Local 2.64.0 → OpenShift 4.22
-- OpenShift Local 2.65.0 → OpenShift 5.0
-- Yerinde yükseltme yok: kurulum silinir, yeniden oluşturulur
-- Seviye 1 labları, iki sürümün ayrıştığı yerde ikisini de gösterir
+**Ana mesaj:** Ücretsiz yol her zaman yeterlidir; ücretli yol daha fazla yetki ve deneme alanı verir.
 
 ::: notes
-4.22'nin yaygın kullanılan, 5.0'ın yeni sürüm çizgisi olduğunu söyleyin. OpenShift Local'ın her sürümü belirli bir OpenShift sürümünü içerir; birinden diğerine geçmek için kurulum silinip yeniden yapılır. Bu bilgi bugün bir işlem gerektirmiyor; amaç, Seviye 1'de "hangi sürümdeyim?" sorusunun neden sorulacağını şimdiden duyurmak. Sürüm ayrıntılarının tek kaynağı `versions.yaml` dosyasıdır.
-Süre: 1 dk
-Soru: "İş yerinizde ya da çevrenizde hangi OpenShift sürümü kullanılıyor?"
+Süre: 2 dk.
+Seviye 1 için iki yol var. Soldaki ücretsiz ve yeterli: Developer Sandbox. Sağdaki ücretli ve isteğe bağlı: GCP'de bir RHEL 10 VM'i ve içinde OpenShift Local.
+Sağdaki yol size cluster-admin yetkisi verdiği için daha fazla şey denemenize izin veriyor. Ama iç içe sanallaştırma kullandığı için Red Hat bu yapılandırmayı desteklemiyor; bu yüzden deneysel etiketi taşıyor.
+GCP yolunu seçerseniz maliyet kuralları geçerli: her oturum sonunda VM durdurulur.
+Soru: Sizin için hangi yol uygun? Neden?
 :::
 
-## LAB-00-01 — Bilgisayarınızı Tanıyın
+## 18. LAB-00-01 — Bilgisayarınızı Tanıyın
 <!-- type: lab -->
 
-- **Süre:** 20 dk
-- **Ortam:** Kendi bilgisayarı
-- **Yetki:** Normal kullanıcı
-- **Tür:** Rehberli; salt-okunur
+- LAB-00-01
+- Bilgisayarınızı Tanıyın
+- Süre
+- 20 dk
+- Ortam
+- Kendi bilgisayarınız
+- Yetki
+- Normal kullanıcı
+- Tür
+- Rehberli; salt-okunur
+- Bu labda
 - Beş bilgiyi komutlarla bulma
-- Sonuçları "makine kartı"na yazma
+- Sonuçları makine kartına yazma
 - Kartı ortam gereksinimleriyle karşılaştırma
 - Seviye 0 ve Seviye 1 için ortam seçme
+- Başarı ölçütü: Kartın bütün satırları dolu, kişisel bilgi yok; seçilen ortam ve gerekçesi bir cümleyle yazılı.
 
-> Kartın bütün satırları dolu, kişisel bilgi yok; seçilen ortam ve gerekçesi bir cümleyle yazılı.
+**Ana mesaj:** Kartın bütün satırları dolu, kişisel bilgi yok; seçilen ortam ve gerekçesi bir cümleyle yazılı.
 
 ::: notes
-Labı başlatın: `labs/LAB-00-01-discover-your-machine.md`. Bu labın hiçbir şey kurmadığını ve hiçbir ayarı değiştirmediğini yüksek sesle söyleyin; yönetici yetkisi de gerekmez. Sınıfı dolaşın; en çok takılınan yerler Windows'ta sanallaştırma durumunu okumak ve Apple Silicon'da Rosetta altındaki terminaldir. Makine kartına seri numarası, bilgisayar adı, kullanıcı adı ve IP yazılmaması gerektiğini hatırlatın. Bitirenler challenge'a geçsin.
-Süre: 1 dk
-Soru: "Seçtiğiniz ortamı ve gerekçesini bir cümleyle söyler misiniz?"
+Süre: 20 dk lab.
+Lab dosyası: modules/M00-course-intro-setup/labs/LAB-00-01-discover-your-machine.md.
+Komutlar yalnızca bilgi okuyor; hiçbir ayar değişmiyor. Windows, macOS ve Linux için ayrı başlıklar var; kendi sisteminizin başlığını izleyin.
+Makine kartına seri numarası, kullanıcı adı veya IP adresi gibi kişisel bilgiler yazılmıyor. Kart mini projede yeniden kullanılacak.
 :::
 
-## Terminal, shell ve editör
-<!-- type: bolum -->
+## 19. Terminal, shell ve editör
+<!-- type: section -->
 
-Komutların yazıldığı yer ve dosyaların düzenlendiği araç.
-
-- Terminal, shell ve istem (prompt)
+- BÖLÜM 03
+- Komutların yazıldığı yer ve dosyaların düzenlendiği araç.
+- Terminal ekrandır, shell tercümandır
 - Hangi komut hangi shell'de çalışır?
-- Neden düz metin editörü?
-- Editörde üç ayar: UTF-8, LF, boşluk
-
-> Word ile YAML dosyası yazılırsa ne olur?
+- Editörde üç ayar
 
 ::: notes
-Soruyu sorun; beklenen yanıt: akıllı tırnak, görünmez biçim bilgisi, sekme ve satır sonu sorunları YAML'ı ve komutları bozar. Bu bölüm kısa; asıl iş LAB-00-02'de. Kurulum indirmeleri uzun sürebileceği için indirme sırasında "Takılınca izlenecek sıra" slaytını tekrar edebilirsiniz.
-Süre: 1 dk
-Soru: "Word ile YAML dosyası yazılırsa ne olur?"
+Süre: 1 dk.
+Üçüncü bölümde günlük çalışma araçlarımıza bakıyoruz: terminal, shell ve metin editörü.
+Soru: Word ile bir YAML dosyası yazılırsa ne olur?
 :::
 
-## Terminal ekrandır, shell tercümandır
-<!-- type: tablo widths=3.2,5.15,3.5 -->
+## 20. Terminal ekrandır, shell tercümandır
+<!-- type: diagram -->
 
-Terminal komutun yazıldığı penceredir; shell o metni yorumlayıp çalıştıran programdır.
+*Terminal komutun yazıldığı penceredir; shell o metni yorumlayıp çalıştıran programdır.*
 
-| İşletim sistemi | Terminal | Varsayılan shell |
-|---|---|---|
-| Windows | Windows Terminal | PowerShell |
-| Windows + WSL2 | Windows Terminal'de Linux sekmesi | `bash` |
-| macOS | Terminal uygulaması | `zsh` |
-| Linux | Dağıtımın terminal uygulaması | Genellikle `bash` |
+- Terminal penceresi
+- kullanici@makine ~ %
+- git --version
+- git version 2.x.y
+- istem (prompt) · komut · çıktı
+- shell
+- metni yorumlar, programı çalıştırır
+- işletim sistemi
+- dosya, süreç, ağ işlemlerini yapar
+- Windows
+- Windows Terminal
+- PowerShell
+- Windows + WSL2
+- Linux sekmesi
+- bash
+- macOS
+- Terminal uygulaması
+- zsh
+- Linux
+- dağıtımın terminali
+- genellikle bash
+
+**Ana mesaj:** Linux komutları Linux shell'inde; git ve podman üç işletim sisteminde de aynıdır.
 
 ::: notes
-Kendi terminalinizi açıp istemi (prompt) gösterin: kullanıcı adı, bilgisayar adı, bulunulan klasör. Kurs materyalinde komutların başına istem yazılmadığını hatırlatın. Komut satırı arayüzü (CLI) terimini tanıtın: git, podman ve ileride oc birer CLI aracıdır. macOS'taki zsh ile Linux'taki bash'in Seviye 0 komutları için aynı davrandığını, fark olduğunda lablarda belirtileceğini söyleyin.
-Süre: 2 dk
-Soru: "Sizin bilgisayarınızda varsayılan shell hangisi?"
+Süre: 3 dk.
+İki kavram sık karıştırılıyor. Terminal, komutu yazdığınız penceredir. Shell ise o pencerede yazdığınız metni yorumlayıp ilgili programı çalıştıran programdır. Shell de işi işletim sistemine yaptırır.
+Alttaki dört kutu her sistemde varsayılanı gösteriyor. Windows'ta Windows Terminal ve PowerShell; WSL2 kurduysanız aynı terminalde bir Linux sekmesi ve bash; macOS'ta zsh; Linux'ta genellikle bash.
+Kursun kuralı: Linux komutları her zaman bir Linux shell'inde çalıştırılır, yani linux-lab, WSL2 ya da bir Linux makinesi. git ve podman ise üç sistemde de aynıdır. Windows PowerShell'de gerçek curl programını çağırmak için curl.exe yazılır.
+Soru: Şu an kullandığınız shell hangisi?
 :::
 
-## Kurs kuralı: hangi komut nerede çalışır?
+## 21. Editörde doğru olması gereken üç ayar
+<!-- type: flow -->
 
-- Linux komutları her zaman bir Linux shell'inde: `linux-lab`, WSL2 ya da Linux
-- `git` ve `podman` üç işletim sisteminde aynıdır
-- Windows'ta `git` ve `podman` PowerShell'de çalıştırılır
-- Ayrışan adımlar lablarda Windows / macOS / Linux başlıklarıyla verilir
+*Öneri: VS Code. Bu üç ayarı yapabilen her düz metin editörü olur.*
 
-> Windows PowerShell'de gerçek programı çağırmak için `curl.exe` yazılır.
+- files.encoding: utf8
+- 1 · Kodlama: UTF-8
+- Türkçe karakterler (ç, ğ, ı, İ, ö, ş, ü) bozulmaz.
+- files.eol: \n
+- 2 · Satır sonu: LF
+- CRLF ile kaydedilen betik Linux'ta "bad interpreter" hatası verir.
+- editor.insertSpaces: true
+- 3 · Girinti: boşluk
+- YAML sekme karakterine izin vermez; kursta 2 boşluk.
+
+**Ana mesaj:** Word ve benzeri kelime işlemciler komut ve YAML için kullanılmaz.
 
 ::: notes
-Bu kural Windows kullananları rahatlatır: Linux öğrenmek için Windows'u silmek gerekmez; Linux komutları M01'den itibaren linux-lab içinde çalışacak. curl ayrıntısını açıklayın: PowerShell sürümüne bağlı olarak curl yazıldığında gerçek curl yerine PowerShell'in kendi web komutu çalışabilir; bu yüzden kursta Windows'ta curl.exe yazılır.
-Süre: 2 dk
-Soru: "Windows'ta bir Linux komutunu nerede çalıştırırsınız?"
+Süre: 2 dk.
+Editör seçimi size kalmış; önerimiz VS Code. Önemli olan üç ayar.
+Birincisi UTF-8 kodlama: Türkçe karakterlerin bozulmaması için. İkincisi LF satır sonu: Windows'ta varsayılan CRLF ile kaydedilen bir betik Linux'ta "bad interpreter" ya da garip bir dolar-r hatası verir. Üçüncüsü boşlukla girinti: YAML sekme karakterini kabul etmez; kursta iki boşluk kullanıyoruz.
+Kartların altındaki satırlar VS Code ayar adları; LAB-00-02'de bunları birlikte ayarlayacağız.
+Soru: Bir betiği Windows'ta yazıp Linux'a kopyaladığınızda hiç tuhaf bir hata aldınız mı?
 :::
 
-## Editörde doğru olması gereken üç ayar
-<!-- type: adimlar -->
-
-Öneri: VS Code. Bu üç ayarı yapabilen her düz metin editörü olur.
-
-1. **Kodlama: UTF-8** — Türkçe karakterler (ç, ğ, ı, İ, ö, ş, ü) bozulmaz
-2. **Satır sonu: LF** — CRLF ile kaydedilen betik Linux'ta `bad interpreter` hatası verir
-3. **Girinti: boşluk** — YAML sekme karakterine izin vermez; kursta 2 boşluk
-
-::: notes
-Düz metin editörü ile kelime işlemci farkını bir cümleyle kurun. VS Code önerisinin gerekçesi: ücretsiz, üç işletim sisteminde çalışıyor, satır sonu ve kodlamayı durum çubuğunda gösteriyor. Başka editör kullanan kullanmaya devam edebilir. Satır sonu konusunu vurgulayın: Windows'ta en sık karşılaşılan sorun budur ve hata mesajı anlaşılması zor bir mesajdır. VS Code'un varsayılan olarak kullanım verisi (telemetri) gönderdiğini ve ayarlardan kapatılabildiğini not olarak ekleyin. Ayarların nasıl yapılacağı LAB-00-02'de.
-Süre: 3 dk
-Soru: "Windows'ta yazılan bir betik Linux'ta neden çalışmayabilir?"
-:::
-
-## LAB-00-02 — Terminal, Editör ve Git Kurulumu
+## 22. LAB-00-02 — Terminal, Editör ve Git Kurulumu
 <!-- type: lab -->
 
-- **Süre:** 25 dk + indirme
-- **Ortam:** Kendi bilgisayarı
-- **Yetki:** Yerel yönetici (kurulum)
-- **Tür:** Rehberli
+- LAB-00-02
+- Terminal, Editör ve Git Kurulumu
+- Süre
+- 25 dk + indirme
+- Ortam
+- Kendi bilgisayarınız
+- Yetki
+- Yerel yönetici (kurulum)
+- Tür
+- Rehberli
+- Bu labda
 - Terminali ve shell'i tanıma
 - Editörü kurma; UTF-8, LF, boşluk ayarı
 - Git'i kurma
 - Git kimliğini ve varsayılan dalı ayarlama
+- Başarı ölçütü: git --version sürüm yazar; git config --global --list ad ve e-postayı gösterir; editör UTF-8 ve LF ile kaydeder.
 
-> `git --version` sürüm yazar; `git config --global --list` ad ve e-postayı gösterir; editör UTF-8 ve LF ile kaydeder.
+**Ana mesaj:** git --version sürüm yazar; git config --global --list ad ve e-postayı gösterir; editör UTF-8 ve LF ile kaydeder.
 
 ::: notes
-Labı başlatın: `labs/LAB-00-02-terminal-editor-git-setup.md`. Uzun beklemeler: editör ve Git indirmeleri, macOS'ta Xcode Komut Satırı Araçları (birkaç dakikadan on dakikanın üstüne çıkabilir). Kurumsal bilgisayarda yönetici yetkisi olmayanlar için yönetici gerektirmeyen seçenekler labda yazılı; politikayı aşmayı önermeyin. Git kimliğinin bu labda ayarlanması şart: sonraki labda commit bunu ister.
-Süre: 1 dk
-Soru: "`git config --global --list` çıktınızda adınız ve e-postanız görünüyor mu?"
+Süre: 25 dk lab, indirme süresi hariç.
+Lab dosyası: labs/LAB-00-02-terminal-editor-git-setup.md.
+Kurumsal bilgisayarda yönetici yetkisi yoksa kurulum adımları BT onayı ister; bu durumda labın alternatif yolları bölümüne bakın.
+Git kimliğinde kullandığınız e-posta commit'lerde görünür; herkese açık bir repo kullanacaksanız GitHub'ın noreply adresini tercih edebilirsiniz.
 :::
 
-## Git ve GitHub temelleri
-<!-- type: bolum -->
+## 23. Git ve GitHub temelleri
+<!-- type: section -->
 
-Sürüm kontrolü (version control): kim, neyi, ne zaman, neden değiştirdi?
-
+- BÖLÜM 04
+- Sürüm kontrolü (version control): kim, neyi, ne zaman, neden değiştirdi?
 - Git ile GitHub farkı
 - Bir dosyanın dört duraklı yolculuğu
-- Günlük akış, `.gitignore`, kimlik doğrulama
-- Canlı demo: ilk repo ve sır koruma
-
-> `rapor-son.docx`, `rapor-son-gercekten-son.docx`… Bu sorunu daha önce nasıl çözdünüz?
-
-::: notes
-Dosya adlarıyla sürüm tutma örneği herkese tanıdık gelir; birkaç yanıt alın. Git'in burada öğrenilip kenara bırakılacak bir araç olmadığını söyleyin: kurs materyali Git'le yönetiliyor ve ileride görülecek GitOps yaklaşımında bir cluster'ın bütün yapılandırması bir Git reposunda duruyor. Bu bölüm bir canlı demoyla ve ardından LAB-00-03 ile bitiyor.
-Süre: 1 dk
-Soru: "Dosya sürümlerini bugüne kadar nasıl takip ettiniz?"
-:::
-
-## Git ve GitHub aynı şey değildir
-<!-- type: iki-sutun -->
-
-### Git
-
-- Sürüm kontrolünü yapan program
-- Bilgisayarda çalışır
-- GitHub olmadan da çalışır
-
-### GitHub {purple}
-
-- Git repolarını internette barındıran hizmet
-- Yedekleme ve paylaşım sağlar
-- Repolar public ya da private olabilir
-
-> Kısa tanımlar: repo, commit, dal (branch), uzak repo (remote) — ders notu bölüm 4.
+- Sırlar ve .gitignore
+- Kimlik doğrulama
+- Canlı demo
 
 ::: notes
-Dört kavramı sözlü olarak tanımlayın. Repo: Git'in izlediği klasör; gizli .git dizini bütün geçmişi tutar. Commit: değişikliklerin açıklamalı bir anlık görüntüsü; kimliği, yazarı, tarihi ve mesajı vardır. Dal: commit'lerin bir çizgisi; kursta varsayılan dal main. Uzak repo: reponun başka bir yerdeki kopyası; varsayılan adı origin.
-Süre: 1 dk
-Soru: "İnternet yokken commit oluşturabilir misiniz?"
+Süre: 1 dk.
+Dördüncü bölüm Git. Bütün kurs boyunca notlarınızı, YAML dosyalarınızı ve projelerinizi Git ile tutacaksınız.
+Soru: rapor-son.docx, rapor-son-gercekten-son.docx… Bu sorunu daha önce nasıl çözdünüz?
 :::
 
-## Bir dosyanın Git'teki yolculuğu
-<!-- type: adimlar -->
+## 24. Git ve GitHub aynı şey değildir
+<!-- type: compare -->
 
-1. **Çalışma klasörü** — Dosya düzenlenir
-2. **Hazırlık alanı (staging)** — `git add` ile sıradaki commit'e alınır
-3. **Yerel repo** — `git commit` ile kalıcı anlık görüntü olur
-4. **Uzak repo** — `git push` ile GitHub'a gönderilir
+- GIT · program
+- Sürüm kontrolünü yapar
+- Her değişikliği kim, ne zaman, neden yaptı kaydeder
+- Bilgisayarınızda çalışır
+- İnternet olmadan da çalışır
+- GitHub olmadan da olur
+- GitLab, Bitbucket ya da hiçbiri
+- GITHUB · hizmet
+- Repoları barındırır
+- Git repolarını internette tutar
+- Yedek ve paylaşım
+- Başka bilgisayardan klonlanır, ekiple paylaşılır
+- Public ya da private
+- Kimin görebileceğini siz seçersiniz
+- vs
+
+**Ana mesaj:** Git araçtır, GitHub o aracın repolarını tutan yerdir.
 
 ::: notes
-Dört durağı soldan sağa anlatın ve dönüş yolunu sözle ekleyin: git pull ve git clone uzak repodan çalışma klasörüne getirir. Hazırlık alanı yeni başlayanların en çok karıştırdığı kavramdır: "bir sonraki commit'e girecekleri topladığım sepet" benzetmesini kullanın. Commit'in push edilene kadar yalnızca yerel bilgisayarda durduğunu vurgulayın.
-Süre: 2 dk
-Soru: "Commit ettiniz ama push etmediniz; değişiklik şu an nerede?"
+Süre: 2 dk.
+Git, bilgisayarınızda çalışan bir programdır. Her değişikliği bir commit olarak kaydeder: kim yaptı, ne zaman, hangi mesajla. İnternet gerektirmez.
+GitHub ise Git repolarını internette barındıran bir hizmettir. Yedek ve paylaşım sağlar. Aynı işi GitLab veya Bitbucket da yapar.
+Dört kısa tanım bu bölüm boyunca geçecek: repo, commit, dal yani branch ve uzak repo yani remote. Ayrıntıları ders notunun 4. bölümünde.
+Soru: İnternet yokken commit yapabilir misiniz?
 :::
 
-## Günlük akış: beş komut
-<!-- type: kod -->
+## 25. Bir dosyanın Git'teki yolculuğu
+<!-- type: diagram -->
 
-```shell
-git pull
-git status
-git add notlar.md
-git commit -m "Add notes"
-git push
-```
+*Dört durak, üç komut: dosya düzenlenir, hazırlanır, kaydedilir, gönderilir.*
 
-- `git status` en sık kullanılan komuttur
-- Emin olunmayan her an çalıştırılır
-- İlk kopyalama: `git clone <adres>`
+- Çalışma klasörü
+- dosya düzenlenir
+- Hazırlık alanı
+- staging
+- Yerel repo
+- anlık görüntü
+- Uzak repo
+- GitHub
+- git add
+- git commit
+- git push
+- git pull  ·  ilk kez: git clone <adres>
+- Günlük akış: git pull → git status → git add → git commit -m "…" → git push
+
+**Ana mesaj:** Emin olmadığınız her an git status çalıştırın: dosyanın hangi durakta olduğunu söyler.
 
 ::: notes
-Sırayı anlatın: önce güncel hali al, dosyayı düzenle, durumu gör, hazırlık alanına ekle, commit oluştur, gönder. git status hiçbir şeyi değiştirmez; bu yüzden korkmadan, sık sık çalıştırılır. Commit mesajlarının kısa ve ne yapıldığını anlatan cümleler olması gerektiğini söyleyin. git log --oneline ile geçmişin kısa biçimde listelendiğini demoda göstereceksiniz.
-Süre: 1 dk
-Soru: "Hangi komut hiçbir şeyi değiştirmeden yalnızca durumu gösterir?"
+Süre: 3 dk.
+Bir dosya Git'te dört durakta bulunabilir. Çalışma klasöründe düzenlersiniz. git add ile hazırlık alanına, yani sıradaki commit'e alırsınız. git commit ile yerel repoda kalıcı bir anlık görüntü olur. git push ile GitHub'daki uzak repoya gider.
+Ters yönde git pull, uzak repodaki değişiklikleri size getirir; bir repoyu ilk kez almak için git clone kullanılır.
+Üstteki satır günlük akış. En sık kullanacağınız komut git status: dosyanın hangi durakta olduğunu ve sıradaki adımı söyler.
+Soru: git add yapıp commit etmediğiniz bir değişiklik GitHub'da görünür mü?
 :::
 
-## Sırlar hiçbir repoya girmez
+## 26. Sırlar hiçbir repoya girmez
+<!-- type: diagram -->
 
-- Parola, token, pull secret, kubeconfig, özel anahtar, bulut kimlik bilgisi
-- Repo private olsa bile kural geçerlidir
-- Ekran görüntüsüyle de paylaşılmaz
-- `.gitignore`: eşleşen dosyaları Git görmezden gelir, örnek `*.env`
+*Repo private olsa bile kural geçerlidir; ekran görüntüsüyle de paylaşılmaz.*
 
-> `.gitignore` yalnızca henüz commit edilmemiş dosyayı korur. Sızan sır geçersiz kılınır, yenisi oluşturulur.
+- Parola
+- Token
+- Pull secret
+- kubeconfig
+- SSH özel anahtarı
+- Bulut kimlik bilgisi
+- .gitignore
+- *.env
+- pull-secret*
+- kubeconfig*
+- GitHub reposu
+- sır buraya ulaşmaz
+- Sır bir kez commit edildiyse silmek yetmez: geçmişte durur. Sır geçersiz kılınır ve yenisi oluşturulur.
+
+**Ana mesaj:** .gitignore yalnızca henüz commit edilmemiş dosyayı korur; sızan sır geçersiz kılınıp yenilenir.
 
 ::: notes
-Bu, kursun değişmez kuralıdır; atlanamaz. Sır (secret) terimini tanımlayın: parola, token, özel anahtar gibi paylaşılmaması gereken bilgi. Private repoların da yanlışlıkla paylaşılabildiğini ya da public yapılabildiğini söyleyin. En kritik nokta alttaki kutudur: bir sır bir kez commit edilip gönderildiyse .gitignore'a eklemek onu geçmişten silmez; ilk iş o parolayı ya da token'ı geçersiz kılıp yenisini oluşturmaktır. Demoda bunu canlı göstereceksiniz.
-Süre: 2 dk
-Soru: "Parolanızı yanlışlıkla commit edip push ettiniz. `.gitignore`'a eklemek yeterli mi?"
+Süre: 3 dk.
+Kursun en önemli güvenlik kuralı: sırlar hiçbir repoya girmez. Soldaki altısı bu kursta karşılaşacağınız sır türleri; özellikle OpenShift Local'ın pull secret'ı ve kümeye erişim veren kubeconfig dosyası.
+.gitignore, eşleşen dosyaları Git'in görmezden gelmesini sağlar. Ama yalnızca henüz commit edilmemiş dosyayı korur. Bir sır bir kez commit edildiyse, sonradan silmek geçmişten silmez. Bu durumda yapılacak tek doğru şey sırrı geçersiz kılmak ve yenisini oluşturmaktır.
+Demoda bunu kasıtlı bir hatayla göstereceğiz.
+Soru: Private bir repoya sır koymak neden yine de risklidir?
 :::
 
-## GitHub'a kimlik doğrulama: parola çalışmaz
-<!-- type: tablo widths=4.5,4.75,2.6 -->
+## 27. GitHub'a kimlik doğrulama: parola çalışmaz
+<!-- type: cards -->
 
-GitHub, Git işlemlerinde hesap parolasıyla kimlik doğrulamayı kaldırmıştır.
+*GitHub, Git işlemlerinde hesap parolasıyla kimlik doğrulamayı kaldırmıştır.*
 
-| Yol | Nasıl çalışır? | Kimin için? |
-|---|---|---|
-| Git Credential Manager (GCM) | İlk `push`'ta tarayıcıdan giriş; bilgiyi güvenli saklar | Windows |
-| Kişisel erişim belirteci (PAT) | Süreli, yetkisi sınırlı token; parola yerine girilir | macOS, Linux |
-| SSH anahtarı | Açık anahtar GitHub'a eklenir | İsteğe bağlı |
+- Git Credential Manager
+- İlk push'ta tarayıcıdan giriş; bilgiyi güvenli saklar. Windows için önerilen yol.
+- Kişisel erişim belirteci
+- PAT: süreli, yetkisi sınırlı token; parola yerine girilir. macOS ve Linux için.
+- SSH anahtarı
+- Açık anahtar GitHub'a eklenir, özel anahtar bilgisayarda kalır. İsteğe bağlı.
+
+**Ana mesaj:** "Authentication failed" görürseniz parola yerine PAT ya da Credential Manager kullanın.
 
 ::: notes
-En sık görülen hata: git push sırasında GitHub hesap parolasını yazmak ve "Authentication failed" almak. Kişisel erişim belirtecini (personal access token, PAT) tanımlayın: parola yerine kullanılan, süreli ve yetkisi sınırlandırılabilen gizli anahtar. Token'a mutlaka son kullanma tarihi verilmesini ve hesapta iki adımlı doğrulamanın açılmasını önerin. Sınıf için seçtiğiniz kimlik doğrulama yöntemini burada duyurun; herkesin aynı yöntemi kullanması destek yükünü azaltır. SSH M01'de anlatılacak.
-Süre: 1 dk
-Soru: "`git push` 'Authentication failed' diyorsa ilk neden şüphelenirsiniz?"
+Süre: 2 dk.
+GitHub artık Git işlemlerinde hesap parolasını kabul etmiyor. Üç yol var.
+Windows'ta Git ile birlikte gelen Git Credential Manager ilk push'ta tarayıcıyı açar ve girişi güvenli şekilde saklar. macOS ve Linux'ta kişisel erişim belirteci, yani PAT, oluşturup parola yerine girersiniz; süresini ve yetkisini sınırlı tutun. SSH anahtarı isteğe bağlı üçüncü yol.
+Token da bir sırdır: ekranda gösterilmez, ekran görüntüsüne girmez, repoya yazılmaz.
+Soru: Bir PAT'ye neden son kullanma tarihi verilir?
 :::
 
-## Demo: ilk repo ve `.gitignore` ile sır koruma
-<!-- type: demo -->
-
-- **Süre:** 8 dk + sorular
-- **Ortam:** Terminal + GitHub'da boş `m00-demo` reposu
-- **Senaryo:** `instructor/demo-script.md`
-- `git init -b main` ile boş klasörden repo
-- Dosya → `git status` → `git add` → `git commit`
-- `git push -u origin main` ile GitHub'a gönderme
-- Kasıtlı hata: `db.env` adlı "parola" dosyası
-- `.gitignore` ile engelleme, `git check-ignore -v` ile kanıt
-
-> Token ekranda gösterilmez. Ağ yoksa push adımı atlanır; yerel adımlarla devam edilir.
-
-::: notes
-Adım adım senaryo `instructor/demo-script.md` dosyasında; komutları oradan izleyin. Demo öncesi kontrol: boş ve README'siz m00-demo reposu hazır, terminal yazı boyutu büyük, bildirimler kapalı, e-posta ve token ekranda görünmüyor. Lab aynı akışı clone ile yaptıracak; demo akışın init ile de kurulabildiğini ve .gitignore'un neyi koruyup neyi korumadığını gösterir. Push kimlik doğrulama hatası verirse bunu öğretim anına çevirin: hatayı birlikte okuyun. Demoyu şu cümleyle kapatın: .gitignore geçmişi temizlemez; sızan sır geçersiz kılınır.
-Süre: 8 dk
-Soru: "Şimdi `git add .` yazıp commit ve push yapsam ne olur?"
-:::
-
-## LAB-00-03 — GitHub Hesabı, Kurs Reposu ve İlk Commit
+## 28. LAB-00-03 — GitHub Hesabı, Kurs Reposu ve İlk Commit
 <!-- type: lab -->
 
-- **Süre:** 25 dk
-- **Ortam:** Kendi bilgisayarı + GitHub
-- **Yetki:** Normal kullanıcı
-- **Tür:** Rehberli
+- LAB-00-03
+- GitHub Hesabı, Kurs Reposu ve İlk Commit
+- Süre
+- 25 dk (+ 8 dk demo)
+- Ortam
+- Kendi bilgisayarınız + GitHub
+- Yetki
+- Normal kullanıcı
+- Tür
+- Rehberli
+- Bu labda
+- Demo: git init, commit, push ve .gitignore ile sır koruma
 - GitHub hesabı ve kimlik doğrulama
-- Kişisel not reposu: `openshift-notlarim`
-- İlk commit ve `push`
-- `.gitignore` ile sırları dışarıda tutma
+- Kişisel not reposu: openshift-notlarim; ilk commit ve push
+- .gitignore ile sırları dışarıda tutma
 - Kurs reposunu klonlama
+- Başarı ölçütü: Commit GitHub'da görünür; git status temiz; kurs reposunda git log -1 bir commit gösterir; hiçbir dosyada sır yok.
 
-> Commit GitHub'da görünür; `git status` temiz; kurs reposunda `git log -1` bir commit gösterir; hiçbir dosyada sır yok.
+**Ana mesaj:** Commit GitHub'da görünür; git status temiz; kurs reposunda git log -1 bir commit gösterir; hiçbir dosyada sır yok.
 
 ::: notes
-Labı başlatın: `labs/LAB-00-03-github-first-repo.md`. Kurs reposunun adresini ve seçtiğiniz kimlik doğrulama yöntemini tahtaya yazın. En sık hatalar: parola ile push denemesi ve boş Git kimliği ("Please tell me who you are"). Önce ipucu verin: "Hata mesajı hangi yöntemin kaldırıldığını söylüyor?" Kişisel not reposunun kurs boyunca kullanılacağını, mini projenin de oraya yazılacağını hatırlatın. Challenge (pull request) ödeve kaydırılabilir.
-Süre: 1 dk
-Soru: "Commit'iniz GitHub'da görünüyor mu?"
+Süre: 8 dk demo + 25 dk lab.
+Önce canlı demo: instructor/demo-script.md. Boş bir klasörden git init -b main ile repo, bir dosya, git status, add, commit ve push. Ardından kasıtlı hata: db.env adlı bir "parola" dosyası oluşturup .gitignore ile engelliyoruz ve git check-ignore -v ile kanıtlıyoruz. Token ekranda gösterilmez. Ağ yoksa push adımı atlanır.
+Lab dosyası: labs/LAB-00-03-github-first-repo.md. Kişisel not reposunun adı openshift-notlarim; kurs boyunca notlarınız ve mini projeleriniz burada duracak.
 :::
 
-## Red Hat hesabı ve Developer Sandbox
-<!-- type: bolum -->
+## 29. Red Hat hesabı ve Developer Sandbox
+<!-- type: section -->
 
-Tek hesap; kurulum gerektirmeyen ücretsiz OpenShift deneme ortamı.
-
+- BÖLÜM 05
+- Tek hesap; kurulum gerektirmeyen ücretsiz OpenShift deneme ortamı.
 - Red Hat hesabı ücretsizdir
-- Developer programı, indirmeler, pull secret, Sandbox için tek giriş
-- Ücretsiz geliştirici aboneliğiyle bireysel RHEL kullanımı
+- Tek giriş: indirmeler, pull secret, Sandbox
+- Bireysel RHEL kullanımı için ücretsiz geliştirici aboneliği
 - Bu modülde yalnızca etkinleştirme
 
-> İlk kez bir OpenShift Web Console görmek için ne kadar kurulum gerekir sizce?
-
 ::: notes
-Yanıt: hiç. Developer Sandbox tarayıcıdan açılır. Red Hat hesabının neye yaradığını sayın: Developer programı, ürün indirmeleri, OpenShift Local için gereken pull secret ve Sandbox. Aynı hesap ücretsiz Red Hat Developer Subscription for Individuals aboneliğini de verir; kursun GCP yolundaki RHEL host'u bunu kullanır. Red Hat'in ürün ve abonelik haritasının ayrıntısı M05'te; bugün yalnızca hesap açılıp Sandbox etkinleştiriliyor.
-Süre: 2 dk
-Soru: "İlk kez bir OpenShift Web Console görmek için ne kadar kurulum gerekir sizce?"
+Süre: 1 dk.
+Beşinci bölümde Red Hat hesabı açıyoruz. Aynı hesap ileride OpenShift Local için pull secret indirmekte ve bireysel RHEL kullanımında da işe yarayacak.
+Soru: İlk kez bir OpenShift Web Console görmek için ne kadar kurulum gerekir sizce?
 :::
 
-## Developer Sandbox: nedir, ne değildir?
-<!-- type: iki-sutun -->
+## 30. Developer Sandbox: nedir, ne değildir?
+<!-- type: compare -->
 
-### Nedir? {green}
-
-- Ücretsiz; kredi kartı istenmez
-- 30 gün erişim; telefon numarası gerekir
-- Paylaşımlı cluster'da ayrılmış bir alan
-- Seviye 1'in (M05–M08) ücretsiz ana ortamı
-
-### Ne değildir? {red}
-
-- cluster-admin yetkisi yok
-- Kalıcı değil: süre dolunca kapanır
-- Üretim ortamı değil: gerçek veri konmaz
+- NEDİR?
+- Ücretsiz
+- Kredi kartı istenmez; telefon numarası gerekir
+- 30 gün erişim
+- Süre dolunca yenilenebilir
+- Paylaşımlı kümede ayrılmış alan
+- Size ait bir proje (namespace)
+- Seviye 1'in ana ortamı
+- M05–M08 lablarının ücretsiz yolu
+- NE DEĞİLDİR?
+- cluster-admin yok
+- Küme düzeyinde ayar ve Operator kurulumu yapılamaz
+- Kalıcı değil
+- Süre dolunca kapanır
+- Üretim ortamı değil
+- Gerçek veri konmaz
+- Uzun çalışan Pod silinir
 - 12 saat kesintisiz çalışan Pod'lar silinir
 
-> Önemli dosyalar (YAML, notlar) her zaman kendi Git reposunda tutulur.
+**Ana mesaj:** Önemli dosyalar (YAML, notlar) her zaman kendi Git reponuzda tutulur.
 
 ::: notes
-Bilgilerin resmî Sandbox sayfasından alındığını söyleyin (2026-12-07'de kontrol edildi). cluster-admin sınırını somutlaştırın: Operator kurmak, node yönetmek, cluster ayarlarını değiştirmek Sandbox'ta yapılamaz; bu yüzden Seviye 2 ve sonrasındaki yönetim labları için yeterli değildir. 30 gün konusunda dürüst olun: kendi hızında çalışan biri Seviye 1'e 30 günden sonra başlayabilir; resmî SSS sayfası yeni bir deneme başlatılabildiğini belirtiyor, güncel koşullar henüz doğrulanmadı. Herkes etkinleştirme tarihini notlarına yazsın.
-Süre: 4 dk
-Soru: "Developer Sandbox'ta neler yapamazsınız?"
+Süre: 2 dk.
+Developer Sandbox, Red Hat'in işlettiği paylaşımlı bir OpenShift kümesinde size ayrılmış bir alan. Ücretsiz, kredi kartı istemiyor; doğrulama için telefon numarası gerekiyor. Erişim 30 gün sürüyor.
+Sınırlarını bilmek önemli: cluster-admin yetkiniz yok, kalıcı değil, üretim ortamı değil ve 12 saat kesintisiz çalışan Pod'lar siliniyor. Bu yüzden YAML dosyalarınızı ve notlarınızı her zaman kendi Git reponuzda tutun.
+Soru: cluster-admin yetkisi olmadan hangi işleri yapamayız? Bir tahmin yürütün; M06'da göreceğiz.
 :::
 
-## LAB-00-04 — Red Hat Hesabı ve Developer Sandbox
+## 31. LAB-00-04 — Red Hat Hesabı ve Developer Sandbox
 <!-- type: lab -->
 
-- **Süre:** 15 dk + bekleme
-- **Ortam:** Tarayıcı, ENV-00
-- **Yetki:** Red Hat hesabı
-- **Tür:** Rehberli
+- LAB-00-04
+- Red Hat Hesabı ve Developer Sandbox
+- Süre
+- 15 dk + bekleme
+- Ortam
+- Tarayıcı, ENV-00
+- Yetki
+- Red Hat hesabı
+- Tür
+- Rehberli
+- Bu labda
 - Red Hat hesabı açma
 - Developer Sandbox'ı etkinleştirme
 - OpenShift Web Console'a giriş
 - Kullanıcı adını ve atanmış projeyi bulma
+- Başarı ölçütü: Web Console açılıyor; kullanıcı adı ve proje görünüyor; Sandbox'ın üç sınırı sayılabiliyor.
 
-> Web Console açılıyor; kullanıcı adı ve proje görünüyor; Sandbox'ın üç sınırı sayılabiliyor.
+**Ana mesaj:** Web Console açılıyor; kullanıcı adı ve proje görünüyor; Sandbox'ın üç sınırı sayılabiliyor.
 
 ::: notes
-Labı başlatın: `labs/LAB-00-04-redhat-account-developer-sandbox.md`. Sandbox'ta hiçbir kaynak oluşturulmuyor; yalnızca girişin çalıştığı doğrulanıyor. Sık sorunlar: e-posta doğrulamasının atlanması (spam klasörüne baktırın) ve telefon doğrulamasında SMS'in gelmemesi. Numarayı +90 ile ve başında 0 olmadan girdirin. SMS bekleyen kişiyi bekletmeyin; LAB-00-05'e geçsin, sonra dönsün. Türkiye'den kayıt ve SMS davranışı henüz doğrulanmadı; gördüğünüz sorunu not alın.
-Süre: 1 dk
-Soru: "Web Console'da size atanmış projenin adı ne?"
+Süre: 15 dk lab + etkinleştirme beklemesi.
+Lab dosyası: labs/LAB-00-04-redhat-account-developer-sandbox.md.
+Etkinleştirme bazen birkaç dakika sürer; beklerken bir sonraki bölümün ilk slaytına geçilebilir.
+Sandbox'ta bu modülde yalnızca giriş yapıyor ve projeyi buluyoruz; uygulama dağıtmak M06'nın konusu.
 :::
 
-## Podman, `linux-lab`, güvenlik ve maliyet
-<!-- type: bolum -->
+## 32. Podman, linux-lab, güvenlik ve maliyet
+<!-- type: section -->
 
-Herkes için aynı Linux ve kurs boyunca değişmeyen kurallar.
-
-- Podman ve Podman machine
-- `linux-lab`: M01–M02'nin ortak Linux'u
+- BÖLÜM 06
+- Herkes için aynı Linux ve kurs boyunca değişmeyen kurallar.
+- Podman machine: Linux çekirdeği nereden gelir?
+- linux-lab yaşam döngüsü
 - Maliyet ve güvenlik kuralları
-- Kurumsal bilgisayar kısıtları
-
-> macOS ve Windows'ta Podman neden bir sanal makineye ihtiyaç duyar?
 
 ::: notes
-Soruyu sorun; yanıtı bir sonraki slaytta vereceksiniz. Çerçeveyi çizin: container kavramının ayrıntısı M03'te; bugün Podman yalnızca kurulup "çalışıyor mu" diye deneniyor. Kısa tanım yeterli: container, bir uygulamayı ve ihtiyaç duyduğu dosyaları birlikte paketleyip yalıtılmış biçimde çalıştıran hafif bir ortamdır; Podman onu çalıştıran açık kaynak araçtır. Güvenlik ve maliyet kuralları bu bölümdedir ve atlanamaz; indirme beklemelerinde anlatabilirsiniz.
-Süre: 1 dk
-Soru: "macOS ve Windows'ta Podman neden bir sanal makineye ihtiyaç duyar?"
+Süre: 1 dk.
+Altıncı bölümde Podman'ı kuruyoruz ve kursun kurallarını konuşuyoruz.
+Soru: macOS ve Windows'ta Podman neden bir sanal makineye ihtiyaç duyar?
 :::
 
-## Podman machine: Linux çekirdeği nereden gelir?
-<!-- type: tablo widths=2.2,4.4,5.25 -->
+## 33. Podman machine: Linux çekirdeği nereden gelir?
+<!-- type: diagram -->
 
-Container'lar Linux çekirdeğinin özelliklerini kullanır.
+*Container Linux çekirdeğini kullanır; macOS ve Windows'ta çekirdek küçük bir VM'den gelir.*
 
-| Sistem | Podman machine | Not |
-|---|---|---|
-| Linux | Gerekmez | Podman doğrudan çalışır |
-| macOS | `podman machine init`, sonra `start` | Güncel Podman (6.x) yalnızca Apple Silicon'u destekler |
-| Windows | WSL2 üzerinde çalışır | Windows 11 ister; kurulum programı WSL'i kendisi kurmaz |
+- Linux
+- container
+- Podman
+- Linux çekirdeği
+- Ek VM gerekmez
+- macOS
+- Podman machine (Linux VM)
+- podman machine init · start
+- Güncel Podman (6.x) yalnızca Apple Silicon'u destekler
+- Windows
+- WSL2 (Linux)
+- Windows 11
+- WSL2 üzerinde çalışır
+- Kurulum programı WSL'i kendisi kurmaz
+
+**Ana mesaj:** Linux'ta Podman doğrudan çalışır; macOS ve Windows'ta önce Podman machine başlatılır.
 
 ::: notes
-Bölüm açılışındaki sorunun yanıtı: macOS ve Windows'ta Linux çekirdeği yoktur; Podman önce küçük bir Linux sanal makinesi oluşturur ve container'ları onun içinde çalıştırır. Bilgisayar yeniden başlatılınca Podman machine kapanır; macOS ve Windows'ta her çalışma oturumunun başında podman machine start gerekir. Podman 6.0 ile Intel Mac ve Windows 10 desteği kaldırıldı; bu bilgisayarlar için alternatif yollar ders notunun 7. bölümünde ve labda yazılı: WSL2 içindeki Linux ya da bir Linux sanal makinesi.
-Süre: 2 dk
-Soru: "Bilgisayarı yeniden başlattıktan sonra `podman ps` hata veriyorsa ilk neye bakarsınız?"
+Süre: 3 dk.
+Container'lar ayrı bir işletim sistemi değildir; Linux çekirdeğinin özelliklerini kullanan süreçlerdir. Linux'ta bu çekirdek zaten var, Podman doğrudan çalışır.
+macOS ve Windows'ta Linux çekirdeği yok. Podman bunu küçük bir Linux sanal makinesiyle çözüyor: macOS'ta buna Podman machine deniyor ve podman machine init, ardından start ile başlatılıyor; Windows'ta WSL2 üzerinde çalışıyor.
+İki güncel not: Podman 6.x macOS'ta yalnızca Apple Silicon'u destekliyor; Windows'ta Windows 11 gerekiyor ve kurulum programı WSL'i kendisi kurmuyor. Ayrıntılar LAB-00-05'te.
+Soru: Bir container'ın içinde uname -r çalıştırsanız hangi çekirdeğin sürümünü görürsünüz?
 :::
 
-## `linux-lab`: saniyeler içinde açılıp sıfırlanan Linux
-<!-- type: tablo widths=3.0,5.6,3.25 -->
+## 34. linux-lab: saniyeler içinde açılıp sıfırlanan Linux
+<!-- type: diagram -->
 
-M01–M02 lablarında herkes aynı Linux'u kullanır.
+*M01–M02 lablarında herkes aynı Linux'u kullanır; bozulursa dakikalar içinde baştan kurulur.*
 
-| İşlem | Komut | Dosyalar |
-|---|---|---|
-| İçine girme | `podman exec -it linux-lab bash` | — |
-| Durdurma | `podman stop linux-lab` | Korunur |
-| Yeniden başlatma | `podman start linux-lab` | Aynı dosyalarla açılır |
-| Sıfırlama | `podman rm -f linux-lab` + yeniden oluşturma | **Hepsi kaybolur** |
+- Henüz yok
+- Çalışıyor
+- Durduruldu
+- podman run … linux-lab
+- podman stop linux-lab
+- podman start linux-lab
+- içine girme
+- podman exec -it linux-lab bash
+- cat /etc/os-release
+- Sıfırlama: Uyarı (yıkıcı işlem)
+- podman rm -f linux-lab
+- Container ve içindeki bütün dosyalar silinir; sonra baştan oluşturulur.
+
+**Ana mesaj:** Durdurmak dosyaları korur; silmek hepsini götürür. Önemli notlar Git reponuzda durur.
 
 ::: notes
-linux-lab'i şimdilik "küçük bir Linux makinesi" olarak tanıtın: Red Hat ailesinden, dnf ve systemd kullanan hafif bir ortam. Aslında bir container olduğunu M03'te görecekler. Sıfırlama satırında durun: podman rm -f onay sormadan siler; bu, uyarı kutularındaki yıkıcı işlem örneğidir. Dürüst olun: linux-lab için kullanılacak image'ın adı henüz kesinleşmedi; değeri sınıfta siz vereceksiniz. İlk oluşturma komutu labda yazılı. Podman kuramayanlar WSL2 ya da bir Linux sanal makinesi kullanabilir.
-Süre: 2 dk
-Soru: "Durdurmak ile sıfırlamak arasındaki fark nedir?"
+Süre: 3 dk.
+linux-lab, Podman ile çalıştırdığımız küçük bir Linux container'ı. M01 ve M02'nin lablarında herkes aynı Linux'u kullansın diye var. Oluşturma komutunun tam hali LAB-00-05'te.
+Üç durum var. podman run ile oluşturulur ve çalışır. podman stop ile durdurulur; dosyalar korunur. podman start ile aynı dosyalarla yeniden açılır. İçine girmek için podman exec kullanılır.
+Sağdaki kırmızı kutu yıkıcı işlem: podman rm -f container'ı ve içindeki bütün dosyaları siler. Bu kötü bir şey değil; bir şeyi bozduğunuzda temiz bir Linux'a dakikalar içinde dönmenin yolu. Sadece önemli notlarınızı önceden Git reponuza alın.
+Soru: linux-lab'ı durdurup bilgisayarınızı yeniden başlatsanız, içindeki dosyalar kaybolur mu?
 :::
 
-## Maliyet kuralları: varsayılan bütçe sıfır
+## 35. Kurs boyunca değişmeyen altı kural
+<!-- type: cards -->
 
-- Seviye 0 ve Seviye 1'in her labı ücretsiz bir ortamla yapılabilir
-- Kredi kartı ya da ödeme bilgisi isteyen adımda durulur
-- Ücretli seçenek her zaman "Uyarı (maliyet)" kutusuyla işaretlidir ve isteğe bağlıdır
-- Ücretli bulut sanal makinesi her oturum sonunda durdurulur
-- Durdurmak compute ücretini keser; disk ücreti silinene kadar sürer
+- Bütçe sıfır
+- Seviye 0 ve 1'in her labı ücretsiz bir ortamla yapılabilir.
+- Ödeme isteyen adımda durun
+- Kredi kartı ya da ödeme bilgisi istenirse devam edilmez.
+- Ücretli VM her oturum sonunda durur
+- Durdurmak compute ücretini keser; disk ücreti sürer.
+- Sırlar paylaşılmaz
+- Repoya, sınıf kanalına, ekran görüntüsüne girmez.
+- Önce oku, sonra çalıştır
+- Okunmamış betik çalıştırılmaz; kursun kendi betikleri dahil.
+- Güvenliği kapatmak çözüm değil
+- Bir güvenlik özelliği engelliyorsa neden bulunur.
+
+**Ana mesaj:** Kurumsal bilgisayarda politika aşılmaz: kurulum ve ayar için BT ekibinden onay alınır.
 
 ::: notes
-Bu slayt ve sonraki slayt atlanamaz; zaman daralsa bile anlatın. Mesaj: bu kursta materyalin zorunlu kıldığı ücretli bir adım yoktur. Bir adım kredi kartı istiyorsa ya yanlış sayfadadırlar ya da isteğe bağlı bir yoldadırlar; dursunlar ve sorsunlar. Bulut kullananlar için alışkanlık: oturum bitince sanal makineyi durdurmak; işi tamamen bittiğinde silmek.
-Süre: 2 dk
-Soru: "Bir lab adımı kredi kartı isterse ne yaparsınız?"
+Süre: 3 dk.
+Üstteki üç turuncu kart maliyet, alttaki üç kırmızı kart güvenlik kuralı.
+Bütçe sıfır: Seviye 0 ve 1 hiçbir zaman ödeme gerektirmiyor. Bir adım kredi kartı isterse durun; ücretli seçenekler her zaman "Uyarı (maliyet)" kutusuyla işaretli ve isteğe bağlı. Ücretli bir bulut VM'i kullanıyorsanız her oturum sonunda durdurun; durmuş VM'in diski silinene kadar ücret yazmaya devam eder.
+Güvenlik tarafında: sırlar paylaşılmaz, paylaştığınız çıktılardan kullanıcı adı, e-posta ve IP'yi çıkarırsınız. Okumadığınız betiği çalıştırmazsınız. Bir güvenlik özelliği, örneğin SELinux, bir şeyi engelliyorsa kapatmak çözüm değildir; nedeni bulunur.
+Kurumsal bilgisayarlarda yönetici yetkisi olmayabilir, proxy veya VPN github.com ve quay.io erişimini kesebilir. Politika aşılmaz; BT ekibinden yardım istenir ya da alternatif yol kullanılır.
+Soru: Bu altı kuraldan hangisi size en zor gelecek?
 :::
 
-## Güvenlik kuralları: kurs boyunca değişmez
-
-- Sırlar paylaşılmaz: repoya, sınıf kanalına, ekran görüntüsüne girmez
-- Paylaşılan çıktıdan kullanıcı adı, e-posta ve IP çıkarılır
-- Okunmamış betik çalıştırılmaz; kursun kendi betikleri dahil
-- Yıkıcı komuttan önce: neyi siliyor, hangi ortamdayım?
-- Güvenlik özelliğini kapatmak çözüm değildir; neden bulunur
-
-::: notes
-Her maddeyi bir örnekle bağlayın. Betik maddesi: ön kontrol betiği LAB-00-05'te çalıştırılacak; önce elle kontrol yapılacak, sonra betik açılıp okunacak. Son madde: bir şey çalışmadığında güvenlik duvarını, virüs korumasını ya da SELinux'u kapatmak sorunu gizler; kursta varsayılan çözüm olarak asla önerilmez. Yardım isterken çıktıda sır varsa önce silinmesi gerektiğini tekrar edin.
-Süre: 2 dk
-Soru: "İnternetten bulduğunuz bir kurulum betiğini çalıştırmadan önce ne yaparsınız?"
-:::
-
-## Kurumsal bilgisayar: politika aşılmaz
-
-- Yönetici yetkisi olmayabilir: kurulum, WSL2 ve BIOS ayarı BT onayı ister
-- Proxy ya da VPN `github.com`, `quay.io`, `registry.access.redhat.com` erişimini kesebilir
-- Çözüm: BT ekibinden yardım, kişisel bilgisayar ya da alternatif yol
-- Alternatif yollar: WSL2, Linux sanal makinesi, sınıf ortamı
-
-::: notes
-Net olun: şirket politikalarını aşmaya çalışmak bu kursun önerdiği bir yol değildir. Kurumsal bilgisayarla gelenleri şimdi belirleyin ve listeye alın; ders sonrasında takip edeceksiniz. Yönetici gerektirmeyen seçenekler var: VS Code'un kullanıcı kurulumu ve Git for Windows'un taşınabilir sürümü. Podman ve WSL2 için genellikle yönetici gerekir; bu kişilerle alternatif yolu birlikte belirleyin.
-Süre: 1 dk
-Soru: "Kurumsal bilgisayarla gelen var mı; yönetici yetkiniz var mı?"
-:::
-
-## LAB-00-05 — Podman, `linux-lab` ve Hazırlık Kontrolü
+## 36. LAB-00-05 — Podman, linux-lab ve Hazırlık Kontrolü
 <!-- type: lab -->
 
-- **Süre:** 30 dk + indirme
-- **Ortam:** Kendi bilgisayarı
-- **Yetki:** Yerel yönetici (kurulum)
-- **Tür:** Rehberli + challenge
+- LAB-00-05
+- Podman, linux-lab ve Hazırlık Kontrolü
+- Süre
+- 30 dk + indirme
+- Ortam
+- Kendi bilgisayarınız
+- Yetki
+- Yerel yönetici (kurulum)
+- Tür
+- Rehberli + challenge
+- Bu labda
 - Elle ön kontroller
 - Podman kurulumu; Podman machine
 - Test container'ı çalıştırma
-- `linux-lab`: oluşturma, girme, durdurma
+- linux-lab: oluşturma, girme, durdurma
 - Ön kontrol betiği: önce elle, sonra otomasyon
+- Başarı ölçütü: podman run --rm quay.io/podman/hello mesaj yazar; linux-lab içinde cat /etc/os-release çalışır.
 
-> `podman run --rm quay.io/podman/hello` mesaj yazar; `linux-lab` içinde `cat /etc/os-release` çalışır.
+**Ana mesaj:** podman run --rm quay.io/podman/hello mesaj yazar; linux-lab içinde cat /etc/os-release çalışır.
 
 ::: notes
-Labı başlatın: `labs/LAB-00-05-podman-linux-lab-preflight.md`. Bu lab atlanamaz; M01 buna dayanır. Uzun bekleme podman machine init indirmesidir; maliyet ve güvenlik slaytlarını bu sırada anlatabilirsiniz. Sık hatalar: Windows'ta WSL kurulu değil, sanallaştırma BIOS'ta kapalı, macOS'ta podman machine start unutulmuş. linux-lab image değeri ya da ön kontrol betikleri henüz hazır değilse labdaki alternatif yolu ve elle kontrol tablosunu kullandırın. Temizlikte linux-lab durdurulur ama silinmez; M01'de kullanılacak.
-Süre: 1 dk
-Soru: "macOS ve Windows'ta `podman machine list` ne gösteriyor?"
+Süre: 30 dk lab, indirme süresi hariç.
+Lab dosyası: labs/LAB-00-05-podman-linux-lab-preflight.md.
+Labın son adımı kursun ilk otomasyonu: aynı kontrolleri önce elle yapıyor, sonra bir ön kontrol betiğiyle yapıyoruz. Betiği çalıştırmadan önce okuyun; az önce konuştuğumuz kural.
+Podman machine başlamıyorsa ilk bakılacak yer donanım sanallaştırması; bir sonraki bölümdeki sorun tablosunda var.
 :::
 
-## "Hazırım" listesi ve kapanış
-<!-- type: bolum -->
+## 37. "Hazırım" listesi ve kapanış
+<!-- type: section -->
 
-Ortam hazır mı? Bu soru, işin kendisinden önce gelir.
-
-- En sık kurulum sorunları
+- BÖLÜM 07
+- Ortam hazır mı? Bu soru, işin kendisinden önce gelir.
+- En sık beş sorun
 - "Hazırım" kontrol listesi
 - Mini proje: hazırlık raporu
-- Özet, quiz, kaynaklar
-
-> Yeni bir işte ilk gün size verilen kurulum listesinde en çok ne takılır?
+- Özet
 
 ::: notes
-Gerçek hayat bağlantısını kurun: bir platform ekibine yeni katılan mühendise ilk gün bir işe başlama kontrol listesi verilir; VPN, Git, editör, container aracı, erişimler. En sık takılan yerler bugün görülenlerle aynıdır: proxy ve kapalı WSL2. İyi ekipler bu listeyi salt-okunur bir ön kontrol betiğine dönüştürür. Bugün yapılan iş bunun küçük bir modelidir.
-Süre: 1 dk
-Soru: "Yeni bir işte ilk gün size verilen kurulum listesinde en çok ne takılır?"
+Süre: 1 dk.
+Son bölümde ortamın gerçekten hazır olduğunu kontrol ediyoruz.
+Soru: Yeni bir işte ilk gün size verilen kurulum listesinde en çok ne takılır?
 :::
 
-## En sık beş sorun ve ilk bakılacak yer
-<!-- type: tablo widths=5.6,6.25 -->
+## 38. En sık beş sorun ve ilk bakılacak yer
+<!-- type: table -->
 
-| Belirti | İlk bakılacak yer |
-|---|---|
-| Podman machine başlamıyor, "virtualization" hatası | BIOS/UEFI'de donanım sanallaştırma |
-| `git push`: "Authentication failed" | Parola yerine PAT ya da GCM |
-| "Please tell me who you are" | `git config --global --list` |
-| `bad interpreter` ya da `$'\r'` hatası | Satır sonu: CRLF yerine LF |
-| macOS: "cannot connect to Podman" | `podman machine list` |
+- Belirti
+- İlk bakılacak yer
+- Podman machine başlamıyor, "virtualization" hatası
+- BIOS/UEFI'de donanım sanallaştırma
+- git push: "Authentication failed"
+- Parola yerine PAT ya da Credential Manager
+- "Please tell me who you are"
+- git config --global --list: ad ve e-posta ayarlı mı?
+- "bad interpreter" ya da $'\r' hatası
+- Satır sonu: CRLF yerine LF
+- macOS: "cannot connect to Podman"
+- podman machine list: machine çalışıyor mu?
+
+**Ana mesaj:** Hata mesajının son satırı çoğu zaman bu tablodaki satırlardan birine götürür.
 
 ::: notes
-Bugün lablarda bu beş sorundan hangilerinin görüldüğünü sorun ve gerçek örnekler üzerinden gidin. Tam tablo ders notunun 11. bölümünde: teşhis komutu ve çözümüyle birlikte on iki satır. Her satırda aynı alışkanlığı gösterin: belirti, olası neden, teşhis, çözüm. Sınıfta gördüğünüz yeni hataları ders sonrasında saha notlarına yazın.
-Süre: 1 dk
-Soru: "Bugün bu sorunlardan hangisiyle karşılaştınız ve nasıl çözdünüz?"
+Süre: 2 dk.
+Bu beş sorun M00'da en sık karşılaşılanlar. Her birinin ilk bakılacak yeri sağ sütunda.
+İkisi Git ile ilgili: kimlik doğrulama hatası ve "Please tell me who you are". Biri editörle ilgili: satır sonu. İkisi Podman ile ilgili: sanallaştırma ve macOS'ta machine'in çalışmaması.
+Ayrıntılı çözümler ders notunun sorun giderme bölümünde ve her labın hata tablosunda.
 :::
 
-## "Hazırım" kontrol listesi: M00 maddeleri
+## 39. "Hazırım" kontrol listesi: M00 maddeleri
+<!-- type: cards -->
 
-Tek kaynak: `START_HERE.md`.
+- Makine kartı
+- Dolu ve ortam gereksinimleriyle karşılaştırıldı.
+- Araçlar
+- Terminal, editör, Git kurulu; Git kimliği ayarlı.
+- GitHub
+- Hesap açık; kurs reposu klonlandı; ilk commit gönderildi.
+- Red Hat
+- Hesap açık; Developer Sandbox etkin.
+- Podman
+- Kurulu; test container'ı çalıştı; linux-lab çalışıyor.
+- Ağ ve ön kontrol
+- Ağ erişimi denendi; ön kontrol sonucu iletildi.
 
-- Makine kartı dolu ve gereksinimlerle karşılaştırıldı
-- Terminal, editör, Git kurulu; Git kimliği ayarlı
-- GitHub hesabı açık; kurs reposu klonlandı; ilk commit gönderildi
-- Red Hat hesabı açık; Developer Sandbox etkin
-- Podman kurulu; test container'ı çalıştı; `linux-lab` çalışıyor
-- Ağ erişimi denendi; ön kontrol sonucu iletildi
+**Ana mesaj:** Tek kaynak START_HERE.md: altı madde de işaretliyse M01'e hazırsınız.
 
 ::: notes
-START_HERE.md dosyasını ekranda açın ve listeyi sınıfla birlikte kontrol edin: her madde için el kaldırma. Listede M00 dışında iki madde daha var: oc aracı M06'da kurulacak, OpenShift Local ise isteğe bağlı. Maddeyi tamamlayamayan kişileri adsız notlarınıza alın; M01'den önce takip edin. Bütün maddeleri işaretleyen kişi sonraki modüle hazırdır.
-Süre: 2 dk
-Soru: "Listede işaretleyemediğiniz madde var mı; hangisi?"
+Süre: 2 dk.
+START_HERE.md dosyasındaki "Hazırım" listesinin M00 maddeleri bunlar. Her birini kendiniz işaretleyin.
+Sınıfta bu listeyi ders sonunda birlikte kontrol ediyoruz; eksik kalan madde varsa bir sonraki derse kadar tamamlanması gerekiyor, çünkü M01'in ilk labı linux-lab ile başlıyor.
+Soru: Listede işaretleyemediğiniz bir madde var mı?
 :::
 
-## Mini proje — Makine kartım ve hazırlık raporum
+## 40. Mini proje — Makine kartım ve hazırlık raporum
 <!-- type: lab -->
 
-- **Teslim:** Commit bağlantısı
-- **Yer:** Kişisel repo, `hazirlik.md`
-- **Ölçüt:** Eksiksizlik, sır içermeme, tutarlı gerekçe
+- Mini proje
+- Makine kartım ve hazırlık raporum
+- Teslim
+- Commit bağlantısı
+- Yer
+- Kişisel repo, hazirlik.md
+- Ölçüt
+- Eksiksizlik, sır içermeme, tutarlı gerekçe
+- Bu labda
 - Makine kartı
 - Kurulu araç sürümleri ve editör
 - Seçilen ortam ve gerekçesi
 - Karşılaşılan bir sorun ve çözümü
+- Başarı ölçütü: Dosyada parola, token, telefon numarası, seri numarası ya da IP adresi bulunmaz.
 
-> Dosyada parola, token, telefon numarası, seri numarası ya da IP adresi bulunmaz.
+**Ana mesaj:** Dosyada parola, token, telefon numarası, seri numarası ya da IP adresi bulunmaz.
 
 ::: notes
-Mini projeyi tanıtın: LAB-00-03'te açılan kişisel repoya hazirlik.md adlı bir dosya yazılıp gönderilecek. Dört bölüm var: makine kartı, araç sürümleri, seçilen ortam ve gerekçesi, karşılaşılan bir sorun ve çözümü. Gerekçenin makine kartındaki değerlerle tutarlı olması gerekir. Hiç sorun yaşamayan kişi "en çok neyi merak ettim" sorusunu yanıtlar. Teslim tarihini söyleyin; mini proje ödeve kaydırılabilir. Private repo için erişim yöntemini belirtin.
-Süre: 2 dk
-Soru: "Raporunuzda hangi bilgiler kesinlikle bulunmamalı?"
+Süre: 15–20 dk, ders sonrası da yapılabilir.
+Mini proje bu modülde öğrendiğiniz her şeyi tek dosyada birleştiriyor: makine kartı, kurulu araçlar, seçtiğiniz ortam ve bir sorun-çözüm kaydı. Dosyayı kişisel reponuza commit edip bağlantısını teslim ediyorsunuz.
+Değerlendirme ölçütleri instructor/rubric.md dosyasında: eksiksizlik, sır içermemek ve ortam seçiminin gerekçesinin tutarlı olması.
+Teslimden önce dosyayı bir kez daha okuyun: seri numarası, IP adresi veya telefon numarası kalmasın.
 :::
 
-## Özet: bugün neler oldu?
-<!-- type: ozet -->
+## 41. Özet: bugün neler oldu?
+<!-- type: closing -->
 
-- **Kurs** — Beş seviye, altı adımlı modül akışı, kimliklerle çapraz başvuru
-- **Bilgisayar** — Beş bilgi, mimari ve seçilen ortam makine kartında
-- **Araçlar** — Terminal, editör (UTF-8, LF, boşluk), Git, Podman, `linux-lab`
-- **Hesaplar** — GitHub ve Red Hat; Developer Sandbox etkin
-- **Kurallar** — Bütçe sıfır; sırlar repoya girmez; önce oku, sonra çalıştır
-- **Alışkanlık** — Önce gözle, sonra değiştir; önce elle, sonra otomasyon
-
-::: notes
-Beş vurguyu tekrar edin: ücretsiz yol her zaman vardır; sırlar hiçbir repoya girmez; önce gözle sonra değiştir, önce elle sonra otomasyon; mimarinizi bilin; örnek çıktı birebir eşleşme beklemez. Sonraki modülü duyurun: M01 Linux Temelleri, linux-lab içinde çalışılacak. macOS ve Windows kullananlara her oturum başında podman machine start gerektiğini, herkese de derse başlamadan önce kurs reposunda git pull yapılmasını hatırlatın.
-Süre: 1 dk
-Soru: "Bugünden aklınızda kalan tek cümle ne?"
-:::
-
-## Quiz ve tartışma
-<!-- type: quiz -->
-
-- `.gitignore`'a eklemek, gönderilmiş bir sırrı neden korumaz?
-- Developer Sandbox hangi lablar için yeterli değildir; neden?
-- 8 GB RAM'li dizüstüyle Seviye 1 hangi ortamda yapılır?
-- Hangisi repoya girmez: `hazirlik.md`, kubeconfig, `.gitignore`?
-
-> Modül quizi: `quiz.md` — 10 soru. Hızlı not sayfası: `cheatsheet.md`.
+- Kurs: beş seviye, altı adımlı modül akışı, kimliklerle çapraz başvuru
+- Bilgisayar: beş bilgi, mimari ve seçilen ortam makine kartında
+- Araçlar: terminal, editör (UTF-8, LF, boşluk), Git, Podman, linux-lab
+- Hesaplar: GitHub ve Red Hat; Developer Sandbox etkin
+- Kurallar: bütçe sıfır, sırlar repoya girmez, önce oku sonra çalıştır
+- Sıradaki: quiz.md (10 soru), cheatsheet.md ve M01 Linux temelleri.
 
 ::: notes
-Dört soruyu sözlü tartışma olarak kullanın; her birinde önce sınıftan yanıt alın. Beklenen yanıtlar: sır geçmişte durur, geçersiz kılınıp yenisi oluşturulur; Sandbox'ta cluster-admin yoktur, Seviye 2 ve sonrasındaki yönetim labları yapılamaz; 8 GB ile ücretsiz yol ENV-00'dır; kubeconfig repoya girmez. Ardından modül quizini hatırlatın: quiz.md dosyasında on soru. Quizi ders sonunda ya da ödev olarak çözdürebilirsiniz.
-Süre: 2 dk
-Soru: "`.gitignore`'a eklemek, gönderilmiş bir sırrı neden korumaz?"
-:::
-
-## Kaynaklar
-<!-- type: kaynak -->
-
-Hepsi 2026-12-07 tarihinde kontrol edilmiştir; tam liste ders notu bölüm 15'te.
-
-- **Podman kurulumu** — podman.io/docs/installation
-- **Podman for Windows kılavuzu** — github.com/containers/podman (docs/tutorials)
-- **Git kurulumu** — git-scm.com/install
-- **GitHub kişisel erişim belirteçleri** — docs.github.com/en/authentication
-- **Developer Sandbox ve SSS** — developers.redhat.com/developer-sandbox
-- **OpenShift Local gereksinimleri** — crc.dev/docs/installing
-- **WSL kurulumu** — learn.microsoft.com/en-us/windows/wsl/install
-- **VS Code kurulumu ve telemetri** — code.visualstudio.com/docs
-
-::: notes
-Kaynakların hepsinin resmî dokümantasyon olduğunu ve tam adreslerin ders notunun 15. bölümünde durduğunu söyleyin. Arama yaparken önce bu resmî sayfalara bakılmasını önerin. Soruları alın, bir sonraki dersin tarihini ve o derse kadar yapılacakları söyleyin: eksik lablar, mini proje, quiz.
-Süre: 1 dk
-Soru: "Sormak istediğiniz ya da bugün açık kalan bir konu var mı?"
+Süre: 3 dk.
+Bugün zemini kurduk. Kursun nasıl işlediğini, bilgisayarınızın ne durumda olduğunu öğrendik; terminal, editör, Git ve Podman'ı kurduk; GitHub ve Red Hat hesaplarını açtık; kuralları konuştuk.
+Bir alışkanlık da kazandık: önce gözle, sonra değiştir; önce elle, sonra otomasyon. Bu alışkanlık kursun sonuna kadar her modülde tekrar edecek.
+Quiz soruları: .gitignore'a eklemek gönderilmiş bir sırrı neden korumaz? Developer Sandbox hangi lablar için yeterli değildir? 8 GB RAM'li bir dizüstüyle Seviye 1 hangi ortamda yapılır?
+Kaynaklar ders notunun son bölümünde, hepsi 7 Aralık 2026'da kontrol edildi.
 :::

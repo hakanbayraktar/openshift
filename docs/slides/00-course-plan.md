@@ -560,7 +560,7 @@ Soru: Bir dokümandaki komutun gerçekten çalıştırılıp çalıştırılmad�
 ## 19. Maliyet disiplini: VM açık kaldığı sürece para gider
 <!-- type: flow -->
 
-*n2-standard-8, europe-west1: ≈0,43 USD/saat (7 Aralık 2026). Durmuş VM'de yalnızca disk ödenir.*
+*n2-standard-8: ≈0,43 USD/saat + RHEL lisansı (7 Aralık 2026). Durmuş VM'de disk ödenir.*
 
 - gcloud billing budgets create
 - 1 · Bütçe alarmı
@@ -582,7 +582,7 @@ Süre: 2 dk.
 Bulutta en pahalı hata unutulan bir VM. Bu yüzden dört katmanlı bir koruma kuruyoruz.
 Bütçe alarmında önemli bir ayrıntı var: deneme kredisi harcamayı sıfırlıyor gibi gösterdiği için krediler hesaba katılırsa alarm hiç tetiklenmiyor. Rehberde bu ayar gerçek kurulumda düzeltildi.
 Otomatik durdurma ve en fazla 8 saat sınırı birbirini tamamlıyor: biri akşam unutulan VM'i, diğeri gün içinde unutulanı yakalıyor.
-Fiyat, Google'ın fiyat sayfasından tarihiyle alındı; fiyatlar değişebilir, ders öncesi kontrol edin.
+Fiyat, Google'ın fiyat sayfasından tarihiyle alındı ve yalnızca makine ücretidir. GCP'nin RHEL imajı ayrıca saatlik lisans ücreti ekler; güncel tutar fiyat sayfasından kontrol edilir.
 Soru: Durdurulmuş bir VM için hâlâ ne ödersiniz?
 :::
 
