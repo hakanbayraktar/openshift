@@ -112,36 +112,105 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 
 | İngilizce | Türkçe karşılık | Metinde kullanım | İlk modül |
 |---|---|---|---|
+| arbitrary user ID | rastgele kullanıcı kimliği (OpenShift'in container'ı image'daki `USER` yerine rastgele UID ile çalıştırması) | rastgele UID | M03 |
+| bind mount | dizin bağlama (ana makine dizinini container'a bağlama) | bind mount | M03 |
+| build context | build bağlamı (`podman build`'e verilen dizin) | build bağlamı | M03 |
 | container | container | container | M03 |
 | container image | container imajı | image | M03 |
+| container runtime (OCI runtime) | container çalışma zamanı (ör. `crun`) | container çalışma zamanı, OCI runtime | M03 |
 | Containerfile | Containerfile | `Containerfile` | M03 |
+| .containerignore | `.containerignore` (build bağlamında hariç tutulacak dosya listesi) | `.containerignore` | M03 |
 | control group (cgroup) | kontrol grubu | cgroup | M03 |
+| daemon | arka plan servisi (Podman daemon kullanmaz) | daemon | M03 |
+| digest | özet (image içeriğinin değişmez SHA-256 özeti) | digest | M03 |
+| ENTRYPOINT / CMD | `ENTRYPOINT` (sabit ana komut) / `CMD` (varsayılan komut veya argüman) | `ENTRYPOINT`, `CMD` | M03 |
+| exec form / shell form | JSON biçimi / shell biçimi (`CMD ["a", "b"]` ile `CMD a b`) | JSON biçimi, shell biçimi | M03 |
+| fully qualified image name | tam nitelikli image adı (registry adresi dahil) | tam ad | M03 |
+| image index (multi-arch image) | image dizini (çok mimarili image) | image dizini | M03 |
+| image layer cache | katman önbelleği (build'de değişmeyen adımların yeniden kullanılması) | önbellek | M03 |
+| infra container | infra container (Podman'da Pod'un namespace'lerini tutan container) | infra container | M03 |
 | layer | katman | katman (layer) | M03 |
+| multi-stage build | çok aşamalı build | çok aşamalı build | M03 |
+| named volume | adlandırılmış volume (Podman'ın yönettiği, adı olan veri alanı) | adlandırılmış volume | M03 |
 | namespace (Linux) | Linux ad alanı | Linux namespace | M03 |
+| Open Container Initiative (OCI) | OCI (image ve çalışma zamanı standartları) | OCI | M03 |
+| pasta | pasta (rootless container ağ aracı) | `pasta` | M03 |
+| PID 1 | PID 1 (container'ın ana süreci) | PID 1 | M03 |
+| Podman machine | Podman machine (macOS ve Windows'ta Podman'ın kullandığı Linux sanal makinesi) | Podman machine | M03 |
+| port publishing | port yayımlama (`-p`) | port yayımlama | M03 |
 | registry | imaj deposu | registry | M03 |
 | rootless | root yetkisi olmadan | rootless | M03 |
+| short name | kısa ad (registry'si yazılmamış image adı) | kısa ad | M03 |
+| sidecar | yardımcı container (aynı Pod'daki ikinci container) | yardımcı container (sidecar) | M03 |
+| subordinate UID/GID (subuid/subgid) | alt kullanıcı kimliği / alt grup kimliği | alt UID/GID aralığı, `subuid`/`subgid` | M03 |
 | tag | etiket (imaj) | tag | M03 |
+| tag pinning | tag sabitleme (`latest` yerine sürüm tag'i yazma) | tag sabitleme | M03 |
+| Universal Base Image (UBI) | UBI (Red Hat'in serbestçe dağıtılabilen taban image ailesi) | UBI | M03 |
+| user namespace | kullanıcı namespace'i (container içi UID'leri ana makine UID'lerine eşler) | kullanıcı namespace'i | M03 |
 | volume | depolama birimi (systemd `unit` = birim ile karıştırmayın) | volume | M03 |
 
 ## Kubernetes ve OpenShift
 
 | İngilizce | Türkçe karşılık | Metinde kullanım | İlk modül |
 |---|---|---|---|
+| access mode | erişim modu (`ReadWriteOnce`, `ReadWriteMany` vb.) | erişim modu | M04 |
+| actual state | gerçek durum (cluster'da o anda olan; `status` altında görünür) | gerçek durum | M04 |
+| annotation | açıklama (seçim için kullanılmayan anahtar–değer bilgisi; metindeki "Açıklama:" paragraflarıyla karıştırmayın) | annotation | M04 |
+| API server | API sunucusu | API sunucusu | M04 |
 | cluster | küme | cluster | M04 |
+| `ClusterIP` | `ClusterIP` (yalnızca cluster içinden erişilen sanal IP'li Service türü; varsayılan) | `ClusterIP` | M04 |
+| context | bağlam (kubeconfig'te cluster + kullanıcı + varsayılan namespace üçlüsü) | context | M04 |
 | control plane | kontrol düzlemi | control plane | M04 |
+| controller | denetleyici | denetleyici | M04 |
+| CPU throttling | CPU kısılması (CPU limiti aşılınca container'ın yavaşlatılması; öldürülmez) | CPU throttling | M04 |
+| `CrashLoopBackOff` | `CrashLoopBackOff` (sürekli çöken container'ın artan bekleme süreleriyle yeniden başlatılma durumu; çevrilmez) | `CrashLoopBackOff` | M04 |
+| `CreateContainerConfigError` | `CreateContainerConfigError` (Pod'un başvurduğu ConfigMap/Secret veya anahtarı bulunamadığında görülen durum; çevrilmez) | `CreateContainerConfigError` | M04 |
 | declarative | bildirimsel | bildirimsel (declarative) | M04 |
+| desired state | istenen durum (manifest'te `spec` altında yazılan hedef) | istenen durum | M04 |
+| dynamic provisioning | dinamik sağlama (PVC'ye göre PV'nin otomatik oluşturulması) | dinamik sağlama | M04 |
+| `EndpointSlice` | uç nokta dilimi (Service'in arkasındaki hazır Pod IP'lerinin listesi) | `EndpointSlice` | M04 |
+| etcd | etcd (cluster durumunu saklayan anahtar–değer veritabanı) | etcd | M04 |
+| `ExternalName` | `ExternalName` (cluster dışındaki bir DNS adına takma ad veren Service türü) | `ExternalName` | M04 |
+| Gateway API | Gateway API (Ingress'in halefi olan yeni nesil trafik yönlendirme API'si; çevrilmez) | Gateway API | M04 |
+| `ImagePullBackOff` | `ImagePullBackOff` (image çekilemediği için yeniden denemeler arasında beklenen durum; çevrilmez) | `ImagePullBackOff` | M04 |
 | imperative | buyurgan | buyurgan (imperative) | M04 |
+| Ingress controller | Ingress denetleyicisi (`Ingress` nesnelerini okuyup trafiği taşıyan yazılım) | Ingress denetleyicisi | M04 |
+| `IngressClass` | Ingress sınıfı (Ingress'i hangi denetleyicinin işleyeceğini belirler) | `IngressClass` | M04 |
+| `Job` / `CronJob` | `Job` (bitip giden, tek seferlik iş) / `CronJob` (zamanlanmış olarak tekrar eden iş) | `Job`, `CronJob` | M04 |
+| kind node image | düğüm image'ı (`kind`'ın node container'ını oluşturduğu `kindest/node` image'ı) | düğüm image'ı | M04 |
+| kube-proxy | kube-proxy (node üzerinde Service kurallarını kuran bileşen; `iptables` kipi veya `nftables` kipi ile çalışır) | kube-proxy | M04 |
+| kubeconfig | kubeconfig (`kubectl`'in hangi cluster'a, hangi kimlikle bağlanacağını tutan dosya) | kubeconfig | M04 |
+| kubelet | kubelet (her node'da Pod'ların container'larını başlatan ve izleyen ajan) | kubelet | M04 |
 | label | etiket | label | M04 |
+| liveness probe | canlılık sağlık kontrolü (başarısız olursa container yeniden başlatılır) | liveness probe | M04 |
+| `LoadBalancer` | `LoadBalancer` (harici yük dengeleyici isteyen Service türü) | `LoadBalancer` | M04 |
 | manifest | bildirim dosyası | manifest | M04 |
 | namespace (Kubernetes) | ad alanı | namespace | M04 |
 | node | düğüm | node | M04 |
+| `NodePort` | `NodePort` (her node'da 30000–32767 aralığından bir port açan Service türü) | `NodePort` | M04 |
+| `OOMKilled` | `OOMKilled` (bellek limitini aşan container'ın çekirdek tarafından öldürülmesi, çıkış kodu 137; çevrilmez) | `OOMKilled` | M04 |
+| orchestration | orkestrasyon (container'ları otomatik yerleştirme, izleme, ölçekleme ve güncelleme) | orkestrasyon | M04 |
 | PersistentVolume (PV) | kalıcı birim | `PersistentVolume` (PV) | M04 |
 | PersistentVolumeClaim (PVC) | kalıcı birim talebi | `PersistentVolumeClaim` (PVC) | M04 |
+| port-forward | port tüneli (`kubectl port-forward`; ağdaki "port yönlendirme (DNAT)" ile karıştırmayın) | `port-forward` | M04 |
 | probe | sağlık kontrolü | probe | M04 |
 | project (OpenShift) | proje | project | M06 |
+| QoS class | hizmet kalitesi sınıfı (`Guaranteed`, `Burstable`, `BestEffort`) | QoS sınıfı | M04 |
+| readiness probe | hazır olma sağlık kontrolü (başarısız olursa Pod Service'ten çıkarılır, yeniden başlatılmaz) | readiness probe | M04 |
+| reclaim policy | geri kazanma ilkesi (`reclaimPolicy`: PVC silinince PV'nin akıbetini belirler) | `reclaimPolicy` | M04 |
+| reconciliation loop | uzlaştırma döngüsü (denetleyicinin gerçek durumu istenen duruma yaklaştırma döngüsü) | uzlaştırma döngüsü | M04 |
+| `ReplicaSet` | `ReplicaSet` (belirli sayıda özdeş Pod'u ayakta tutan denetleyici nesnesi) | `ReplicaSet` | M04 |
 | resource limit | kaynak sınırı | limit | M04 |
 | resource request | kaynak isteği | request | M04 |
+| rolling update | yuvarlanan güncelleme (Pod'ların yeni sürümle kademeli değiştirilmesi) | yuvarlanan güncelleme | M04 |
 | rollout | yeni sürümün kademeli devreye alınması | rollout | M07 |
+| scheduler | zamanlayıcı (yeni Pod için node seçen bileşen) | zamanlayıcı | M04 |
 | selector | seçici | selector | M04 |
+| self-healing | kendini onarma (çöken veya silinen Pod'un yerine otomatik yenisinin konması) | kendini onarma | M04 |
+| server-side dry run | sunucu tarafı deneme çalıştırması (`--dry-run=server`: nesne API sunucusunda doğrulanır ama kaydedilmez; `--dry-run=client` yalnızca istemci tarafında üretir) | `--dry-run=server` | M04 |
+| service discovery | servis keşfi (uygulamaların birbirini IP yerine adla bulması, cluster içi DNS) | servis keşfi | M04 |
 | Source-to-Image (S2I) | kaynaktan imaja | S2I | M07 |
+| startup probe | başlangıç sağlık kontrolü (yavaş açılan uygulamalarda diğer probe'ları açılış bitene kadar bekletir) | startup probe | M04 |
+| `StorageClass` | depolama sınıfı (PVC'ye göre PV'yi otomatik oluşturan depolama türü tanımı) | `StorageClass` | M04 |
+| version skew | sürüm kayması (istemci ile API sunucusu arasındaki alt sürüm farkı; `kubectl` için en fazla 1) | sürüm kayması | M04 |
 | workload | iş yükü | iş yükü | M04 |
