@@ -1,0 +1,101 @@
+# ---- Secrets & credentials ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+!**/examples/**/*.key.example
+id_rsa*
+id_ed25519*
+id_ecdsa*
+*.p12
+*.pfx
+pull-secret*
+*pull-secret*.json
+**/auth/kubeconfig
+**/auth/kubeadmin-password
+kubeconfig*
+*.kubeconfig
+credentials.json
+*service-account*.json
+*-sa-key.json
+.aws/
+.gcloud/
+*.vault-pass
+vault-password*
+
+# ---- OpenShift installer artifacts ----
+install-config.yaml
+!**/examples/**/install-config.yaml
+agent-config.yaml
+!**/examples/**/agent-config.yaml
+*.ign
+.openshift_install*
+metadata.json
+**/install-dir*/
+**/cluster-*/auth/
+
+# ---- Terraform ----
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraform.lock.hcl.bak
+
+# ---- Ansible ----
+*.retry
+.ansible/
+**/inventory/*.local.*
+
+# ---- Backups & evidence raw data ----
+*.tar.gz
+*.tgz
+*.zip
+*.qcow2
+*.iso
+*.img
+*.raw
+backups/
+evidence/**/raw/
+must-gather*/
+inspect.local.*
+
+# ---- Python / Node ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+node_modules/
+
+# ---- Build outputs ----
+docs/generated/**
+!docs/generated/README.md
+build/
+dist/
+*.log
+
+# ---- Presentations (kept in a separate slides repository) ----
+*.pptx
+*.ppt
+*.key
+
+# ---- Office temp files ----
+~$*
+*.tmp
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
