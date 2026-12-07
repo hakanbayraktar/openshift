@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: duo
+  labels:
+    app: duo
+spec:
+  terminationGracePeriodSeconds: 5
+  containers:
+  - name: web
+    image: registry.k8s.io/e2e-test-images/agnhost:2.68.0
+    args: ["serve-hostname", "--http=true", "--port=8080"]
+    ports:
+    - containerPort: 8080
+  - name: sidecar
+    image: registry.k8s.io/e2e-test-images/agnhost:2.68.0
+    command: ["/bin/sh", "-c"]
+    args: ["while true; do echo \"$(date +%T) yanit: $(curl -s http://localhost:8080)\"; sleep 5; done"]

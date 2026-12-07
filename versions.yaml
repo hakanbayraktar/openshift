@@ -260,3 +260,76 @@ gcp_account_facts:
     - "https://docs.cloud.google.com/free/docs/free-cloud-features"
     - "https://docs.cloud.google.com/compute/docs/images/os-details"
   verified: "2026-12-07"
+
+# --- M04 Kubernetes fundamentals: local kind stack and lab images (verified 2026-12-07) ---
+# kind and kubectl versions repeat tools.kind and kubernetes.kubectl_stable
+# above; this block adds what the M04 labs pin on top of them.
+m04_kind_stack:
+  kind:
+    version: "v0.33.0"
+    default_node_image: "kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
+    other_node_images: ["v1.36.4", "v1.35.8", "v1.34.11"]   # published for kind v0.33.0; digests not recorded here
+    node_image_arch: [amd64, arm64]
+    pin_by_digest: true   # kind release notes recommend digest pinning
+  kubernetes_node: "v1.37.0"
+  kubectl:
+    version: "v1.37.3"
+    skew: "client supported within one minor version of the API server (v1.37 client: v1.36, v1.37, v1.38)"
+  kube_proxy_mode: "nftables"   # kind-m04.yaml networking.kubeProxyMode; kind default is iptables, nftables supported for Kubernetes v1.31+
+  kube_proxy_mode_fallback: "iptables"
+  kube_proxy_mode_status: "unverified - to be verified on the first RHEL 10 rehearsal (rootless podman, kernel-modules-extra)"
+  openshift_kubernetes_mapping:   # minor versions only; z-streams follow the OpenShift release
+    "4.22": "1.35"
+    "5.0": "1.36"
+    skew_note: >-
+      The course kubectl (v1.37) is within the one-minor skew for OpenShift 5.0
+      (Kubernetes 1.36) but outside it for OpenShift 4.22 (Kubernetes 1.35,
+      two minors). On ENV-00/ENV-01 use the cluster-matched oc/kubectl from the
+      web console Command Line Tools page.
+    source_url:
+      - https://raw.githubusercontent.com/openshift/kubernetes/release-4.22/openshift-hack/images/hyperkube/Dockerfile.rhel   # kubernetes=1.35.11 on 2026-12-07
+      - https://raw.githubusercontent.com/openshift/kubernetes/release-5.0/openshift-hack/images/hyperkube/Dockerfile.rhel    # kubernetes=1.36.7 on 2026-12-07
+      - https://kubernetes.io/releases/version-skew-policy/
+    verified_date: "2026-12-07"
+  cloud_provider_kind:
+    version: "v0.12.0"
+    note: "used only in the optional Ingress step of LAB-04-08; kind Ingress support needs cloud-provider-kind v0.9.0+"
+  source_url:
+    - https://github.com/kubernetes-sigs/kind/releases
+    - https://kind.sigs.k8s.io/docs/user/quick-start/
+    - https://kind.sigs.k8s.io/docs/user/ingress/
+    - https://dl.k8s.io/release/stable.txt
+    - https://kubernetes.io/releases/version-skew-policy/
+    - https://github.com/kubernetes-sigs/cloud-provider-kind
+    - https://hub.docker.com/v2/repositories/kindest/node/tags/v1.37.0   # node image digest re-checked 2026-12-07
+  verified_date: "2026-12-07"
+  used_by: [M04, LAB-04-01, LAB-04-08, ENV-02]
+
+m04_lab_images:
+  agnhost:
+    image: "registry.k8s.io/e2e-test-images/agnhost:2.68.0"
+    rollout_previous: "registry.k8s.io/e2e-test-images/agnhost:2.67.0"   # LAB-04-03 rolling update
+    port: 8080
+    arch: [amd64, arm64]
+  ubi10_httpd:
+    image: "registry.access.redhat.com/ubi10/httpd-24:10.3"
+    user: "1001"
+    port: 8080
+    document_root: /var/www/html
+    arch: [amd64, arm64]
+  ubi10_minimal:
+    image: "registry.access.redhat.com/ubi10/ubi-minimal:10.3"
+    arch: [amd64, arm64]
+  ubi9_fallback:   # for x86_64 CPUs below x86-64-v3 (UBI 10 requirement)
+    httpd: "registry.access.redhat.com/ubi9/httpd-24:9.8"
+    minimal: "registry.access.redhat.com/ubi9/ubi-minimal:9.8"
+  ubi10_x86_64_requirement: "x86-64-v3"
+  source_url:
+    - https://github.com/kubernetes/kubernetes/blob/master/test/images/agnhost/README.md
+    - https://registry.k8s.io/v2/e2e-test-images/agnhost/tags/list   # 2.68.0 present, 2.68 absent (2026-12-07)
+    - https://github.com/sclorg/httpd-container
+    - https://access.redhat.com/support/policy/rhel-container-compatibility
+  source_note: "ubi10 tags, architectures, user and port were read from the registry.access.redhat.com registry API (no URL recorded in the M04 README)"
+  verified_date: "2026-12-07"
+  used_by: [M04, LAB-04-02, LAB-04-03, LAB-04-04, LAB-04-05, LAB-04-06, LAB-04-07, LAB-04-08, LAB-04-09]
+  tag_check: "HEAD /v2/<repo>/manifests/<tag> on registry.access.redhat.com returned 200 for ubi10 httpd-24/ubi-minimal 10.3 and ubi9 httpd-24/ubi-minimal 9.8 (2026-12-07)"

@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shop
+  labels:
+    app: shop
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: shop
+  template:
+    metadata:
+      labels:
+        app: shop
+    spec:
+      containers:
+      - name: shop
+        image: registry.k8s.io/e2e-test-images/agnhost:2.68.0   # fix 2: tag 2.68 does not exist
+        args: ["serve-hostname", "--http=true", "--port=8080"]
+        envFrom:
+        - configMapRef:
+            name: shop-settings   # fix 3: was shop-config (ConfigMap name must not change)
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 8080
+        ports:                    # fix 1: ports belongs to the container, not to the Pod spec
+        - containerPort: 8080

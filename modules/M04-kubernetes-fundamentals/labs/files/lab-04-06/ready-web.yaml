@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ready-web
+  labels:
+    app: ready-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ready-web
+  template:
+    metadata:
+      labels:
+        app: ready-web
+    spec:
+      containers:
+      - name: web
+        image: registry.access.redhat.com/ubi10/httpd-24:10.3
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /ready.html
+            port: 8080
+          periodSeconds: 5
+          failureThreshold: 1
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+        volumeMounts:
+        - name: html
+          mountPath: /var/www/html
+      volumes:
+      # An empty, writable directory that lives as long as the Pod
+      - name: html
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ready-web
+spec:
+  selector:
+    app: ready-web
+  ports:
+  - port: 80
+    targetPort: 8080

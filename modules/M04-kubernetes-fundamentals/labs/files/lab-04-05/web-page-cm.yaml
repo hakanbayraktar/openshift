@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-page
+  labels:
+    app: web
+data:
+  index.html: |
+    <html>
+      <body>
+        <h1>M04 LAB-04-05</h1>
+        <p>Bu sayfa bir ConfigMap'ten geliyor. Surum: 1</p>
+      </body>
+    </html>

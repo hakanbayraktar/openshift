@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-settings
+  labels:
+    app: shop
+data:
+  SHOP_TITLE: "M04 Shop"

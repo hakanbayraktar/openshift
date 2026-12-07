@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    app: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: web
+        image: registry.access.redhat.com/ubi10/httpd-24:10.3
+        ports:
+        - containerPort: 8080
+        env:
+        # A single key from a ConfigMap
+        - name: GREETING
+          valueFrom:
+            configMapKeyRef:
+              name: web-config
+              key: GREETING
+        # A single key from a Secret
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: db-secret
+              key: DB_USER
+        # Every key of a ConfigMap, with a prefix
+        envFrom:
+        - configMapRef:
+            name: web-config
+          prefix: CFG_
+        volumeMounts:
+        - name: page
+          mountPath: /var/www/html
+          readOnly: true
+        - name: db-creds
+          mountPath: /etc/db-secret
+          readOnly: true
+      volumes:
+      - name: page
+        configMap:
+          name: web-page
+      - name: db-creds
+        secret:
+          secretName: db-secret
