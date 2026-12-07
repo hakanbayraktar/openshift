@@ -919,6 +919,8 @@ kubectl apply -f hostname.yaml -f two-paths-ingress.yaml
 kubectl describe ingress web
 ```
 
+**Açıklama:** Yeni Ingress, labdaki `web-ingress.yaml` ile aynı adı (`web`) taşıdığı için onun yerini alır (`ingress.networking.k8s.io/web configured`); tek bir Ingress'te iki yol istendiği için bu bilinçli bir seçimdir. Challenge'dan sonra `kubectl apply -f web-ingress.yaml` ile labdaki tek yollu hale dönülür.
+
 **Test (yalnızca bir Ingress denetleyicisi varsa: Demo C ortamı veya OpenShift):**
 
 ```bash
@@ -928,7 +930,7 @@ curl -s -H 'Host: web.m04.test' "http://localhost:${INGRESS_PORT}/hostname"; ech
 
 **Beklenen yanıt:** `/` → `Kalici veri` sayfası; `/hostname` → `hostname-...` Pod adı. Kuralların **sırası sonucu değiştirmez**: Ingress'te birden çok yol eşleşirse en uzun eşleşen yol kazanır (eşit uzunlukta `Exact`, `Prefix`'ten önceliklidir). `Prefix` yol parçası bazında eşleşir: `/hostname` öneki `/hostname/x`'i kapsar ama `/hostnamex`'i kapsamaz. `pathType: Exact` seçilseydi `/hostname/x` istekleri `/` kuralına düşer ve httpd'den `404` gelirdi. agnhost `serve-hostname` her yola aynı yanıtı verdiği için yolun yeniden yazılmasına gerek yoktur. cloud-provider-kind'ın iki yolu HTTPRoute'a doğru çevirdiği ve OpenShift'te her yol için ayrı bir Route üretildiği doğrulanmalı.
 
-**Temizlik:** `kubectl delete -f two-paths-ingress.yaml -f hostname.yaml`.
+**Temizlik:** `kubectl delete -f hostname.yaml` ve `kubectl apply -f web-ingress.yaml` (Ingress tek yola döner). Lab temizliği Ingress'i zaten siler.
 
 ### Görev 2 — `ReadWriteMany` talebi
 

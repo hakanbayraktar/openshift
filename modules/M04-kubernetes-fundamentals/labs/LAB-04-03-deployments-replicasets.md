@@ -435,8 +435,8 @@ Beklenen: `No resources found in lab04 namespace.`
 ## Challenge
 
 1. `web` Deployment'ını yeniden oluşturun ve bir Pod'un `app` label'ını `app=debug` olarak değiştirin (`kubectl label ... --overwrite`). `kubectl get pods --show-labels` ile kaç Pod gördüğünüzü ve nedenini açıklayın. Etiketi değiştirilen Pod'un sahibi hâlâ ReplicaSet mi?
-2. `web-deploy.yaml`'ı değiştirmeden, yalnızca `kubectl rollout` komutlarıyla 1. revizyona (2.67.0) dönün; sonra dosyadaki hale geri getirin.
-3. Deployment'ı `kubectl create deployment ... --dry-run=client -o yaml` ile sıfırdan üretip `web-deploy.yaml` ile karşılaştırın. Hangi alanlar eksik veya farklı?
+2. `web-deploy.yaml`'ı değiştirmeden, yalnızca `kubectl rollout` komutlarıyla 1. revizyona (2.67.0) dönün; sonra dosyadaki hale geri getirin. Bu görevi Adım 7'deki silmeden **önce** yapın: Deployment silinince revizyon geçmişi de silinir.
+3. Deployment'ı `kubectl create deployment ... --dry-run=client -o yaml` ile sıfırdan üretip `web-deploy.yaml` ile karşılaştırın. Hangi alanlar eksik veya farklı? Dikkat: `kubectl create deployment ... -- ARGÜMANLAR` biçimi değerleri `args` değil `command` alanına yazar; agnhost'ta bu, image'ın kendi giriş komutunu ezer.
 
 **İpucu 1:** ReplicaSet de Pod'ları label ile sayar (ders notu 5.8). `ownerReferences`'a bakın.
 **İpucu 2:** `kubectl rollout undo --help` içinde `--to-revision`.

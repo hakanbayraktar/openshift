@@ -433,7 +433,7 @@ Shell geçmişinizden lab parolasını içeren satırları temizlemek isterseniz
 ## Challenge
 
 1. `/etc/web-config/` dizinine `web-config` ConfigMap'inin yalnızca `GREETING` anahtarını, dosya adı `greeting.txt` olacak şekilde bağlayın.
-2. Secret volume'undaki dosyaların izinlerini `0400` yapın ve `ls -l` ile gösterin. Neden dosyalar sembolik bağ (symlink) olarak görünüyor?
+2. Secret volume'undaki dosyaların izinlerini `0400` yapın ve `ls -l` ile gösterin. Neden dosyalar sembolik bağ (symlink) olarak görünüyor? Container root dışı bir UID ile çalışıyorsa (ör. 1001) `0400` dosyayı okuyamayabilir; bu durumda `securityContext.fsGroup` ile birlikte `0440` kullanın (doğrulanmalı).
 3. `--from-env-file` ile bir dosyadan (`app.env`: üç satır `ANAHTAR=DEĞER`) ConfigMap oluşturun ve bütün anahtarları `envFrom` ile bir Pod'a verin.
 
 **İpucu 1:** `kubectl explain deployment.spec.template.spec.volumes.configMap.items`
