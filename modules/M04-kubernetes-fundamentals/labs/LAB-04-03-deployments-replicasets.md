@@ -478,7 +478,7 @@ Beklenen: `No resources found in lab04 namespace.`
 | Tarih | 2026-12-08 |
 | Ortam | RHEL 10.3 GCP VM, rootless Podman 6.1.4, `kind` v0.33.0 |
 | Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, agnhost 2.67.0 → 2.68.0 |
-| Kanıt | `evidence/LAB-04-03.md` (VM provası); bozuk güncellemede 3 eski Pod çalışır kaldı (`3/4`) |
+| Kanıt | Gerçek çıktılar lab metnindeki "Gerçek çıktı" bloklarında; prova özeti: [`evidence/README.md`](../evidence/README.md) (ayrı `evidence/LAB-04-03.md` dosyası yok); bozuk güncellemede 3 eski Pod çalışır kaldı (`3/4`) |
 | Açık engeller | Sandbox kotası; ENV-00/ENV-01 yolu — doğrulanmalı |
 
 ## Kaynaklar

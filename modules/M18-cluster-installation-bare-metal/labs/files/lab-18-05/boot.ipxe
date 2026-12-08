@@ -1,0 +1,11 @@
+#!ipxe
+# LAB-18-05 test script: proves that iPXE reached the helper over HTTP.
+echo
+echo M18 LAB-18-05: boot.ipxe downloaded from the helper over HTTP
+echo   MAC         ${net0/mac}
+echo   IP          ${net0/ip}
+echo   hostname    ${hostname}
+echo   filename    ${filename}
+imgfetch http://192.168.100.10:8080/ocp/pxe/hello.txt?mac=${net0/mac} && echo hello.txt fetched, see the httpd access log
+echo A real installation would load vmlinuz, initrd and rootfs here.
+shell

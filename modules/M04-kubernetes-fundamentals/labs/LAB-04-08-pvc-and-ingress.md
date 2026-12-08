@@ -717,7 +717,7 @@ Program 10 Gateway API CRD'si kurmuştu (`backendtlspolicies`, `gatewayclasses`,
 | Tarih | 2026-12-08 |
 | Ortam | RHEL 10.3 GCP VM (ENV-02), rootless Podman 6.1.4, `kind` v0.33.0 |
 | Ürün sürümleri | Kubernetes v1.37.0 (`kindest/node:v1.37.0`), `kubectl` v1.37.3, `ubi10/httpd-24:10.3`, `ubi10/ubi-minimal:10.3`, cloud-provider-kind v0.12.0 (Envoy `v1.33.2` proxy image'ı) |
-| Kanıt | `evidence/LAB-04-08.md` |
+| Kanıt | Gerçek çıktılar lab metnindeki "Gerçek çıktı" bloklarında; prova özeti: [`evidence/README.md`](../evidence/README.md) (ayrı `evidence/LAB-04-08.md` dosyası yok) |
 | Çözülen engeller | GatewayClass/IngressClass/Gateway/HTTPRoute çıktı biçimi; proxy portu biçimi (`kindccm-gw-...`, `->80/tcp`); program durunca proxy container'ının silinmesi; `exclude-from-external-load-balancers` label'ı `kind` v0.33.0'da yok; Gateway'de finalizer yok; `local-path` RWX hata metni; `Retain` dizin adı `PV_namespace_PVC` |
 | Açık engeller | Adım 7 rootless Podman'da proxy aşamasında başarısız (xDS erişimi); eşleşmeyen host için HTTP kodu ölçülemedi; Sandbox ve OpenShift Local'da Adım 9 (Ingress → Route) bu provada çalıştırılmadı |
 

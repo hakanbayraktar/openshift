@@ -1,0 +1,8 @@
+# isc-subset.yaml - minimal oc-mirror image set: one additional image only.
+# Used by LAB-18-15, Part C (mirror to disk, then disk to registry).
+#   cp isc-subset.yaml ~/m18/lab-18-15/config/isc-subset.yaml
+kind: ImageSetConfiguration
+apiVersion: mirror.openshift.io/v2alpha1
+mirror:
+  additionalImages:
+    - name: registry.redhat.io/ubi9/ubi-minimal:latest

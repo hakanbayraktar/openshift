@@ -6,8 +6,9 @@
 # With zero compute machines the control plane nodes are schedulable and
 # run the router pods, so HAProxy ingress 443/80 must target master0-2
 # (commented "Compact 3-node" servers in lab-18-04/haproxy.cfg).
-# Do not boot any worker with the agent ISO for this variant. One compute
-# machine is not a supported topology; use 0 or at least 2.
+# Do not boot any worker with the agent ISO for this variant. The
+# Agent-based docs allow 0 or 1 compute machine for a compact cluster; this
+# lab uses 0. (The UPI bare metal docs differ: 0 or at least 2.)
 #
 # Copy into an EMPTY install directory OUTSIDE the git repository:
 #   mkdir -p ~/ocp-install/compact

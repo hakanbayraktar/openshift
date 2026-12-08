@@ -1,0 +1,14 @@
+# isc-release.yaml - oc-mirror release image set for one exact version.
+# Used by LAB-18-15, Part D, with "oc mirror ... --dry-run" only (sizing,
+# no mirroring).
+#   cp isc-release.yaml ~/m18/lab-18-15/config/isc-release.yaml
+# For 4.22 use channel stable-4.22 and min/maxVersion 4.22.24 (see the lab).
+kind: ImageSetConfiguration
+apiVersion: mirror.openshift.io/v2alpha1
+mirror:
+  platform:
+    channels:
+      - name: stable-5.0
+        minVersion: 5.0.3
+        maxVersion: 5.0.3
+    graph: false

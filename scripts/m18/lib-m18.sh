@@ -6,6 +6,7 @@
 #   - result counters and PASS/WARN/FAIL/INFO output
 #   - a safe KEY=VALUE parser for cluster.env (the file is never sourced)
 #   - small helpers used by several checks
+#   - firewalld zone lookup (fw_zone_for, fw_accepts_all, fw_allows)
 #
 # Works with bash 3.2+ (no associative arrays, no mapfile).
 
@@ -137,6 +138,67 @@ nth_word() {
 
 # word_count WORDS... - print the number of words.
 word_count() { printf '%s\n' "$#"; }
+
+# ---- firewalld helpers (need root) ------------------------------------------
+# The zone that filters traffic from the nodes to the helper is not always
+# the default zone: a source binding (e.g. the machine network added to the
+# "internal" zone) wins over the interface binding, and an interface can be
+# bound to any zone. firewalld itself picks the zone in that order.
+
+# fw_zone_for NETWORK LOCAL_IP - print the zone firewalld uses for traffic
+# from NETWORK to LOCAL_IP: the zone of source NETWORK if bound, else the
+# zone of the interface that carries LOCAL_IP, else the default zone.
+fw_zone_for() {
+  local net="$1" ip="$2" zone="" ifc=""
+  if [ -n "${net}" ]; then
+    zone="$(firewall-cmd --get-zone-of-source="${net}" 2>/dev/null || true)"
+  fi
+  if [ -z "${zone}" ] && [ -n "${ip}" ] && have ip; then
+    ifc="$(ip -o -4 addr show 2>/dev/null | awk -v want="${ip}" '{split($4, a, "/"); if (a[1] == want) {print $2; exit}}')"
+    if [ -n "${ifc}" ]; then
+      zone="$(firewall-cmd --get-zone-of-interface="${ifc}" 2>/dev/null || true)"
+    fi
+  fi
+  if [ -z "${zone}" ]; then
+    zone="$(firewall-cmd --get-default-zone 2>/dev/null || true)"
+  fi
+  printf '%s\n' "${zone}"
+}
+
+# fw_accepts_all ZONE - succeed if ZONE really accepts all traffic to the
+# host: target ACCEPT and no reject/drop rich rule. "trusted" qualifies; the
+# "libvirt" zone does not: its target ACCEPT is for forwarded traffic and a
+# low-priority rich rule (rule priority="32767" reject) blocks every service
+# to the host that is not listed explicitly.
+fw_accepts_all() {
+  local zone="$1" target
+  target="$(firewall-cmd --permanent --zone="${zone}" --get-target 2>/dev/null || true)"
+  [ "${target}" = "ACCEPT" ] || return 1
+  if firewall-cmd --zone="${zone}" --list-rich-rules 2>/dev/null | grep -Eqw 'reject|drop'; then
+    return 1
+  fi
+  return 0
+}
+
+# fw_allows ZONE SERVICE PORT/PROTO - succeed if ZONE accepts all traffic
+# (fw_accepts_all), lists SERVICE, lists PORT/PROTO, or has an accepting
+# rich rule for PORT/PROTO (e.g. limited to the machine network). Reads the
+# runtime configuration; the target is only available from the permanent one.
+fw_allows() {
+  local zone="$1" svc="$2" port="$3"
+  fw_accepts_all "${zone}" && return 0
+  if [ -n "${svc}" ] && firewall-cmd --zone="${zone}" --list-services 2>/dev/null | tr ' ' '\n' | grep -qx "${svc}"; then
+    return 0
+  fi
+  if [ -n "${port}" ] && firewall-cmd --zone="${zone}" --list-ports 2>/dev/null | tr ' ' '\n' | grep -qx "${port}"; then
+    return 0
+  fi
+  if [ -n "${port}" ] && firewall-cmd --zone="${zone}" --list-rich-rules 2>/dev/null \
+       | grep -F "port port=\"${port%/*}\" protocol=\"${port#*/}\"" | grep -qw accept; then
+    return 0
+  fi
+  return 1
+}
 
 # tcp_open HOST PORT TIMEOUT - succeed if a TCP connection can be opened.
 # The single quotes are intended: $1/$2 expand in the child bash.

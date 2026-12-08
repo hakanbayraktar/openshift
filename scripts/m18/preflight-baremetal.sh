@@ -13,7 +13,8 @@
 #     5. NTP        scripts/m18/verify-ntp.sh
 #     6. HTTP       the helper file server answers on HTTP_BASE_URL
 #     7. Ignition   (--ignition FILE) served copy has the same sha512sum as
-#                   the local file, file parses as JSON, file younger than 24 h
+#                   the local file, file parses as JSON, file age: WARN after
+#                   12 h, FAIL after 24 h
 #     8. install dir (--install-dir DIR) install-config.yaml / agent-config.yaml
 #                   static checks: placeholders replaced, names match the
 #                   plan, apiVersion of AgentConfig, rendezvousIP, location
@@ -23,7 +24,8 @@
 #
 # Usage:
 #   preflight-baremetal.sh [--env FILE] [--topology ha|compact|upi|sno]
-#                          [--variant haproxy|vip] [--local] [--offline]
+#                          [--variant haproxy|vip] [--local] [--zone ZONE]
+#                          [--offline]
 #                          [--install-dir DIR] [--ignition FILE]...
 #                          [--check-free-ips]
 #   preflight-baremetal.sh --help
@@ -57,6 +59,9 @@ Options:
                       helper load balancer is not used, LB checks are skipped).
   --local             Also run the helper-side checks (services, haproxy -c,
                       firewalld, chrony server). Use sudo for the full set.
+  --zone ZONE         firewalld zone for the --local checks (passed to
+                      verify-lb.sh and verify-ntp.sh). Default: the zone
+                      firewalld uses for the machine network traffic.
   --offline           Disconnected lab: skip the public-name recursion check.
   --install-dir DIR   Static checks of DIR/install-config.yaml and
                       DIR/agent-config.yaml before "agent create image".
@@ -81,6 +86,7 @@ ENV_FILE=""
 TOPOLOGY="ha"
 VARIANT="haproxy"
 LOCAL=0
+ZONE=""
 OFFLINE=0
 INSTALL_DIR=""
 IGNITION_FILES=""
@@ -92,6 +98,7 @@ while [ "$#" -gt 0 ]; do
     --topology) [ "$#" -ge 2 ] || die_usage "--topology needs a value"; TOPOLOGY="$2"; shift 2 ;;
     --variant) [ "$#" -ge 2 ] || die_usage "--variant needs a value"; VARIANT="$2"; shift 2 ;;
     --local) LOCAL=1; shift ;;
+    --zone) [ "$#" -ge 2 ] || die_usage "--zone needs a zone name"; ZONE="$2"; shift 2 ;;
     --offline) OFFLINE=1; shift ;;
     --install-dir) [ "$#" -ge 2 ] || die_usage "--install-dir needs a directory"; INSTALL_DIR="$2"; shift 2 ;;
     --ignition)
@@ -123,13 +130,21 @@ sha512() {
   fi
 }
 
-# run_sub NAME CMD... - run a verify-* script, count its result once.
+# run_sub NAME CMD... - run a verify-* script, print its output and count
+# its result once: FAIL if it failed, WARN if it reported warnings (so they
+# show up in the final summary), else PASS.
 run_sub() {
-  local name="$1"; shift
-  if "$@"; then
-    pass "${name}: no failed check"
-  else
+  local name="$1" out rc=0 warns
+  shift
+  out="$("$@" 2>&1)" || rc=$?
+  printf '%s\n' "${out}"
+  warns="$(printf '%s\n' "${out}" | sed -n 's/^.*: [0-9]* passed, \([0-9]*\) warnings, [0-9]* failed$/\1/p' | tail -n 1)"
+  if [ "${rc}" -ne 0 ]; then
     fail "${name}: at least one check failed (see the lines above)"
+  elif [ -n "${warns}" ] && [ "${warns}" -gt 0 ]; then
+    warn "${name}: no failed check, ${warns} warning(s) (see the lines above)"
+  else
+    pass "${name}: no failed check"
   fi
 }
 
@@ -217,12 +232,14 @@ if [ "${VARIANT}" = "vip" ] || [ "${TOPOLOGY}" = "sno" ]; then
 else
   lb_args=(--env "${RESOLVED_ENV}")
   [ "${LOCAL}" -eq 1 ] && lb_args+=(--local)
+  [ -n "${ZONE}" ] && lb_args+=(--zone "${ZONE}")
   run_sub "verify-lb" bash "${SCRIPT_DIR}/verify-lb.sh" "${lb_args[@]}"
 fi
 
 section "5. NTP"
 ntp_args=(--env "${RESOLVED_ENV}")
 [ "${LOCAL}" -eq 1 ] && ntp_args+=(--local)
+[ -n "${ZONE}" ] && ntp_args+=(--zone "${ZONE}")
 run_sub "verify-ntp" bash "${SCRIPT_DIR}/verify-ntp.sh" "${ntp_args[@]}"
 
 # ---- 6. HTTP file server ---------------------------------------------------
@@ -260,11 +277,14 @@ else
     else
       info "${base}: JSON syntax not checked (no python3 or jq)"
     fi
-    # Ignition certificates are valid for 24 hours.
+    # The docs: use Ignition config files within 12 hours; the certificates
+    # in them are renewed after 24 hours.
     if [ -n "$(find "${f}" -mmin +1440 2>/dev/null)" ]; then
       fail "${base}: older than 24 hours; its certificates may have expired (regenerate)"
+    elif [ -n "$(find "${f}" -mmin +720 2>/dev/null)" ]; then
+      warn "${base}: older than 12 hours; the docs say to use Ignition files within 12 hours (install soon or regenerate)"
     else
-      pass "${base}: younger than 24 hours"
+      pass "${base}: younger than 12 hours"
     fi
     # Served copy must be byte-identical.
     if curl -fsS --max-time 15 -o "${tmp_dl}" "${url}" 2>/dev/null; then
@@ -294,7 +314,9 @@ else
   if [ ! -d "${INSTALL_DIR}" ]; then
     fail "install dir not found: ${INSTALL_DIR}"
   else
-    if have git && git -C "${INSTALL_DIR}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    if ! have git; then
+      warn "git not found; cannot check that the install dir is outside a git work tree (keep it out of any repository)"
+    elif git -C "${INSTALL_DIR}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
       fail "install dir is inside a git work tree; move it out (pull secret, kubeconfig, Ignition must never be committed)"
     else
       pass "install dir is not inside a git work tree"

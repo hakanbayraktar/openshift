@@ -512,7 +512,7 @@ Beklenen: `No resources found in lab04 namespace.` `web` Pod'ları yaklaşık 30
 | Tarih | 2026-12-08 |
 | Ortam | RHEL 10.3 GCP VM, rootless Podman 6.1.4, `kind` v0.33.0, kube-proxy `nftables` |
 | Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, agnhost 2.68.0 |
-| Kanıt | `evidence/LAB-04-04.md` (VM provası) |
+| Kanıt | Gerçek çıktılar lab metnindeki "Gerçek çıktı" bloklarında; prova özeti: [`evidence/README.md`](../evidence/README.md) (ayrı `evidence/LAB-04-04.md` dosyası yok) |
 | Açık engeller | macOS/Windows'ta `localhost:30080` erişimi; Sandbox'ta NodePort ve LoadBalancer davranışı — doğrulanmalı |
 
 ## Kaynaklar

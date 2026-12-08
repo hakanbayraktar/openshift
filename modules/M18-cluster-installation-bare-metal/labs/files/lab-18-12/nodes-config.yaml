@@ -1,0 +1,45 @@
+# nodes-config.yaml - day-2 worker "worker2" for "oc adm node-image create"
+# Used by LAB-18-12, Step 4 (input of "oc adm node-image create" in Step 5).
+#
+# Use (outside the git repository; the directory must hold only this file):
+#   mkdir -p ~/ocp-install/day2 && chmod 700 ~/ocp-install/day2
+#   cp nodes-config.yaml ~/ocp-install/day2/nodes-config.yaml
+#   oc adm node-image create --dir ~/ocp-install/day2 --registry-config ~/pull-secret.txt
+#
+# interfaces[] (name + MAC) matches the booting machine to this entry; with
+# networkConfig set it is required and must use the same values. The MAC
+# 52:54:00:00:64:23 and IP 192.168.100.23 follow the lab plan (inventory
+# worksheet, ocp-worker2). The file holds no secret; the ISO it produces does.
+# Checked: field names against openshift-docs modules/adding-node-iso-*.adoc
+# (4.22 = 5.0); parsed as YAML. Not run against a cluster.
+hosts:
+  - hostname: worker2
+    rootDeviceHints:
+      deviceName: /dev/vda
+    interfaces:
+      - name: enp1s0
+        macAddress: 52:54:00:00:64:23
+    networkConfig:
+      interfaces:
+        - name: enp1s0
+          type: ethernet
+          state: up
+          mac-address: 52:54:00:00:64:23
+          ipv4:
+            enabled: true
+            dhcp: false
+            address:
+              - ip: 192.168.100.23
+                prefix-length: 24
+          ipv6:
+            enabled: false
+      dns-resolver:
+        config:
+          server:
+            - 192.168.100.10
+      routes:
+        config:
+          - destination: 0.0.0.0/0
+            next-hop-address: 192.168.100.1
+            next-hop-interface: enp1s0
+            table-id: 254

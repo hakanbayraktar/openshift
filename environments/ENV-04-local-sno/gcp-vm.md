@@ -428,25 +428,30 @@ sudo ./preflight-baremetal.sh --local --topology sno
 ```
 
 - `verify-dns.sh --topology sno`: `api.sno`, `api-int.sno`, `*.apps.sno` ve `sno0.sno` kayıtlarını (A ve PTR), ayrıca `quay.io` özyinelemesini `192.168.100.10` üzerinden sorgular. Değerler `cluster.env.example`'daki `SNO_*` satırlarından gelir.
-- `verify-ntp.sh --local`: `chronyd`'nin eşzamanlı olduğunu ve `allow` satırını kontrol eder. `sudo` olmadan çalıştığı için güvenlik duvarı kontrolünü atlar.
-- `preflight-baremetal.sh --local --topology sno`: Yük dengeleyici kontrolleri SNO'da atlanır. Bu ortamda **iki FAIL beklenir** ve ikisi de SNO kurulumunu engellemez:
-  - "6. HTTP file server": Bu VM'de httpd kurmadıysanız (LAB-18-03'ün dosya sunucusu kısmı). SNO kurulumu httpd'ye ihtiyaç duymaz.
-  - `firewalld: ntp service not open in the default zone`: Betik NTP iznini yalnızca **varsayılan** bölgede arar; bu ortamda izin, köprünün bağlı olduğu `libvirt` bölgesinde açıldı (Faz D). Doğru bölgede açık olduğunu `sudo firewall-cmd --zone=libvirt --list-services` ile siz doğrulayın.
+- `verify-ntp.sh --local`: `chronyd`'nin eşzamanlı olduğunu ve `allow` satırını kontrol eder. `sudo` olmadan çalıştığı için güvenlik duvarı kontrolünü atlar (`INFO  firewalld check skipped`); bu kontrol `preflight-baremetal.sh` içinde `sudo` ile yapılır.
+- `preflight-baremetal.sh --local --topology sno`: Yük dengeleyici kontrolleri SNO'da atlanır. Bu VM'de httpd kurmadıysanız (LAB-18-03'ün dosya sunucusu kısmı) **iki FAIL beklenir**; ikisinin de nedeni httpd'dir ve SNO kurulumunu engellemez, çünkü SNO kurulumu httpd'ye ihtiyaç duymaz:
+  - "2. Helper services": `FAIL  service: httpd not active`
+  - "6. HTTP file server": `FAIL  GET http://192.168.100.10:8080/ocp/ -> ...`
   - Bunların dışında FAIL kalmamalıdır.
+- NTP için güvenlik duvarı kontrolü bölgeyi kendisi bulur: önce makine ağının (`192.168.100.0/24`) bağlı olduğu kaynak (source) bölgesine, sonra `192.168.100.10` adresini taşıyan arayüzün (`virbr-ocp`) bölgesine, en son varsayılan bölgeye bakar. Bu ortamda `libvirt` bölgesini seçer ve Faz D'de açtığınız `ntp` servisini görür. `libvirt` bölgesinin hedefi `ACCEPT` olsa da sonunda bir `reject` kuralı bulunduğu için betik bu bölgeyi "her şeyi kabul eden" bölge saymaz; servisin gerçekten açık olmasını ister. Faz D'yi atladıysanız beklenen satır `FAIL  firewalld zone libvirt: ntp (123/udp) not open (...)` olur. Bölgeyi elle seçmek için `--zone libvirt` ekleyin.
 
-**Örnek çıktı (kısaltılmış):**
+**Örnek çıktı (kısaltılmış; ileti biçimleri betik kaynağından ve 2026-12-08 helper provasından alındı, bu ortamda çalıştırılmadı):**
 
 ```text
+== 2. Helper services ==
+PASS  DNS: dnsmasq.service active
+PASS  service: chronyd active
+FAIL  service: httpd not active
 == 3. DNS ==
+...
 PASS  verify-dns: no failed check
 == 4. Load balancer ==
 INFO  skipped: no external load balancer for --variant vip or a single-node cluster
 == 5. NTP ==
+...
+PASS  firewalld zone libvirt opens ntp (123/udp)
+...
 PASS  verify-ntp: no failed check
-== 5. NTP ==
-...
-FAIL  firewalld: ntp service not open in the default zone
-...
 == 6. HTTP file server ==
 FAIL  GET http://192.168.100.10:8080/ocp/ -> 'no answer' (httpd on 8080? firewalld? SELinux context?)
 ```
@@ -837,7 +842,7 @@ Bu rehberde **doğrulanmalı** olarak işaretlenen noktalar:
 4. RHEL 10'da libvirt köprüsünün firewalld bölgesi (`libvirt`) ve bu bölgede `dns` servisinin varsayılan olarak açık olup olmadığı.
 5. `dnf install libvirt` sonrası modüler libvirt servislerinin ve soketlerinin kendiliğinden etkin olup olmadığı; ağın açılışta otomatik başlaması.
 6. RHEL 10'un varsayılan `/etc/dnsmasq.conf` içeriği (`conf-dir`, `interface=lo`) ve `bind-interfaces` ile açılış sırası davranışı.
-7. `verify-ntp.sh --local`'ın güvenlik duvarı kontrolünün `libvirt` bölgesindeki servisi görüp görmediği.
+7. ~~`verify-ntp.sh --local`'ın güvenlik duvarı kontrolünün `libvirt` bölgesindeki servisi görüp görmediği.~~ Yanıtlandı (2026-12-08 helper provası, RHEL 10.3, libvirt-daemon-driver-network 12.5.0): betik arayüzün bölgesini bulur; `libvirt` bölgesinde `ntp` yokken FAIL, eklenince PASS verdi. `virbr-ocp` köprüsünün kendisiyle değil, aynı bölgeye bağlı bir test arayüzüyle denendi.
 8. Virtio NIC'in RHCOS'ta `enp1s0` adıyla görünmesi; `--osinfo` değeri (`rhel9.0` / `rhel10.0`).
 9. Agent ISO dosya adı ve kullanım/sertifika penceresi.
 10. RHEL 10 virt-install'ın varsayılan ürün yazılımı ve `virsh undefine --nvram` davranışı.

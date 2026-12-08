@@ -477,7 +477,7 @@ Shell geçmişinizden lab parolasını içeren satırları temizlemek isterseniz
 | Tarih | 2026-12-08 |
 | Ortam | RHEL 10.3 GCP VM, rootless Podman 6.1.4, `kind` v0.33.0 |
 | Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, `ubi10/httpd-24:10.3` (Apache 2.4.63) |
-| Kanıt | `evidence/LAB-04-05.md` (VM provası); ConfigMap volume güncellemesi ~80 sn |
+| Kanıt | Gerçek çıktılar lab metnindeki "Gerçek çıktı" bloklarında; prova özeti: [`evidence/README.md`](../evidence/README.md) (ayrı `evidence/LAB-04-05.md` dosyası yok); ConfigMap volume güncellemesi ~80 sn |
 | Açık engeller | ENV-00/ENV-01'de httpd'nin rastgele UID ile çalışması — doğrulanmalı |
 
 ## Kaynaklar

@@ -156,13 +156,32 @@ check_nodes() {
 RAND_LABEL="m18-check-$$-${RANDOM}"
 
 section "DNS server ${SERVER}"
-if dig +time=2 +tries=1 @"${SERVER}" "${BASE_DOMAIN}" SOA >/dev/null 2>&1 \
-   && [ -n "$(dig +short +time=2 +tries=1 @"${SERVER}" "${BASE_DOMAIN}" SOA 2>/dev/null)" ]; then
-  pass "SOA  ${BASE_DOMAIN} answered by ${SERVER}"
-else
-  fail "SOA  ${BASE_DOMAIN}: no answer from ${SERVER} (service running? firewall dns open?)"
-  summary "verify-dns" || exit 1
-fi
+# BIND serves an SOA for its primary zone; dnsmasq with "local=/<domain>/"
+# answers the records but publishes no SOA. Both are fine, so the server
+# check only needs a NOERROR reply; the SOA is reported for information.
+soa_reply="$(dig +time=2 +tries=1 @"${SERVER}" "${BASE_DOMAIN}" SOA 2>/dev/null || true)"
+soa_status="$(printf '%s\n' "${soa_reply}" | sed -n 's/.*status: \([A-Z]*\).*/\1/p' | head -n 1)"
+case "${soa_status}" in
+  NOERROR)
+    if [ -n "$(dig +short +time=2 +tries=1 @"${SERVER}" "${BASE_DOMAIN}" SOA 2>/dev/null)" ]; then
+      pass "SOA  ${BASE_DOMAIN} answered by ${SERVER}"
+    else
+      pass "DNS  ${SERVER} answers for ${BASE_DOMAIN} (no SOA record: normal for dnsmasq local=)"
+    fi
+    ;;
+  REFUSED)
+    fail "DNS  ${SERVER} refused the query (allow-query / allow-recursion does not include this host?)"
+    summary "verify-dns" || exit 1
+    ;;
+  "")
+    fail "DNS  no answer from ${SERVER} (service running? listening on this address? firewall dns open?)"
+    summary "verify-dns" || exit 1
+    ;;
+  *)
+    fail "DNS  ${SERVER} answered ${soa_status} for ${BASE_DOMAIN} (zone not loaded? check named-checkzone / dnsmasq --test)"
+    summary "verify-dns" || exit 1
+    ;;
+esac
 
 if [ "${TOPOLOGY}" = "sno" ]; then
   require_vars SNO_CLUSTER_NAME SNO_NODE_NAME SNO_IP

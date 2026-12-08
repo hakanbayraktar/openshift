@@ -648,7 +648,7 @@ sudo ./verify-lb.sh --local
 
 - `verify-dns.sh --topology ha`: `api`, `api-int`, rastgele bir `*.apps` adı, her node için A ve PTR kayıtlarını, ve `quay.io` için özyinelemeyi `cluster.env`'deki planla karşılaştırır. Compact için `--topology compact`.
 - `verify-ntp.sh --local`: `chronyd`'nin üst kaynakla eşzamanlı olduğunu, `allow` satırını ve güvenlik duvarını kontrol eder.
-- `sudo verify-lb.sh --local`: HAProxy servisini, yapılandırmayı (`haproxy -c`), dinlenen portları, SELinux boolean'ını ve güvenlik duvarını kontrol eder. Cluster henüz yokken arka uçların `DOWN` görünmesi **normaldir**.
+- `sudo verify-lb.sh --local`: HAProxy servisini, yapılandırmayı (`haproxy -c -f /etc/haproxy/haproxy.cfg`, çıkış koduna göre; elle karşılığı `… && echo CONFIG-OK`), dinlenen portları, SELinux boolean'ını ve güvenlik duvarını kontrol eder. Cluster henüz yokken arka uçların `DOWN` görünmesi **normaldir**.
 
 Hepsini tek seferde, adres çakışması kontrolüyle:
 

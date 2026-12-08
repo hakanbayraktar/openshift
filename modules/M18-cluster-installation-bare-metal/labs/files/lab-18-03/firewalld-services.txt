@@ -4,9 +4,14 @@
 # the output of each. Every rule is added with --permanent and activated with
 # --reload, so the state survives a reboot.
 #
-# Default zone is assumed to be "public"; check first:
+# The commands below change the DEFAULT zone. That is right only when the
+# interface on the machine network is in the default zone ("public" on a
+# standard RHEL install). Check first:
 #   sudo firewall-cmd --get-default-zone
 #   sudo firewall-cmd --get-active-zones
+# If the machine network interface is in another zone (some cloud images
+# use "trusted" as the default zone, or the interface was bound to a zone
+# explicitly), add --zone=<ZONE> to every firewall-cmd line below.
 #
 # Port matrix of the helper (V2 main variant, HAProxy on the helper):
 #   53/udp+tcp  DNS (named or dnsmasq)       service: dns
@@ -32,20 +37,29 @@ sudo firewall-cmd --permanent --add-service=http
 sudo firewall-cmd --permanent --add-service=https
 
 # Optional hardening: 22623 serves Ignition configs and must only be
-# reachable from the machine network. Instead of opening it in "public",
-# add the machine network as a source of the "internal" zone:
-#   sudo firewall-cmd --permanent --zone=internal --add-source=192.168.100.0/24
-#   sudo firewall-cmd --permanent --zone=internal --add-port=22623/tcp
+# reachable from the machine network. Replace the open port with a rich rule
+# that accepts it only from that network (instead of the 22623 line above):
 #   sudo firewall-cmd --permanent --remove-port=22623/tcp
+#   sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="192.168.100.0/24" port port="22623" protocol="tcp" accept'
+# Do NOT add the machine network as a source of another zone (for example
+# "internal") for this: a source binding wins over the interface binding,
+# so ALL node traffic is then filtered by that zone and DNS, NTP, 8080, 6443,
+# 80 and 443 stop answering the nodes.
 
 # ---- Activate and check ----------------------------------------------------
 sudo firewall-cmd --reload
 sudo firewall-cmd --list-all
 
 # ---- SELinux (stays enforcing) ---------------------------------------------
-# HAProxy must connect to and bind arbitrary ports (6443, 22623). The
-# documented fix is a boolean, never disabling SELinux:
+# HAProxy must bind and connect to 6443 and 22623 (unreserved_port_t; 80,
+# 443 and 9000 are already http_port_t). The documented fix is a boolean,
+# never disabling SELinux:
 getenforce
 sudo setsebool -P haproxy_connect_any=1
 getsebool haproxy_connect_any
+# Narrower alternative instead of the boolean (see lab-18-04/haproxy.cfg):
+#   sudo semanage port -a -t http_port_t -p tcp 6443
+#   sudo semanage port -a -t http_port_t -p tcp 22623
+# httpd on 8080 needs no change: 8080 is http_cache_port_t, which httpd may
+# bind (lab-18-03/httpd-ocp.conf).
 # Source: openshift-docs modules/installation-load-balancing-user-infra-example.adoc

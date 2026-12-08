@@ -609,7 +609,7 @@ Beklenen: `No resources found in lab04 namespace.` (Silinen Pod'lar birkaç sani
 - **M03 bağlantısı:** Adım 8'den önce sorun: "M03'te `podman pod` ile ne yapmıştık?" `podman kube generate` çıktısı ile `duo-pod.yaml`'ı yan yana gösterebilirsiniz.
 - **Takılma noktaları:** `--` ile `--command --` farkı; YAML'da sekme; `port-forward`'ı arka plana atınca `kill %1`'i unutmak (port dolu kalır); `STATUS` ile `phase`'i aynı sanmak; `kubectl get pods`'un yanlış namespace'e bakması.
 - **ENV-00 öğrencileri:** Adım 1'i atlarlar; `lab04` geçen yerlerde kendi proje adlarını kullanırlar. `port-forward` OpenShift'te de çalışır.
-- **VM provası (2026-12-08, `evidence/LAB-04-02.md`):** Adım 3 (Events, 1.37'de `spec.containers{...}:` önekli), Adım 6 (immutable hata metni) ve Adım 9 (`get pods` tablosu) gerçek çıktılarla değiştirildi. Sınıfta iki sürpriz bekleyin: `kubectl delete pod` agnhost `serve-hostname` Pod'larında 30 saniye sürer (`SIGTERM`'e tepki yok); `crash` Pod'u `Error` ile `CrashLoopBackOff` arasında gidip gelir ve `Error` anında `logs --previous` hata verir (Adım 9 Not kutusu).
+- **VM provası (2026-12-08, [`evidence/README.md`](../evidence/README.md)):** Adım 3 (Events, 1.37'de `spec.containers{...}:` önekli), Adım 6 (immutable hata metni) ve Adım 9 (`get pods` tablosu) gerçek çıktılarla değiştirildi. Sınıfta iki sürpriz bekleyin: `kubectl delete pod` agnhost `serve-hostname` Pod'larında 30 saniye sürer (`SIGTERM`'e tepki yok); `crash` Pod'u `Error` ile `CrashLoopBackOff` arasında gidip gelir ve `Error` anında `logs --previous` hata verir (Adım 9 Not kutusu).
 - Ayrıntılı zaman planı ve sınıf soruları: `instructor/notes.md`.
 
 ## Doğrulama Durumu
@@ -620,7 +620,7 @@ Beklenen: `No resources found in lab04 namespace.` (Silinen Pod'lar birkaç sani
 | Tarih | 2026-12-08 |
 | Ortam | RHEL 10.3 GCP VM, rootless Podman 6.1.4, `kind` v0.33.0 |
 | Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, agnhost 2.68.0 |
-| Kanıt | `evidence/LAB-04-02.md` (VM provası) |
+| Kanıt | Gerçek çıktılar lab metnindeki "Gerçek çıktı" bloklarında; prova özeti: [`evidence/README.md`](../evidence/README.md) (ayrı `evidence/LAB-04-02.md` dosyası yok) |
 | Açık engeller | Sandbox'ta agnhost'un rastgele UID ile çalışması; ENV-00/ENV-01 yolu — doğrulanmalı |
 
 ## Kaynaklar

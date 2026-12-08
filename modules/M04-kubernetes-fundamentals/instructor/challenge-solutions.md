@@ -1065,7 +1065,7 @@ podman exec m04-control-plane ls /var/local-path-provisioner/
 
 Düzeltilmiş dosyalar: `instructor/solutions/lab-04-09/` (`# fix 1` … `# fix 5`). Fark: modül klasöründen `diff -u labs/files/lab-04-09/02-deployment.yaml instructor/solutions/lab-04-09/02-deployment.yaml` ve aynısı `03-service.yaml` için.
 
-**Gizleme zinciri (ortak değerlendirmede tahtaya yazın):** Hata 1 Deployment'ın oluşmasını engeller → hata 2 ve 3 görünmez. Hata 2 (image) kubelet'in yapılandırma aşamasına geçmesini engeller → hata 3 görünmez (kubelet önce image'ı çeker, sonra ortam değişkenlerini hazırlar). Hata 4 (selector) endpoint oluşmasını engeller → hata 5'in portu hiç görünmez. Lab metnindeki katman ve sıra beklentisi Kubernetes 1.37'de doğrulanmalı.
+**Gizleme zinciri (ortak değerlendirmede tahtaya yazın):** Hata 1 Deployment'ın oluşmasını engeller → hata 2 ve 3 görünmez. Hata 2 (image) kubelet'in yapılandırma aşamasına geçmesini engeller → hata 3 görünmez (kubelet önce image'ı çeker, sonra ortam değişkenlerini hazırlar). Hata 4 (selector) endpoint oluşmasını engeller → hata 5'in portu hiç görünmez. Katman ve sıra beklentisi 2026-12-08 provasında Kubernetes 1.37.0'da doğrulandı (`evidence/LAB-04-09.md`).
 
 Aşağıdaki adımlar `~/m04/lab-04-09` dizininde, `lab04` namespace'i varsayılanken ve `client` Pod'u çalışırken yapılır. Her adımın sonundaki betik çıktısı için bölüm 10.10.
 
@@ -1076,13 +1076,15 @@ cd ~/m04/lab-04-09
 kubectl apply -f ~/m04/lab-04-09/
 ```
 
-**Örnek çıktı (satır sırası ve tam metin doğrulanmalı):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; kullanıcı adı maskelendi):**
 
 ```text
 configmap/shop-settings created
 service/shop created
-Error from server (BadRequest): error when creating "/home/<KULLANICI>/m04/lab-04-09/02-deployment.yaml": Deployment in version "v1" cannot be handled as a Deployment: strict decoding error: unknown field "spec.template.spec.ports"
+Error from server (BadRequest): error when creating "/home/kullaniciadi/m04/lab-04-09/02-deployment.yaml": Deployment in version "v1" cannot be handled as a Deployment: strict decoding error: unknown field "spec.template.spec.ports"
 ```
+
+`kubectl apply` çıkış kodu `1`'dir. Aynı metin `--dry-run=server` ile de gelir.
 
 **Teşhis yolu:**
 
@@ -1095,7 +1097,7 @@ kubectl explain deployment.spec.template.spec.containers.ports | head -n 5
 grep -n -E '^ *(containers|- name|envFrom|readinessProbe|ports):' 02-deployment.yaml
 ```
 
-**Örnek çıktı (`explain` ilk satırları ve `grep`):**
+**Gerçek çıktı (`explain` ilk satırları ve `grep`; `error:` satırı stderr'e yazılır, terminalde başlığın önünde veya arkasında görünebilir):**
 
 ```text
 error: field "ports" does not exist
@@ -1111,7 +1113,7 @@ FIELD: ports <[]ContainerPort>
 28:      ports:
 ```
 
-`ports:` 6 boşlukla `containers:` hizasında, yani Pod spec'inin doğrudan altında; `envFrom` ve `readinessProbe` gibi 8 boşlukla container'ın altında olmalı (`kubectl explain` metinleri doğrulanmalı).
+`ports:` 6 boşlukla `containers:` hizasında, yani Pod spec'inin doğrudan altında; `envFrom` ve `readinessProbe` gibi 8 boşlukla container'ın altında olmalı.
 
 **Düzeltme:** `ports:` ve altındaki `- containerPort: 8080` satırlarını iki boşluk içeri alın (çözüm dosyasında `# fix 1`). Uygulamadan önce:
 
@@ -1132,20 +1134,23 @@ kubectl describe pod "$(kubectl get pods -l app=shop -o jsonpath='{.items[0].met
 kubectl get pod client -o jsonpath='{.spec.containers[0].image}{"\n"}'
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (2026-12-08, `apply`'dan 30 sn sonra):**
 
 ```text
-NAME                    READY   STATUS             RESTARTS   AGE
-shop-5d9c7b8f4d-2kx9p   0/1     ErrImagePull       0          12s
-shop-5d9c7b8f4d-q7w4m   0/1     ImagePullBackOff   0          12s
-  Warning  Failed     10s (x2 over 24s)  kubelet  Failed to pull image "registry.k8s.io/e2e-test-images/agnhost:2.68": ... not found
-  Warning  Failed     10s (x2 over 24s)  kubelet  Error: ErrImagePull
-  Normal   BackOff    1s (x2 over 23s)   kubelet  Back-off pulling image "registry.k8s.io/e2e-test-images/agnhost:2.68"
-  Warning  Failed     1s (x2 over 23s)   kubelet  Error: ImagePullBackOff
+NAME                   READY   STATUS         RESTARTS   AGE
+shop-6c4cfdcfb-8zdn2   0/1     ErrImagePull   0          30s
+shop-6c4cfdcfb-tc5rk   0/1     ErrImagePull   0          30s
+  Normal   Pulling    18s (x2 over 30s)  kubelet            spec.containers{shop}: Pulling image "registry.k8s.io/e2e-test-images/agnhost:2.68"
+  Warning  Failed     18s (x2 over 30s)  kubelet            spec.containers{shop}: Failed to pull image "registry.k8s.io/e2e-test-images/agnhost:2.68": rpc error: code = NotFound desc = failed to pull and unpack image "registry.k8s.io/e2e-test-images/agnhost:2.68": failed to resolve reference "registry.k8s.io/e2e-test-images/agnhost:2.68": registry.k8s.io/e2e-test-images/agnhost:2.68: not found
+  Warning  Failed     18s (x2 over 30s)  kubelet            spec.containers{shop}: Error: ErrImagePull
+  Normal   BackOff    3s (x2 over 30s)   kubelet            spec.containers{shop}: Back-off pulling image "registry.k8s.io/e2e-test-images/agnhost:2.68"
+  Warning  Failed     3s (x2 over 30s)   kubelet            spec.containers{shop}: Error: ImagePullBackOff
 registry.k8s.io/e2e-test-images/agnhost:2.68.0
 ```
 
-**Teşhis yolu:** Events `not found` diyor (yetki veya ağ değil, ad/tag). Çalışan `client` Pod'u aynı image'ı `2.68.0` ile çekmiş (İpucu 2). README bölüm 11'deki üçüncü adım da kullanılabilir: ana makinede `podman pull registry.k8s.io/e2e-test-images/agnhost:2.68` aynı `not found`'u verir; sorun cluster'da değildir.
+(Komut `tail -n 6` ile çalıştırıldı; Kubernetes 1.37'de olay mesajları `spec.containers{shop}:` önekiyle başlar.)
+
+**Teşhis yolu:** Events `not found` diyor (yetki veya ağ değil, ad/tag). Çalışan `client` Pod'u aynı image'ı `2.68.0` ile çekmiş (İpucu 2). README bölüm 11'deki üçüncü adım da kullanılabilir: ana makinede `podman pull registry.k8s.io/e2e-test-images/agnhost:2.68` provada `reading manifest 2.68 in registry.k8s.io/e2e-test-images/agnhost: manifest unknown` verdi; sorun cluster'da değildir.
 
 **Eğitmen için ek kanıt (öğrenciden beklenmez):**
 
@@ -1153,7 +1158,7 @@ registry.k8s.io/e2e-test-images/agnhost:2.68.0
 curl -sL https://registry.k8s.io/v2/e2e-test-images/agnhost/tags/list | tr ',' '\n' | grep -E '"2\.6[78]'
 ```
 
-Beklenen: `"2.67.0"` ve `"2.68.0"`; `"2.68"` yok (2026-12-07'de kontrol edildi, `versions.yaml` → `m04_lab_images`).
+Beklenen: `"2.67.0"` ve `"2.68.0"`; `"2.68"` yok (2026-12-07'de kontrol edildi, 2026-12-08 provasında aynı; `versions.yaml` → `m04_lab_images`). Çıktıda ayrıca `"tag":["2.68.0"]` biçiminde satırlar görünür; bunlar manifest listesindendir.
 
 **Düzeltme:** `image: registry.k8s.io/e2e-test-images/agnhost:2.68.0` (`# fix 2`), `kubectl apply -f .`. Kural 3: depo adı değişmez, yalnızca tag.
 
@@ -1163,27 +1168,32 @@ Beklenen: `"2.67.0"` ve `"2.68.0"`; `"2.68"` yok (2026-12-07'de kontrol edildi, 
 
 ```bash
 kubectl get pods -l app=shop
-kubectl describe pod "$(kubectl get pods -l app=shop --field-selector=status.phase=Pending -o jsonpath='{.items[0].metadata.name}')" | tail -n 3
+P=$(kubectl get pods -l app=shop -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.containerStatuses[0].state.waiting.reason}{"\n"}{end}' | awk '$2=="CreateContainerConfigError"{print $1; exit}')
+kubectl describe pod "$P" | tail -n 3
 kubectl get configmaps
 grep -n -A1 'configMapRef' 02-deployment.yaml
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (2026-12-08):**
 
 ```text
-NAME                   READY   STATUS                       RESTARTS   AGE
-shop-7c6f9d5b8-h2lxz   0/1     CreateContainerConfigError   0          15s
-shop-7c6f9d5b8-wm8tq   0/1     CreateContainerConfigError   0          15s
-  Normal   Pulled     5s (x3 over 15s)  kubelet  Container image "registry.k8s.io/e2e-test-images/agnhost:2.68.0" already present on machine
-  Warning  Failed     5s (x3 over 15s)  kubelet  Error: configmap "shop-config" not found
+NAME                    READY   STATUS                       RESTARTS   AGE
+shop-6c4cfdcfb-8zdn2    0/1     ImagePullBackOff             0          2m10s
+shop-6c4cfdcfb-tc5rk    0/1     ImagePullBackOff             0          2m10s
+shop-864656575d-lrsr9   0/1     CreateContainerConfigError   0          88s
+  Normal   Scheduled  89s               default-scheduler  Successfully assigned lab04/shop-864656575d-lrsr9 to m04-control-plane
+  Normal   Pulled     4s (x8 over 88s)  kubelet            spec.containers{shop}: Container image "registry.k8s.io/e2e-test-images/agnhost:2.68.0" already present on machine and can be accessed by the pod
+  Warning  Failed     4s (x8 over 88s)  kubelet            spec.containers{shop}: Error: configmap "shop-config" not found
 NAME               DATA   AGE
-kube-root-ca.crt   1      3h
-shop-settings      1      6m
+kube-root-ca.crt   1      4h1m
+shop-settings      1      81s
 22:        - configMapRef:
-23:            name: shop-config
+23-            name: shop-config
 ```
 
-**Teşhis yolu:** Image artık çekildi (`Pulled`); kubelet container yapılandırmasını hazırlarken ConfigMap'i bulamadı (LAB-04-05 Adım 7). Cluster'da `shop-settings` var, Deployment `shop-config` istiyor. Eski ReplicaSet'in `ImagePullBackOff` Pod'ları birkaç saniye görünebilir; `Terminating` olanlar dikkate alınmaz.
+**Üç Pod neden?** 2 kopyada varsayılan `maxSurge: 25%` 1'e yukarı, `maxUnavailable: 25%` 0'a aşağı yuvarlanır. Deployment önce tek yeni Pod açar; o Pod `Ready` olmadıkça eski iki Pod silinmez. Provada eski `ImagePullBackOff` Pod'ları hata 3 düzelene kadar (2 dakikadan uzun) kaldı. Bu yüzden `--field-selector=status.phase=Pending` ile ilk Pod'u seçmek yanlış Pod'u (eski image hatasını) gösterebilir; yukarıdaki komut bekleme nedeni `CreateContainerConfigError` olan Pod'u seçer. Denetim betiği bu aşamada `Pods app=shop: 0/3` yazar.
+
+**Teşhis yolu:** Image artık çekildi (`Pulled`); kubelet container yapılandırmasını hazırlarken ConfigMap'i bulamadı (LAB-04-05 Adım 7). Cluster'da `shop-settings` var, Deployment `shop-config` istiyor. Eski ReplicaSet'in `ImagePullBackOff` Pod'ları yeni Pod hazır olana kadar kalır (yukarıdaki not); hata 3 düzelince `rollout status` onları da temizler.
 
 **Düzeltme:** Kural 2 gereği ConfigMap değil Deployment düzeltilir: `name: shop-settings` (`# fix 3`), `kubectl apply -f .`, `kubectl rollout status deployment/shop --timeout=90s`.
 
@@ -1202,23 +1212,24 @@ kubectl get pods -l app=shop --show-labels
 kubectl get pods -l app=shop-web
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (2026-12-08; `curl -s` hata metni yazmaz, yalnızca `kubectl exec` çıkış kodunu bildirir):**
 
 ```text
 command terminated with exit code 7
 
 NAME         ADDRESSTYPE   PORTS     ENDPOINTS   AGE
-shop-x8k2d   IPv4          <unset>   <unset>     10m
-Selector:          app=shop-web
-Endpoints:         <none>
+shop-tnh65   IPv4          <unset>   <unset>     2m26s
+Selector:                 app=shop-web
+Endpoints:                
 {"app":"shop-web"}
-NAME                   READY   STATUS    RESTARTS   AGE   LABELS
-shop-6b7d8c9f5-4xk2p   1/1     Running   0          2m    app=shop,pod-template-hash=6b7d8c9f5
-shop-6b7d8c9f5-9zr7m   1/1     Running   0          2m    app=shop,pod-template-hash=6b7d8c9f5
+NAME                    READY   STATUS        RESTARTS   AGE   LABELS
+shop-6b9897f6d5-mppr8   1/1     Running       0          2s    app=shop,pod-template-hash=6b9897f6d5
+shop-6b9897f6d5-qsxqs   1/1     Running       0          1s    app=shop,pod-template-hash=6b9897f6d5
+shop-864656575d-lrsr9   0/1     Terminating   0          91s   app=shop,pod-template-hash=864656575d
 No resources found in lab04 namespace.
 ```
 
-**Teşhis yolu:** Pod'lar hazır ama `curl` çıkış kodu 7 (bağlantı kurulamadı). Service'in arkasında hiç endpoint yok (İpucu 4). Selector `app=shop-web`, Pod'ların label'ı `app=shop`; `-l app=shop-web` hiçbir Pod bulmuyor. (`describe` çıktısında boş `Endpoints` satırının `<none>` mı boş mu göründüğü ve EndpointSlice'ın boşken `<unset>` gösterimi doğrulanmalı.)
+**Teşhis yolu:** Pod'lar hazır ama `curl` çıkış kodu 7 (bağlantı kurulamadı). Service'in arkasında hiç endpoint yok (İpucu 4). Selector `app=shop-web`, Pod'ların label'ı `app=shop`; `-l app=shop-web` hiçbir Pod bulmuyor. Kubernetes 1.37'de `describe svc` boş `Endpoints:` satırını `<none>` değil **boş** gösterir; EndpointSlice ise `PORTS` ve `ENDPOINTS` sütunlarında `<unset>` yazar.
 
 **Düzeltme:** `03-service.yaml`'da `selector: app: shop` (`# fix 4`). Pod label'larını `shop-web` yapmak **yanlış** düzeltmedir: istenen durum bütün nesnelerde `app: shop` der ve Deployment selector'ı da değişmek zorunda kalırdı.
 
@@ -1233,13 +1244,13 @@ kubectl exec client -- curl -sS -m 3 http://shop; echo
 grep -n -i -E 'args|port' 02-deployment.yaml 03-service.yaml
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (2026-12-08; `apply` satırlarının üçü gösterilmedi, yalnızca `service/shop configured`):**
 
 ```text
 service/shop configured
-NAME         ADDRESSTYPE   PORTS   ENDPOINTS                 AGE
-shop-x8k2d   IPv4          80      10.244.0.41,10.244.0.42   12m
-curl: (7) Failed to connect to shop port 80 after 1 ms: Could not connect to server
+NAME         ADDRESSTYPE   PORTS   ENDPOINTS                   AGE
+shop-tnh65   IPv4          80      10.244.0.118,10.244.0.117   2m42s
+curl: (7) Failed to connect to shop port 80 after 2 ms: Could not connect to server
 command terminated with exit code 7
 02-deployment.yaml:20:        args: ["serve-hostname", "--http=true", "--port=8080"]
 02-deployment.yaml:27:            port: 8080
@@ -1328,13 +1339,13 @@ REPO=~/openshift
 bash "$REPO/scripts/m04/check-lab-04-09.sh" --namespace lab04
 ```
 
-**Durum durum beklenen sonuçlar** (`client` Pod'u çalışıyor; satır metinleri betiğin kendi mesajlarıdır, değerler örnektir):
+**Durum durum sonuçlar** (`client` Pod'u çalışıyor; 2026-12-08 provasında her sütun bu sırayla gerçekten gözlendi):
 
 | Kontrol | Başlangıç (hata 1) | Hata 1 düzeldi (hata 2) | Hata 2 düzeldi (hata 3) | Hata 3 düzeldi (hata 4) | Hata 4 düzeldi (hata 5) | Hepsi düzeldi |
 |---|---|---|---|---|---|---|
 | ConfigMap `shop-settings` | PASS | PASS | PASS | PASS | PASS | PASS |
 | Deployment `shop` 2/2 | FAIL (`not found`) | FAIL (`0/2`) | FAIL (`0/2`) | PASS | PASS | PASS |
-| Pod'lar Running ve Ready | FAIL (`0/0`) | FAIL (`0/2`) | FAIL (`0/2`) | PASS | PASS | PASS |
+| Pod'lar Running ve Ready | FAIL (`0/0`) | FAIL (`0/2`) | FAIL (`0/3`, eski iki Pod kalır) | PASS | PASS | PASS |
 | EndpointSlice, 8080'de hazır endpoint | FAIL (`0`, port yok) | FAIL (`0`, port yok) | FAIL (`0`, port yok) | FAIL (`0`, port yok) | FAIL (`2`, port 8080 yok) | PASS |
 | `http://shop` → 200 | FAIL (`000`) | FAIL (`000`) | FAIL (`000`) | FAIL (`000`) | FAIL (`000`) | PASS |
 | `SHOP_TITLE` = `M04 Shop` | FAIL (`""`) | FAIL (`""`) | FAIL (`""`) | PASS | PASS | PASS |
@@ -1342,7 +1353,7 @@ bash "$REPO/scripts/m04/check-lab-04-09.sh" --namespace lab04
 
 **Eğitmen için okuma:** Betik B katmanındaki iki hatayı (image ve ConfigMap) ve C katmanındaki iki hatayı birbirinden ayırmaz; bu tasarım gereğidir. Öğrenci "betik hâlâ 5 FAIL diyor, hiçbir şey düzelmedi" derse `kubectl get pods -l app=shop`'taki `STATUS` değişimini gösterin: `ImagePullBackOff` → `CreateContainerConfigError` ilerlemedir. "2 failed" durumunda ipucu: "EndpointSlice satırında kaç endpoint var, port ne?" Hata 4'te ilk sayı `0`, hata 5'te `2`'dir.
 
-**Örnek çıktı (hepsi düzeldiğinde):**
+**Gerçek çıktı (hepsi düzeldiğinde, 2026-12-08):**
 
 ```text
 INFO  cli=kubectl context=kind-m04 namespace=lab04
@@ -1357,7 +1368,7 @@ INFO  not checked here: 'delete -f . && apply -f .' gives the same result, and t
 RESULT: all checks passed
 ```
 
-**Örnek çıktı (hata 5 kaldığında):**
+**Gerçek çıktı (hata 5 kaldığında, 2026-12-08):**
 
 ```text
 INFO  cli=kubectl context=kind-m04 namespace=lab04
@@ -1372,7 +1383,7 @@ INFO  not checked here: 'delete -f . && apply -f .' gives the same result, and t
 RESULT: 2 check(s) failed
 ```
 
-**Not:** Öğrenci hataları farklı sırayla düzeltebilir (ör. Pod'lar hazır olmadan önce Service selector'ını). Bu durumda ara tablolar değişir; sonuç aynıdır. Boş bir EndpointSlice'ın `ports` alanını nasıl raporladığı (yukarıdaki "port yok") doğrulanmalı. Betiğin boş namespace'te ve bozuk dosyalarla verdiği çıktı ders öncesi provada (`notes.md` bölüm 6.2) kontrol edilmelidir.
+**Not:** Öğrenci hataları farklı sırayla düzeltebilir (ör. Pod'lar hazır olmadan önce Service selector'ını). Bu durumda ara tablolar değişir; sonuç aynıdır. Boş EndpointSlice'ta betik `0 ready endpoints, port 8080 present: no` yazar (provada doğrulandı). `--method port-forward` da provada `HTTP 200 from svc/shop (port-forward 127.0.0.1:18089)` verdi.
 
 ### 10.11 LAB-04-09 challenge soruları
 

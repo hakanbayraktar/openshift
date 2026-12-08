@@ -3,9 +3,8 @@
 #
 # UPI flow (openshift-docs, enterprise-5.0):
 #   1. openshift-install create manifests --dir <dir>
-#      remove the control plane Machine and compute MachineSet manifests
-#      under openshift/, and check mastersSchedulable in
-#      manifests/cluster-scheduler-02-config.yml
+#      check mastersSchedulable in manifests/cluster-scheduler-02-config.yml:
+#      false for 3 control plane + N compute; a 3-node cluster keeps true.
 #   2. openshift-install create ignition-configs --dir <dir>
 #      -> bootstrap.ign, master.ign, worker.ign, auth/ (all SECRET)
 #   3. Serve the .ign files from the helper httpd (lab-18-03); check them

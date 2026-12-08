@@ -37,7 +37,7 @@ kubectl run client --image=registry.k8s.io/e2e-test-images/agnhost:2.68.0
 
 | Alan | Değer |
 |---|---|
-| Durum | `STATICALLY_VALIDATED` (yalnızca YAML sözdizimi, `ruby -ryaml` ile ayrıştırıldı) |
-| Tarih | 2026-12-07 |
-| Kontrol edilenler | `agnhost` tag listesi `registry.k8s.io/v2/e2e-test-images/agnhost/tags/list` üzerinden okundu: `2.68.0` var, `2.68` yok (2026-12-07) |
-| Kontrol edilmeyenler | `kubectl apply --dry-run` ve gerçek cluster'da çalıştırma; Kubernetes 1.37'nin hata 1'i `strict decoding error` ile reddettiği doğrulanmadı |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Kontrol edilenler | RHEL 10.3 GCP VM, `kind` v0.33.0, Kubernetes v1.37.0: `kubectl apply -f lab-04-09/ --dry-run=server` hatasız; bozuk dosyalardan başlayıp beş düzeltme sırayla uygulandı, her aşamada `check-lab-04-09.sh` beklenen sonucu verdi, son durumda `RESULT: all checks passed`. Düzeltilmiş dosyalar bu klasördekilerle yalnızca `# fix N:` yorumlarında farklı (`diff -u`). Hata 1 Kubernetes 1.37'de `strict decoding error: unknown field "spec.template.spec.ports"` ile reddedildi. `agnhost` tag listesi: `2.68.0` var, `2.68` yok (2026-12-07, 2026-12-08). |
+| Kanıt | `../../evidence/LAB-04-09.md` |

@@ -468,7 +468,7 @@ Beklenen: `No resources found in lab04 namespace.`
 | Tarih | 2026-12-08 |
 | Ortam | RHEL 10.3 GCP VM (ENV-01 benzeri), rootless Podman 6.1.4, `kind` v0.33.0 |
 | Ürün sürümleri | Kubernetes v1.37.0 (`kindest/node:v1.37.0`), `kubectl` v1.37.3, `ubi10/ubi-minimal:10.3` |
-| Kanıt | `evidence/LAB-04-07.md` |
+| Kanıt | Gerçek çıktılar lab metnindeki "Gerçek çıktı" bloklarında; prova özeti: [`evidence/README.md`](../evidence/README.md) (ayrı `evidence/LAB-04-07.md` dosyası yok) |
 | Çözülen engeller | `Europe/Istanbul` saat dilimi node image'ında var (Job adı İstanbul saatine göre üretildi); Job durumları 1.37'de `SuccessCriteriaMet` → `Complete`; `Failed` koşulunun nedeni `BackoffLimitExceeded` (Adım 3) ve `DeadlineExceeded` (Challenge 2); `patch` sonrası `apply` `unchanged` der ve `suspend: true` kalır |
 | Açık engeller | Developer Sandbox'ta kota davranışı denenmedi |
 

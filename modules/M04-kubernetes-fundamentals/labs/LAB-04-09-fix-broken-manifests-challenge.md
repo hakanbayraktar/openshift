@@ -11,7 +11,7 @@ Bu challenge labında size içinde beş kasıtlı hata bulunan üç manifest ver
 | **Uyumlu ortamlar** | ENV-02 — Podman üzerinde `kind` · ENV-00 Developer Sandbox · ENV-01 OpenShift Local |
 | **Gerekli yetki** | Namespace düzeyi (`edit` rolü yeterli) |
 | **Öğrenci başına ortam** | Kendi `kind` cluster'ı veya kendi Sandbox projesi |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 ## Amaç
 
@@ -46,7 +46,7 @@ Beklenen: `kind-m04`, `lab04`, `No resources found…` (OpenShift'te kendi proje
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| ENV-02 — `kind` | DOCUMENTED | — |
+| ENV-02 — `kind` | DOCUMENTED · VM provası: geçti (2026-12-08) | — |
 | ENV-00 Developer Sandbox | DOCUMENTED (doğrulanmadı) | Proje kotası nedeniyle Pod'lar ek bir `FailedCreate` olayı görebilir; bu, kasıtlı hatalardan biri değildir. Container rastgele bir kullanıcı kimliğiyle çalışır; `agnhost serve-hostname` 8080 portunda bundan etkilenmemelidir (doğrulanmadı). |
 | ENV-01 OpenShift Local | DOCUMENTED (doğrulanmadı) | — |
 
@@ -238,6 +238,8 @@ EOF
 
 kubelet önce image'ı çeker, sonra container'ın yapılandırmasını (ortam değişkenleri, volume'lar) hazırlar. Yapılandırma için gereken bir nesne yoksa durum `CreateContainerConfigError` olur (LAB-04-05). `kubectl get configmaps` çıktısındaki adı Deployment'taki başvuruyla karşılaştırın. Kural 2'yi unutmayın: hangisini düzeltmelisiniz?
 
+Eski Pod'lar `ImagePullBackOff` durumunda kalmaya devam eder; `describe` için `CreateContainerConfigError` durumundaki yeni Pod'u seçin (adındaki ReplicaSet kısmı farklıdır).
+
 </details>
 
 <details>
@@ -280,7 +282,7 @@ kubectl exec deploy/shop -- printenv SHOP_TITLE
 | HTTP durum kodu | `200` |
 | Yanıt gövdesi | Yanıt veren Pod'un adı (`shop-…`); birkaç kez çalıştırınca iki farklı ad görebilirsiniz |
 | `SHOP_TITLE` | `M04 Shop` |
-| Bildirimsel bütünlük | `kubectl delete -f . && kubectl apply -f .` sonrası aynı sonuçlar, elle hiçbir ek işlem gerekmeden |
+| Bildirimsel bütünlük | `kubectl delete -f . && kubectl apply -f .` sonrası aynı sonuçlar, elle hiçbir ek işlem gerekmeden (silinen eski Pod'lar ~30 sn `Terminating` görünebilir; onları saymayın) |
 | Teşhis kaydı | Beş satır dolu; her satırda kanıt komutu ve kök neden var |
 
 **Denetim betiği (isteğe bağlı):** Yukarıdaki kontrollerin çoğunu tek seferde yapan salt okunur bir betik vardır:
@@ -302,7 +304,7 @@ Bu tablo kasıtlı hataları değil, onları ararken yapılan yan hataları list
 |---|---|---|
 | Düzeltme yaptınız ama hiçbir şey değişmedi | Dosyayı kaydettiniz ama `kubectl apply` çalıştırmadınız ya da başka dizindesiniz | `pwd`; `kubectl apply -f ~/m04/lab-04-09/` |
 | `kubectl get pods` hiçbir şey göstermiyor | Yanlış namespace veya context | Ön kontroldeki iki komut |
-| Eski Pod'lar `ImagePullBackOff`'ta kalıyor, yenileri geliyor | Deployment yeni bir ReplicaSet oluşturuyor; eski Pod'lar birkaç saniye içinde silinir | `kubectl rollout status deployment/shop` ile bekleyin |
+| Image'ı düzelttiniz ama eski iki Pod `ImagePullBackOff`'ta kalıyor, yanlarında üçüncü bir Pod var | 2 kopyalı Deployment'ta varsayılan güncelleme stratejisi (`maxSurge` 25% → 1, `maxUnavailable` 25% → 0) önce tek bir yeni Pod açar; eski Pod'lar ancak yeni Pod `Ready` olunca silinir. Yeni Pod başka bir hatada (ör. `CreateContainerConfigError`) takılırsa eskiler kalır | Bu bir hata değil; yeni Pod'un durumunu `describe` ile okuyun. Kalan hata düzelince `kubectl rollout status deployment/shop` eskileri de temizler |
 | `kubectl edit` ile düzelttiniz, `delete`/`apply` sonrası hata geri geldi | Canlı nesne değişti, dosya değişmedi | Düzeltmeyi dosyaya taşıyın (Kural 1) |
 | `curl` takılı kalıyor | `-m 3` unutuldu | `Ctrl+C`; `-m 3` ile yeniden |
 | `kubectl exec client` → `pods "client" not found` | İstemci Pod'u oluşturulmadı veya silindi | Hazırlık bölümündeki `kubectl run client` komutu |
@@ -319,7 +321,7 @@ kubectl delete pod client --ignore-not-found
 kubectl get all,configmaps -l app=shop
 ```
 
-Beklenen son çıktı: `No resources found in lab04 namespace.`
+Beklenen son çıktı: `No resources found in lab04 namespace.` Silmeden hemen sonra `shop-…` Pod'ları yaklaşık 30 saniye `Terminating` olarak listelenebilir: agnhost `SIGTERM`'e tepki vermez ve kubelet süre dolunca container'ı sonlandırır (LAB-04-02 Adım 5 notu). Yarım dakika sonra son komutu yeniden çalıştırın.
 
 ### Modül sonu temizliği
 
@@ -357,7 +359,8 @@ Bu lab zaten bir challenge'dır. Erken bitirenler için:
 - **Vurgu:** Bir hatanın diğerini gizlemesi (image hatası, eksik ConfigMap hatasını; selector hatası, port hatasını gizler) gerçek hayatta en sık kafa karıştıran durumdur. "Bir düzeltmeden sonra yeni hata çıkması ilerleme demektir."
 - **Kural 1'in nedeni:** Canlı nesneyi `kubectl edit` ile düzelten öğrenci uygulamayı çalıştırır ama dosya bozuk kalır; "delete + apply" kontrolü bunu ortaya çıkarır. Bunu ilerideki modüllerde GitOps'a (M29) bağlayın.
 - **Takılma noktaları:** `apply` çıktısında yalnızca son satıra bakmak (Deployment hatasını kaçırmak); ConfigMap'in adını Deployment'a uydurmak yerine yeni bir ConfigMap oluşturmak (Kural 2 ihlali, tartışmaya açın); `targetPort`'u `8080` yerine `port`'u değiştirerek "düzeltmeye" çalışmak.
-- **Hata mesajları:** Labdaki ipuçları hata metinlerini birebir vermez; Kubernetes 1.37'deki gerçek metinler dersten önce kendi cluster'ınızda kontrol edilmeli (özellikle katman A'daki `strict decoding error` metni).
+- **Hata mesajları:** Labdaki ipuçları hata metinlerini birebir vermez. Kubernetes 1.37'deki gerçek metinler 2026-12-08 provasında kaydedildi (`evidence/LAB-04-09.md`): katman A `strict decoding error: unknown field "spec.template.spec.ports"`, katman B `... agnhost:2.68: not found` ve `configmap "shop-config" not found`. 1.37'de `describe` olaylarının mesajı `spec.containers{shop}:` önekiyle başlar.
+- **Üç Pod görüntüsü:** Image düzeltildikten sonra sınıfta "neden üç Pod var, eskiler neden silinmiyor?" sorusu gelir. Provada eski iki `ImagePullBackOff` Pod'u, yeni `CreateContainerConfigError` Pod'u `Ready` olmadığı için hata 3 düzelene kadar kaldı (`maxUnavailable` 2 kopyada 0'a yuvarlanır). Bunu LAB-04-03'teki bozuk güncellemeye bağlayın.
 - **Değerlendirme:** Teşhis kaydı, çalışan uygulama kadar önemlidir. Ölçütler `instructor/rubric.md`; cevap anahtarı `instructor/challenge-solutions.md`.
 - **Çözüm dosyaları ve prova:** Düzeltilmiş manifest'ler `instructor/solutions/lab-04-09/` altındadır; her düzeltme `# fix N:` yorumuyla işaretlidir. Dersten önce bu dosyaları kendi cluster'ınızda uygulayıp `scripts/m04/check-lab-04-09.sh --namespace lab04` ile denetleyin; betiğin hepsini geçmesi, çözümün ve betiğin birbiriyle tutarlı olduğunu gösterir. Ardından bozuk dosyalarla (`labs/files/lab-04-09/`) başlayıp betiğin hangi kontrollerde başarısız olduğunu görün; öğrencilere ipucu verirken bu çıktı işinize yarar. Çözüm klasörünü öğrencilerle paylaşmayın.
 - Ayrıntılı zaman planı: `instructor/notes.md`.
@@ -366,12 +369,12 @@ Bu lab zaten bir challenge'dır. Erken bitirenler için:
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, `agnhost:2.68.0` (hedef) |
-| Kanıt | — (`evidence/LAB-04-09/` henüz yok) |
-| Açık engeller | Beş hatanın 1.37'de tam olarak beklenen katmanda ve sırada görünmesi (girinti hatasının `apply` tarafından reddedilmesi, image hatasından sonra `CreateContainerConfigError` görünmesi) ve hata metinleri; Sandbox'ta kota ve rastgele UID etkisi — doğrulanmalı |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3 GCP VM, rootless Podman 6.1.4, `kind` v0.33.0, kube-proxy `nftables` |
+| Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, `agnhost:2.68.0` |
+| Kanıt | `evidence/LAB-04-09.md` (VM provası); beş hata beklenen katmanda ve sırada göründü, denetim betiği her aşamada beklenen sonucu verdi |
+| Açık engeller | ENV-00 Sandbox'ta kota ve rastgele UID etkisi, ENV-01 OpenShift Local — doğrulanmadı |
 
 ## Kaynaklar
 

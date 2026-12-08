@@ -544,7 +544,7 @@ Beklenen: `No resources found in lab04 namespace.`
 | Tarih | 2026-12-08 |
 | Ortam | RHEL 10.3 GCP VM, rootless Podman 6.1.4, `kind` v0.33.0 |
 | Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, agnhost 2.68.0, `ubi10/httpd-24:10.3`, `ubi10/ubi-minimal:10.3` |
-| Kanıt | `evidence/LAB-04-06.md` (VM provası); `OOMKilled` rootless `kind`'da çalıştı |
+| Kanıt | Gerçek çıktılar lab metnindeki "Gerçek çıktı" bloklarında; prova özeti: [`evidence/README.md`](../evidence/README.md) (ayrı `evidence/LAB-04-06.md` dosyası yok); `OOMKilled` rootless `kind`'da çalıştı |
 | Açık engeller | Sandbox'ta kota davranışı; macOS/Windows'ta bellek limiti — doğrulanmalı |
 
 ## Kaynaklar
