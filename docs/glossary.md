@@ -127,6 +127,7 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | trust store | güven deposu | güven deposu | M02 |
 | user-mode networking | user-mode ağ kipi (OpenShift Local'da VM ağ yığınının host'taki kullanıcı servisinde çalışması) | user-mode ağ kipi | M16 |
 | virtual IP (VIP) | sanal IP (belirli bir makineye bağlı olmayan, cluster içinde sağlıklı bir node'a taşınan IP adresi) | VIP | M16 |
+| wildcard certificate | joker sertifika (`*.apps.<alan>` gibi bir alt alan adındaki bütün adlara geçerli TLS sertifikası; OpenShift router'ının varsayılan sertifikası) | joker sertifika | M07 |
 | wildcard record | joker kayıt | joker kayıt | M02 |
 
 ## Container
@@ -180,6 +181,8 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | admission control | kabul denetimi (kimlik doğrulama ve yetkilendirme sonrası isteği doğrulayan veya değiştiren API sunucusu aşaması; kota, `LimitRange`, SCC burada devreye girer) | kabul denetimi (admission control) | M06 |
 | annotation | açıklama (seçim için kullanılmayan anahtar–değer bilgisi; metindeki "Açıklama:" paragraflarıyla karıştırmayın) | annotation | M04 |
 | API server | API sunucusu | API sunucusu | M04 |
+| blue-green deployment | mavi-yeşil dağıtım (yeni sürümü eskisinin yanında tam kapasiteyle hazırlayıp trafiği tek hamlede çevirme; geri dönüş de tek hamledir) | mavi-yeşil | M07 |
+| canary release | kanarya yayını (yeni sürüme trafiğin önce küçük bir payını verip ölçerek kademeli artırma) | kanarya | M07 |
 | certificate signing request (CSR) | sertifika imzalama isteği (node'un kubelet sertifikası için API'ye gönderdiği istek) | CSR | M16 |
 | cluster | küme | cluster | M04 |
 | `ClusterIP` | `ClusterIP` (yalnızca cluster içinden erişilen sanal IP'li Service türü; varsayılan) | `ClusterIP` | M04 |
@@ -211,7 +214,9 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | liveness probe | canlılık sağlık kontrolü (başarısız olursa container yeniden başlatılır) | liveness probe | M04 |
 | `LoadBalancer` | `LoadBalancer` (harici yük dengeleyici isteyen Service türü) | `LoadBalancer` | M04 |
 | manifest | bildirim dosyası | manifest | M04 |
+| `maxSurge` / `maxUnavailable` | RollingUpdate ayarları: geçişte istenen kopya sayısının üstünde açılabilecek en fazla Pod (`maxSurge`, yukarı yuvarlanır) ve altına düşülebilecek en fazla Pod (`maxUnavailable`, aşağı yuvarlanır); varsayılan ikisi de %25 | `maxSurge`, `maxUnavailable` | M07 |
 | namespace (Kubernetes) | ad alanı | namespace | M04 |
+| `NetworkPolicy` | ağ politikası (seçilen Pod'lara hangi Pod ve projelerden bağlantı gelebileceğini belirleyen nesne; politikalar toplanır, bir Pod seçildiği anda yalnızca izin verilen bağlantıları kabul eder) | `NetworkPolicy` | M07 |
 | node | düğüm | node | M04 |
 | `NodePort` | `NodePort` (her node'da 30000–32767 aralığından bir port açan Service türü) | `NodePort` | M04 |
 | `OOMKilled` | `OOMKilled` (bellek limitini aşan container'ın çekirdek tarafından öldürülmesi, çıkış kodu 137; çevrilmez) | `OOMKilled` | M04 |
@@ -225,10 +230,12 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | readiness probe | hazır olma sağlık kontrolü (başarısız olursa Pod Service'ten çıkarılır, yeniden başlatılmaz) | readiness probe | M04 |
 | reclaim policy | geri kazanma ilkesi (`reclaimPolicy`: PVC silinince PV'nin akıbetini belirler) | `reclaimPolicy` | M04 |
 | reconciliation loop | uzlaştırma döngüsü (denetleyicinin gerçek durumu istenen duruma yaklaştırma döngüsü) | uzlaştırma döngüsü | M04 |
+| Recreate strategy | yeniden oluşturma stratejisi (önce bütün eski Pod'ları kapatıp sonra yenilerini açan Deployment stratejisi; arada kesinti olur) | Recreate | M07 |
 | `ReplicaSet` | `ReplicaSet` (belirli sayıda özdeş Pod'u ayakta tutan denetleyici nesnesi) | `ReplicaSet` | M04 |
 | resource limit | kaynak sınırı | limit | M04 |
 | resource request | kaynak isteği | request | M04 |
 | `ResourceQuota` | kaynak kotası (bir projedeki toplam CPU, bellek, depolama veya nesne sayısına konan üst sınır) | `ResourceQuota`, kota | M06 |
+| revision | revizyon (Deployment'ın Pod şablonundaki her değişiklikte oluşan, bir ReplicaSet'e karşılık gelen numaralı sürüm; kopya sayısını değiştirmek revizyon oluşturmaz) | revizyon | M07 |
 | `Role` / `RoleBinding` | rol (bir proje içindeki izin listesi) / rol bağlaması (bir rolü kullanıcıya, gruba veya servis hesabına bağlayan nesne) | `Role`, `RoleBinding` | M06 |
 | Role-Based Access Control (RBAC) | rol tabanlı erişim denetimi (kimlerin hangi kaynaklarda hangi işlemleri yapabileceğini roller ve rol bağlamalarıyla belirleyen yetkilendirme modeli) | RBAC | M06 |
 | rolling update | yuvarlanan güncelleme (Pod'ların yeni sürümle kademeli değiştirilmesi) | yuvarlanan güncelleme | M04 |
@@ -252,12 +259,15 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | `Route` | `Route` (OpenShift'in dış HTTP/HTTPS trafiğini bir Service'e yönlendiren kaynağı; çevrilmez) | `Route` | M05 |
 | `admin` / `edit` / `view` (project roles) | OpenShift varsayılan proje rolleri (`admin` projeyi ve rol bağlamalarını yönetir, kota değiştiremez; `edit` uygulama kaynaklarını yönetir, rolleri göremez; `view` yalnızca okur) | `admin`, `edit`, `view` | M06 |
 | Agent-based Installer (ABI) | Agent tabanlı kurulum programı (ISO üreterek bağlantısız ortamlarda da çalışan yerel kurulum yöntemi) | Agent-based Installer | M16 |
+| `alternateBackends` | Route'un ek hedefleri (birincil Service'e ek olarak en fazla 3 Service; her biri 0–256 arası göreli ağırlık alır; `oc set route-backends` ile yönetilir) | `alternateBackends` | M07 |
 | `api-int` | yalnızca cluster içinden kullanılan API sunucusu adı (`api-int.<cluster>.<alan>`) | `api-int` | M16 |
 | arbiter node | iki node'lu topolojide etcd çoğunluğunu sağlayan, iş yükü çalıştırmayan küçük üçüncü node | arbiter node | M16 |
 | Assisted Installer | Hybrid Cloud Console üzerinden web arayüzüyle yürütülen kurulum hizmeti | Assisted Installer | M16 |
 | bootstrap-in-place | tek node'lu OpenShift'te (SNO) ayrı bootstrap makinesi olmadan kurulumun node'un kendi üzerinde yapılması | bootstrap-in-place | M16 |
 | bootstrap machine | bootstrap makinesi (kurulum sırasında geçici etcd ve geçici control plane'i taşıyan, işi bitince kapatılan makine) | bootstrap makinesi | M16 |
+| `Build` | `Build` (bir `BuildConfig`'in tek bir çalıştırması; bir build Pod'u ile yürür, `BUILDCONFIG-NUMARA` adını alır; çevrilmez) | `Build` | M07 |
 | `BuildConfig` | `BuildConfig` (OpenShift'te kaynak koddan veya Containerfile'dan imaj üretim tarifini tanımlayan nesne; çevrilmez) | `BuildConfig` | M06 |
+| builder image | builder image'ı (S2I'da kaynak kodu derleyip çalıştırılabilir image'a dönüştüren `assemble`/`run` betiklerini içeren dil image'ı, ör. `openshift/python:3.12-ubi9`) | builder image | M07 |
 | bundle (OpenShift Local) | OpenShift Local'ın önceden kurulmuş cluster disk görüntüsünü ve meta verisini taşıyan arşiv (`.crcbundle`) | bundle | M16 |
 | catalog source | katalog kaynağı (OLM'in Operator listesini okuduğu `CatalogSource` nesnesi) | `CatalogSource` | M05 |
 | CentOS Stream | CentOS Stream (Fedora ile RHEL arasındaki "orta akış" dağıtımı) | CentOS Stream | M05 |
@@ -271,6 +281,7 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | compact cluster | üç control plane node'unun iş yükü de çalıştırdığı, worker'sız üç node'lu topoloji | compact cluster | M16 |
 | `ControlPlaneMachineSet` | `ControlPlaneMachineSet` (control plane Machine nesnelerinin sayısını ve şablonunu bildirimsel olarak yöneten Machine API kaynağı; çevrilmez) | `ControlPlaneMachineSet` | M17 |
 | `CredentialsRequest` | `CredentialsRequest` (bir cluster bileşeninin bulut sağlayıcıda ihtiyaç duyduğu izinleri bildiren, Cloud Credential Operator'ın okuduğu nesne; çevrilmez) | `CredentialsRequest` | M17 |
+| `DeploymentConfig` | `DeploymentConfig` (OpenShift'e özgü eski dağıtım nesnesi; 4.14'ten beri kullanımdan kaldırılmış (deprecated) durumda, yeni uygulamalarda `Deployment` kullanılır; çevrilmez) | `DeploymentConfig` | M07 |
 | Developer Sandbox | Developer Sandbox (Red Hat'in 30 günlük, ücretsiz, paylaşımlı OpenShift ortamı) | Sandbox | M00 |
 | disconnected installation (restricted network) | bağlantısız kurulum (internete erişmeden iç ağdaki mirror registry ile yapılan kurulum) | bağlantısız kurulum | M16 |
 | discovery ISO | Assisted Installer'ın host'ları tanıyıp kuruluma hazırlamak için ürettiği açılış görüntüsü | discovery ISO | M16 |
@@ -284,12 +295,16 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | hosted control planes (HCP) | barındırılan control plane (control plane ayrı bir yönetim cluster'ında çalışır) | HCP | M05 |
 | idling | boşta bekletme (kullanılmayan uygulamaların kaynak tüketmemesi için ölçeğinin sıfıra indirilmesi; Developer Sandbox'ta 12 saat kesintisiz çalışan Pod'lar durdurulur) | boşta bekletme (idling) | M06 |
 | Ignition | Ignition (RHCOS'un ilk açılış yapılandırma aracı) | Ignition | M05 |
+| image change trigger | image değişikliği tetikleyicisi (bir `ImageStreamTag` yeni image'a işaret edince Deployment'ı veya build'i kendiliğinden güncelleyen tetikleyici; Deployment'ta `image.openshift.io/triggers` annotation'ı ile tanımlanır) | image tetikleyicisi | M07 |
 | `ImageStream` | `ImageStream` (OpenShift'in container image'larına soyut ad, etiket izleme ve otomatik tetikleme katmanı ekleyen nesnesi; çevrilmez) | `ImageStream` | M06 |
+| `ImageStreamTag` | `ImageStreamTag` (bir `ImageStream`'in belirli bir image digest'ine işaret eden etiketi, ör. `notes-api:v1`; kısaca istag; çevrilmez) | `ImageStreamTag`, istag | M07 |
 | immutable operating system | değişmez işletim sistemi (paket paket değil, bütün olarak güncellenen işletim sistemi) | değişmez işletim sistemi | M05 |
 | infraID | altyapı kimliği (cluster adından ve rastgele bir sonekten oluşan, bulut kaynaklarının ad ve etiketlerinde kullanılan kimlik) | altyapı kimliği (infraID) | M17 |
+| `insecureEdgeTerminationPolicy` | güvensiz istek politikası (TLS'li bir Route'a düz HTTP ile gelen isteğe ne yapılacağı: `None` (varsayılan), `Allow`, `Redirect`) | `insecureEdgeTerminationPolicy` | M07 |
 | `install-config.yaml` | kurulum yapılandırma dosyası (cluster adı, alan adı, ağ, platform ve makine sayılarını tutan, kurulumda tüketilen YAML) | `install-config.yaml` | M16 |
 | installation program (`openshift-install`) | kurulum programı (kurulum dosyalarını adım adım cluster'a dönüştüren, tek bir release image'a sabitli Go programı) | kurulum programı, `openshift-install` | M16 |
 | installer-provisioned infrastructure (IPI) | installer tarafından sağlanan altyapı (sunucu, ağ, DNS ve yük dengeleyiciyi kurulum programının oluşturduğu yöntem) | IPI | M16 |
+| internal registry | dahili registry (cluster'ın içinde çalışan, build çıktılarının gönderildiği imaj deposu: `image-registry.openshift-image-registry.svc:5000`) | dahili registry | M07 |
 | KubeVirt | KubeVirt (Kubernetes üzerinde VM çalıştıran upstream proje) | KubeVirt | M05 |
 | lifecycle | yaşam döngüsü (tam destek, bakım desteği, uzatılmış destek, ömür sonu evreleri) | yaşam döngüsü | M05 |
 | Machine Config Operator (MCO) | makine yapılandırma Operator'ı (RHCOS node yapılandırmasını yönetir) | MCO | M05 |
@@ -310,12 +325,14 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | OpenShift Virtualization Engine (OVE) | OpenShift Virtualization Engine (yalnızca VM çalıştırmak için OpenShift paketi) | OVE | M05 |
 | Operator | Operator (bir yazılımın kurulum ve işletme bilgisini koda döken denetleyici; çevrilmez) | Operator | M05 |
 | Operator Lifecycle Manager (OLM) | Operator yaşam döngüsü yöneticisi | OLM | M05 |
+| passthrough TLS termination | passthrough TLS sonlandırma (router TLS'i çözmez, bağlantıyı SNI'deki ada göre Pod'a olduğu gibi geçirir; istemci Pod'un sertifikasını görür) | passthrough | M07 |
 | perspective | görünüm, perspektif (Web Console'daki rol odaklı menü düzeni; OpenShift 4.19'dan itibaren birleşiktir ve Developer perspektifi varsayılan olarak kapalıdır) | görünüm, perspektif | M06 |
 | platform type | platform türü (`install-config.yaml`'daki `platform:` alanı; installer'ın altyapıyla bütünleşme düzeyini belirler) | platform türü | M16 |
 | preset (OpenShift Local) | OpenShift Local'ın çalıştıracağı ürün profili (`openshift`, `microshift`, `okd`) | preset | M16 |
 | `ProjectRequest` | proje talebi (normal bir kullanıcının yeni OpenShift projesi açmak için API sunucusuna gönderdiği istek; `oc new-project` bu kaynağı kullanır) | `ProjectRequest` | M06 |
 | pull secret | pull secret (Red Hat registry'lerinden image çekmeye yarayan, hesaba özel kimlik dosyası; paroladır) | pull secret | M00 |
 | Quick create | hızlı oluşturma menüsü (Web Console üst çubuğundaki **+** simgesi: **Import YAML**, **Import from Git**, **Container images**) | Quick create | M06 |
+| re-encrypt TLS termination | yeniden şifrelemeli TLS sonlandırma (router istemciyle kendi sertifikasıyla TLS konuşur, Pod'a yeni bir TLS bağlantısı açar) | re-encrypt | M07 |
 | Red Hat Customer Portal | Red Hat Customer Portal (`access.redhat.com`) | Customer Portal | M05 |
 | Red Hat Ecosystem Catalog | Red Hat Ecosystem Catalog (`catalog.redhat.com`) | Ecosystem Catalog | M05 |
 | Red Hat Enterprise Linux CoreOS (RHCOS) | RHCOS (OpenShift node'larının değişmez işletim sistemi) | RHCOS | M05 |
@@ -325,12 +342,14 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | registry service account | registry hizmet hesabı (`registry.redhat.io` için kişisel parola yerine kullanılan kimlik) | registry service account | M05 |
 | release image | sürüm imajı (bir OpenShift sürümünün bütün bileşen image'larını ve manifest'lerini tek digest altında toplayan image) | release image | M16 |
 | rendezvous host | Agent-based kurulumda Assisted Service'i çalıştıran ve bootstrap rolünü üstlenen control plane host'u | rendezvous host | M16 |
+| router | router (OpenShift'in HAProxy tabanlı Ingress Controller'ı; `*.apps` adlarına gelen trafiği Route'lara göre Pod'lara iletir) | router | M07 |
 | rpm-ostree | rpm-ostree (RHCOS'ta değişmez, katmanlı işletim sistemi güncellemesi) | `rpm-ostree` | M05 |
 | sample | örnek uygulama (Software Catalog içinde hazır Git deposu ve builder image ile gelen, hızlıca dağıtılabilen örnek şablon) | örnek uygulama (sample) | M06 |
 | Security Context Constraints (SCC) | güvenlik bağlamı kısıtı (Pod'un hangi kullanıcı ve yetkilerle çalışabileceğini belirleyen OpenShift kuralı) | SCC | M05 |
 | self-managed | kendi yönettiğiniz (cluster'ı kendi altyapınızda sizin kurup işlettiğiniz model) | kendi yönettiğiniz | M05 |
 | `self-provisioner` | kullanıcının `ProjectRequest` (`oc new-project`) ile kendi projesini açmasına izin veren varsayılan cluster rolü | `self-provisioner` | M06 |
 | self-support | kendi kendine destek (destek vakası açılamayan destek düzeyi) | kendi kendine destek | M05 |
+| service serving certificate | servis sertifikası (bir Service'e annotation eklenince OpenShift'in service CA'sının `<servis>.<proje>.svc` adına ürettiği ve Secret olarak verdiği TLS sertifikası; kendiliğinden yenilenir) | service serving certificate | M07 |
 | session stickiness | oturum yapışkanlığı (Route çerezinin istemciyi aynı Pod'a götürmesi) | oturum yapışkanlığı | M05 |
 | Single Node OpenShift (SNO) | tek node'lu OpenShift (control plane ve worker rollerinin tek makinede olduğu, HA'sız topoloji) | SNO | M16 |
 | software catalog | software catalog (Web Console'da Operator'ların, örnek uygulamaların (sample), builder image'ların, Helm chart'larının ve şablonların bulunup kurulduğu katalog; eski adları OperatorHub ve Developer Catalog) | software catalog | M05 |
@@ -342,3 +361,4 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | user-provisioned infrastructure (UPI) | kullanıcı tarafından sağlanan altyapı (tüm altyapıyı sizin hazırladığınız, installer'ın yalnızca Ignition ürettiği yöntem) | UPI | M16 |
 | Web Console | web konsolu (OpenShift'in tarayıcı arayüzü) | Web Console | M05 |
 | web terminal | web terminali (Web Console üst çubuğundan açılan, kendi Pod'u içinde `oc` kurulu tarayıcı tabanlı komut satırı; Web Terminal Operator gerektirir) | web terminali (web terminal) | M06 |
+| webhook trigger | webhook tetikleyicisi (Git sağlayıcısı bir push olayını BuildConfig'in webhook adresine bildirdiğinde build başlatan tetikleyici; adres gizli bir değer içerir) | webhook tetikleyicisi | M07 |

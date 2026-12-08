@@ -1,0 +1,488 @@
+# LAB-07-03 — Route TLS Sonlandırma Türleri
+
+Bu labda TLS'i kendisi sunan küçük bir test uygulamasını (`tls-app`) OpenShift'in ürettiği bir service serving certificate ile çalıştırırsınız. Aynı uygulamayı passthrough ve re-encrypt Route'larıyla açar, LAB-07-02'deki edge Route ile karşılaştırırsınız. Her türde istemcinin **kimin sertifikasını** gördüğünü `openssl` ile kendiniz ölçersiniz.
+
+| | |
+|---|---|
+| **Modül** | M07 — Uygulama Dağıtımı |
+| **Seviye** | Seviye 1 |
+| **Süre** | ~30 dk |
+| **Uyumlu ortamlar** | ENV-01 OpenShift Local (önerilen) · ENV-00 Developer Sandbox (passthrough, re-encrypt ve service serving certificate izinleri **doğrulanmalı**) |
+| **Gerekli yetki** | developer (kendi projeniz) |
+| **Öğrenci başına ortam** | Kendi OpenShift Local'ı veya kendi Sandbox projesi |
+| **Doğrulama durumu** | DOCUMENTED |
+
+## Amaç
+
+Bu lab sonunda:
+
+- Bir Service'e annotation ekleyerek service serving certificate **üretebilecek** ve sertifikanın kime ait olduğunu **okuyabileceksiniz**.
+- Passthrough ve re-encrypt Route'ları **oluşturabileceksiniz**.
+- Edge, passthrough ve re-encrypt'te istemcinin gördüğü sertifikayı `openssl` ile **karşılaştırabilecek** ve farkı **açıklayabileceksiniz**.
+- Bir senaryo için hangi TLS türünün uygun olduğunu gerekçesiyle **seçebileceksiniz**.
+
+## Seviye & Süre
+
+- **Seviye:** Seviye 1 · **Tür:** rehberli
+- **Hazırlık:** 3 dk · **Uygulama:** ~22 dk · **Temizlik:** 5 dk · challenge (isteğe bağlı) 10 dk
+
+## Ön Koşullar
+
+- [ ] Ders notunun 5.5 bölümünü okudunuz.
+- [ ] LAB-07-02 tamamlandı: `hello-web` Deployment/Service, `hello-web-secure` edge Route'u ve `m07-client` Pod'u duruyor. LAB-07-02 ek adımının NetworkPolicy'leri silindi.
+- [ ] `openssl` komutu çalıştığınız makinede var (ENV-01'de VM'de vardır; macOS'ta vardır; Windows'ta yoksa Adım 1'deki notu okuyun).
+- [ ] Kurs reposunun hazır lab dosyalarına erişiyorsunuz (`M07_FILES`; Adım 2 ve 3'teki manifest'ler buradan uygulanır).
+- [ ] Ön kontrol:
+
+```bash
+oc whoami
+oc project -q
+oc get route hello-web-secure
+oc get pod m07-client
+openssl version
+M07_FILES=~/openshift/modules/M07-application-deployment/labs/files
+ls "$M07_FILES/lab-07-03"
+```
+
+**Açıklama:** Son iki satır `M07_FILES` değişkenini tanımlar ve `tls-app-service.yaml` ile `tls-app-deployment.yaml` dosyalarını listeler. Repo bu makinede yoksa `git clone https://github.com/hakanbayraktar/openshift.git ~/openshift` ile klonlayın; klonlayamıyorsanız `M07_FILES=https://raw.githubusercontent.com/hakanbayraktar/openshift/main/modules/M07-application-deployment/labs/files` tanımlayın (`oc apply -f` web adresini kabul eder; `ls` ve `cat` yerine `curl -s` kullanırsınız).
+
+**Hızlı kurulum (LAB-07-02'yi yapmadıysanız):**
+
+```bash
+APP_IMAGE=registry.access.redhat.com/ubi10/httpd-24:10.3
+oc create deployment hello-web --image="$APP_IMAGE" --port=8080
+oc expose deployment hello-web --port=8080
+oc create route edge hello-web-secure --service=hello-web --insecure-policy=Redirect
+oc run m07-client --image=registry.k8s.io/e2e-test-images/agnhost:2.68.0 --labels=app=m07-client --restart=Never
+oc rollout status deployment/hello-web --timeout=180s
+```
+
+**Açıklama:** LAB-07-01 ve LAB-07-02'nin bu labda gereken kısmıdır. ENV-01'de önce `oc new-project lab07-web` (veya `oc project lab07-web`) çalıştırın.
+
+## Uyumlu Ortamlar
+
+| Ortam | Durum | Bilinen kısıtlar |
+|---|---|---|
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED (önerilen) | Bütün adımlar VM'in içinde. Router sertifikası kendinden imzalıdır. Adımlar GCP VM'de prova edilecek. |
+| ENV-00 — Developer Sandbox | DOCUMENTED, kısmen doğrulanmalı | Service serving certificate annotation'ı, passthrough ve re-encrypt Route oluşturma izni **doğrulanmalı**. Bir adım `Forbidden` ile reddedilirse hatayı `field-notes.md`'ye yazın ve labı ENV-01'de yapın. Route'lar internetten herkese açıktır. |
+
+> **Not:** Bu labın Sandbox'ta çalıştığına dair kayıtlı bir çıktı henüz yok. İlk kez Sandbox'ta deneyen kişi sonucu `field-notes.md`'ye yazar.
+
+## Senaryo
+
+Güvenlik ekibi "kullanıcı ile uygulama arasındaki trafik cluster içinde de şifreli olsun" diyor. Uygulama ekibi ise "TLS'i uygulamada mı, router'da mı sonlandıralım?" diye soruyor. Karar vermeden önce üç seçeneği aynı uygulama üzerinde yan yana kurup istemcinin gerçekte neyi gördüğünü ölçeceksiniz.
+
+```mermaid
+flowchart LR
+    C["curl / openssl"] -->|"edge: router sertifikası"| R["Router"]
+    C -->|"passthrough: Pod sertifikası"| R
+    C -->|"re-encrypt: router sertifikası"| R
+    R -->|"HTTP"| HW["hello-web :8080"]
+    R -->|"aynı TLS bağlantısı"| T["tls-app :8443<br/>(service serving cert)"]
+    R -->|"yeni TLS bağlantısı"| T
+```
+
+Oluşturulacaklar: `tls-app` Service'i, `tls-app-cert` Secret'ı (OpenShift üretir), `tls-app` Deployment'ı, `tls-app-passthrough` ve `tls-app-reencrypt` Route'ları. Hepsi `app=tls-app` etiketini taşır ve temizlikte silinir.
+
+---
+
+## Adımlar
+
+### Adım 1 — Ortamınıza göre `curl` ve sertifika okuma ayarı
+
+Bu labda birden fazla Route adresine istek göndereceğiniz için ENV-01'de LAB-07-02'deki `--resolve` yerine bütün adları kapsayan `--connect-to` seçeneğini kullanacaksınız. **Ortamınıza uyan bloğu** çalıştırın.
+
+**ENV-00 (kendi bilgisayarınızda):**
+
+```bash
+CURL_OPTS=()
+unset TLS_CONNECT
+```
+
+**ENV-01 (VM'in içinde):**
+
+```bash
+CURL_OPTS=(-k --connect-to ::127.0.0.1:)
+TLS_CONNECT=127.0.0.1:443
+```
+
+**Açıklama:**
+
+- `--connect-to ::127.0.0.1:`: `curl`'e "hangi ad ve port istenirse istensin, bağlantıyı `127.0.0.1`'in aynı portuna aç" der. Boş bırakılan alanlar "her ad" ve "her port" anlamına gelir. TLS'te gönderilen ad (SNI) ve `Host` başlığı değişmez; router hangi Route'a gideceğini yine adresteki addan anlar. LAB-07-02'deki `--resolve AD:PORT:IP`'nin bütün adlar için geçerli biçimidir.
+- `-k`: Sertifika doğrulamasını atlar. Bu labda sertifikayı ayrıca `openssl` ile **bilerek** inceleyeceğiz.
+- `TLS_CONNECT`: Aşağıdaki `show_cert` yardımcısının bağlanacağı adres. ENV-01'de router `127.0.0.1:443`'tedir; ENV-00'da değişken tanımlı olmadığında Route adının kendisi kullanılır.
+
+Şimdi sertifika okuma yardımcısını tanımlayın (iki ortamda aynı):
+
+```bash
+show_cert() {
+  openssl s_client -connect "${TLS_CONNECT:-$1:443}" -servername "$1" </dev/null 2>/dev/null \
+    | openssl x509 -noout -subject -issuer
+}
+```
+
+**Açıklama:** `show_cert AD` ders notu 5.5.7'deki komutu çalıştırır: `AD` için SNI göndererek TLS bağlantısı açar (`-servername`) ve sunulan sertifikanın konusunu (`subject`) ve imzalayanını (`issuer`) yazar. `${TLS_CONNECT:-$1:443}`, "`TLS_CONNECT` tanımlıysa onu, değilse `AD:443`'ü kullan" demektir. Fonksiyon yalnızca bu terminal oturumunda yaşar; yeni bir terminal açarsanız yeniden tanımlayın.
+
+> **Not (Windows):** PowerShell'de `openssl` yoksa sertifika adımlarını `curl.exe -vk https://AD/ 2>&1 | Select-String "subject|issuer"` ile yapabilirsiniz (çıktı biçimi `curl` sürümüne göre değişir) veya labı ENV-01 VM'inde yapın.
+
+İlk ölçümü bilinen bir Route ile yapın:
+
+```bash
+SECURE_HOST=$(oc get route hello-web-secure -o jsonpath='{.spec.host}')
+show_cert "$SECURE_HOST"
+```
+
+**Örnek çıktı (ENV-01):**
+
+```text
+subject=CN=*.apps-crc.testing
+issuer=CN=ingress-operator@1764900000
+```
+
+**Doğrulama:** Bir `subject` ve bir `issuer` satırı görüyorsunuz. Konu bir joker addır (`*.apps…`): bu, router'ın varsayılan sertifikasıdır (ders notu 5.5.6). ENV-00'da imzalayanın genel olarak güvenilen bir CA olması beklenir (doğrulanmalı).
+
+### Adım 2 — Service'i oluşturun ve sertifika isteyin
+
+```bash
+cat "$M07_FILES/lab-07-03/tls-app-service.yaml"
+oc apply -f "$M07_FILES/lab-07-03/tls-app-service.yaml"
+oc annotate service tls-app service.beta.openshift.io/serving-cert-secret-name=tls-app-cert
+oc get secret tls-app-cert
+```
+
+**Dosya (`tls-app-service.yaml`, tamamı):**
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: tls-app
+  labels:
+    app: tls-app
+spec:
+  selector:
+    app: tls-app
+  ports:
+  - name: https
+    port: 8443
+    targetPort: 8443
+```
+
+**Açıklama:**
+
+- Service'i YAML dosyasıyla oluşturuyoruz çünkü portuna bir **ad** (`https`) vermek istiyoruz; Route'lar bu adla porta işaret edecek (`--port=https`). `cat` dosyayı uygulamadan önce okumanızı sağlar (`M07_FILES` bir web adresiyse `cat` yerine `curl -s`).
+- `oc annotate service … serving-cert-secret-name=tls-app-cert`: OpenShift'in `service-ca` denetleyicisinden bu Service için bir sertifika ister. Denetleyici birkaç saniye içinde aynı projede `tls-app-cert` adlı bir Secret oluşturur (ders notu 5.5.5).
+- `oc get secret tls-app-cert`: Secret'ın oluştuğunu gösterir. `TYPE` sütununda `kubernetes.io/tls`, `DATA` sütununda `2` (`tls.crt` ve `tls.key`) beklenir.
+
+**Örnek çıktı:**
+
+```text
+service/tls-app created
+service/tls-app annotated
+NAME           TYPE                DATA   AGE
+tls-app-cert   kubernetes.io/tls   2      3s
+```
+
+Secret hemen görünmezse birkaç saniye bekleyip son komutu tekrarlayın. `Forbidden` hatası alırsanız (ENV-00) bkz. Sık Karşılaşılan Hatalar.
+
+Şimdi sertifikanın **kime** verildiğini okuyun. Yalnızca sertifikayı (`tls.crt`) açıyoruz; özel anahtarı (`tls.key`) asla ekrana yazdırmayın:
+
+```bash
+oc get secret tls-app-cert -o jsonpath='{.data.tls\.crt}' | base64 -d \
+  | openssl x509 -noout -text | grep -E 'Issuer:|Subject:|DNS:|Not After'
+oc get service tls-app -o jsonpath='{.metadata.annotations}{"\n"}'
+```
+
+**Açıklama:** `jsonpath='{.data.tls\.crt}'` Secret'tan yalnızca sertifika alanını alır (alan adındaki nokta `\.` ile kaçırılır). Secret içeriği base64 ile kodludur; `base64 -d` çözer (eski macOS sürümlerinde `base64 -D`). `openssl x509 -text` sertifikayı okunur hale getirir, `grep` ilgili satırları seçer. İkinci komut Service'e eklenen annotation'ları gösterir; sizin eklediğinize ek olarak denetleyicinin eklediği `serving-cert-signed-by` annotation'ını görürsünüz.
+
+**Örnek çıktı:**
+
+```text
+        Issuer: CN=openshift-service-serving-signer@1764900000
+            Not After : Dec  7 10:15:00 2028 GMT
+        Subject: CN=tls-app.lab07-web.svc
+                DNS:tls-app.lab07-web.svc, DNS:tls-app.lab07-web.svc.cluster.local
+{"service.beta.openshift.io/serving-cert-secret-name":"tls-app-cert","service.beta.openshift.io/serving-cert-signed-by":"openshift-service-serving-signer@1764900000"}
+```
+
+**Doğrulama:** Sertifika `tls-app.<proje>.svc` iç adı için verilmiş ve OpenShift'in service CA'sı tarafından imzalanmış. Route'un dış adı (`…apps…`) sertifikada **yok**. Bunu aklınızda tutun.
+
+> **Uyarı:** `oc get secret tls-app-cert -o yaml` özel anahtarı (base64 kodlu ama şifresiz) ekrana basar. Ekran paylaşırken, not alırken veya `evidence/`'a çıktı koyarken bu komutu kullanmayın.
+
+### Adım 3 — TLS sunan uygulamayı başlatın
+
+```bash
+cat "$M07_FILES/lab-07-03/tls-app-deployment.yaml"
+oc apply -f "$M07_FILES/lab-07-03/tls-app-deployment.yaml"
+oc rollout status deployment/tls-app --timeout=120s
+```
+
+**Dosyadan alıntı (`tls-app-deployment.yaml`, container ve volume bölümü):**
+
+```yaml
+      containers:
+      - name: tls-app
+        image: registry.k8s.io/e2e-test-images/agnhost:2.68.0
+        args:
+        - netexec
+        - --http-port=8443
+        - --tls-cert-file=/etc/tls/tls.crt
+        - --tls-private-key-file=/etc/tls/tls.key
+        ports:
+        - name: https
+          containerPort: 8443
+        readinessProbe:
+          httpGet:
+            path: /hostname
+            port: 8443
+            scheme: HTTPS
+          periodSeconds: 5
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+          runAsNonRoot: true
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - name: tls
+          mountPath: /etc/tls
+          readOnly: true
+      volumes:
+      - name: tls
+        secret:
+          secretName: tls-app-cert
+```
+
+**Açıklama:**
+
+- Dosyanın başı (alıntıda yok): `apps/v1` `Deployment`, adı `tls-app`, `replicas: 1`; Deployment, seçici (`matchLabels`) ve Pod şablonu `app: tls-app` etiketini taşır. Tamamını `cat` çıktısında görürsünüz.
+
+- `agnhost netexec`: Kubernetes'in test image'ındaki küçük bir HTTP sunucusu. `--tls-cert-file` ve `--tls-private-key-file` verildiğinde `--http-port`'ta HTTPS sunar. `/hostname` yolu Pod'un adını döndürür.
+- `volumes` / `volumeMounts`: `tls-app-cert` Secret'ını container'da `/etc/tls` klasörüne dosya olarak bağlar: `/etc/tls/tls.crt` ve `/etc/tls/tls.key`. Secret volume'ları M08'de ayrıntılı işlenecek.
+- `readinessProbe`: Pod, `https://<pod>:8443/hostname` yanıt verene kadar "hazır" sayılmaz ve Service'e eklenmez. `scheme: HTTPS` kontrolün TLS ile yapılmasını sağlar (kubelet sertifikayı doğrulamaz).
+- `securityContext`: OpenShift'in `restricted-v2` kuralının beklediği ayarları açıkça yazar; böylece Pod Security uyarısı çıkmaz (ders notu 5.2).
+
+Cluster içinden deneyin:
+
+```bash
+oc exec m07-client -- curl -sk https://tls-app:8443/hostname; echo
+oc exec m07-client -- curl -s --cacert /var/run/secrets/kubernetes.io/serviceaccount/service-ca.crt "https://tls-app.$(oc project -q).svc:8443/hostname"; echo
+```
+
+**Açıklama:** Birinci komut doğrulamasız (`-k`) bağlanır ve Pod adını alır. İkinci komut sertifikayı gerçekten doğrular: `--cacert` ile OpenShift'in her Pod'a koyduğu service CA paketini (`service-ca.crt`) kullanır ve sertifikadaki adla aynı adı (`tls-app.<proje>.svc`) ister. `$(oc project -q)` sizin makinenizde çalışır ve proje adını komuta yerleştirir. `echo` yalnızca çıktıdan sonra satır başı ekler.
+
+**Örnek çıktı:**
+
+```text
+tls-app-6d9f7c8b5-k2x7q
+tls-app-6d9f7c8b5-k2x7q
+```
+
+**Doğrulama:** İki komut da Pod adını yazar. İkincisi başarılıysa uygulama, service CA'nın imzaladığı geçerli bir sertifika sunuyor demektir. (`service-ca.crt` dosyasının bu yolda bulunması belgelerdeki davranıştır; ortamınızda doğrulanmalı.)
+
+### Adım 4 — Passthrough Route
+
+```bash
+oc create route passthrough tls-app-passthrough --service=tls-app --port=https
+PT_HOST=$(oc get route tls-app-passthrough -o jsonpath='{.spec.host}')
+echo "$PT_HOST"
+curl "${CURL_OPTS[@]}" -sk "https://$PT_HOST/hostname"; echo
+show_cert "$PT_HOST"
+```
+
+**Açıklama:**
+
+- `oc create route passthrough AD --service=tls-app --port=https`: Router'ın TLS'i çözmeden bağlantıyı Pod'a geçirdiği bir Route oluşturur. Route'a sertifika verilmez. `--port=https` Service'in `https` adlı portunu seçer.
+- `curl … -sk`: Bu adımda `-k`'yı her iki ortamda da açıkça ekliyoruz, çünkü sunulan sertifika Pod'unkidir ve dış ad için geçerli değildir.
+- `show_cert`: Bu kez gördüğünüz sertifika router'ın joker sertifikası **değil**, Adım 2'de okuduğunuz Pod sertifikasıdır.
+
+**Örnek çıktı:**
+
+```text
+tls-app-passthrough-lab07-web.apps-crc.testing
+tls-app-6d9f7c8b5-k2x7q
+subject=CN=tls-app.lab07-web.svc
+issuer=CN=openshift-service-serving-signer@1764900000
+```
+
+Şimdi `-k` olmadan deneyin:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' --connect-to ::127.0.0.1: "https://$PT_HOST/hostname"; echo "exit=$?"
+```
+
+ENV-00'da `--connect-to ::127.0.0.1:` kısmını silerek çalıştırın.
+
+**Açıklama:** `curl` sertifikayı doğrulamaya çalışır ve başarısız olur: sertifikayı imzalayan service CA bilgisayarınızın güvendiği bir CA değildir ve sertifikadaki ad (`tls-app.<proje>.svc`) istediğiniz adla (`tls-app-passthrough-…`) uyuşmaz. `curl` çıkış kodu `60` beklenir (sertifika doğrulanamadı).
+
+**Doğrulama:** `-k` ile Pod adı geliyor; `show_cert` Pod sertifikasını gösteriyor; `-k` olmadan sertifika hatası. Ders notundaki "passthrough'da istemci Pod'un sertifikasını görür" cümlesini kendiniz ölçtünüz.
+
+### Adım 5 — Re-encrypt Route
+
+```bash
+oc create route reencrypt tls-app-reencrypt --service=tls-app --port=https
+RE_HOST=$(oc get route tls-app-reencrypt -o jsonpath='{.spec.host}')
+echo "$RE_HOST"
+curl "${CURL_OPTS[@]}" -s "https://$RE_HOST/hostname"; echo
+show_cert "$RE_HOST"
+```
+
+**Açıklama:**
+
+- `oc create route reencrypt`: Router istemciyle kendi sertifikasıyla TLS konuşur, isteği çözer ve Pod'a **yeni** bir TLS bağlantısı açar.
+- `--dest-ca-cert` vermedik. Bu durumda router Pod'un sertifikasını service CA ile doğrular; Pod'un sertifikası bir service serving certificate olduğu için ek bir şey gerekmez (ders notu 5.5.4).
+- `curl` komutunda `-k` yok: ENV-00'da router sertifikası güvenilir olduğu için doğrulama geçmelidir (doğrulanmalı); ENV-01'de `-k` zaten `CURL_OPTS` içinde.
+
+**Örnek çıktı (ENV-01):**
+
+```text
+tls-app-reencrypt-lab07-web.apps-crc.testing
+tls-app-6d9f7c8b5-k2x7q
+subject=CN=*.apps-crc.testing
+issuer=CN=ingress-operator@1764900000
+```
+
+**Doğrulama:** Aynı Pod'a ulaşıyorsunuz ama istemci bu kez **router'ın** joker sertifikasını görüyor. Router → Pod arası yine şifreli.
+
+### Adım 6 — Üç türü yan yana koyun
+
+```bash
+oc get routes -o custom-columns=NAME:.metadata.name,HOST:.spec.host,TERMINATION:.spec.tls.termination,INSECURE:.spec.tls.insecureEdgeTerminationPolicy,SERVICE:.spec.to.name
+for h in "$SECURE_HOST" "$PT_HOST" "$RE_HOST"; do echo "== $h"; show_cert "$h"; done
+```
+
+**Açıklama:** `-o custom-columns=` istediğiniz alanlardan bir tablo yapar; `<none>` alanın boş olduğu anlamına gelir. Döngü üç Route'un sertifikasını art arda yazar.
+
+**Örnek çıktı:**
+
+```text
+NAME                  HOST                                             TERMINATION   INSECURE   SERVICE
+hello-web             hello-web-lab07-web.apps-crc.testing             <none>        <none>     hello-web
+hello-web-secure      hello-web-secure-lab07-web.apps-crc.testing      edge          Redirect   hello-web
+tls-app-passthrough   tls-app-passthrough-lab07-web.apps-crc.testing   passthrough   <none>     tls-app
+tls-app-reencrypt     tls-app-reencrypt-lab07-web.apps-crc.testing     reencrypt     <none>     tls-app
+== hello-web-secure-lab07-web.apps-crc.testing
+subject=CN=*.apps-crc.testing
+issuer=CN=ingress-operator@1764900000
+== tls-app-passthrough-lab07-web.apps-crc.testing
+subject=CN=tls-app.lab07-web.svc
+issuer=CN=openshift-service-serving-signer@1764900000
+== tls-app-reencrypt-lab07-web.apps-crc.testing
+subject=CN=*.apps-crc.testing
+issuer=CN=ingress-operator@1764900000
+```
+
+Ölçtüklerinizle aşağıdaki tabloyu notlarınıza doldurun:
+
+| Tür | Route | İstemcinin gördüğü sertifika (subject) | Router → Pod | Pod TLS sunuyor mu? |
+|---|---|---|---|---|
+| edge | `hello-web-secure` | | | |
+| passthrough | `tls-app-passthrough` | | | |
+| re-encrypt | `tls-app-reencrypt` | | | |
+
+**Doğrulama:** Tablo dolu. Edge ve re-encrypt'te aynı joker sertifika, passthrough'da Pod sertifikası.
+
+**Karar sorusu (notlarınıza bir cümleyle yanıtlayın):** "Uygulama istemci sertifikası (mTLS) ile kimlik doğrulaması yapacak" ve "Uçtan uca şifreleme zorunlu ama yol tabanlı yönlendirme de lazım" senaryoları için hangi türü seçersiniz?
+
+---
+
+## Doğrulama
+
+| Kontrol | Komut | Beklenen |
+|---|---|---|
+| Sertifika Secret'ı | `oc get secret tls-app-cert` | `kubernetes.io/tls`, `DATA 2` |
+| Uygulama | `oc exec m07-client -- curl -sk https://tls-app:8443/hostname` | Pod adı |
+| Passthrough | `show_cert "$PT_HOST"` | `subject=CN=tls-app.<proje>.svc` |
+| Re-encrypt | `curl "${CURL_OPTS[@]}" -s "https://$RE_HOST/hostname"` ve `show_cert "$RE_HOST"` | Pod adı; router'ın joker sertifikası |
+| Karşılaştırma | Adım 6 tablosu | Üç satır dolu, karar sorusu yanıtlandı |
+
+## Sık Karşılaşılan Hatalar
+
+| Belirti | Neden | Çözüm |
+|---|---|---|
+| `tls-app-cert` Secret'ı oluşmuyor | Annotation yanlış yazıldı veya henüz işlenmedi | `oc get svc tls-app -o jsonpath='{.metadata.annotations}'`; anahtar tam olarak `service.beta.openshift.io/serving-cert-secret-name` olmalı |
+| `oc annotate` veya `oc create route passthrough/reencrypt` → `Forbidden` (ENV-00) | Sandbox bu işlemi kısıtlıyor olabilir (doğrulanmalı) | Hatayı `field-notes.md`'ye yazın; labı ENV-01'de yapın |
+| `tls-app` Pod'u `ContainerCreating`'de kalıyor; olaylarda `secret "tls-app-cert" not found` | Secret henüz yok | Adım 2'yi kontrol edin; Secret oluşunca Pod kendiliğinden başlar |
+| `tls-app` Pod'u `0/1 Running`, hazır olmuyor | Sertifika dosyaları okunamadı veya port yanlış | `oc logs deployment/tls-app`; `args` ve `mountPath`'i kontrol edin |
+| Passthrough Route'ta `curl: (35)` veya bağlantı hemen kapanıyor | `--port=https` unutuldu veya Service port adı farklı | `oc get route tls-app-passthrough -o jsonpath='{.spec.port}'`; Route'u silip `--port=https` ile yeniden oluşturun |
+| Re-encrypt Route `503` veriyor | Router Pod sertifikasını doğrulayamıyor (Pod service serving certificate kullanmıyor) veya hazır Pod yok | `oc get endpointslices -l kubernetes.io/service-name=tls-app`; Pod'un `tls-app-cert`'i bağladığını kontrol edin |
+| `show_cert` hiçbir şey yazmıyor veya `unable to load certificate` | Bağlantı kurulamadı (ENV-01'de `TLS_CONNECT` tanımlı değil, ad yanlış) | `echo "$TLS_CONNECT"`; ENV-01'de `127.0.0.1:443` olmalı |
+| `show_cert: command not found` | Yeni terminal açtınız | Adım 1'deki fonksiyonu yeniden tanımlayın |
+| `oc apply -f` → `the path "/lab-07-03/…" does not exist` | `M07_FILES` tanımlı değil (yeni terminal) veya repo klonlanmamış | Ön Koşullar'daki `M07_FILES=…` satırını yeniden çalıştırın; `ls "$M07_FILES/lab-07-03"` |
+| `base64: invalid option -- 'd'` | Eski macOS | `base64 -D` |
+
+## Temizlik
+
+> **Uyarı (yıkıcı işlem):** Önce doğru projede olduğunuzu kontrol edin.
+
+**Bu labın nesneleri:**
+
+```bash
+oc whoami
+oc project -q
+oc delete all -l app=tls-app
+oc delete secret tls-app-cert --ignore-not-found
+oc get all,secret -l app=tls-app
+oc get secret tls-app-cert
+```
+
+**Açıklama:** `tls-app` Route'ları Service'in `app=tls-app` etiketini taşır; `oc delete all -l app=tls-app` Deployment, ReplicaSet, Pod, Service ve Route'ları siler. Sertifika Secret'ı bu etiketi taşımadığı için adıyla silinir. Son iki komut `No resources found` ve `NotFound` döndürmelidir.
+
+**Bütün M07 web lablarını bitirdiyseniz** (`hello-web`, Route'ları, `m07-client`): LAB-07-01'in Temizlik bölümünü uygulayın. ENV-01'de projeyi de silebilirsiniz:
+
+```bash
+oc whoami --show-server
+oc delete project lab07-web
+```
+
+**Açıklama:** İlk komut doğru cluster'da olduğunuzu gösterir (ENV-01'de `https://api.crc.testing:6443`). Proje silmek içindeki her şeyi kaldırır; ENV-00'da projenizi **silmeyin** (silemezsiniz de).
+
+**Terminal yardımcılarını kaldırmak (isteğe bağlı):**
+
+```bash
+unset -f show_cert
+unset CURL_OPTS TLS_CONNECT SECURE_HOST PT_HOST RE_HOST M07_FILES
+```
+
+## Challenge
+
+1. `tls-app`'i **edge** Route ile açın (`oc create route edge tls-app-edge --service=tls-app --port=https`). İstek ne döndürüyor? Router Pod'a hangi protokolle konuşuyor, Pod ne bekliyor?
+2. `hello-web`'i (düz HTTP) **re-encrypt** Route ile açmayı deneyin. Ne oluyor? Neden?
+3. `tls-app-passthrough` Route'una bir yol ekleyin: `oc patch route tls-app-passthrough --type=merge -p '{"spec":{"path":"/hostname"}}'`. API ne diyor? Neden?
+4. (Düşünme) Adım 3'te `--cacert` ile yaptığınız doğrulamayı, passthrough Route'un dış adı için yapabilir misiniz? Pod'un sertifikası dış adı da kapsasaydı ne değişirdi?
+
+**İpucu 1:** Router → Pod arasında edge'de TLS yoktur. **İpucu 2:** Router Pod'la TLS el sıkışması yapmaya çalışır. **İpucu 3:** Router passthrough'da isteğin içini görmez. **İpucu 4:** Sertifikadaki `DNS:` satırları.
+
+(Çözüm: `instructor/challenge-solutions.md`)
+
+## Eğitmen Notu
+
+- **Süre dağılımı:** Adım 1 ~5 dk, Adım 2 ~5 dk, Adım 3 ~5 dk, Adım 4 ~5 dk, Adım 5 ~3 dk, Adım 6 ~4 dk, temizlik ~3 dk.
+- **Ortam seçimi:** Sınıfta bu labı ENV-01 üzerinden yürütün. Sandbox'ta bir öğrenci önceden denesin ve sonucu not etsin; izin yoksa Sandbox'taki öğrenciler eğitmenin ENV-01 ekranını izleyip tabloyu doldurur.
+- **En çok takılınan yer:** `show_cert` fonksiyonunu tanımlamadan çalıştırmak ve ENV-01'de `TLS_CONNECT`'i unutmak. Adım 1'i sınıfla birlikte yazın.
+- **Vurgulanacak noktalar:** (1) Asıl soru "TLS nerede çözülüyor, istemci kimin sertifikasını görüyor?" (2) Service serving certificate iç ad içindir; dış ad için değil. (3) Passthrough'da router HTTP özelliklerini (yol, çerez) kullanamaz. (4) `tls.key` gizlidir; `-o yaml` ile ekrana basmayın.
+- **Sınıfa sorular:** "Re-encrypt'te router Pod'un sertifikasına neden güveniyor?" "Passthrough'da router hangi bilgiyle doğru Pod'u buluyor?" Yanıtlar: `instructor/notes.md` bölüm 4.
+- **Kapsam notu:** Özel sertifika, cert-manager ve mTLS ayrıntısı M14'te.
+- Ayrıntılı zaman planı ve demo (D3): `instructor/notes.md`, `instructor/demo-script.md`.
+
+## Doğrulama Durumu
+
+| Alan | Değer |
+|---|---|
+| Durum | `DOCUMENTED` |
+| Tarih | 2026-12-08 |
+| Ortam | — (henüz çalıştırılmadı; hedef: ENV-01 OpenShift Local 2.64.0 / OpenShift 4.22.14; ENV-00 kısmen) |
+| Ürün sürümleri | `route.openshift.io/v1`, `apps/v1`, `v1`, `agnhost:2.68.0` |
+| Kanıt | — (`evidence/LAB-07-03/` henüz yok) |
+| Statik kontrol | `oc create route passthrough/reencrypt` bayrakları ve `--dest-ca-cert` varsayılanı `openshift/oc` `release-4.22` kaynağından; serving certificate annotation'ı, Secret anahtarları ve geçerli ad `customize-certificates-add-service-serving.adoc`'tan; `agnhost netexec` TLS bayrakları ve `/hostname` kaynak koddan; `curl --connect-to` boş alan davranışı `curl` kılavuzundan doğrulandı. Manifestler `labs/files/lab-07-03/` altında; YAML ayrıştırıcısıyla okundu (2026-12-08), `oc apply --dry-run` ve kubeconform çalıştırılmadı (araçlar inceleme makinesinde kurulu değil) |
+| Açık engeller | Bütün çıktılar örnektir (sertifika adları, imzalayan adındaki sayılar uydurma örnek değerlerdir ve sizinkinden farklı olacaktır). Doğrulanmalı: Sandbox'ta annotation, passthrough ve re-encrypt izinleri; Sandbox router sertifikasının güvenilirliği; Pod'larda `service-ca.crt` yolu; `-k`'sız passthrough isteğinde `curl` çıkış kodu; Challenge 1–3'ün tam yanıtları |
+
+## Kaynaklar
+
+- TLS türleri: `openshift/openshift-docs`, `enterprise-4.22`, `networking/ingress_load_balancing/routes/securing-routes.adoc`, `modules/nw-ingress-creating-a-passthrough-route.adoc`, `modules/nw-ingress-creating-a-reencrypt-route-with-a-custom-certificate.adoc` — 2026-12-08
+- Route API (`termination`, `destinationCACertificate`, `insecureEdgeTerminationPolicy`): `rest_api/network_apis/route-route-openshift-io-v1.adoc` — 2026-12-08
+- Service serving certificate: `modules/customize-certificates-add-service-serving.adoc`, `modules/customize-certificates-understanding-service-serving.adoc` — 2026-12-08
+- `oc create route passthrough/reencrypt`: <https://github.com/openshift/oc/blob/release-4.22/pkg/cli/create/routepassthrough.go>, <https://github.com/openshift/oc/blob/release-4.22/pkg/cli/create/routereenecrypt.go> — 2026-12-08
+- `agnhost netexec`: <https://github.com/kubernetes/kubernetes/blob/master/test/images/agnhost/netexec/netexec.go> — 2026-12-08
+- `curl --connect-to`: <https://curl.se/docs/manpage.html#--connect-to> — 2026-12-08

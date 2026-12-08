@@ -391,7 +391,7 @@ M07'deki kanarya (canary) yayını ve mini proje için uygulamanın ikinci bir s
    curl -s "https://$(oc get route notes-api -o jsonpath='{.spec.host}')/api/version"
    ```
 
-Kanarya için v2'yi ayrı bir ad altında build edip (`--name=notes-api-v2`) Route ağırlıklarıyla trafiği bölersiniz; adımlar LAB-07-06 ve LAB-07-07'dedir.
+Kanarya için v2'yi ayrı bir ad altında build edip (`--name=notes-api-v2`) Route ağırlıklarıyla trafiği bölersiniz; adımlar LAB-07-07'dedir (LAB-07-06 ise aynı image'dan açılan `notes-blue` ve `notes-green` Deployment'larını kullanır).
 
 > **İpucu:** Kod değiştirmeden hızlı deneme için `oc set env deployment/notes-api APP_VERSION=v2` de çalışır. Ancak ortam değişkeni koddaki değeri ezer; sonra kodla sürüm değiştirmek isterseniz `oc set env deployment/notes-api APP_VERSION-` ile değişkeni kaldırın.
 
@@ -449,7 +449,7 @@ oc get all,buildconfig,imagestream,route -l app=notes-api
 
 | Belirti | Olası neden | Çözüm |
 |---|---|---|
-| Route `503 Application is not available` | Pod hazır değil (`/readyz` `503`) veya Service `targetPort` yanlış | `oc get pods`, `oc describe pod`, `oc get endpoints notes-api` |
+| Route `503 Application is not available` | Pod hazır değil (`/readyz` `503`) veya Service `targetPort` yanlış | `oc get pods`, `oc describe pod`, `oc get endpointslices -l kubernetes.io/service-name=notes-api` (boşsa hazır Pod yok) |
 | API Pod'u `CreateContainerConfigError` | `notes-db` Secret'ı yok ya da anahtar adı yanlış | Bölüm 8.1'deki komutla Secret'ı oluşturun |
 | `/readyz` `503`, logda `cannot connect to PostgreSQL` | Veritabanı Pod'u henüz açılmadı, Service adı veya parola yanlış | `oc logs deployment/notes-db`; ConfigMap'teki `POSTGRESQL_HOST` |
 | Logda `POSTGRESQL_PORT looks like a Kubernetes service link` | Veritabanı Service'inin adı `postgresql`; Kubernetes `POSTGRESQL_PORT=tcp://...` değişkenini enjekte ediyor | Deployment'ta `enableServiceLinks: false` (bu dosyalarda var) veya Service'e başka ad |

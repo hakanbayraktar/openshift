@@ -1,0 +1,27 @@
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: notes-api-docker
+  labels:
+    app: notes-api-docker
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: notes-api-docker
+  labels:
+    app: notes-api-docker
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/hakanbayraktar/openshift.git
+    contextDir: applications/notes-app/api
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: Containerfile
+  output:
+    to:
+      kind: ImageStreamTag
+      name: notes-api-docker:latest
