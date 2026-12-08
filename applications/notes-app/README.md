@@ -436,7 +436,7 @@ helm uninstall notes
 oc delete secret notes-db
 ```
 
-> **Uyarı (yıkıcı işlem):** `oc delete -k` ve `oc delete -f deploy/manifests/` PVC'yi de siler; varsayılan geri kazanma politikası (`Delete`) ile veritabanındaki notlar kalıcı olarak gider. Helm kurulumunda PVC kalır; ayrıca `oc delete pvc notes-db` ile silmeniz gerekir.
+> **Uyarı (yıkıcı işlem):** `oc delete -k` ve `oc delete -f deploy/manifests/` PVC'yi de siler. Geri kazanma politikası (reclaim policy) StorageClass'a bağlıdır: `Delete` ise veri kalıcı olarak gider; OpenShift Local'daki varsayılan StorageClass `Retain` kullanır, PV `Released` durumunda kalır ve veri diskte durur (ayrıntı: M08 eğitmen notları §7.2). Her iki durumda da uygulama veriye artık erişemez. Helm kurulumunda PVC kalır; ayrıca `oc delete pvc notes-db` ile silmeniz gerekir.
 
 Kalan bir şey olmadığını görmek için:
 

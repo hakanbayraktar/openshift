@@ -1,0 +1,95 @@
+# LAB-08-06 patient 1: m08-diag-api.
+#
+# Runs the notes-api image (ImageStreamTag notes-api:latest in the same
+# project, built in LAB-08-01/LAB-08-05 or with the lab's quick build) with
+# its own ConfigMap. The ConfigMap is intentionally broken for the lab:
+# LOG_LEVEL is not one of DEBUG, INFO, WARNING, ERROR, so the gunicorn worker
+# fails to boot and the container crash-loops (exit code 3).
+# Fix used in the lab: oc set data configmap/m08-diag-api LOG_LEVEL=INFO
+#                      oc rollout restart deployment/m08-diag-api
+#
+# No database settings: notes-api falls back to its in-memory store.
+# No Service and no Route: this lab only diagnoses the Pod.
+# Probes, resources and security context match
+# applications/notes-app/deploy/manifests/notes-api-deployment.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: m08-diag-api
+  labels:
+    app: m08-diag-api
+    course-lab: lab-08-06
+data:
+  APP_ENV: diag
+  LOG_LEVEL: VERBOSE
+  MAX_NOTE_LENGTH: "200"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: m08-diag-api
+  labels:
+    app: m08-diag-api
+    course-lab: lab-08-06
+  annotations:
+    # The image trigger replaces the image field below with the current
+    # notes-api:latest image from the ImageStream in this project.
+    image.openshift.io/triggers: >-
+      [{"from":{"kind":"ImageStreamTag","name":"notes-api:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"m08-diag-api\")].image"}]
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: m08-diag-api
+  template:
+    metadata:
+      labels:
+        app: m08-diag-api
+        course-lab: lab-08-06
+    spec:
+      # Service links would inject unrelated *_SERVICE_* variables.
+      enableServiceLinks: false
+      containers:
+        - name: m08-diag-api
+          image: notes-api:latest
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: m08-diag-api
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
