@@ -4,7 +4,7 @@ Bu rehber, kursun sahibinin (ve ileride kendi AWS hesabıyla çalışacak katıl
 
 | | |
 |---|---|
-| **Ortam** | `ENV-10 (AWS IPI)` — ENV-10 profilinin taban varyantı: standart EC2 instance'larıyla IPI cluster'ı. (ENV-10'un özgün profili olan AWS bare metal / `*.metal` worker havuzu bu rehberin kapsamı dışındadır; yalnızca plan düzeyindedir.) |
+| **Ortam** | `ENV-10 (AWS IPI)` — ENV-10 profilinin taban varyantı: standart EC2 instance'larıyla IPI cluster'ı. (ENV-10'un özgün profili olan AWS bare metal / `*.metal` worker havuzu bu rehberin kapsamı dışındadır; plan düzeyindeki kılavuz için bkz. [README.md](README.md).) |
 | **Kullanıldığı yer** | M17 kurulum labları (LAB-17-02 … LAB-17-09); ileride M19 ve M32'nin AWS alt labları |
 | **Seviye** | Seviye 2 — ortam kılavuzu (M16 sonrası) |
 | **Süre** | Hazırlık (Faz 0–E) bir kez, kabaca 3–4 saat + DNS yayılma beklemesi; her kurulum oturumu kurulum + lab + imha olarak yarım gün (tahmin; gerçek süreler doğrulanmadı) |
@@ -1442,7 +1442,7 @@ Red Hat OpenShift Service on AWS (ROSA), AWS üzerinde **yönetilen** OpenShift 
 2. **Faturalandırma:** ROSA ücreti AWS faturasından gelir: worker başına (4 vCPU) saatlik hizmet ücreti, HCP modelinde ayrıca cluster ücreti, artı altyapı. Self-managed'de altyapıyı AWS'ye, OpenShift aboneliğini Red Hat'e ayrı ödersiniz. (Fiyat yazılmamıştır.)
 3. **Kurulum aracı:** ROSA `rosa` CLI ve Hybrid Cloud Console ile kurulur; `openshift-install` kullanılmaz.
 
-Ayrıntılı karşılaştırma (UPI/CloudFormation, mevcut VPC, private cluster, STS, AWS bare metal) LAB-17-10'dadır.
+Ayrıntılı karşılaştırma (UPI/CloudFormation, mevcut VPC, private cluster, STS, [AWS bare metal](README.md)) LAB-17-10'dadır.
 
 ---
 
