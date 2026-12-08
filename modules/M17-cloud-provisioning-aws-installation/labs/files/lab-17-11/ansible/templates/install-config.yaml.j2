@@ -1,0 +1,27 @@
+# Rendered by site.yml (LAB-17-11). Secrets stay as placeholders here.
+apiVersion: v1
+baseDomain: {{ base_domain }}
+metadata:
+  name: {{ cluster_name }}
+controlPlane:
+  name: master
+  replicas: 3
+  platform:
+    aws:
+      type: {{ control_plane_type }}
+compute:
+  - name: worker
+    replicas: {{ worker_replicas }}
+    platform:
+      aws:
+        type: {{ worker_type }}
+platform:
+  aws:
+    region: {{ aws_region }}
+    userTags:
+      course: openshift-m17
+      owner: "{{ owner_tag }}"
+      expires: "{{ expiry_date }}"
+publish: External
+pullSecret: '<PULL_SECRET_JSON>'
+sshKey: '<SSH_PUBLIC_KEY>'

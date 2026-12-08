@@ -17,15 +17,20 @@
 #        network interfaces, security groups (by tag)
 #     3. Load balancers whose name starts with the infraID
 #     4. IAM roles, users and instance profiles whose name starts with the
-#        infraID or the cluster name. verify: the names the installer and
-#        the CCO (mint mode) give to IAM objects on 4.22 and 5.0
+#        first 20 characters of the infraID (CCO mint-mode users are named
+#        <infraID[0:20]>-<CredentialsRequest name[0:37]>-<5 random>,
+#        cloud-credential-operator pkg/aws/actuator) or with
+#        "<clusterName>-"; plus IAM users tagged
+#        kubernetes.io/cluster/<infraID>=owned (or openshiftClusterID), which
+#        CCO sets on mint users. verify: role and instance profile names of
+#        the installer on 4.22 and 5.0
 #     5. Route 53: private zone of the cluster domain; records of the
 #        cluster domain left in the public zone of --base-domain
 #   With --user-tag KEY=VALUE it also lists everything carrying that tag
 #   (for example the course "owner" tag from install-config.yaml).
 #
 # Usage:
-#   aws-orphan-scan.sh --dir INSTALL_DIR [--base-domain DOMAIN] [options]
+#   aws-orphan-scan.sh [--dir DIR | --metadata FILE] [--base-domain DOMAIN] [options]
 #   aws-orphan-scan.sh --infra-id ID --region REGION [--cluster-id UUID]
 #                      [--cluster-domain DOMAIN] [--base-domain DOMAIN] [options]
 #   aws-orphan-scan.sh --help
@@ -36,7 +41,11 @@
 # short time after they were deleted; confirm each finding with the service
 # console or a describe call before acting on it.
 #
-# Requirements: aws CLI v2 with read permissions; jq or python3 for --dir.
+# Course default: without --dir, --metadata and --infra-id the script reads
+# ~/ocp-install/aws-scan/metadata.json, the copy that LAB-17-08 step 1 and
+# ENV-10 aws-ipi.md I.1 make before "destroy cluster".
+#
+# Requirements: aws CLI v2 with read permissions; jq or python3 for metadata.
 #
 # Exit codes: 0 nothing left, 1 leftovers found (or a query failed),
 #             2 usage error or missing prerequisite.
@@ -50,15 +59,18 @@ usage() {
 aws-orphan-scan.sh - list AWS resources left behind by an OpenShift cluster
 
 Usage:
-  aws-orphan-scan.sh --dir INSTALL_DIR [options]
+  aws-orphan-scan.sh [--dir DIR | --metadata FILE] [options]
   aws-orphan-scan.sh --infra-id ID --region REGION [options]
 
-Identification (one of):
-  --dir DIR               Install directory; reads DIR/metadata.json (infraID,
+Identification (one of; default: ~/ocp-install/aws-scan/metadata.json):
+  --dir DIR               Directory that holds metadata.json (infraID,
                           clusterID, clusterName, region, cluster domain).
                           A successful 'destroy cluster' deletes metadata.json:
-                          copy it to a separate directory before destroying
-                          and point --dir there.
+                          copy it to ~/ocp-install/aws-scan/ before destroying
+                          (LAB-17-08 step 1), then use --dir ~/ocp-install/aws-scan
+                          or no identification option at all.
+  --metadata FILE         A metadata.json copy with any file name, e.g.
+                          ~/ocp-install/metadata.<cluster>.json.
   --infra-id ID           infraID, e.g. mycluster-a1b2c (from metadata.json or
                           the tag key kubernetes.io/cluster/<infraID>).
   --region REGION         Required with --infra-id.
@@ -69,6 +81,8 @@ Options:
   --base-domain DOMAIN    Public zone to search for left-over records of the
                           cluster domain.
   --user-tag KEY=VALUE    Also list resources carrying this tag.
+  --skip-iam-tags         Do not read the tags of every IAM user (one API call
+                          per user); match IAM users by name only.
   --profile PROFILE       AWS CLI profile.
   -h, --help              Show this help and exit.
 
@@ -86,6 +100,7 @@ die_usage() {
 have() { command -v "$1" >/dev/null 2>&1; }
 
 INSTALL_DIR=""
+META_FILE=""
 INFRA_ID=""
 REGION=""
 CLUSTER_ID=""
@@ -94,10 +109,14 @@ CLUSTER_DOMAIN=""
 BASE_DOMAIN=""
 USER_TAG=""
 PROFILE=""
+SKIP_IAM_TAGS=0
+DEFAULT_META="${HOME}/ocp-install/aws-scan/metadata.json"
 while [ "$#" -gt 0 ]; do
   case "$1" in
     -h|--help) usage; exit 0 ;;
     --dir) [ "$#" -ge 2 ] || die_usage "--dir needs a directory"; INSTALL_DIR="$2"; shift 2 ;;
+    --metadata) [ "$#" -ge 2 ] || die_usage "--metadata needs a file"; META_FILE="$2"; shift 2 ;;
+    --skip-iam-tags) SKIP_IAM_TAGS=1; shift ;;
     --infra-id) [ "$#" -ge 2 ] || die_usage "--infra-id needs a value"; INFRA_ID="$2"; shift 2 ;;
     --region) [ "$#" -ge 2 ] || die_usage "--region needs a value"; REGION="$2"; shift 2 ;;
     --cluster-id) [ "$#" -ge 2 ] || die_usage "--cluster-id needs a value"; CLUSTER_ID="$2"; shift 2 ;;
@@ -127,8 +146,17 @@ print(d if isinstance(d, str) else "")' "$1" "$2"
   fi
 }
 
-if [ -n "${INSTALL_DIR}" ]; then
+[ -z "${INSTALL_DIR}" ] || [ -z "${META_FILE}" ] || die_usage "use --dir or --metadata, not both"
+meta=""
+if [ -n "${META_FILE}" ]; then
+  meta="${META_FILE}"
+elif [ -n "${INSTALL_DIR}" ]; then
   meta="${INSTALL_DIR%/}/metadata.json"
+elif [ -z "${INFRA_ID}" ] && [ -r "${DEFAULT_META}" ]; then
+  meta="${DEFAULT_META}"
+  printf 'INFO  using the course default %s\n' "${meta}"
+fi
+if [ -n "${meta}" ]; then
   [ -r "${meta}" ] || die_usage "cannot read ${meta}"
   INFRA_ID="${INFRA_ID:-$(json_get "${meta}" .infraID)}"
   CLUSTER_ID="${CLUSTER_ID:-$(json_get "${meta}" .clusterID)}"
@@ -136,10 +164,16 @@ if [ -n "${INSTALL_DIR}" ]; then
   REGION="${REGION:-$(json_get "${meta}" .aws.region)}"
   CLUSTER_DOMAIN="${CLUSTER_DOMAIN:-$(json_get "${meta}" .aws.clusterDomain)}"
 fi
-[ -n "${INFRA_ID}" ] || die_usage "--dir or --infra-id is required"
+[ -n "${INFRA_ID}" ] || die_usage "--dir, --metadata or --infra-id is required (no ${DEFAULT_META})"
 [ -n "${REGION}" ] || die_usage "--region is required (not found in metadata.json)"
 case "${INFRA_ID}" in
   *[!A-Za-z0-9-]*) die_usage "infraID has unexpected characters: ${INFRA_ID}" ;;
+esac
+case "${CLUSTER_NAME}${CLUSTER_ID}" in
+  *[!A-Za-z0-9-]*) die_usage "clusterName/clusterID have unexpected characters" ;;
+esac
+case "${CLUSTER_DOMAIN}${BASE_DOMAIN}" in
+  *[!A-Za-z0-9.-]*) die_usage "domain names have unexpected characters" ;;
 esac
 if [ -n "${USER_TAG}" ]; then
   case "${USER_TAG}" in *=*) ;; *) die_usage "--user-tag must be KEY=VALUE" ;; esac
@@ -243,16 +277,93 @@ printf 'INFO  Classic load balancers of the router have generated names; they ap
 
 # ---- 4. IAM ------------------------------------------------------------------
 section "4. IAM (global)"
-prefixes="${INFRA_ID}"
-[ -n "${CLUSTER_NAME}" ] && prefixes="${prefixes} ${CLUSTER_NAME}-"
-for p in ${prefixes}; do
-  scan "IAM roles ${p}* (name match, check ownership)" aws_ro iam list-roles \
-    --query "Roles[?starts_with(RoleName, '${p}')].[RoleName]" --output text
-  scan "IAM users ${p}* (name match, check ownership)" aws_ro iam list-users \
-    --query "Users[?starts_with(UserName, '${p}')].[UserName]" --output text
-  scan "IAM instance profiles ${p}* (name match, check ownership)" aws_ro iam list-instance-profiles \
-    --query "InstanceProfiles[?starts_with(InstanceProfileName, '${p}')].[InstanceProfileName]" --output text
-done
+# Name prefixes. CCO mint users start with the first 20 characters of the
+# infraID; installer roles and instance profiles start with the infraID,
+# which the 20-character prefix also matches. "<clusterName>-" catches other
+# naming. A prefix match is only a hint: another cluster with the same name
+# shares it, so check the tags before deleting anything.
+INFRA_PREFIX="${INFRA_ID:0:20}"
+
+# name_filter FIELD - JMESPath condition that matches all name prefixes.
+name_filter() {
+  local cond="starts_with($1, '${INFRA_PREFIX}')"
+  if [ -n "${CLUSTER_NAME}" ]; then
+    cond="${cond} || starts_with($1, '${CLUSTER_NAME}-')"
+  fi
+  printf '%s' "${cond}"
+}
+prefix_label="${INFRA_PREFIX}*"
+if [ -n "${CLUSTER_NAME}" ]; then
+  prefix_label="${prefix_label} or ${CLUSTER_NAME}-*"
+fi
+
+scan "IAM roles ${prefix_label} (name match, check ownership)" aws_ro iam list-roles \
+  --query "Roles[?$(name_filter RoleName)].[RoleName]" --output text
+scan "IAM instance profiles ${prefix_label} (name match, check ownership)" aws_ro iam list-instance-profiles \
+  --query "InstanceProfiles[?$(name_filter InstanceProfileName)].[InstanceProfileName]" --output text
+
+# IAM users: union of name matches and tag matches, each user listed once.
+# CCO tags mint users with kubernetes.io/cluster/<infraID>=owned, or with
+# openshiftClusterID=<clusterID> when no infrastructure name is set
+# (cloud-credential-operator pkg/aws/actuator, tagUser).
+if all_users="$(aws_ro iam list-users --query 'Users[].[UserName]' --output text 2>/dev/null)"; then
+  all_users="$(printf '%s\n' "${all_users}" | tr '\t' '\n' | awk 'NF && $0 != "None"')"
+  name_users="$(aws_ro iam list-users --query "Users[?$(name_filter UserName)].[UserName]" \
+    --output text 2>/dev/null | tr '\t' '\n' | awk 'NF && $0 != "None"' || true)"
+  tag_users=""
+  if [ "${SKIP_IAM_TAGS}" -eq 0 ]; then
+    tag_cond="(Key=='${TAG_OWNED}' && Value=='owned')"
+    if [ -n "${CLUSTER_ID}" ]; then
+      tag_cond="${tag_cond} || (Key=='openshiftClusterID' && Value=='${CLUSTER_ID}')"
+    fi
+    n_users="$(printf '%s\n' "${all_users}" | awk 'NF' | wc -l | tr -d ' ')"
+    printf 'INFO  reading the tags of %s IAM user(s), one call each (--skip-iam-tags skips this)\n' "${n_users}"
+    tag_errors=0
+    while IFS= read -r u; do
+      [ -n "${u}" ] || continue
+      if hit="$(aws_ro iam list-user-tags --user-name "${u}" \
+          --query "Tags[?${tag_cond}].Key" --output text 2>/dev/null)"; then
+        case "${hit}" in
+          ''|None) ;;
+          *) tag_users="${tag_users}${u}
+" ;;
+        esac
+      else
+        tag_errors=$((tag_errors + 1))
+      fi
+    done <<EOF
+${all_users}
+EOF
+    if [ "${tag_errors}" -gt 0 ]; then
+      qerr "IAM user tags: ${tag_errors} list-user-tags call(s) failed (iam:ListUserTags permission?)"
+    fi
+  else
+    printf 'INFO  IAM user tags not read (--skip-iam-tags)\n'
+  fi
+  n=0
+  while IFS= read -r u; do
+    [ -n "${u}" ] || continue
+    by_name=0
+    by_tag=0
+    if printf '%s\n' "${name_users}" | grep -qxF -- "${u}"; then by_name=1; fi
+    if printf '%s' "${tag_users}" | grep -qxF -- "${u}"; then by_tag=1; fi
+    if [ "${by_tag}" -eq 1 ] && [ "${by_name}" -eq 1 ]; then
+      found "IAM users: ${u} (name and cluster tag)"
+    elif [ "${by_tag}" -eq 1 ]; then
+      found "IAM users: ${u} (cluster tag)"
+    else
+      found "IAM users: ${u} (name match only, check ownership)"
+    fi
+    n=$((n + 1))
+  done <<EOF
+$(printf '%s\n%s\n' "${name_users}" "${tag_users}" | awk 'NF' | sort -u)
+EOF
+  if [ "${n}" -eq 0 ]; then
+    clean "IAM users (name ${prefix_label} or cluster tag): none"
+  fi
+else
+  qerr "IAM users: query failed (iam:ListUsers permission?)"
+fi
 printf 'INFO  Manual/STS mode: OIDC provider, bucket and roles from ccoctl are removed with "ccoctl aws delete", not by destroy cluster.\n'
 
 # ---- 5. Route 53 -------------------------------------------------------------
@@ -262,7 +373,9 @@ if [ -n "${CLUSTER_DOMAIN}" ]; then
     --dns-name "${CLUSTER_DOMAIN}" \
     --query "HostedZones[?Name=='${CLUSTER_DOMAIN}.'].[Id]" --output text
   if [ -n "${BASE_DOMAIN}" ]; then
-    zone_id="$(aws_ro route53 list-hosted-zones-by-name --dns-name "${BASE_DOMAIN}" --max-items 1 \
+    # Zones with the same name come first; --max-items 1 could return a
+    # private zone of the same name and hide the public one.
+    zone_id="$(aws_ro route53 list-hosted-zones-by-name --dns-name "${BASE_DOMAIN}" --max-items 20 \
       --query "HostedZones[?Name=='${BASE_DOMAIN}.' && Config.PrivateZone==\`false\`].Id | [0]" --output text 2>/dev/null || true)"
     if [ -n "${zone_id}" ] && [ "${zone_id}" != "None" ]; then
       scan "records of ${CLUSTER_DOMAIN} in public zone ${BASE_DOMAIN}" aws_ro route53 list-resource-record-sets \

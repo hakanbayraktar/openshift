@@ -1238,7 +1238,7 @@ date -u +"destroy-end %Y-%m-%dT%H:%M:%SZ" | tee -a ~/ocp-install/aws-timeline.tx
 
 - `--dir`: Kurulumda kullandığınız **aynı** dizin; installer bu dizindeki `metadata.json` olmadan neyi sileceğini bilemez.
 - Aynı `OCP_VERSION` araç dizini `PATH`'te olmalıdır (oturum dosyası bunu sağlar).
-- Doküman, temizliğin tam olması için komutun **üç kereye kadar** çalıştırılması gerekebileceğini söyler (`installation-uninstall-clouds.adoc`). Hata verirse aynı komutu tekrar çalıştırın.
+- Resmî modüldeki (`installation-uninstall-clouds.adoc`) "komutu üç kereye kadar çalıştırmanız gerekebilir" notu yalnızca IBM Power Virtual Server için geçer; AWS için böyle bir sayı verilmez. Hata verirse aynı komutu aynı dizinle yeniden çalıştırın ve I.3'teki taramayı yapın.
 - İmha süresi bu rehberde ölçülmedi; zaman çizelgesine yazın.
 
 **Örnek çıktı (son satırlar; installer kaynak kodundaki iletiye göre):**
@@ -1412,7 +1412,7 @@ ls -la ~/ocp-install
 | Bölge reddediliyor | Bölge hesapta etkin değil (opt-in) veya listede yok | Preflight "region" bölümü |
 | Kurulum bootstrap aşamasında takılıyor | Ağ, image çekme, kota veya DNS | J.1'deki `gather bootstrap` |
 | `create cluster` zaman aşımı | Uzun süren Operator'lar | F.4'teki `wait-for` komutları; `oc get clusteroperators` |
-| `destroy cluster` hata veriyor veya kaynak kalıyor | Cluster dışından eklenen bağımlılıklar, yarış durumu | Komutu üç kereye kadar tekrarlayın; I.3 taraması |
+| `destroy cluster` hata veriyor veya kaynak kalıyor | Cluster dışından eklenen bağımlılıklar, yarış durumu | Aynı sürüm installer ve aynı dizinle yeniden çalıştırın; I.3 taraması |
 
 ### J.1 Başarısız kurulumdan log toplama
 
@@ -1578,7 +1578,7 @@ Erişim tarihi 2026-12-08. docs.redhat.com otomatik erişime 403 döndürdüğü
 - `oc` ile giriş: `modules/cli-logging-in-kubeadmin.adoc`
 - SSH anahtarı ve `ssh-agent`: `modules/ssh-agent-using.adoc`
 - `gather bootstrap`: `modules/installation-bootstrap-gather.adoc`
-- IPI kaldırma, üç kez çalıştırma notu: `modules/installation-uninstall-clouds.adoc`
+- IPI kaldırma (birden çok kez çalıştırma notu yalnızca IBM Power VS içindir, AWS için değil): `modules/installation-uninstall-clouds.adoc`
 - Hazırda bekletme: `backup_and_restore/hibernating-cluster.adoc`, `modules/hibernating-cluster-about.adoc`, `modules/hibernating-cluster-hibernate.adoc`, `modules/hibernating-cluster-resume.adoc`
 - etcd yedeği: `modules/backup-etcd.adoc`
 

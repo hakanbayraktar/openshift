@@ -19,9 +19,12 @@
 #   mkdir -p ~/ocp-install/aws
 #   cp install-config.aws-default.yaml ~/ocp-install/aws/install-config.yaml
 #   # replace the placeholders, then keep a backup: the installer consumes it
-#   cp ~/ocp-install/aws/install-config.yaml ~/ocp-install/aws-install-config.backup.yaml
+#   cp ~/ocp-install/aws/install-config.yaml ~/ocp-install/install-config.$CLUSTER_NAME.backup.yaml
+#   chmod 600 ~/ocp-install/install-config.$CLUSTER_NAME.backup.yaml
 #   openshift-install create manifests --dir ~/ocp-install/aws    # optional review
 #   openshift-install create cluster --dir ~/ocp-install/aws --log-level=info
+#   # before "destroy cluster", copy metadata.json for the orphan scan:
+#   mkdir -p ~/ocp-install/aws-scan && cp ~/ocp-install/aws/metadata.json ~/ocp-install/aws-scan/
 #
 # Placeholders that MUST be replaced (never commit the real values):
 #   <BASE_DOMAIN>       a domain with a PUBLIC Route 53 hosted zone in this
@@ -29,7 +32,8 @@
 #   <CLUSTER_NAME>      short name; DNS becomes api.<CLUSTER_NAME>.<BASE_DOMAIN>
 #   <AWS_REGION>        e.g. eu-central-1 (check quotas first: scripts/m17/aws-preflight.sh)
 #   <OWNER_TAG>         who is responsible for the cluster (for the orphan scan)
-#   <EXPIRY_DATE>       YYYY-MM-DD after which the cluster must be gone
+#   <EXPIRY_DATE>       YYYY-MM-DD after which the cluster must be gone; keep
+#                       the double quotes so YAML reads it as a string, not a date
 #   <PULL_SECRET_JSON>  content of your pull secret file, on one line
 #   <SSH_PUBLIC_KEY>    content of ~/.ssh/<key>.pub (public key only)
 apiVersion: v1
@@ -71,7 +75,7 @@ platform:
     userTags:
       course: openshift-m17
       owner: <OWNER_TAG>
-      expires: <EXPIRY_DATE>
+      expires: "<EXPIRY_DATE>"
     # Also tag resources created later by in-cluster operators (volumes,
     # load balancers of Services).
     propagateUserTags: true

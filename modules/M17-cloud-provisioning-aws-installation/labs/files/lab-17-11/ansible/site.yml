@@ -1,0 +1,50 @@
+---
+# Render an install-config.yaml draft from a template (LAB-17-11 section 4).
+# Run ONLY with --syntax-check or --check --diff in this lab:
+#   ansible-playbook -i inventory.ini site.yml --check --diff
+# The output directory must exist (mkdir -p out); the playbook does not
+# create it so that check mode stays a pure preview.
+- name: Render an install-config.yaml draft (LAB-17-11)
+  hosts: workstation
+  gather_facts: false
+  vars:
+    cluster_name: ocp
+    base_domain: aws.example.com
+    aws_region: eu-central-1
+    owner_tag: owner
+    # Same-day destroy is the course rule: default expiry is today.
+    expiry_date: "{{ '%Y-%m-%d' | strftime }}"
+    control_plane_type: m6i.xlarge
+    worker_type: m6i.xlarge
+    worker_replicas: 3
+    output_dir: "{{ playbook_dir }}/out"
+  tasks:
+    - name: Refuse fewer than two workers (routers need two nodes)
+      ansible.builtin.assert:
+        that:
+          - worker_replicas | int >= 2
+        fail_msg: "worker_replicas must be at least 2"
+
+    - name: Check the expiry date format (YYYY-MM-DD)
+      ansible.builtin.assert:
+        that:
+          - expiry_date is match('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        fail_msg: "expiry_date must be YYYY-MM-DD"
+
+    - name: Look up the output directory
+      ansible.builtin.stat:
+        path: "{{ output_dir }}"
+      register: output_dir_stat
+
+    - name: Require the output directory
+      ansible.builtin.assert:
+        that:
+          - output_dir_stat.stat.exists
+          - output_dir_stat.stat.isdir
+        fail_msg: "{{ output_dir }} does not exist; run: mkdir -p {{ output_dir }}"
+
+    - name: Render install-config.yaml from the template
+      ansible.builtin.template:
+        src: templates/install-config.yaml.j2
+        dest: "{{ output_dir }}/install-config.yaml"
+        mode: "0600"

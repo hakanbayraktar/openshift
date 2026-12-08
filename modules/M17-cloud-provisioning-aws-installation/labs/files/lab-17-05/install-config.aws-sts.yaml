@@ -71,7 +71,7 @@ platform:
     userTags:
       course: openshift-m17
       owner: <OWNER_TAG>
-      expires: <EXPIRY_DATE>
+      expires: "<EXPIRY_DATE>"
     propagateUserTags: true
 publish: External
 credentialsMode: Manual
