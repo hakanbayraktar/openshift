@@ -14,11 +14,15 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 
 | İngilizce | Türkçe karşılık | Metinde kullanım | İlk modül |
 |---|---|---|---|
+| Architecture Decision Record (ADR) | mimari karar kaydı | ADR | M16 |
+| baseboard management controller (BMC) | sunucu uzaktan yönetim kartı | BMC | M16 |
 | bring your own subscription (BYOS) | kendi aboneliğini getir | BYOS | M01 |
 | command line interface (CLI) | komut satırı arayüzü | CLI | M00 |
+| day 1 / day 2 | birinci gün / ikinci gün (kurulum anı kararları ile kurulum sonrası işletim işleri) | day 1 / day 2, birinci gün / ikinci gün | M16 |
 | Developer Subscription for Individuals | Bireyler için Developer Subscription | Developer Subscription | M01 |
 | distribution | dağıtım | dağıtım | M01 |
 | environment variable | ortam değişkeni | ortam değişkeni | M01 |
+| fencing | sağlıksız node'u (genellikle BMC üzerinden) güvenle kapatma | fencing | M16 |
 | file system | dosya sistemi | dosya sistemi | M01 |
 | google-sudoers (grup) | google-sudoers | `google-sudoers` grubu | M01 |
 | group | grup | grup | M01 |
@@ -37,6 +41,7 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | permission | izin | izin | M01 |
 | pipe | boru | pipe | M01 |
 | process | süreç | süreç | M01 |
+| quorum | çoğunluk (dağıtık bir sistemin karar alabilmesi için ayakta olması gereken üye çoğunluğu) | quorum (çoğunluk) | M16 |
 | Red Hat Update Infrastructure (RHUI) | Red Hat Update Infrastructure (RHUI) | RHUI | M01 |
 | redirection | yönlendirme | yönlendirme | M01 |
 | repository (Git) | depo | repo | M00 |
@@ -106,6 +111,8 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | TLS | TLS | TLS | M02 |
 | TLS certificate | TLS sertifikası | sertifika | M02 |
 | trust store | güven deposu | güven deposu | M02 |
+| user-mode networking | user-mode ağ kipi (OpenShift Local'da VM ağ yığınının host'taki kullanıcı servisinde çalışması) | user-mode ağ kipi | M16 |
+| virtual IP (VIP) | sanal IP (belirli bir makineye bağlı olmayan, cluster içinde sağlıklı bir node'a taşınan IP adresi) | VIP | M16 |
 | wildcard record | joker kayıt | joker kayıt | M02 |
 
 ## Container
@@ -154,9 +161,12 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | İngilizce | Türkçe karşılık | Metinde kullanım | İlk modül |
 |---|---|---|---|
 | access mode | erişim modu (`ReadWriteOnce`, `ReadWriteMany` vb.) | erişim modu | M04 |
+| access token | erişim token'ı (kimlik doğrulama sonrası API isteklerinde kullanılan gizli belirteç; OpenShift OAuth token'ları `sha256~` ile başlar; paroladır) | erişim token'ı, token | M06 |
 | actual state | gerçek durum (cluster'da o anda olan; `status` altında görünür) | gerçek durum | M04 |
+| admission control | kabul denetimi (kimlik doğrulama ve yetkilendirme sonrası isteği doğrulayan veya değiştiren API sunucusu aşaması; kota, `LimitRange`, SCC burada devreye girer) | kabul denetimi (admission control) | M06 |
 | annotation | açıklama (seçim için kullanılmayan anahtar–değer bilgisi; metindeki "Açıklama:" paragraflarıyla karıştırmayın) | annotation | M04 |
 | API server | API sunucusu | API sunucusu | M04 |
+| certificate signing request (CSR) | sertifika imzalama isteği (node'un kubelet sertifikası için API'ye gönderdiği istek) | CSR | M16 |
 | cluster | küme | cluster | M04 |
 | `ClusterIP` | `ClusterIP` (yalnızca cluster içinden erişilen sanal IP'li Service türü; varsayılan) | `ClusterIP` | M04 |
 | context | bağlam (kubeconfig'te cluster + kullanıcı + varsayılan namespace üçlüsü) | context | M04 |
@@ -171,6 +181,7 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | `EndpointSlice` | uç nokta dilimi (Service'in arkasındaki hazır Pod IP'lerinin listesi) | `EndpointSlice` | M04 |
 | etcd | etcd (cluster durumunu saklayan anahtar–değer veritabanı) | etcd | M04 |
 | `ExternalName` | `ExternalName` (cluster dışındaki bir DNS adına takma ad veren Service türü) | `ExternalName` | M04 |
+| `Forbidden` (HTTP 403) / `Unauthorized` (HTTP 401) | `Forbidden` (kimlik doğrulandı ama işlem için yetki veya kota yok, HTTP 403) / `Unauthorized` (kimlik doğrulanamadı veya token süresi doldu, HTTP 401) | `Forbidden` (403), `Unauthorized` (401) | M06 |
 | Gateway API | Gateway API (Ingress'in halefi olan yeni nesil trafik yönlendirme API'si; çevrilmez) | Gateway API | M04 |
 | `ImagePullBackOff` | `ImagePullBackOff` (image çekilemediği için yeniden denemeler arasında beklenen durum; çevrilmez) | `ImagePullBackOff` | M04 |
 | imperative | buyurgan | buyurgan (imperative) | M04 |
@@ -182,6 +193,7 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | kubeconfig | kubeconfig (`kubectl`'in hangi cluster'a, hangi kimlikle bağlanacağını tutan dosya) | kubeconfig | M04 |
 | kubelet | kubelet (her node'da Pod'ların container'larını başlatan ve izleyen ajan) | kubelet | M04 |
 | label | etiket | label | M04 |
+| `LimitRange` | `LimitRange` (bir projede container başına varsayılan CPU/bellek isteği ve sınırı ile en küçük/en büyük sınırları belirleyen nesne; çevrilmez) | `LimitRange` | M06 |
 | liveness probe | canlılık sağlık kontrolü (başarısız olursa container yeniden başlatılır) | liveness probe | M04 |
 | `LoadBalancer` | `LoadBalancer` (harici yük dengeleyici isteyen Service türü) | `LoadBalancer` | M04 |
 | manifest | bildirim dosyası | manifest | M04 |
@@ -202,6 +214,9 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | `ReplicaSet` | `ReplicaSet` (belirli sayıda özdeş Pod'u ayakta tutan denetleyici nesnesi) | `ReplicaSet` | M04 |
 | resource limit | kaynak sınırı | limit | M04 |
 | resource request | kaynak isteği | request | M04 |
+| `ResourceQuota` | kaynak kotası (bir projedeki toplam CPU, bellek, depolama veya nesne sayısına konan üst sınır) | `ResourceQuota`, kota | M06 |
+| `Role` / `RoleBinding` | rol (bir proje içindeki izin listesi) / rol bağlaması (bir rolü kullanıcıya, gruba veya servis hesabına bağlayan nesne) | `Role`, `RoleBinding` | M06 |
+| Role-Based Access Control (RBAC) | rol tabanlı erişim denetimi (kimlerin hangi kaynaklarda hangi işlemleri yapabileceğini roller ve rol bağlamalarıyla belirleyen yetkilendirme modeli) | RBAC | M06 |
 | rolling update | yuvarlanan güncelleme (Pod'ların yeni sürümle kademeli değiştirilmesi) | yuvarlanan güncelleme | M04 |
 | rollout | yeni sürümün kademeli devreye alınması | rollout | M07 |
 | scheduler | zamanlayıcı (yeni Pod için node seçen bileşen) | zamanlayıcı | M04 |
@@ -211,6 +226,7 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | service discovery | servis keşfi (uygulamaların birbirini IP yerine adla bulması, cluster içi DNS) | servis keşfi | M04 |
 | Source-to-Image (S2I) | kaynaktan imaja | S2I | M07 |
 | startup probe | başlangıç sağlık kontrolü (yavaş açılan uygulamalarda diğer probe'ları açılış bitene kadar bekletir) | startup probe | M04 |
+| static pod | statik Pod (API sunucusu yerine kubelet'in node'daki manifest dosyasından doğrudan başlattığı Pod) | statik Pod | M16 |
 | `StorageClass` | depolama sınıfı (PVC'ye göre PV'yi otomatik oluşturan depolama türü tanımı) | `StorageClass` | M04 |
 | version skew | sürüm kayması (istemci ile API sunucusu arasındaki alt sürüm farkı; `kubectl` için en fazla 1) | sürüm kayması | M04 |
 | workload | iş yükü | iş yükü | M04 |
@@ -220,13 +236,29 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | İngilizce | Türkçe karşılık | Metinde kullanım | İlk modül |
 |---|---|---|---|
 | `Route` | `Route` (OpenShift'in dış HTTP/HTTPS trafiğini bir Service'e yönlendiren kaynağı; çevrilmez) | `Route` | M05 |
+| `admin` / `edit` / `view` (project roles) | OpenShift varsayılan proje rolleri (`admin` projeyi ve rol bağlamalarını yönetir, kota değiştiremez; `edit` uygulama kaynaklarını yönetir, rolleri göremez; `view` yalnızca okur) | `admin`, `edit`, `view` | M06 |
+| Agent-based Installer (ABI) | Agent tabanlı kurulum programı (ISO üreterek bağlantısız ortamlarda da çalışan yerel kurulum yöntemi) | Agent-based Installer | M16 |
+| `api-int` | yalnızca cluster içinden kullanılan API sunucusu adı (`api-int.<cluster>.<alan>`) | `api-int` | M16 |
+| arbiter node | iki node'lu topolojide etcd çoğunluğunu sağlayan, iş yükü çalıştırmayan küçük üçüncü node | arbiter node | M16 |
+| Assisted Installer | Hybrid Cloud Console üzerinden web arayüzüyle yürütülen kurulum hizmeti | Assisted Installer | M16 |
+| bootstrap-in-place | tek node'lu OpenShift'te (SNO) ayrı bootstrap makinesi olmadan kurulumun node'un kendi üzerinde yapılması | bootstrap-in-place | M16 |
+| bootstrap machine | bootstrap makinesi (kurulum sırasında geçici etcd ve geçici control plane'i taşıyan, işi bitince kapatılan makine) | bootstrap makinesi | M16 |
+| `BuildConfig` | `BuildConfig` (OpenShift'te kaynak koddan veya Containerfile'dan imaj üretim tarifini tanımlayan nesne; çevrilmez) | `BuildConfig` | M06 |
+| bundle (OpenShift Local) | OpenShift Local'ın önceden kurulmuş cluster disk görüntüsünü ve meta verisini taşıyan arşiv (`.crcbundle`) | bundle | M16 |
 | catalog source | katalog kaynağı (OLM'in Operator listesini okuduğu `CatalogSource` nesnesi) | `CatalogSource` | M05 |
 | CentOS Stream | CentOS Stream (Fedora ile RHEL arasındaki "orta akış" dağıtımı) | CentOS Stream | M05 |
 | CentOS Stream CoreOS (SCOS) | CentOS Stream CoreOS (OKD node'larının işletim sistemi) | SCOS | M05 |
 | certified operator | sertifikalı Operator (yazılım üreticisinin desteklediği, Red Hat ile paketlenen Operator) | sertifikalı Operator | M05 |
+| cluster capabilities | cluster yetenekleri (kurulumda isteğe bağlı platform bileşenlerinin etkinleştirilmesi) | cluster yetenekleri (capabilities) | M16 |
 | Cluster Version Operator (CVO) | Cluster Version Operator (cluster sürümünü ve güncellemeyi yöneten Operator) | CVO | M05 |
+| `ClusterOperator` | OpenShift platform bileşenlerinden her birini yöneten Operator ve API kaynağı (`oc get co`) | `ClusterOperator` | M16 |
+| `ClusterResourceQuota` / `AppliedClusterResourceQuota` | birden çok projeyi kapsayan cluster düzeyinde OpenShift kotası (`ClusterResourceQuota`) ve bunun tek bir projeye yansıyan salt okunur görünümü (`AppliedClusterResourceQuota`) | `ClusterResourceQuota`, `AppliedClusterResourceQuota` | M06 |
 | community operator | topluluk Operator'ı (resmî desteği olmayan Operator) | topluluk Operator'ı | M05 |
+| compact cluster | üç control plane node'unun iş yükü de çalıştırdığı, worker'sız üç node'lu topoloji | compact cluster | M16 |
 | Developer Sandbox | Developer Sandbox (Red Hat'in 30 günlük, ücretsiz, paylaşımlı OpenShift ortamı) | Sandbox | M00 |
+| disconnected installation (restricted network) | bağlantısız kurulum (internete erişmeden iç ağdaki mirror registry ile yapılan kurulum) | bağlantısız kurulum | M16 |
+| discovery ISO | Assisted Installer'ın host'ları tanıyıp kuruluma hazırlamak için ürettiği açılış görüntüsü | discovery ISO | M16 |
+| display name | görünen ad (projenin Web Console'da gösterilen, değiştirilebilir adı; `openshift.io/display-name` annotation'ında tutulur) | görünen ad (display name) | M06 |
 | edge TLS termination | edge TLS sonlandırma (TLS router'da sonlanır, Pod'a düz HTTP gider) | edge | M05 |
 | edition | ürün paketi (aynı OpenShift'in farklı kapsamla sunulan paketleri: OKE, OCP, Platform Plus, OVE) | ürün paketi | M05 |
 | End of Life (EOL) | ömür sonu | ömür sonu (EOL) | M05 |
@@ -234,13 +266,23 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | Extended Update Support (EUS) | uzatılmış güncelleme desteği | EUS | M05 |
 | Fedora CoreOS (FCOS) | Fedora CoreOS (otomatik güncellenen, container odaklı minimal işletim sistemi) | Fedora CoreOS | M05 |
 | hosted control planes (HCP) | barındırılan control plane (control plane ayrı bir yönetim cluster'ında çalışır) | HCP | M05 |
+| idling | boşta bekletme (kullanılmayan uygulamaların kaynak tüketmemesi için ölçeğinin sıfıra indirilmesi; Developer Sandbox'ta 12 saat kesintisiz çalışan Pod'lar durdurulur) | boşta bekletme (idling) | M06 |
 | Ignition | Ignition (RHCOS'un ilk açılış yapılandırma aracı) | Ignition | M05 |
+| `ImageStream` | `ImageStream` (OpenShift'in container image'larına soyut ad, etiket izleme ve otomatik tetikleme katmanı ekleyen nesnesi; çevrilmez) | `ImageStream` | M06 |
 | immutable operating system | değişmez işletim sistemi (paket paket değil, bütün olarak güncellenen işletim sistemi) | değişmez işletim sistemi | M05 |
+| `install-config.yaml` | kurulum yapılandırma dosyası (cluster adı, alan adı, ağ, platform ve makine sayılarını tutan, kurulumda tüketilen YAML) | `install-config.yaml` | M16 |
+| installation program (`openshift-install`) | kurulum programı (kurulum dosyalarını adım adım cluster'a dönüştüren, tek bir release image'a sabitli Go programı) | kurulum programı, `openshift-install` | M16 |
+| installer-provisioned infrastructure (IPI) | installer tarafından sağlanan altyapı (sunucu, ağ, DNS ve yük dengeleyiciyi kurulum programının oluşturduğu yöntem) | IPI | M16 |
 | KubeVirt | KubeVirt (Kubernetes üzerinde VM çalıştıran upstream proje) | KubeVirt | M05 |
 | lifecycle | yaşam döngüsü (tam destek, bakım desteği, uzatılmış destek, ömür sonu evreleri) | yaşam döngüsü | M05 |
 | Machine Config Operator (MCO) | makine yapılandırma Operator'ı (RHCOS node yapılandırmasını yönetir) | MCO | M05 |
+| machine config server | node'lara Ignition yapılandırmasını sunan, yalnızca cluster içinden erişilen servis (port 22623) | machine config server | M16 |
 | managed service | yönetilen hizmet (cluster'ı Red Hat ve bulut sağlayıcısının işlettiği OpenShift) | yönetilen hizmet | M05 |
 | Microsoft Azure Red Hat OpenShift (ARO) | Microsoft Azure üzerinde Red Hat ve Microsoft'un birlikte işlettiği yönetilen OpenShift | ARO | M05 |
+| mirror registry | bağlantısız kurulum için release ve Operator image'larının kopyalandığı iç ağ imaj deposu | mirror registry | M16 |
+| OAuth server | OAuth sunucusu (OpenShift'in yerleşik kimlik doğrulama bileşeni; kimlik sağlayıcıyı doğrulayıp `sha256~` erişim token'ı üretir) | OAuth sunucusu | M06 |
+| `oc` (OpenShift CLI) | OpenShift komut satırı aracı (`kubectl` işlevlerine ek olarak `login`, `new-project`, `project`, `status`, `new-app`, `rsh` gibi OpenShift komutlarını içerir) | `oc` | M06 |
+| `oc-mirror` | release ve Operator image'larını bağlantısız ortam için bir mirror registry'ye kopyalayan araç (v2 önerilir) | `oc-mirror` | M16 |
 | OKD | OKD (OpenShift'e güç veren, topluluk destekli Kubernetes dağıtımı) | OKD | M05 |
 | OpenShift Cluster Manager (OCM) | OpenShift Cluster Manager (Hybrid Cloud Console'un OpenShift bölümü) | OpenShift Cluster Manager | M05 |
 | OpenShift Dedicated | OpenShift Dedicated (Red Hat'in Google Cloud üzerinde işlettiği yönetilen OpenShift) | OpenShift Dedicated | M05 |
@@ -249,7 +291,12 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | OpenShift Virtualization Engine (OVE) | OpenShift Virtualization Engine (yalnızca VM çalıştırmak için OpenShift paketi) | OVE | M05 |
 | Operator | Operator (bir yazılımın kurulum ve işletme bilgisini koda döken denetleyici; çevrilmez) | Operator | M05 |
 | Operator Lifecycle Manager (OLM) | Operator yaşam döngüsü yöneticisi | OLM | M05 |
+| perspective | görünüm, perspektif (Web Console'daki rol odaklı menü düzeni; OpenShift 4.19'dan itibaren birleşiktir ve Developer perspektifi varsayılan olarak kapalıdır) | görünüm, perspektif | M06 |
+| platform type | platform türü (`install-config.yaml`'daki `platform:` alanı; installer'ın altyapıyla bütünleşme düzeyini belirler) | platform türü | M16 |
+| preset (OpenShift Local) | OpenShift Local'ın çalıştıracağı ürün profili (`openshift`, `microshift`, `okd`) | preset | M16 |
+| `ProjectRequest` | proje talebi (normal bir kullanıcının yeni OpenShift projesi açmak için API sunucusuna gönderdiği istek; `oc new-project` bu kaynağı kullanır) | `ProjectRequest` | M06 |
 | pull secret | pull secret (Red Hat registry'lerinden image çekmeye yarayan, hesaba özel kimlik dosyası; paroladır) | pull secret | M00 |
+| Quick create | hızlı oluşturma menüsü (Web Console üst çubuğundaki **+** simgesi: **Import YAML**, **Import from Git**, **Container images**) | Quick create | M06 |
 | Red Hat Customer Portal | Red Hat Customer Portal (`access.redhat.com`) | Customer Portal | M05 |
 | Red Hat Ecosystem Catalog | Red Hat Ecosystem Catalog (`catalog.redhat.com`) | Ecosystem Catalog | M05 |
 | Red Hat Enterprise Linux CoreOS (RHCOS) | RHCOS (OpenShift node'larının değişmez işletim sistemi) | RHCOS | M05 |
@@ -257,12 +304,21 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | Red Hat OpenShift Service on AWS (ROSA) | AWS üzerinde AWS ve Red Hat'in birlikte işlettiği yönetilen OpenShift | ROSA | M05 |
 | Red Hat Virtualization (RHV) | Red Hat Virtualization (ömrünü tamamlamış KVM tabanlı sanallaştırma ürünü) | RHV | M05 |
 | registry service account | registry hizmet hesabı (`registry.redhat.io` için kişisel parola yerine kullanılan kimlik) | registry service account | M05 |
+| release image | sürüm imajı (bir OpenShift sürümünün bütün bileşen image'larını ve manifest'lerini tek digest altında toplayan image) | release image | M16 |
+| rendezvous host | Agent-based kurulumda Assisted Service'i çalıştıran ve bootstrap rolünü üstlenen control plane host'u | rendezvous host | M16 |
 | rpm-ostree | rpm-ostree (RHCOS'ta değişmez, katmanlı işletim sistemi güncellemesi) | `rpm-ostree` | M05 |
+| sample | örnek uygulama (Software Catalog içinde hazır Git deposu ve builder image ile gelen, hızlıca dağıtılabilen örnek şablon) | örnek uygulama (sample) | M06 |
 | Security Context Constraints (SCC) | güvenlik bağlamı kısıtı (Pod'un hangi kullanıcı ve yetkilerle çalışabileceğini belirleyen OpenShift kuralı) | SCC | M05 |
 | self-managed | kendi yönettiğiniz (cluster'ı kendi altyapınızda sizin kurup işlettiğiniz model) | kendi yönettiğiniz | M05 |
+| `self-provisioner` | kullanıcının `ProjectRequest` (`oc new-project`) ile kendi projesini açmasına izin veren varsayılan cluster rolü | `self-provisioner` | M06 |
 | self-support | kendi kendine destek (destek vakası açılamayan destek düzeyi) | kendi kendine destek | M05 |
 | session stickiness | oturum yapışkanlığı (Route çerezinin istemciyi aynı Pod'a götürmesi) | oturum yapışkanlığı | M05 |
-| software catalog (OperatorHub) | software catalog (Web Console'da Operator'ların bulunup kurulduğu arayüz; eski adı OperatorHub) | software catalog | M05 |
+| Single Node OpenShift (SNO) | tek node'lu OpenShift (control plane ve worker rollerinin tek makinede olduğu, HA'sız topoloji) | SNO | M16 |
+| software catalog | software catalog (Web Console'da Operator'ların, örnek uygulamaların (sample), builder image'ların, Helm chart'larının ve şablonların bulunup kurulduğu katalog; eski adları OperatorHub ve Developer Catalog) | software catalog | M05 |
 | subscription | abonelik | abonelik | M05 |
+| Topology view | Topology görünümü (Web Console'da bir projedeki uygulamaları, Pod durumlarını, Route bağlantılarını ve ilişkileri grafik ya da liste olarak gösteren görünüm) | Topology görünümü | M06 |
+| Two Node OpenShift with Fencing (TNF) | iki node + fencing topolojisi (iki control plane node'u ve BMC fencing ile yüksek erişilebilirlik) | TNF, iki node + fencing | M16 |
 | upstream / downstream | üst akış / alt akış (topluluk projesi / ondan türetilen ürün) | upstream, downstream | M05 |
+| user-provisioned infrastructure (UPI) | kullanıcı tarafından sağlanan altyapı (tüm altyapıyı sizin hazırladığınız, installer'ın yalnızca Ignition ürettiği yöntem) | UPI | M16 |
 | Web Console | web konsolu (OpenShift'in tarayıcı arayüzü) | Web Console | M05 |
+| web terminal | web terminali (Web Console üst çubuğundan açılan, kendi Pod'u içinde `oc` kurulu tarayıcı tabanlı komut satırı; Web Terminal Operator gerektirir) | web terminali (web terminal) | M06 |
