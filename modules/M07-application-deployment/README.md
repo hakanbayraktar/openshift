@@ -2,7 +2,7 @@
 
 Bu ders notu, bir uygulamayı OpenShift'te çalıştırıp internete açmanın bütün yolunu anlatır: hazır bir image'dan veya Git'teki kaynak koddan başlayıp Deployment, Service ve Route ile dışarıdan erişilen, TLS ile korunan, sürüm yükseltilip geri alınabilen bir uygulamaya ulaşırsınız. M06'da katalogdan tek tıkla oluşturduğunuz nesneleri bu modülde tek tek, elle ve bilerek kuracaksınız.
 
-> **Seviye:** Seviye 1 — Başlangıç · **Süre:** ~7 saat (teori 180 dk + lab 240 dk) · **Durum:** DOCUMENTED
+> **Seviye:** Seviye 1 — Başlangıç · **Süre:** ~7,5 saat (teori 205 dk + lab 240 dk; LAB-07-02 ek adımı +10 dk) · **Durum:** DOCUMENTED
 > **Uyumlu ortamlar:** ENV-00 Developer Sandbox · ENV-01 OpenShift Local (ana varyant: GCP'deki RHEL 10.3 VM; kendi bilgisayarınızda yerel kurulum ikincil yoldur) · **Gerekli yetki:** developer (yalnızca kendi projeniz). Bu modülde cluster-admin gerekmez.
 > **Ön koşul modüller:** M02 (HTTP, TLS, DNS), M03 (image, registry, rastgele UID), M04 (Deployment, Service, label), M06 (`oc`, proje, kaynak inceleme)
 
