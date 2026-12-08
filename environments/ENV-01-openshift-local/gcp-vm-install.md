@@ -1463,7 +1463,7 @@ CURRENT   NAME            CLUSTER               AUTHINFO                        
 *         crc-developer   api-crc-testing:6443  developer/api-crc-testing:6443
 kubeadmin
 NAME   STATUS   ROLES                         AGE   VERSION
-crc    Ready    control-plane,master,worker   12d   v1.36.6
+crc    Ready    control-plane,master,worker   12d   v1.36.5
 NAME      VERSION   AVAILABLE   PROGRESSING   SINCE   STATUS
 version   5.0.0     True        False         10m     Cluster version is 5.0.0
 ```

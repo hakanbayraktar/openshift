@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: root-test
+  labels:
+    app: root-test
+spec:
+  securityContext:
+    runAsUser: 0
+  containers:
+  - name: main
+    image: registry.access.redhat.com/ubi10/ubi-minimal:10.3
+    command: ["sleep", "3600"]

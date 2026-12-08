@@ -214,3 +214,55 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | `StorageClass` | depolama sınıfı (PVC'ye göre PV'yi otomatik oluşturan depolama türü tanımı) | `StorageClass` | M04 |
 | version skew | sürüm kayması (istemci ile API sunucusu arasındaki alt sürüm farkı; `kubectl` için en fazla 1) | sürüm kayması | M04 |
 | workload | iş yükü | iş yükü | M04 |
+
+## Red Hat ekosistemi ve OpenShift platformu
+
+| İngilizce | Türkçe karşılık | Metinde kullanım | İlk modül |
+|---|---|---|---|
+| `Route` | `Route` (OpenShift'in dış HTTP/HTTPS trafiğini bir Service'e yönlendiren kaynağı; çevrilmez) | `Route` | M05 |
+| catalog source | katalog kaynağı (OLM'in Operator listesini okuduğu `CatalogSource` nesnesi) | `CatalogSource` | M05 |
+| CentOS Stream | CentOS Stream (Fedora ile RHEL arasındaki "orta akış" dağıtımı) | CentOS Stream | M05 |
+| CentOS Stream CoreOS (SCOS) | CentOS Stream CoreOS (OKD node'larının işletim sistemi) | SCOS | M05 |
+| certified operator | sertifikalı Operator (yazılım üreticisinin desteklediği, Red Hat ile paketlenen Operator) | sertifikalı Operator | M05 |
+| Cluster Version Operator (CVO) | Cluster Version Operator (cluster sürümünü ve güncellemeyi yöneten Operator) | CVO | M05 |
+| community operator | topluluk Operator'ı (resmî desteği olmayan Operator) | topluluk Operator'ı | M05 |
+| Developer Sandbox | Developer Sandbox (Red Hat'in 30 günlük, ücretsiz, paylaşımlı OpenShift ortamı) | Sandbox | M00 |
+| edge TLS termination | edge TLS sonlandırma (TLS router'da sonlanır, Pod'a düz HTTP gider) | edge | M05 |
+| edition | ürün paketi (aynı OpenShift'in farklı kapsamla sunulan paketleri: OKE, OCP, Platform Plus, OVE) | ürün paketi | M05 |
+| End of Life (EOL) | ömür sonu | ömür sonu (EOL) | M05 |
+| evaluation subscription (trial) | değerlendirme aboneliği (süreli deneme hakkı) | değerlendirme, deneme | M05 |
+| Extended Update Support (EUS) | uzatılmış güncelleme desteği | EUS | M05 |
+| Fedora CoreOS (FCOS) | Fedora CoreOS (otomatik güncellenen, container odaklı minimal işletim sistemi) | Fedora CoreOS | M05 |
+| hosted control planes (HCP) | barındırılan control plane (control plane ayrı bir yönetim cluster'ında çalışır) | HCP | M05 |
+| Ignition | Ignition (RHCOS'un ilk açılış yapılandırma aracı) | Ignition | M05 |
+| immutable operating system | değişmez işletim sistemi (paket paket değil, bütün olarak güncellenen işletim sistemi) | değişmez işletim sistemi | M05 |
+| KubeVirt | KubeVirt (Kubernetes üzerinde VM çalıştıran upstream proje) | KubeVirt | M05 |
+| lifecycle | yaşam döngüsü (tam destek, bakım desteği, uzatılmış destek, ömür sonu evreleri) | yaşam döngüsü | M05 |
+| Machine Config Operator (MCO) | makine yapılandırma Operator'ı (RHCOS node yapılandırmasını yönetir) | MCO | M05 |
+| managed service | yönetilen hizmet (cluster'ı Red Hat ve bulut sağlayıcısının işlettiği OpenShift) | yönetilen hizmet | M05 |
+| Microsoft Azure Red Hat OpenShift (ARO) | Microsoft Azure üzerinde Red Hat ve Microsoft'un birlikte işlettiği yönetilen OpenShift | ARO | M05 |
+| OKD | OKD (OpenShift'e güç veren, topluluk destekli Kubernetes dağıtımı) | OKD | M05 |
+| OpenShift Cluster Manager (OCM) | OpenShift Cluster Manager (Hybrid Cloud Console'un OpenShift bölümü) | OpenShift Cluster Manager | M05 |
+| OpenShift Dedicated | OpenShift Dedicated (Red Hat'in Google Cloud üzerinde işlettiği yönetilen OpenShift) | OpenShift Dedicated | M05 |
+| OpenShift Local (CRC) | OpenShift Local (eski adı CodeReady Containers; tek node'lu yerel OpenShift) | OpenShift Local | M00 |
+| OpenShift Virtualization | OpenShift Virtualization (KubeVirt tabanlı, OpenShift'te VM çalıştırma özelliği) | OpenShift Virtualization | M05 |
+| OpenShift Virtualization Engine (OVE) | OpenShift Virtualization Engine (yalnızca VM çalıştırmak için OpenShift paketi) | OVE | M05 |
+| Operator | Operator (bir yazılımın kurulum ve işletme bilgisini koda döken denetleyici; çevrilmez) | Operator | M05 |
+| Operator Lifecycle Manager (OLM) | Operator yaşam döngüsü yöneticisi | OLM | M05 |
+| pull secret | pull secret (Red Hat registry'lerinden image çekmeye yarayan, hesaba özel kimlik dosyası; paroladır) | pull secret | M00 |
+| Red Hat Customer Portal | Red Hat Customer Portal (`access.redhat.com`) | Customer Portal | M05 |
+| Red Hat Ecosystem Catalog | Red Hat Ecosystem Catalog (`catalog.redhat.com`) | Ecosystem Catalog | M05 |
+| Red Hat Enterprise Linux CoreOS (RHCOS) | RHCOS (OpenShift node'larının değişmez işletim sistemi) | RHCOS | M05 |
+| Red Hat Hybrid Cloud Console | Red Hat Hybrid Cloud Console (`console.redhat.com`) | Hybrid Cloud Console | M05 |
+| Red Hat OpenShift Service on AWS (ROSA) | AWS üzerinde AWS ve Red Hat'in birlikte işlettiği yönetilen OpenShift | ROSA | M05 |
+| Red Hat Virtualization (RHV) | Red Hat Virtualization (ömrünü tamamlamış KVM tabanlı sanallaştırma ürünü) | RHV | M05 |
+| registry service account | registry hizmet hesabı (`registry.redhat.io` için kişisel parola yerine kullanılan kimlik) | registry service account | M05 |
+| rpm-ostree | rpm-ostree (RHCOS'ta değişmez, katmanlı işletim sistemi güncellemesi) | `rpm-ostree` | M05 |
+| Security Context Constraints (SCC) | güvenlik bağlamı kısıtı (Pod'un hangi kullanıcı ve yetkilerle çalışabileceğini belirleyen OpenShift kuralı) | SCC | M05 |
+| self-managed | kendi yönettiğiniz (cluster'ı kendi altyapınızda sizin kurup işlettiğiniz model) | kendi yönettiğiniz | M05 |
+| self-support | kendi kendine destek (destek vakası açılamayan destek düzeyi) | kendi kendine destek | M05 |
+| session stickiness | oturum yapışkanlığı (Route çerezinin istemciyi aynı Pod'a götürmesi) | oturum yapışkanlığı | M05 |
+| software catalog (OperatorHub) | software catalog (Web Console'da Operator'ların bulunup kurulduğu arayüz; eski adı OperatorHub) | software catalog | M05 |
+| subscription | abonelik | abonelik | M05 |
+| upstream / downstream | üst akış / alt akış (topluluk projesi / ondan türetilen ürün) | upstream, downstream | M05 |
+| Web Console | web konsolu (OpenShift'in tarayıcı arayüzü) | Web Console | M05 |

@@ -333,3 +333,108 @@ m04_lab_images:
   verified_date: "2026-12-07"
   used_by: [M04, LAB-04-02, LAB-04-03, LAB-04-04, LAB-04-05, LAB-04-06, LAB-04-07, LAB-04-08, LAB-04-09]
   tag_check: "HEAD /v2/<repo>/manifests/<tag> on registry.access.redhat.com returned 200 for ubi10 httpd-24/ubi-minimal 10.3 and ubi9 httpd-24/ubi-minimal 9.8 (2026-12-07)"
+
+# --- M05 Red Hat ecosystem: product names, lifecycle, catalogs, registries (verified 2026-12-07) ---
+m05_ecosystem:
+  openshift_editions:
+    self_managed:
+      - "Red Hat OpenShift Kubernetes Engine (OKE)"
+      - "Red Hat OpenShift Container Platform (OCP)"
+      - "Red Hat OpenShift Platform Plus (OPP)"
+      - "Red Hat OpenShift Virtualization Engine (OVE)"
+    cloud_services:
+      - "Red Hat OpenShift Service on AWS (ROSA) - hosted control planes and classic architecture"
+      - "lifecycle API product name for classic: Red Hat OpenShift Service on AWS (classic architecture)"
+      - "Microsoft Azure Red Hat OpenShift (ARO) - standard and hosted control planes architectures"
+      - "Red Hat OpenShift Dedicated (Google Cloud)"
+      - "Red Hat OpenShift on IBM Cloud"
+    source_url:
+      - https://github.com/openshift/openshift-docs/blob/enterprise-5.0/welcome/openshift-editions.adoc
+      - https://docs.aws.amazon.com/rosa/latest/userguide/what-is-rosa.html
+      - https://access.redhat.com/product-life-cycles/api/v1/products?name=Red%20Hat%20OpenShift%20Service%20on%20AWS
+      - https://learn.microsoft.com/en-us/azure/openshift/intro-openshift
+  rhcos_base:
+    "4.22": "RHEL 9.8 packages"
+    "5.0": "RHEL 10.2 packages (default for new installs); RHCOS 9.x deprecated in 5.0, removal planned in 5.3; mixed 9.x/10.2 nodes not supported"
+    source_url:
+      - https://github.com/openshift/openshift-docs/blob/enterprise-4.22/modules/rn-ocp-release-notes-new-features.adoc
+      - https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/rn-ocp-release-notes-new-features.adoc
+  rhv:
+    version: "4.4"
+    maintenance_end: "2024-08-31"
+    end_of_life: "2026-08-31"
+    status_on_verified_date: end-of-life
+    source_url: https://access.redhat.com/product-life-cycles/api/v1/products?name=Red%20Hat%20Virtualization
+  okd:
+    current_release: "5.0"
+    engineering_candidate: "5.1"
+    node_os: "CentOS Stream CoreOS (SCOS) since OKD 4.16"
+    support: community
+    red_hat_pull_secret_for_ocp_content: "not allowed (Red Hat Terms of Service)"
+    source_url:
+      - https://okd.io/
+      - https://okd.io/docs/project/scos-migration-faq
+  openshift_virtualization_subscription: "not a separate product; included with self-managed OpenShift, OVE and ROSA subscriptions"
+  openshift_virtualization_source: https://www.redhat.com/en/resources/openshift-virtualization-faq
+  operator_catalogs:
+    namespace: openshift-marketplace
+    default: [redhat-operators, certified-operators, community-operators]
+    redhat_marketplace_listed_in_docs: false   # row commented out in 4.22 and 5.0 docs
+    console_path: "Ecosystem -> Software Catalog (formerly OperatorHub)"
+    default_catalog_tag_5_0: "v5.0"
+    source_url:
+      - https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/olm-rh-catalogs.adoc
+      - https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/olm-installing-from-software-catalog-using-web-console.adoc
+  web_console:
+    unified_perspective_since: "4.19"
+    developer_perspective_default: disabled
+    source_url: https://github.com/openshift/openshift-docs/blob/enterprise-5.0/snippets/snip-unified-perspective-web-console.adoc
+  scc:
+    default: restricted-v2
+    restricted_v3: "since 4.20 (present in 4.22 and 5.0); bound to system:authenticated on new installs; requires hostUsers: false"
+    uid_strategy: MustRunAsRange
+    project_uid_annotation: openshift.io/sa.scc.uid-range
+    source_url:
+      - https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/security-context-constraints-about.adoc
+      - https://github.com/openshift/cluster-kube-apiserver-operator/tree/release-4.22/bindata/bootkube/scc-manifests
+      - https://github.com/openshift/apiserver-library-go/blob/master/pkg/securitycontextconstraints/sccmatching/provider.go
+  registries:
+    registry.access.redhat.com: "no authentication"
+    registry.redhat.io: "authentication required (Red Hat login or registry service account)"
+    registry.connect.redhat.com: "authentication required (third-party/partner images)"
+    registry_service_accounts: "https://access.redhat.com/terms-based-registry/ - do not expire until removed"
+    source_url: https://access.redhat.com/articles/RegistryAuthentication
+  pull_secret:
+    auths: [cloud.openshift.com, quay.io, registry.connect.redhat.com, registry.redhat.io]
+    pages:
+      - https://console.redhat.com/openshift/install/pull-secret
+      - https://console.redhat.com/openshift/create/local
+    cluster_secret: "openshift-config/pull-secret"
+    rotation_kb: "https://access.redhat.com/solutions/6992996 (resolution requires login - unverified)"
+  portals:
+    hybrid_cloud_console: https://console.redhat.com
+    openshift_cluster_manager: https://console.redhat.com/openshift
+    downloads: https://console.redhat.com/openshift/downloads
+    installer: https://console.redhat.com/openshift/install
+    customer_portal: https://access.redhat.com
+    ecosystem_catalog: https://catalog.redhat.com
+    developers: https://developers.redhat.com
+  developer_subscription_renewal: "renew within 30 days before or after the 1-year expiry; https://developers.redhat.com/articles/renew-your-red-hat-developer-program-subscription"
+  developer_subscription_terms: "individual use in personal capacity; non-transferable; not on behalf of an entity; training use not addressed (K-09 open)"
+  trials_more:
+    openshift_virtualization_engine: { days: 60, support: self-supported, reactivation_wait_days: 90 }
+    openshift_dedicated: { days: 60, support: self-supported, note: "single trial cluster in an existing Google Cloud account", reactivation_wait_days: 90 }
+    rhel: { days: 60, support: self-supported, reactivation_wait_days: 90 }
+    developer_sandbox: { days: 30 }
+    source_url: https://www.redhat.com/en/products/trials
+  rhel_latest_download: "10.3 (Boot ISO and DVD ISO for x86_64 and aarch64)"
+  windows_server_2025_evaluation: { days: 180, formats: [ISO, VHD, Azure], online_activation_within_days: 10, source_url: "https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2025" }
+  verified_date: "2026-12-07"
+  used_by: [M05, LAB-05-01, LAB-05-02, LAB-05-03]
+  unverified:
+    - "OpenShift evaluation expiry behaviour (OCM subscription doc returned 403)"
+    - "Pull secret rotation steps (KB resolution behind login)"
+    - "OpenShift Dedicated trial auto-deletion after 60 days (search snippet only)"
+    - "Developer Sandbox data deletion timing and OpenShift version"
+    - "Use of individual subscriptions/trials in paid classroom training (K-09)"
+    - "Fedora CoreOS as direct upstream of RHCOS"
