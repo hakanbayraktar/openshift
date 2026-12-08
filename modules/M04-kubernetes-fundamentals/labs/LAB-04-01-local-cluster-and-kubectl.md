@@ -10,7 +10,7 @@ Bu labda `kind` ve `kubectl` araçlarını kurar, Podman üzerinde tek node'lu b
 | **Uyumlu ortamlar** | ENV-02 — Podman üzerinde `kind` (tam) · ENV-00 Developer Sandbox ve ENV-01 OpenShift Local (cluster kurulumu yerine giriş; "Alternatif yol" bölümü) |
 | **Gerekli yetki** | Kurulum makinesinde `sudo` (araçları `/usr/local/bin`'e koymak; RHEL 10'da `kernel-modules-extra` paketini kurmak ve çekirdek modüllerini yüklemek); cluster'da cluster-admin (yerel) |
 | **Öğrenci başına ortam** | Kendi bilgisayarı veya kendi lab VM'i |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 ## Amaç
 
@@ -53,7 +53,7 @@ Beklenen: `5.x` veya daha yeni bir sürüm; `cgroup=v2 rootless=true`; `x86_64` 
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| ENV-02 — RHEL 10 lab VM (GCP, PAYG), rootless Podman | DOCUMENTED | RHEL 10'da iptables çekirdek modülleri `kernel-modules-extra` paketindedir; paket kurulmadan cluster ağı çalışmaz (Adım 1a). kube-proxy'nin `nftables` kipi, SELinux etkinken `kind`'ın davranışı ve VM durdurulup başlatıldığında cluster'ın geri gelmesi doğrulanmalı. |
+| ENV-02 — RHEL 10 lab VM (GCP, PAYG), rootless Podman | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, Podman 6.1.4, `kind` v0.33.0, 2026-12-08) | RHEL 10'da iptables çekirdek modülleri `kernel-modules-extra` paketindedir (GCP RHEL 10.3 image'ında hazır kurulu geldi); modüller yüklenmeden cluster ağı çalışmaz (Adım 1a). Provada kube-proxy `nftables` kipinde çalıştı, SELinux `Enforcing` iken `kind` sorunsuz kuruldu. VM'in kendisi durdurulup başlatılmadı; yalnızca node container'ı `podman stop`/`podman start` ile denendi. |
 | ENV-02 — Fedora / diğer Linux, rootless Podman | DOCUMENTED | `systemd` 252'den eskiyse cgroup devri elle açılır (Adım 1a). |
 | ENV-02 — macOS + Podman machine | DOCUMENTED | Rootless/rootful gereksinimi doğrulanmalı. Podman machine'e yeterli bellek verin (Adım 1b). |
 | ENV-02 — Windows + Podman machine (WSL2) | DOCUMENTED | Komutlar bir WSL2 Linux dağıtımının bash terminalinde, Linux ikilileriyle çalıştırılır (Adım 1c). Podman machine rootful olmalı (Podman Desktop belgesi). WSL2 içinden Podman machine'e bağlanma yolu doğrulanmalı. |
@@ -107,11 +107,11 @@ lsmod | grep -E '^(ip_tables|iptable_nat|ip6_tables|ip6table_nat) ' || echo "ipt
 - **cgroup devri (delegation):** Rootless container'ların CPU sınırlarını yönetebilmesi için `systemd`'nin `cpu` denetleyicisini kullanıcı servislerine devretmesi gerekir. `kind` belgelerine göre bu `systemd` **252 ve üzeri** sürümlerde varsayılan olarak açıktır. Çıktıdaki `systemd NNN` sayısına bakın.
 - **iptables çekirdek modülleri:** Rootless container'lar çekirdek modülü yükleyemez; cluster içi ağ bileşenleri (kube-proxy, ağ eklentisi `kindnet`) `ip_tables`, `iptable_nat`, `ip6_tables`, `ip6table_nat` modüllerinin ana makinede önceden yüklü olmasını ister. `kind` rootless belgesine göre bu modüller yüklenmezse ağ bileşenlerinin çoğu bozulur. `lsmod` yüklü modülleri listeler.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 v2
-systemd 257 (257-xx.el10)
+systemd 257 (257-33.el10-g990eeb4)
 iptables modulleri yuklu degil
 ```
 
@@ -132,13 +132,21 @@ modinfo -n ip_tables
 - `uname -r` **çalışan** çekirdeğin sürümünü yazar; `rpm -q kernel-modules-extra` kurulu paket(ler)in sürümünü yazar. Modüller yalnızca sürümü çalışan çekirdekle **aynı** olan paketten yüklenebilir. İki sürüm eşleşmelidir.
 - `modinfo -n ip_tables` modül dosyasının yolunu yazar; yol `/lib/modules/ÇALIŞAN_SÜRÜM/` ile başlıyorsa modül bu çekirdek için hazırdır. `modinfo: ERROR: Module ip_tables not found.` görürseniz paket çalışan çekirdekle eşleşmiyordur.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
-6.12.0-xx.el10.x86_64
-kernel-modules-extra-6.12.0-xx.el10.x86_64
-/lib/modules/6.12.0-xx.el10.x86_64/extra/net/ipv4/netfilter/ip_tables.ko.xz
+Package kernel-modules-extra-6.12.0-264.22.1.el10_3.x86_64 is already installed.
+Package kernel-modules-extra-6.12.0-264.24.1.el10_3.x86_64 is already installed.
+Dependencies resolved.
+Nothing to do.
+Complete!
+6.12.0-264.24.1.el10_3.x86_64
+kernel-modules-extra-6.12.0-264.22.1.el10_3.x86_64
+kernel-modules-extra-6.12.0-264.24.1.el10_3.x86_64
+/lib/modules/6.12.0-264.24.1.el10_3.x86_64/kernel/net/ipv4/netfilter/ip_tables.ko.xz
 ```
+
+GCP'nin RHEL 10.3 PAYG image'ında `kernel-modules-extra` hazır kurulu gelir; çekirdek güncellemesinden sonra eski ve yeni çekirdeğe ait iki paket yan yana durur. Önemli olan, listede çalışan çekirdekle (`uname -r`) **aynı** sürümlü bir paketin bulunmasıdır (burada `264.24.1`). Modül dosyası `extra/` altında değil, normal `kernel/` ağacındadır; `rpm -qf "$(modinfo -n ip_tables)"` komutu dosyanın `kernel-modules-extra` paketinden geldiğini gösterir.
 
 Sürümler eşleşmiyorsa (`dnf` yeni bir çekirdek için paket kurduysa, VM ise hâlâ eski çekirdekle çalışıyorsa) çekirdeği güncelleyip VM'i yeniden başlatın, ardından üç kontrol komutunu tekrarlayın:
 
@@ -147,7 +155,7 @@ sudo dnf upgrade -y kernel
 sudo systemctl reboot
 ```
 
-**Açıklama:** `dnf upgrade -y kernel` en yeni çekirdeği kurar; `kernel-modules-extra` paketi o çekirdeğin sürümüyle zaten eşleşir. `systemctl reboot` makineyi yeniden başlatır; GCP'de SSH bağlantınız kopar, bir dakika sonra aynı `gcloud compute ssh` komutuyla yeniden bağlanın. Modül dosya yolundaki `extra/` alt dizini doğrulanmalıdır; önemli olan `modinfo`'nun hata vermemesidir.
+**Açıklama:** `dnf upgrade -y kernel` en yeni çekirdeği kurar; `kernel-modules-extra` paketi o çekirdeğin sürümüyle zaten eşleşir. `systemctl reboot` makineyi yeniden başlatır; GCP'de SSH bağlantınız kopar, bir dakika sonra aynı `gcloud compute ssh` komutuyla yeniden bağlanın. Önemli olan `modinfo`'nun hata vermemesi ve yolun `/lib/modules/ÇALIŞAN_SÜRÜM/` ile başlamasıdır.
 
 > **Not:** Bu paket yalnızca RHEL 10 (ve aynı paket düzenini izleyen dağıtımlar) içindir. macOS ve Windows'ta modüller Podman machine'in içindeki Linux'tadır; bu adımı yapmazsınız. Fedora ve diğer Linux dağıtımlarında önce `lsmod` kontrolünün sonucuna bakın.
 
@@ -170,7 +178,16 @@ lsmod | grep -E '^(ip_tables|iptable_nat|ip6_tables|ip6table_nat) '
 
 > **Uyarı:** `systemd-modules-load` hata verirse veya son komut dört modülü listelemiyorsa devam etmeyin. `sudo journalctl -u systemd-modules-load --no-pager | tail -n 20` ile hangi modülün yüklenemediğine bakın; neredeyse her zaman neden `kernel-modules-extra` paketinin eksik olması veya çalışan çekirdekle eşleşmemesidir (yukarıdaki adım). `kind` cluster'ı bu modüller olmadan da oluşturulabilir, ama Service'ler, NodePort ve DNS gibi ağ işlevleri çalışmaz; bu modüldeki lablar bu işlevlere dayanır.
 
-> **Not — doğrulanmalı:** RHEL 10.2'de `nft_compat` ve `xt_CT` gibi uyumluluk modülleri de `kernel-modules-extra` içindedir. Rootless cluster'da kube-proxy veya `kindnet` Pod'larının günlüğünde `missing kernel module?` gibi bir hata görürseniz o modülü `sudo modprobe MODÜL_ADI` ile yükleyin, çalıştıysa `/etc/modules-load.d/iptables.conf` dosyasına ekleyin ve modül adını eğitmeninize bildirin. Hangi ek modüllerin gerektiği ilk RHEL 10 provasında belirlenecek.
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08, son komut):**
+
+```text
+iptable_nat            12288  0
+ip_tables              28672  1 iptable_nat
+ip6table_nat           12288  0
+ip6_tables             32768  1 ip6table_nat
+```
+
+> **Not:** RHEL 10.2 ve sonrasında `nft_compat` ve `xt_CT` gibi uyumluluk modülleri de `kernel-modules-extra` içindedir. 2026-12-08 RHEL 10.3 provasında bu dört modül yeterli oldu: `nft_compat` ve `xt_CT` gerekmedi; cluster kurulunca `iptable_filter`, `iptable_mangle`, `xt_conntrack`, `xt_MASQUERADE` gibi modüller kendiliğinden yüklendi. Kendi makinenizde kube-proxy veya `kindnet` Pod'larının günlüğünde `missing kernel module?` gibi bir hata görürseniz o modülü `sudo modprobe MODÜL_ADI` ile yükleyin, çalıştıysa `/etc/modules-load.d/iptables.conf` dosyasına ekleyin ve modül adını eğitmeninize bildirin.
 
 > **Uyarı — SELinux'u kapatmayın:** İnternette `kind` sorunları için `setenforce 0` önerisi görebilirsiniz (eski bir Fedora sürümüne ait bilinen sorun). SELinux'u kapatmak bir çözüm değildir. `kind create cluster` SELinux kaynaklı bir hata verirse `sudo ausearch -m avc -ts recent` çıktısını kaydedip eğitmeninize iletin.
 
@@ -240,11 +257,11 @@ kind version
 - `.sha256sum` dosyası ikili dosyanın beklenen özet değerini içerir; `sha256sum --check` indirdiğiniz dosyanın bozulmadığını ve değiştirilmediğini doğrular. `kind-linux-amd64: OK` görmelisiniz.
 - `sudo install -o root -g root -m 0755 KAYNAK HEDEF` dosyayı kopyalar, sahibini root yapar ve izinlerini `rwxr-xr-x` olarak ayarlar (M01 5.4). `/usr/local/bin` normal kullanıcının `PATH`'inde bulunur.
 
-**Örnek çıktı (son satırlar):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08, son satırlar):**
 
 ```text
 kind-linux-amd64: OK
-kind v0.33.0 go1.xx.x linux/amd64
+kind v0.33.0 go1.26.7 linux/amd64
 ```
 
 #### macOS
@@ -288,12 +305,12 @@ kubectl version --client
 
 **Açıklama:** Kubernetes'in `.sha256` dosyası yalnızca özet değeri içerir, dosya adı içermez; bu yüzden `echo "ÖZET  kubectl"` ile `sha256sum`'ın beklediği "özet, iki boşluk, dosya adı" satırını kendiniz oluşturursunuz. Bu yöntem resmî kurulum sayfasındakiyle aynıdır. `kubectl version --client` yalnızca istemcinin sürümünü yazar (cluster'a bağlanmaz).
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 kubectl: OK
 Client Version: v1.37.3
-Kustomize Version: v5.x.x
+Kustomize Version: v5.8.1
 ```
 
 #### macOS
@@ -350,7 +367,7 @@ cat kind-m04.yaml
 - `image:` Kubernetes sürümünü belirleyen düğüm image'ıdır. `kind` v0.33.0 sürüm notlarındaki v1.37.0 image'ı **digest ile** sabitlenmiştir; sürüm notları tag'in tek başına aynı image'ı garanti etmediğini söyler.
 - `extraPortMappings`, node container'ının 30080 portunu ana makinenin 30080 portuna bağlar; `podman run -p 127.0.0.1:30080:30080` ile aynı fikir. LAB-04-04'te NodePort Service'e ana makineden bu yolla erişeceksiniz. `listenAddress: "127.0.0.1"` portu yalnızca bu makineden erişilebilir yapar. 30080, 1024'ten büyük olduğu için rootless Podman bu portu açabilir.
 
-> **Uyarı — ilk provada doğrulanacak:** `nftables` kipi bu kursta henüz gerçek bir RHEL 10 makinesinde denenmedi. Adım 7'de `kube-proxy-...` Pod'u `Running` değilse (`CrashLoopBackOff`, `Error`) veya `kubectl logs -n kube-system -l k8s-app=kube-proxy` çıktısında `nftables` ile ilgili hata görürseniz **yedek yol** `iptables` kipidir: `networking:` bloğundaki üç satırı silin (veya değeri `"iptables"` yapın), `kind delete cluster --name m04` ile cluster'ı silip Adım 5'i tekrarlayın. `iptables` kipi de Adım 1a'daki `kernel-modules-extra` paketine ve modüllere ihtiyaç duyar. Hangi kiple çalıştığını eğitmeninize bildirin.
+> **Uyarı — yedek yol:** `nftables` kipi 2026-12-08'de RHEL 10.3 GCP VM'inde denendi ve çalıştı (Adım 7 kontrolü `mode: nftables`; LAB-04-04'teki ClusterIP ve NodePort erişimi bu kiple geçti). Kendi makinenizde Adım 7'de `kube-proxy-...` Pod'u `Running` değilse (`CrashLoopBackOff`, `Error`) veya `kubectl logs -n kube-system -l k8s-app=kube-proxy` çıktısında `nftables` ile ilgili hata görürseniz **yedek yol** `iptables` kipidir: `networking:` bloğundaki üç satırı silin (veya değeri `"iptables"` yapın), `kind delete cluster --name m04` ile cluster'ı silip Adım 5'i tekrarlayın. `iptables` kipi de Adım 1a'daki `kernel-modules-extra` paketine ve modüllere ihtiyaç duyar. Hangi kiple çalıştığını eğitmeninize bildirin.
 
 > **Not:** Bu dosyanın hazır kopyası `labs/files/lab-04-01/kind-m04.yaml` içindedir. Dosyadaki düğüm image'ı digest'i `versions.yaml` → `m04_kind_stack` kaydıyla aynıdır; sürüm yükseltilirken ikisi birlikte güncellenir.
 
@@ -369,7 +386,7 @@ kind create cluster --config ~/m04/kind-m04.yaml
 - `kind` Docker, Podman veya nerdctl'yi kendisi bulmaya çalışır. `KIND_EXPERIMENTAL_PROVIDER=podman` bu seçimi Podman'a sabitler. Değişkenin adındaki "EXPERIMENTAL" kelimesi, Podman sağlayıcısının `kind`'ın birincil sağlayıcısı (Docker) kadar test edilmediğini hatırlatır. İkinci satır, değişkeni yeni terminallerde de geçerli olsun diye `~/.bashrc` dosyasına ekler (macOS'ta varsayılan shell `zsh` ise `~/.zshrc`). Windows'ta bu iki satırı WSL2 Linux terminalinde çalıştırın (Adım 1c); `export` bir bash komutudur, PowerShell'de karşılığı farklıdır ve bu kursta kullanılmaz.
 - `kind create cluster --config DOSYA` cluster'ı yapılandırma dosyasına göre oluşturur: düğüm image'ını çeker, node container'ını başlatır, Kubernetes'i kurar, ağ eklentisini ve varsayılan StorageClass'ı yükler, kubeconfig'inize `kind-m04` context'ini yazar ve onu etkin context yapar.
 
-**Örnek çıktı (simgeler sadeleştirildi):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; simgeler ve ara `•` satırları çıkarıldı):**
 
 ```text
 using podman due to KIND_EXPERIMENTAL_PROVIDER
@@ -385,11 +402,15 @@ Set kubectl context to "kind-m04"
 You can now use your cluster with:
 
 kubectl cluster-info --context kind-m04
+
+Not sure what to do next? 😅  Check out https://kind.sigs.k8s.io/docs/user/quick-start/
 ```
+
+Provada komut, düğüm image'ının indirilmesi dahil 31 saniyede bitti (GCP veri merkezi bağlantısı; ev bağlantısında daha uzun sürer).
 
 > **İpucu:** cgroup ile ilgili bir hata alırsanız `kind` rootless belgesindeki yöntemi deneyin: `systemd-run --scope --user kind create cluster --config ~/m04/kind-m04.yaml`. Bu komut `kind`'ı kendi cgroup kapsamında başlatır.
 
-> **İpucu — oturumu kapatınca cluster durmasın (Linux):** Rootless Podman container'ları, kullanıcınızın son oturumu kapandığında (ör. SSH bağlantısı koptuğunda) `systemd` tarafından durdurulabilir. Bunu önlemek için kullanıcınıza "oturum açık olmasa da servislerim çalışsın" (linger) izni verin: `loginctl enable-linger "$USER"` (yetki hatası verirse başına `sudo` ekleyin). Kontrol: `loginctl show-user "$USER" --property=Linger` → `Linger=yes`. Bu ayarın `kind` node container'ının SSH kopmalarından sonra ayakta kalmasını sağladığı doğrulanmalı.
+> **İpucu — oturumu kapatınca cluster durmasın (Linux):** Rootless Podman container'ları, kullanıcınızın son oturumu kapandığında (ör. SSH bağlantısı koptuğunda) `systemd` tarafından durdurulabilir. Bunu önlemek için kullanıcınıza "oturum açık olmasa da servislerim çalışsın" (linger) izni verin: `loginctl enable-linger "$USER"` (yetki hatası verirse başına `sudo` ekleyin). Kontrol: `loginctl show-user "$USER" --property=Linger` → `Linger=yes`. 2026-12-08 provasında `Linger=yes` iken cluster ayrı SSH oturumları arasında (oturum kapanıp yenisi açılırken) ayakta kaldı; linger kapalıyken davranış denenmedi.
 
 > **Uyarı:** `kind`'ı `sudo` ile çalıştırmayın. `sudo kind ...` cluster'ı root'un Podman'ında (rootful) oluşturur ve kubeconfig'i root'un ev dizinine yazar; sonra normal kullanıcınızla `kubectl` cluster'ı bulamaz.
 
@@ -403,26 +424,27 @@ podman ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}'
 
 **Açıklama:** `cluster-info` API sunucusunun ve CoreDNS'in adresini yazar. `get nodes -o wide` node listesini ek sütunlarla (iç IP, işletim sistemi, çekirdek, container çalışma zamanı) gösterir. `podman ps --format 'table ...'` çalışan container'ları belirttiğiniz sütunlarla listeler; Kubernetes'in "node" dediği şeyin `m04-control-plane` adlı bir Podman container'ı olduğunu görürsünüz.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; cluster oluşturulduktan 15 saniye sonra):**
 
 ```text
-Kubernetes control plane is running at https://127.0.0.1:41355
-CoreDNS is running at https://127.0.0.1:41355/api/v1/namespaces/kube-system/services/kube-dns:dns/proxy
+Kubernetes control plane is running at https://127.0.0.1:46865
+CoreDNS is running at https://127.0.0.1:46865/api/v1/namespaces/kube-system/services/kube-dns:dns/proxy
 
-NAME                STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                         KERNEL-VERSION          CONTAINER-RUNTIME
-m04-control-plane   Ready    control-plane   90s   v1.37.0   10.89.0.2     <none>        Debian GNU/Linux 13 (trixie)     6.12.0-xx.el10.x86_64   containerd://2.x.x
-
-NAMES              IMAGE                          PORTS
-m04-control-plane  docker.io/kindest/node:v1.37.0 127.0.0.1:30080->30080/tcp, 127.0.0.1:41355->6443/tcp
+To further debug and diagnose cluster problems, use 'kubectl cluster-info dump'.
+NAME                STATUS     ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION                          CONTAINER-RUNTIME
+m04-control-plane   NotReady   control-plane   15s   v1.37.0   10.89.0.2     <none>        Debian GNU/Linux 13 (trixie)   6.12.0-264.24.1.el10_3.x86_64 (amd64)   containerd://2.3.4
+NAMES              IMAGE                                                                                           PORTS
+m04-control-plane  docker.io/kindest/node@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5  127.0.0.1:30080->30080/tcp, 127.0.0.1:46865->6443/tcp
 ```
 
 Gözlemler:
 
-- `STATUS Ready`: node iş yükü çalıştırmaya hazır. `ROLES control-plane`: tek node hem control plane hem iş yükü node'u.
+- `STATUS`: node iş yükü çalıştırmaya hazır olduğunda `Ready` olur. Cluster'ı oluşturduktan hemen sonra (yukarıdaki gibi ilk 15–30 saniye) ağ eklentisi daha hazır olmadığı için `NotReady` görmeniz normaldir; yarım dakika sonra komutu tekrarlayın. `ROLES control-plane`: tek node hem control plane hem iş yükü node'u.
 - `OS-IMAGE` node container'ının içindeki dağıtımdır: `kind` v0.33.0 düğüm image'ı Debian 13 (`debian:trixie-slim`) tabanlıdır. Ana makineniz RHEL 10 olsa da node "Debian" görünür.
 - `KERNEL-VERSION` ana makinenizin (veya Podman machine'in) çekirdeğidir: container'lar çekirdeği paylaşır (M03). Adım 1a'daki çekirdek modüllerinin node'un içinde değil ana makinede yüklenmesi bu yüzdendir.
 - `CONTAINER-RUNTIME containerd`: node container'ının **içinde** Pod'ları `containerd` çalıştırır. Yani iç içe iki katman vardır: Podman node'u çalıştırır, node'un içindeki `containerd` ise sizin Pod'larınızı çalıştırır. OpenShift'te bu çalışma zamanı CRI-O'dur.
 - `PORTS` sütununda 6443 (API sunucusunun portu) ana makinede rastgele bir porta, 30080 da 30080'e bağlı.
+- `IMAGE` sütununda tag değil digest görünür: yapılandırma dosyasında image'ı digest ile sabitlediğiniz için Podman image'ı `kindest/node@sha256:...` adıyla çekti.
 
 ### Adım 7 — Control plane bileşenlerini görün
 
@@ -433,19 +455,27 @@ kubectl get pods -n kube-system -o wide
 
 **Açıklama:** `get namespaces` hazır gelen namespace'leri listeler (ders notu 5.7). `-n kube-system` komutu Kubernetes'in kendi bileşenlerinin bulunduğu namespace'te çalıştırır.
 
-**Örnek çıktı (ikinci komut, sütunlar kısaltıldı):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; sütunlar kısaltıldı):**
 
 ```text
+NAME                 STATUS   AGE
+default              Active   36s
+kube-node-lease      Active   36s
+kube-public          Active   36s
+kube-system          Active   36s
+local-path-storage   Active   31s
 NAME                                        READY   STATUS    RESTARTS   AGE   IP           NODE
-coredns-xxxxxxxxxx-aaaaa                    1/1     Running   0          2m    10.244.0.3   m04-control-plane
-coredns-xxxxxxxxxx-bbbbb                    1/1     Running   0          2m    10.244.0.2   m04-control-plane
-etcd-m04-control-plane                      1/1     Running   0          2m    10.89.0.2    m04-control-plane
-kindnet-xxxxx                               1/1     Running   0          2m    10.89.0.2    m04-control-plane
-kube-apiserver-m04-control-plane            1/1     Running   0          2m    10.89.0.2    m04-control-plane
-kube-controller-manager-m04-control-plane   1/1     Running   0          2m    10.89.0.2    m04-control-plane
-kube-proxy-xxxxx                            1/1     Running   0          2m    10.89.0.2    m04-control-plane
-kube-scheduler-m04-control-plane            1/1     Running   0          2m    10.89.0.2    m04-control-plane
+coredns-559f6c778d-9lshk                    1/1     Running   0          27s   10.244.0.4   m04-control-plane
+coredns-559f6c778d-tltx7                    1/1     Running   0          27s   10.244.0.2   m04-control-plane
+etcd-m04-control-plane                      1/1     Running   0          34s   10.89.0.2    m04-control-plane
+kindnet-dc67g                               1/1     Running   0          27s   10.89.0.2    m04-control-plane
+kube-apiserver-m04-control-plane            1/1     Running   0          34s   10.89.0.2    m04-control-plane
+kube-controller-manager-m04-control-plane   1/1     Running   0          34s   10.89.0.2    m04-control-plane
+kube-proxy-5vkfq                            1/1     Running   0          27s   10.89.0.2    m04-control-plane
+kube-scheduler-m04-control-plane            1/1     Running   0          34s   10.89.0.2    m04-control-plane
 ```
+
+`local-path-storage` namespace'i `kind`'ın varsayılan StorageClass'ının (LAB-04-08) sağlayıcısını barındırır.
 
 Ders notunun 5.2 bölümündeki diyagramla eşleştirin:
 
@@ -469,11 +499,13 @@ kubectl get configmap kube-proxy -n kube-system -o jsonpath='{.data.config\.conf
 
 **Açıklama:** kube-proxy ayarlarını `kube-system` namespace'indeki `kube-proxy` adlı ConfigMap'ten (ders notu 5.12) okur. `-o jsonpath='{.data.config\.conf}'` yalnızca `config.conf` anahtarının içeriğini basar; anahtar adındaki nokta `\.` ile kaçırılır. `grep '^mode'` satır başında `mode` geçen satırı seçer.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 mode: nftables
 ```
+
+> **Not:** Provada `kubectl logs -n kube-system -l k8s-app=kube-proxy` çıktısında `"Using nftables Proxier"` satırından hemen sonra iki kez `"Failed to list existing sets" err="receiveAckAware: netlink receive: no such file or directory"` hatası göründü (IPv4 ve IPv6). Bu satırlar kube-proxy ilk açıldığında, henüz kendi nftables tablosu yokken yazılır; ardından tablo oluşturuldu ve Service'ler LAB-04-04'te sorunsuz çalıştı. Pod `Running` ise bu iki satırı görmezden gelebilirsiniz.
 
 `mode: iptables` görüyorsanız `kind-m04.yaml` dosyanızda `networking:` bloğu yoktur veya yedek yolu seçtiniz.
 
@@ -489,12 +521,14 @@ kubectl config view --minify
 
 **Açıklama:** `get-contexts` kubeconfig'teki bütün context'leri listeler; `*` etkin olanı gösterir. `current-context` yalnızca etkin olanın adını yazar. `config view --minify` yalnızca etkin context'in cluster, kullanıcı ve context kayıtlarını gösterir; sertifika ve anahtar verileri `DATA+OMITTED` / `REDACTED` olarak gizlenir.
 
-**Örnek çıktı (ilk komut):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; ilk komut):**
 
 ```text
 CURRENT   NAME       CLUSTER    AUTHINFO   NAMESPACE
 *         kind-m04   kind-m04   kind-m04
 ```
+
+`NAMESPACE` sütunu boştur: context'e henüz bir varsayılan namespace yazılmadı, bu durumda `default` kullanılır. Aşağıdaki `set-context` komutlarından sonra sütunda `default` yazar.
 
 Lab VM'inizde OpenShift Local'a daha önce `oc login` yaptıysanız listede `default/api-crc-testing:6443/developer` gibi başka context'ler de görürsünüz. Bu normaldir; tek bir kubeconfig dosyası birçok cluster'ı tutabilir.
 
@@ -527,7 +561,7 @@ kubectl version
 - `explain pod.spec` Pod'un `spec` alanının belgesini, alt alanlarıyla birlikte gösterir; noktayla daha derine inersiniz. YAML yazarken "bu alan neydi, hangi düzeyde olmalı?" sorusunun cevabı buradadır.
 - `kubectl version` istemci ve sunucu sürümlerini birlikte yazar.
 
-**Örnek çıktı (ikinci komut):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; ikinci komut, boşluklar daraltıldı):**
 
 ```text
 configmaps      cm       v1                       true    ConfigMap
@@ -538,11 +572,11 @@ cronjobs        cj       batch/v1                 true    CronJob
 ingresses       ing      networking.k8s.io/v1     true    Ingress
 ```
 
-**Örnek çıktı (`kubectl version`):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; `kubectl version`):**
 
 ```text
 Client Version: v1.37.3
-Kustomize Version: v5.x.x
+Kustomize Version: v5.8.1
 Server Version: v1.37.0
 ```
 
@@ -553,11 +587,12 @@ Server Version: v1.37.0
 ### Adım 10 — Komut tamamlamayı açın (isteğe bağlı, önerilir)
 
 ```bash
+rpm -q bash-completion || sudo dnf install -y bash-completion
 source <(kubectl completion bash)
 echo 'source <(kubectl completion bash)' >> ~/.bashrc
 ```
 
-**Açıklama:** `kubectl completion bash` bash için tamamlama betiğini üretir; `source <(...)` onu mevcut shell'e yükler. Artık `kubectl get po` yazıp `Tab`'a bastığınızda tamamlama çalışır. macOS'ta `zsh` kullanıyorsanız `kubectl completion zsh` ve `~/.zshrc`. Bash'te tamamlama için `bash-completion` paketinin kurulu olması gerekir (RHEL'de genellikle kuruludur; değilse `sudo dnf install -y bash-completion`).
+**Açıklama:** Bash'te tamamlama için `bash-completion` paketinin kurulu olması gerekir; ilk satır paketi kontrol eder, yoksa kurar (Linux; macOS'ta bu satırı atlayın). GCP'nin RHEL 10.3 image'ında bu paket **kurulu gelmedi** (provada `package bash-completion is not installed`). `kubectl completion bash` bash için tamamlama betiğini üretir; `source <(...)` onu mevcut shell'e yükler. Artık `kubectl get po` yazıp `Tab`'a bastığınızda tamamlama çalışır. Paket yeni kurulduysa tamamlamanın tam çalışması için yeni bir terminal (veya yeni SSH oturumu) açın. macOS'ta `zsh` kullanıyorsanız `kubectl completion zsh` ve `~/.zshrc`.
 
 ### Alternatif yol — ENV-00 (Developer Sandbox) ve ENV-01 (OpenShift Local)
 
@@ -594,8 +629,8 @@ kubectl version
 |---|---|
 | `current-context` | `kind-m04` |
 | `get nodes` | Tek satır: `m04-control-plane   Ready   control-plane` |
-| `api-resources --api-group=apps` | `deployments`, `replicasets`, `daemonsets`, `statefulsets` ve diğerleri |
-| `explain ...ports` | `KIND: Pod`, `FIELD: ports <[]ContainerPort>` ve açıklama |
+| `api-resources --api-group=apps` | `controllerrevisions`, `daemonsets`, `deployments`, `replicasets`, `statefulsets` |
+| `explain ...ports` | `KIND: Pod`, `VERSION: v1` ve `FIELD: ports <[]ContainerPort>` (ilk 5 satırda açıklama metni henüz yoktur) |
 | `kubectl version` | Client v1.37.x, Server v1.37.0 |
 | `kubectl get configmap kube-proxy -n kube-system -o jsonpath='{.data.config\.conf}' \| grep '^mode'` (Adım 7) | `mode: nftables` (yedek yolu seçtiyseniz `mode: iptables`) |
 
@@ -612,15 +647,16 @@ ENV-00/01'de: `current-context` Sandbox/CRC context'i; `get nodes` yerine `kubec
 | `failed to pull image "kindest/node..."`, `toomanyrequests` | Docker Hub hız sınırı veya ağ sorunu | Bir süre sonra tekrar deneyin; sınıfta önceden çekin: `bash "$REPO/scripts/m04/prepull.sh" --pull` (`REPO=~/openshift`; `kind`'ı çalıştıran kullanıcıyla, `sudo` olmadan) |
 | `ERROR: failed to create cluster: node(s) already exist for a cluster with the name "m04"` | Aynı adla cluster zaten var | `kind get clusters`; kullanmaya devam edin veya `kind delete cluster --name m04` ile silip yeniden oluşturun |
 | `Error: rootlessport listen tcp 127.0.0.1:30080: bind: address already in use` | 30080 portu başka bir süreçte | `ss -tlnp \| grep 30080`; diğer süreci durdurun veya yapılandırmada `hostPort`'u değiştirin |
-| `The connection to the server localhost:8080 was refused` | kubeconfig yok veya yanlış dosya | `kind get clusters`; cluster varsa `kind export kubeconfig --name m04` |
-| `Unable to connect to the server: dial tcp 127.0.0.1:NNNNN: connect: connection refused` | Node container'ı durmuş (VM veya Podman machine yeniden başladı) | `podman ps -a`; `podman start m04-control-plane`, 1–2 dk bekleyip `kubectl get nodes`. Gelmezse `kind delete cluster --name m04` ve Adım 5 (doğrulanmalı) |
+| `The connection to the server localhost:8080 was refused - did you specify the right host or port?` | kubeconfig yok veya yanlış dosya | `kind get clusters`; cluster varsa `kind export kubeconfig --name m04` |
+| `The connection to the server 127.0.0.1:NNNNN was refused - did you specify the right host or port?` | Node container'ı durmuş (VM veya Podman machine yeniden başladı) | `podman ps -a`; `podman start m04-control-plane`, 1–2 dk bekleyip `kubectl get nodes`. Provada (`podman stop` + `podman start`) API 6 saniyede, bütün `kube-system` Pod'ları yaklaşık 30 saniyede geri geldi; API portu değişmedi. Gelmezse `kind delete cluster --name m04` ve Adım 5 |
 | `kubectl get nodes` → `NotReady` | Node yeni başladı veya ağ eklentisi hazır değil | 1–2 dk bekleyin; `kubectl get pods -n kube-system` ile `kindnet` ve `coredns` durumuna bakın |
 | `Too many open files` / Pod'lar başlarken `inotify` hataları | Ana makinedeki inotify sınırları düşük (`kind` bilinen sorunu) | `kind` "known issues" sayfasındaki `fs.inotify.max_user_watches` / `max_user_instances` ayarı (`sudo` gerekir) |
 | macOS/Windows: `Cannot connect to Podman` | Podman machine çalışmıyor | `podman machine start` |
 | `kubectl` sürüm uyarısı veya beklenmeyen şema hataları | İstemci ile sunucu arasında birden fazla alt sürüm fark var (ör. kursun `kubectl` sürümü v1.37 ile OpenShift 4.22 / Kubernetes 1.35) | `kubectl version` ile iki sürümü karşılaştırın. `kind` cluster'ında Adım 3'teki sürümü kurun; OpenShift'te console'daki **?** → **Command Line Tools** sayfasından cluster'la eşleşen istemciyi indirin veya `oc` kullanın |
 | `modprobe: FATAL: Module ip_tables not found` veya `systemd-modules-load` hatası (RHEL 10) | `kernel-modules-extra` kurulu değil ya da çalışan çekirdekle eşleşmiyor | Adım 1a: `sudo dnf install -y kernel-modules-extra`; `uname -r` ile `rpm -q kernel-modules-extra` eşleşmiyorsa `sudo dnf upgrade -y kernel` ve yeniden başlatma |
 | Cluster kuruldu ama Service'lere, DNS'e veya NodePort'a erişilemiyor; `kube-proxy` ya da `kindnet` Pod'u `CrashLoopBackOff` | Ana makinede gerekli çekirdek modülleri yüklü değil veya `nftables` kipi sorun çıkarıyor | `lsmod` kontrolü (Adım 1a); `kubectl logs -n kube-system -l k8s-app=kube-proxy`; gerekirse Adım 4'teki yedek yol (`iptables` kipi) |
-| SSH oturumu kapandıktan sonra `connection refused` | Rootless container'lar oturumla birlikte durdu | `podman start m04-control-plane`; kalıcı çözüm için `loginctl enable-linger "$USER"` (Adım 5, doğrulanmalı) |
+| SSH oturumu kapandıktan sonra `connection refused` | Rootless container'lar oturumla birlikte durdu | `podman start m04-control-plane`; kalıcı çözüm için `loginctl enable-linger "$USER"` (Adım 5) |
+| `kind delete cluster` sonrası `error: current-context is not set` | Silinen cluster etkin context'ti; `kind` context'i kubeconfig'ten kaldırınca etkin context boş kalır | `kubectl config get-contexts`; `kubectl config use-context kind-m04` |
 
 ## Temizlik
 
@@ -665,7 +701,7 @@ Temizlikten önce, mevcut `m04` cluster'ını bozmadan yapın.
 - **Vurgu (atlanamaz):** Adım 6'daki "node bir container" gözlemi ve Adım 7'deki tablo. Ders notunun 5.2 diyagramını tahtada açık tutup her Pod'u bir kutuyla eşleştirin. Sınıfa sorun: "API sunucusu durursa çalışan Pod'larınız durur mu?" (Hayır; kubelet çalıştırmaya devam eder, ama yeni değişiklik yapılamaz.)
 - **Context alışkanlığı:** Adım 8'i hızlı geçmeyin. LAB-04-02'den itibaren her labın ön kontrolü `current-context` ile başlar; "yanlış namespace'te çalışıp kaynağım yok sanmak" modülün en sık hatasıdır.
 - **Takılma noktaları:** RHEL 10'da `kernel-modules-extra` paketinin unutulması veya çalışan çekirdekle eşleşmemesi (en sık ve en sinsi hata: cluster kurulur ama ağ çalışmaz); `~/.bashrc` yerine `~/.zshrc`; Windows'ta komutları PowerShell'de çalıştırmaya çalışmak (bütün komutlar WSL2 bash içindir); `sudo kind` kullanımı; GCP VM'de aynı anda çalışan OpenShift Local'ın bellek tüketmesi.
-- **RHEL 10 doğrulama listesi:** Bu lab henüz RHEL 10 üzerinde çalıştırılmadı. İlk provada şunları not edin: `kernel-modules-extra` kurulduktan sonra dört modülün yüklenmesi (`modinfo -n`, `lsmod`) ve modül dosya yolu; `nft_compat`/`xt_CT` gibi ek modül gerekip gerekmediği; kube-proxy'nin `nftables` kipinde çalışıp çalışmadığı (Adım 7 kontrolü) ve gerekirse `iptables` yedek yolu; `loginctl enable-linger` sonrası SSH kopmasında cluster'ın ayakta kalması; SELinux etkinken `kind create cluster` sonucu, VM durdurup başlattıktan sonra `podman start m04-control-plane` ile cluster'ın geri gelip gelmediği, `podman info` alan adları.
+- **RHEL 10 provası (2026-12-08, RHEL 10.3 GCP VM, `evidence/LAB-04-01.md`):** `kernel-modules-extra` GCP image'ında hazır kuruluydu; dört modül `systemd-modules-load` ile yüklendi, `nft_compat`/`xt_CT` gerekmedi. kube-proxy `nftables` kipinde çalıştı (açılışta iki zararsız `Failed to list existing sets` satırı). SELinux `Enforcing` iken `kind create cluster` 31 saniyede, AVC kaydı olmadan bitti. `podman info` alan adları doğru. `bash-completion` image'da yoktu (Adım 10'a kurulum satırı eklendi). `Linger=yes` ile cluster SSH oturumları arasında ayakta kaldı. Node container'ı `podman stop`/`podman start` ile durdurulup başlatıldığında cluster geri geldi; VM'in kendisini durdurup başlatma denenmedi. Challenge'daki üç node'lu cluster 35 saniyede kuruldu.
 - **Yedek plan:** Bilgisayarı yetersiz veya kurulumu başarısız olan öğrenciyi beklemeden "Alternatif yol"a (ENV-00) alın; o öğrenci sonraki lablarda Namespace ve NodePort adımlarını atlar.
 - Ayrıntılı zaman planı ve sınıf soruları: `instructor/notes.md`.
 
@@ -673,12 +709,12 @@ Temizlikten önce, mevcut `m04` cluster'ını bozmadan yapın.
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | `kind` v0.33.0, `kindest/node:v1.37.0`, `kubectl` v1.37.3 (hedef) |
-| Kanıt | — (`evidence/LAB-04-01/` henüz yok) |
-| Açık engeller | RHEL 10'da `kernel-modules-extra` sonrası modül listesi (ek `nft_compat`/`xt_CT` gereği) ve SELinux ile rootless `kind`; kube-proxy `nftables` kipi; `loginctl enable-linger` etkisi; `oc` arşivinde eşleşen `kubectl` bulunması; macOS'ta rootless/rootful gereği; Windows'ta WSL2'den Podman machine'e bağlanma yolu; VM yeniden başlatma sonrası cluster'ın geri gelmesi; `podman info`/`podman machine inspect` format alan adları — doğrulanmalı |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3 GCP VM (PAYG), rootless Podman 6.1.4, SELinux `Enforcing` |
+| Ürün sürümleri | `kind` v0.33.0, `kindest/node:v1.37.0` (containerd 2.3.4), `kubectl` v1.37.3, Kustomize v5.8.1 |
+| Kanıt | `evidence/LAB-04-01.md` (VM provası) |
+| Açık engeller | `oc` arşivinde eşleşen `kubectl` bulunması; macOS'ta rootless/rootful gereği; Windows'ta WSL2'den Podman machine'e bağlanma yolu; VM'in kendisi yeniden başlatıldıktan sonra cluster'ın geri gelmesi; `podman machine inspect` format alan adları; ENV-00/ENV-01 alternatif yolu — doğrulanmalı |
 
 ## Kaynaklar
 

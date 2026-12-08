@@ -10,7 +10,7 @@ Bu labda bir kez çalışıp biten işleri Job ile, düzenli tekrar eden işleri
 | **Uyumlu ortamlar** | ENV-02 — Podman üzerinde `kind` · ENV-00 Developer Sandbox · ENV-01 OpenShift Local |
 | **Gerekli yetki** | Namespace düzeyi |
 | **Öğrenci başına ortam** | Kendi `kind` cluster'ı veya kendi Sandbox projesi |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 ## Amaç
 
@@ -44,7 +44,7 @@ Beklenen: `kind-m04`, `lab04`, `No resources found…`
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| ENV-02 — `kind` | DOCUMENTED | Yok |
+| ENV-02 — `kind` | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, `kind` v0.33.0 / Kubernetes v1.37.0, 2026-12-08) | Yok (`kind` node image'ında `Europe/Istanbul` saat dilimi verisi var) |
 | ENV-00 Developer Sandbox | DOCUMENTED (doğrulanmadı) | Paralel Job'lar kota nedeniyle sırayla çalışabilir. Askıya almayı unuttuğunuz bir CronJob kotanızı tüketir. |
 | ENV-01 OpenShift Local | DOCUMENTED (doğrulanmadı) | Yok |
 
@@ -75,13 +75,17 @@ kubectl get job hello -w
 
 **Açıklama:** `kubectl create job AD --image=IMAGE -- KOMUT` bir Job oluşturur; `--` sonrası container'ın komutudur. Job bir Pod oluşturur, Pod komutu çalıştırıp biter. `-w` ile `COMPLETIONS` sütununun `0/1`'den `1/1`'e geçtiğini görünce `Ctrl+C` ile çıkın. ubi-minimal image'ı ilk kez indirilecekse biraz sürebilir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; yinelenen `Running` satırları çıkarıldı):**
 
 ```text
 NAME    STATUS    COMPLETIONS   DURATION   AGE
-hello   Running   0/1           2s         2s
-hello   Complete  1/1           8s         8s
+hello   Running   0/1           0s         0s
+hello   Running   0/1           5s         5s
+hello   SuccessCriteriaMet   0/1           6s         6s
+hello   Complete             1/1           6s         6s
 ```
+
+`SuccessCriteriaMet` ara durumu Kubernetes 1.37'de görünür: Job başarı koşulunu karşıladı, kalan Pod'ların kapanmasını bekliyor; hemen ardından `Complete` gelir.
 
 ```bash
 kubectl get pods -l batch.kubernetes.io/job-name=hello
@@ -90,13 +94,13 @@ kubectl logs job/hello
 
 **Açıklama:** Job, oluşturduğu Pod'lara `batch.kubernetes.io/job-name=AD` label'ını ekler; onunla süzebilirsiniz. `logs job/AD` Job'un Pod'larından birinin logunu gösterir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 NAME          READY   STATUS      RESTARTS   AGE
-hello-x7k2m   0/1     Completed   0          15s
+hello-xdgbs   0/1     Completed   0          20s
 Merhaba, ben bir Job
-Mon Dec  7 10:40:12 UTC 2026
+Tue Dec  8 08:20:05 UTC 2026
 bitti
 ```
 
@@ -146,19 +150,20 @@ kubectl get pods -l batch.kubernetes.io/job-name=report -w
 
 `-w` çıktısında önce iki Pod'un `Running`, sonra üçüncüsünün başladığını izleyin; üçü de `Completed` olunca `Ctrl+C`.
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; yinelenen satırlar çıkarıldı):**
 
 ```text
 NAME           READY   STATUS              RESTARTS   AGE
-report-4hxqz   0/1     ContainerCreating   0          1s
-report-q8n2c   0/1     ContainerCreating   0          1s
-report-4hxqz   1/1     Running             0          2s
-report-q8n2c   1/1     Running             0          2s
-report-4hxqz   0/1     Completed           0          8s
-report-z9plt   0/1     Pending             0          0s
-report-z9plt   1/1     Running             0          1s
-report-q8n2c   0/1     Completed           0          8s
-report-z9plt   0/1     Completed           0          7s
+report-2kpsd   0/1     ContainerCreating   0          0s
+report-5kk6h   0/1     ContainerCreating   0          0s
+report-5kk6h   1/1     Running             0          1s
+report-2kpsd   1/1     Running             0          1s
+report-2kpsd   0/1     Completed           0          7s
+report-5kk6h   0/1     Completed           0          7s
+report-vkfkl   0/1     Pending             0          0s
+report-vkfkl   0/1     ContainerCreating   0          0s
+report-vkfkl   1/1     Running             0          1s
+report-vkfkl   0/1     Completed           0          7s
 ```
 
 ```bash
@@ -170,6 +175,20 @@ kubectl logs -l batch.kubernetes.io/job-name=report
 **Açıklama:** `kubectl wait --for=condition=Complete` Job tamamlanana kadar bekler; betiklerde kullanışlıdır. `logs -l` label'a uyan bütün Pod'ların loglarını birlikte basar (varsayılan olarak her Pod'dan son 10 satır).
 
 Beklenen: `job.batch/report condition met`, `COMPLETIONS 3/3` ve üç farklı Pod adıyla altı log satırı.
+
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
+
+```text
+job.batch/report condition met
+NAME     STATUS     COMPLETIONS   DURATION   AGE
+report   Complete   3/3           18s        25s
+report-2kpsd rapor parcasi hazirliyor
+report-2kpsd bitti
+report-5kk6h rapor parcasi hazirliyor
+report-5kk6h bitti
+report-vkfkl rapor parcasi hazirliyor
+report-vkfkl bitti
+```
 
 ### Adım 3 — Başarısız iş ve `backoffLimit`
 
@@ -202,14 +221,14 @@ kubectl get job fail -o jsonpath='{.status.conditions[?(@.type=="Failed")].reaso
 - `backoffLimit: 2`: ilk deneme + 2 yeniden deneme = toplam 3 başarısız Pod, sonra Job `Failed` olur ve yeni Pod açmaz.
 - `jsonpath` içindeki `[?(@.type=="Failed")]` bir süzgeçtir: `conditions` listesinden yalnızca türü `Failed` olanı seçer.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; `wait` 33 saniye sürdü):**
 
 ```text
 job.batch/fail condition met
 NAME         READY   STATUS   RESTARTS   AGE
-fail-6nq4x   0/1     Error    0          45s
-fail-bk8w2   0/1     Error    0          34s
-fail-r2t7d   0/1     Error    0          12s
+fail-bcnpp   0/1     Error    0          3s
+fail-k8mtk   0/1     Error    0          23s
+fail-ntlrk   0/1     Error    0          33s
 BackoffLimitExceeded
 ```
 
@@ -217,7 +236,15 @@ BackoffLimitExceeded
 kubectl logs -l batch.kubernetes.io/job-name=fail --prefix
 ```
 
-**Açıklama:** `--prefix` her log satırının başına hangi Pod'dan geldiğini yazar. Üç denemenin de aynı hatayı verdiğini görürsünüz; sorun geçici değil, kalıcı. `backoffLimit` olmasaydı (varsayılan 6) cluster aynı hatayı daha uzun süre denemeye devam ederdi.
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
+
+```text
+[pod/fail-k8mtk/fail] veritabanina baglanilamadi
+[pod/fail-ntlrk/fail] veritabanina baglanilamadi
+[pod/fail-bcnpp/fail] veritabanina baglanilamadi
+```
+
+**Açıklama:** `--prefix` her log satırının başına hangi Pod'dan ve container'dan geldiğini yazar (`[pod/AD/CONTAINER]`). Üç denemenin de aynı hatayı verdiğini görürsünüz; sorun geçici değil, kalıcı. `backoffLimit` olmasaydı (varsayılan 6) cluster aynı hatayı daha uzun süre denemeye devam ederdi.
 
 > **İpucu:** `restartPolicy: OnFailure` seçseydiniz Job yeni Pod açmak yerine **aynı Pod'un** container'ını yeniden başlatırdı (`RESTARTS` artardı). Logları ve hatalı Pod'ları ayrı ayrı incelemek için öğrenme aşamasında `Never` daha anlaşılırdır.
 
@@ -258,11 +285,12 @@ kubectl get cronjob tick
 - `concurrencyPolicy: Forbid` bir önceki Job hâlâ çalışıyorsa yenisini başlatmaz; uzun süren işlerin üst üste binmesini engeller.
 - `jobTemplate`, her seferinde oluşturulacak Job'un şablonudur; içi Adım 2'deki Job'un `spec`'i ile aynı yapıdadır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
+cronjob.batch/tick created
 NAME   SCHEDULE      TIMEZONE          SUSPEND   ACTIVE   LAST SCHEDULE   AGE
-tick   */1 * * * *   Europe/Istanbul   False     0        <none>          5s
+tick   */1 * * * *   Europe/Istanbul   False     0        <none>          0s
 ```
 
 İlk çalışmayı bekleyin (en çok bir dakika, ilk dakika başında):
@@ -271,17 +299,24 @@ tick   */1 * * * *   Europe/Istanbul   False     0        <none>          5s
 kubectl get jobs -w
 ```
 
-**Açıklama:** CronJob'un ürettiği Job'ların adı `tick-` ile başlar ve zamanlanma anından türetilen bir sayıyla devam eder: bu sayı, zamanlanma anının Unix başlangıcından (1 Ocak 1970, UTC) bu yana geçen **dakika** sayısıdır. Aşağıdaki örnekteki `29943795`, 7 Aralık 2026 saat 10:15'e (İstanbul) karşılık gelir; her dakika bir artar. Sizin göreceğiniz sayı çalıştırdığınız ana göre farklıdır. İki Job gördükten sonra `Ctrl+C`.
+**Açıklama:** CronJob'un ürettiği Job'ların adı `tick-` ile başlar ve zamanlanma anından türetilen bir sayıyla devam eder: bu sayı, zamanlanma anının Unix başlangıcından (1 Ocak 1970, UTC) bu yana geçen **dakika** sayısıdır. Aşağıdaki provada görülen `29945302`, 8 Aralık 2026 saat 11:22'ye (İstanbul; 08:22 UTC) karşılık gelir (`TZ=Europe/Istanbul date -d @$((29945302*60))` ile kontrol edebilirsiniz); her dakika bir artar. Sizin göreceğiniz sayı çalıştırdığınız ana göre farklıdır. İki `tick-...` Job'u gördükten sonra `Ctrl+C`.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; yinelenen `Running` satırları çıkarıldı):**
 
 ```text
-NAME             STATUS     COMPLETIONS   DURATION   AGE
-tick-29943795    Running    0/1           0s         0s
-tick-29943795    Complete   1/1           4s         4s
-tick-29943796    Running    0/1           0s         0s
-tick-29943796    Complete   1/1           3s         3s
+NAME     STATUS     COMPLETIONS   DURATION   AGE
+fail     Failed     0/1           33s        33s
+hello    Complete   1/1           6s         79s
+report   Complete   3/3           18s        59s
+tick-29945302   Running    0/1                      0s
+tick-29945302   SuccessCriteriaMet   0/1           3s         3s
+tick-29945302   Complete             1/1           3s         3s
+tick-29945303   Running              0/1                      0s
+tick-29945303   SuccessCriteriaMet   0/1           3s         3s
+tick-29945303   Complete             1/1           3s         3s
 ```
+
+Listede önceki adımların Job'ları da görünür; `-w` yalnızca sonradan gelen değişiklikleri ekler.
 
 ```bash
 kubectl logs -l batch.kubernetes.io/job-name --prefix | grep tick
@@ -289,6 +324,17 @@ kubectl get cronjob tick
 ```
 
 **Açıklama:** `-l batch.kubernetes.io/job-name` (değersiz) "bu label'a sahip olan" bütün Pod'ları seçer. `LAST SCHEDULE` sütunu son çalışmanın ne kadar önce olduğunu gösterir.
+
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
+
+```text
+[pod/tick-29945303-k8psj/tick] tick: 2026-12-08 08:23:00
+[pod/tick-29945302-fsnrl/tick] tick: 2026-12-08 08:22:00
+NAME   SCHEDULE      TIMEZONE          SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+tick   */1 * * * *   Europe/Istanbul   False     0        43s             2m20s
+```
+
+Saat farkına dikkat edin: Job `11:22`'de (İstanbul) zamanlandı, container içindeki `date` ise `08:22` yazdı, çünkü container UTC kullanır.
 
 ### Adım 5 — Elle tetikleme ve askıya alma
 
@@ -298,13 +344,21 @@ kubectl wait --for=condition=Complete job/tick-manual --timeout=60s
 kubectl logs job/tick-manual
 ```
 
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
+
+```text
+job.batch/tick-manual created
+job.batch/tick-manual condition met
+tick: 2026-12-08 08:23:58
+```
+
 **Açıklama:** `--from=cronjob/AD` CronJob'un `jobTemplate`'inden **hemen** bir Job oluşturur. Zamanlamayı beklemeden bir işi denemek veya bir raporu elle yeniden üretmek için kullanılır. `kubectl`, bu Job'a sahip olarak CronJob'u yazar (`ownerReferences`); yani `tick-manual` da CronJob'a aittir ve CronJob silinince onunla birlikte silinir. Kontrol edin:
 
 ```bash
 kubectl get job tick-manual -o jsonpath='{.metadata.ownerReferences[0].kind}/{.metadata.ownerReferences[0].name}{"\n"}'
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 CronJob/tick
@@ -317,9 +371,19 @@ kubectl patch cronjob tick -p '{"spec":{"suspend":true}}'
 kubectl get cronjob tick
 ```
 
-**Açıklama:** `kubectl patch` bir nesnenin yalnızca verilen alanlarını değiştirir; burada `spec.suspend` değerini `true` yaparsınız. Askıdaki CronJob yeni Job oluşturmaz; çalışan Job'lara dokunmaz. Bildirimsel yolda aynı şey dosyaya `suspend: true` yazıp `apply` etmektir. Dosyanızda `suspend` alanı hiç yok; `apply` yalnızca dosyada yönettiği alanları değiştirdiği için bu ayar bir sonraki `apply`'dan sonra da büyük olasılıkla kalır. Yine de "cluster'da olan ile dosyada yazan farklı" durumu istenmez: kalıcı ayarları dosyada yapın.
+**Açıklama:** `kubectl patch` bir nesnenin yalnızca verilen alanlarını değiştirir; burada `spec.suspend` değerini `true` yaparsınız. Askıdaki CronJob yeni Job oluşturmaz; çalışan Job'lara dokunmaz. Bildirimsel yolda aynı şey dosyaya `suspend: true` yazıp `apply` etmektir. Dosyanızda `suspend` alanı hiç yok; `apply` yalnızca dosyada yönettiği alanları değiştirdiği için bu ayar bir sonraki `apply`'dan sonra da kalır (provada doğrulandı, aşağıdaki nota bakın). Yine de "cluster'da olan ile dosyada yazan farklı" durumu istenmez: kalıcı ayarları dosyada yapın.
 
-Beklenen: `SUSPEND True`. Bir dakika bekleyip `kubectl get jobs` ile yeni bir `tick-...` Job'u oluşmadığını doğrulayın.
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
+
+```text
+cronjob.batch/tick patched
+NAME   SCHEDULE      TIMEZONE          SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+tick   */1 * * * *   Europe/Istanbul   True      1        1s              2m38s
+```
+
+Beklenen: `SUSPEND True`. `ACTIVE 1` görürseniz şaşırmayın: askıya almadan hemen önce başlamış bir Job hâlâ çalışıyordur; askıya alma ona dokunmaz. Bir dakika bekleyip `kubectl get jobs` ile yeni bir `tick-...` Job'u oluşmadığını doğrulayın.
+
+> **Not:** Provada askıya almadan 70 saniye sonra yeni bir `tick-...` Job'u oluşmadı; tersine en eski `tick-...` Job'u listeden kayboldu. Bunun nedeni geçmiş sınırıdır (`successfulJobsHistoryLimit: 3`): `tick-manual` da CronJob'a ait olduğu için bu üç kişilik geçmişe sayılır ve yeni biten Job en eskisini dışarı iter. Ardından `kubectl apply -f tick-cronjob.yaml` çalıştırıldığında çıktı `cronjob.batch/tick unchanged` oldu ve `spec.suspend` `true` olarak kaldı: dosyada olmayan alanı `apply` geri almaz.
 
 ## Doğrulama
 
@@ -328,6 +392,15 @@ kubectl get job report -o jsonpath='{.status.conditions[?(@.type=="Complete")].s
 kubectl get jobs -o name | grep -c 'tick-'
 kubectl logs job/tick-manual
 kubectl get cronjob tick -o jsonpath='{.spec.suspend}{"\n"}'
+```
+
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
+
+```text
+True
+3
+tick: 2026-12-08 08:23:58
+true
 ```
 
 | Kontrol | Beklenen |
@@ -341,11 +414,11 @@ kubectl get cronjob tick -o jsonpath='{.spec.suspend}{"\n"}'
 
 | Belirti | Neden | Çözüm |
 |---|---|---|
-| `spec.template.spec.restartPolicy: Unsupported value: "Always"` | Job şablonunda `restartPolicy` yazılmadı veya `Always` yazıldı | `Never` veya `OnFailure` yazın |
-| `error: unable to recognize "...": no matches for kind "CronJob" in version "batch/v1beta1"` | Eski bir örnekten kopyalandı | `apiVersion: batch/v1` |
+| `spec.template.spec.restartPolicy: Required value: valid values: "OnFailure", "Never"` | Job şablonunda `restartPolicy` yazılmadı veya `Always` yazıldı (1.37 her iki durumda bu metni verir) | `Never` veya `OnFailure` yazın |
+| `error: resource mapping not found for name: "tick" ... no matches for kind "CronJob" in version "batch/v1beta1"` ve `ensure CRDs are installed first` | Eski bir örnekten kopyalandı; `batch/v1beta1` artık yok. İkinci satır yanıltıcıdır: CRD eksik değil, `apiVersion` eski | `apiVersion: batch/v1` |
 | Job hiç bitmiyor, Pod `Running` kalıyor | Container'ın komutu sonlanmıyor (ör. sunucu süreci) | Job için biten bir komut kullanın; zaman sınırı için `activeDeadlineSeconds` |
 | CronJob hiç Job üretmiyor | `suspend: true`, geçersiz zamanlama veya henüz zamanı gelmedi | `kubectl get cronjob` (`SUSPEND`, `LAST SCHEDULE`); `kubectl describe cronjob tick` |
-| `Invalid value: "Europe/Istambul": unknown time zone` | Saat dilimi adı yanlış yazıldı | IANA adını kullanın: `Europe/Istanbul` |
+| `spec.timeZone: Invalid value: "Europe/Istambul": unknown time zone Europe/Istambul` | Saat dilimi adı yanlış yazıldı | IANA adını kullanın: `Europe/Istanbul` |
 | `kubectl logs job/...` → `No resources found` veya Pod bulunamadı | Eski Job'lar geçmiş sınırı nedeniyle silindi | `successfulJobsHistoryLimit` değerini artırın veya logu daha erken okuyun |
 | Eski `Completed` Pod'lar birikiyor | Job'lar silinmiyor | `ttlSecondsAfterFinished` kullanın veya Job'u silin |
 | `exceeded quota` (Sandbox) | Biten Pod'lar da kota sayımına girebilir | Eski Job'ları silin; CronJob'u askıya alın |
@@ -357,12 +430,12 @@ kubectl get cronjob tick -o jsonpath='{.spec.suspend}{"\n"}'
 ```bash
 kubectl config current-context
 cd ~/m04/lab-04-07
-kubectl delete -f tick-cronjob.yaml -f report-job.yaml -f fail-job.yaml
+kubectl delete -f tick-cronjob.yaml -f report-job.yaml -f fail-job.yaml --ignore-not-found
 kubectl delete job hello tick-manual --ignore-not-found
 kubectl get cronjobs,jobs,pods
 ```
 
-**Açıklama:** CronJob silinince onun oluşturduğu Job'lar (ve Pod'ları) sahiplik zinciri sayesinde silinir; `--from=cronjob/tick` ile oluşturduğunuz `tick-manual` da CronJob'a ait olduğu için onlarla birlikte gider. İkinci satırdaki `tick-manual`, çöp toplama henüz bitmediyse veya Job'u farklı bir yolla oluşturduysanız diye bir güvenlik önlemidir; `--ignore-not-found` Job yoksa hata vermemesini sağlar. `hello` Adım 1'deki buyurgan Job'dur ve hiçbir nesneye ait değildir.
+**Açıklama:** CronJob silinince onun oluşturduğu Job'lar (ve Pod'ları) sahiplik zinciri sayesinde silinir; `--from=cronjob/tick` ile oluşturduğunuz `tick-manual` da CronJob'a ait olduğu için onlarla birlikte gider. İkinci satırdaki `tick-manual`, çöp toplama henüz bitmediyse veya Job'u farklı bir yolla oluşturduysanız diye bir güvenlik önlemidir; `--ignore-not-found` Job yoksa hata vermemesini sağlar. `hello` Adım 1'deki buyurgan Job'dur ve hiçbir nesneye ait değildir. İlk satırdaki `--ignore-not-found`, Challenge 1'i yaptıysanız gereklidir: `ttlSecondsAfterFinished` `report` Job'unu zaten silmiş olur ve bu bayrak olmadan `kubectl delete` `NotFound` hatası verir.
 
 Beklenen: `No resources found in lab04 namespace.`
 
@@ -384,18 +457,20 @@ Beklenen: `No resources found in lab04 namespace.`
 - **Vurgu:** Deployment ile Job farkı: "bitmesi gereken iş" ve "çalışmaya devam etmesi gereken iş". Sınıfa sorun: "Bir veritabanı göçü (migration) için Deployment mı Job mu?"
 - **M01 bağlantısı:** Linux `cron` ile CronJob karşılaştırması: sunucu kapanınca `cron` çalışmaz; CronJob cluster ayakta olduğu sürece çalışır ve her çalışmanın kaydı (Job, Pod, log) API'de görünür.
 - **Takılma noktaları:** CronJob'un saat dilimi ile container saatinin farklı görünmesi; askıya almayı unutup Sandbox kotasını doldurmak; `logs job/AD` yalnızca tek Pod gösterir (paralel Job'larda `-l` kullanın).
+- **RHEL 10 provası (2026-12-08):** Bütün adımlar ve üç challenge kopyala-yapıştır çalıştı. Sınıfta beklenecek iki şey: (1) `kubectl get jobs` `STATUS` sütununda kısa bir süre `SuccessCriteriaMet` görünür, sonra `Complete` olur; (2) Challenge 1'i yapan öğrencinin temizlikte `report` için `NotFound` almaması için temizlik komutuna `--ignore-not-found` eklendi.
 - Ayrıntılı zaman planı ve sınıf soruları: `instructor/notes.md`.
 
 ## Doğrulama Durumu
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, `ubi10/ubi-minimal:10.3` (hedef) |
-| Kanıt | — (`evidence/LAB-04-07/` henüz yok) |
-| Açık engeller | `kind` node image'ında `Europe/Istanbul` saat dilimi verisinin bulunması; Job koşul adlarının (`Complete`, `Failed`, `BackoffLimitExceeded`) 1.37'deki çıktısı; `kubectl patch` sonrası `apply` davranışı — doğrulanmalı |
+| Durum | `DOCUMENTED` · VM provası: geçti (RHEL 10.3 GCP VM, rootless Podman 6.1.4, `kind` v0.33.0, 2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3 GCP VM (ENV-01 benzeri), rootless Podman 6.1.4, `kind` v0.33.0 |
+| Ürün sürümleri | Kubernetes v1.37.0 (`kindest/node:v1.37.0`), `kubectl` v1.37.3, `ubi10/ubi-minimal:10.3` |
+| Kanıt | `evidence/LAB-04-07.md` |
+| Çözülen engeller | `Europe/Istanbul` saat dilimi node image'ında var (Job adı İstanbul saatine göre üretildi); Job durumları 1.37'de `SuccessCriteriaMet` → `Complete`; `Failed` koşulunun nedeni `BackoffLimitExceeded` (Adım 3) ve `DeadlineExceeded` (Challenge 2); `patch` sonrası `apply` `unchanged` der ve `suspend: true` kalır |
+| Açık engeller | Developer Sandbox'ta kota davranışı denenmedi |
 
 ## Kaynaklar
 

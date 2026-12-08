@@ -10,7 +10,7 @@ Bu labda `lab04` namespace'ini oluşturur, ilk Pod'unuzu önce buyurgan bir komu
 | **Uyumlu ortamlar** | ENV-02 — Podman üzerinde `kind` (tam) · ENV-00 Developer Sandbox (Namespace oluşturma adımı atlanır) · ENV-01 OpenShift Local (`oc new-project`) |
 | **Gerekli yetki** | Yerelde cluster-admin (Namespace oluşturma); sonrası yalnızca namespace düzeyi |
 | **Öğrenci başına ortam** | Kendi `kind` cluster'ı veya kendi Sandbox projesi |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 ## Amaç
 
@@ -47,7 +47,7 @@ Beklenen: `kind-m04` ve `m04-control-plane` için `Ready`. (ENV-00/01'de kendi c
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| ENV-02 — `kind` (Linux, macOS, Windows) | DOCUMENTED | Yok |
+| ENV-02 — `kind` (Linux, macOS, Windows) | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, `kind` v0.33.0 / Kubernetes v1.37.0, 2026-12-08) | macOS ve Windows'ta denenmedi |
 | ENV-00 Developer Sandbox | DOCUMENTED (doğrulanmadı) | Adım 1 yapılamaz; size verilen `<kullanıcı>-dev` projesini kullanırsınız. Lab boyunca `lab04` yazan yerlerde kendi proje adınızı düşünün. |
 | ENV-01 OpenShift Local | DOCUMENTED (doğrulanmadı) | Adım 1'de `kubectl create namespace` yerine `oc new-project lab04` (`developer` kullanıcısı). |
 
@@ -84,18 +84,18 @@ kubectl get namespace lab04 -o yaml
 
 **Açıklama:** `create namespace` buyurgan bir komuttur: namespace'i hemen oluşturur. `-o yaml` nesnenin cluster'daki halini gösterir; `metadata` altında `name`, cluster'ın eklediği `uid`, `creationTimestamp` ve `kubernetes.io/metadata.name` label'ını, en altta `status.phase: Active`'i görürsünüz.
 
-**Örnek çıktı (son komut, kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; son komut):**
 
 ```text
 apiVersion: v1
 kind: Namespace
 metadata:
-  creationTimestamp: "2026-12-07T10:00:00Z"
+  creationTimestamp: "2026-12-08T07:42:41Z"
   labels:
     kubernetes.io/metadata.name: lab04
   name: lab04
-  resourceVersion: "1234"
-  uid: 3f1c...
+  resourceVersion: "947"
+  uid: 734118f6-8d6c-46cd-9771-f168374aab6f
 spec:
   finalizers:
   - kubernetes
@@ -137,14 +137,17 @@ kubectl get pods -w
 - `--` işaretinden sonraki her şey container'a **argüman** olarak verilir. agnhost image'ının giriş noktası `/agnhost`'tur; `serve-hostname --http=true --port=8080` onun alt komutudur: 8080'de HTTP dinler ve her isteğe kendi host adını (Pod adı) döndürür.
 - `get pods -w` değişiklikleri canlı izler. `Pending` → `ContainerCreating` → `Running` geçişini görünce `Ctrl+C` ile çıkın. İlk seferde image indirildiği için 10–60 saniye sürebilir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 pod/hello created
 NAME    READY   STATUS              RESTARTS   AGE
-hello   0/1     ContainerCreating   0          2s
-hello   1/1     Running             0          9s
+hello   0/1     ContainerCreating   0          0s
+hello   0/1     ContainerCreating   0          0s
+hello   1/1     Running             0          3s
 ```
+
+`Pending` aşaması çok kısa sürdüğü için listede görünmeyebilir; provada image 2,6 saniyede indi.
 
 Pod'u ayrıntılı listeleyin:
 
@@ -152,11 +155,11 @@ Pod'u ayrıntılı listeleyin:
 kubectl get pod hello -o wide
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 NAME    READY   STATUS    RESTARTS   AGE   IP           NODE                NOMINATED NODE   READINESS GATES
-hello   1/1     Running   0          30s   10.244.0.5   m04-control-plane   <none>           <none>
+hello   1/1     Running   0          25s   10.244.0.5   m04-control-plane   <none>           <none>
 ```
 
 `IP` sütunu Pod'un cluster içindeki IP'sidir; `NODE` hangi node'a zamanlandığını gösterir. `READY 1/1`: Pod'daki 1 container'ın 1'i hazır.
@@ -169,18 +172,20 @@ kubectl describe pod hello
 
 **Açıklama:** `describe` Pod'un okunabilir bir özetini verir. En önemli kısım **en alttaki `Events`** bölümüdür: zamanlayıcı ve kubelet'in bu Pod için ne yaptığını sırayla anlatır.
 
-**Örnek çıktı (sondaki Events kısmı):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; sondaki Events kısmı):**
 
 ```text
 Events:
   Type    Reason     Age   From               Message
   ----    ------     ----  ----               -------
-  Normal  Scheduled  60s   default-scheduler  Successfully assigned lab04/hello to m04-control-plane
-  Normal  Pulling    59s   kubelet            Pulling image "registry.k8s.io/e2e-test-images/agnhost:2.68.0"
-  Normal  Pulled     52s   kubelet            Successfully pulled image "registry.k8s.io/e2e-test-images/agnhost:2.68.0" in 6.9s
-  Normal  Created    52s   kubelet            Created container: hello
-  Normal  Started    52s   kubelet            Started container hello
+  Normal  Scheduled  25s   default-scheduler  Successfully assigned lab04/hello to m04-control-plane
+  Normal  Pulling    25s   kubelet            spec.containers{hello}: Pulling image "registry.k8s.io/e2e-test-images/agnhost:2.68.0"
+  Normal  Pulled     22s   kubelet            spec.containers{hello}: Successfully pulled image "registry.k8s.io/e2e-test-images/agnhost:2.68.0" in 2.645s (2.645s including waiting). Image size: 64248588 bytes.
+  Normal  Created    22s   kubelet            spec.containers{hello}: Container created
+  Normal  Started    22s   kubelet            spec.containers{hello}: Container started
 ```
+
+Kubernetes 1.37'de kubelet olaylarının mesajı, olayın hangi container'a ait olduğunu gösteren `spec.containers{hello}:` önekiyle başlar.
 
 Ders notunun 6. bölümündeki sıra diyagramıyla karşılaştırın: önce zamanlayıcı (`Scheduled`), sonra kubelet (`Pulling`, `Pulled`, `Created`, `Started`).
 
@@ -196,12 +201,15 @@ kubectl exec hello -- curl -s http://localhost:8080
 - `exec POD -- KOMUT` çalışan container'ın içinde bir komut çalıştırır; `--` işareti `kubectl`'in seçeneklerini container'daki komuttan ayırır. agnhost image'ı Alpine Linux tabanlıdır ve içinde `sh`, `bash`, `curl`, `dig` bulunur.
 - Container içinden `localhost:8080`'e istek atınca uygulama host adını, yani `hello` döndürür.
 
-**Örnek çıktı (son iki komut):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
+I1208 07:42:44.589519       1 log.go:244] Serving on port 8080.
 hello
 hello
 ```
+
+İlk satır `logs` çıktısıdır: `serve-hostname` açılışta dinlediği portu yazar. Son iki komutun ikisi de `hello` döndürür; `curl` çıktısının sonunda satır sonu olmadığı için komut isteminiz aynı satırda başlayabilir.
 
 > **İpucu:** Etkileşimli bir shell için `kubectl exec -it hello -- sh`. `-i` girdiyi açık tutar, `-t` bir terminal ayırır. Çıkmak için `exit`.
 
@@ -215,18 +223,18 @@ kubectl get pod hello -o jsonpath='{.status.phase} {.status.podIP} {.spec.nodeNa
 
 **Açıklama:** İlk komut Pod'un cluster'daki tam halini bir dosyaya yazar. `grep -n -E '^(...):'` satır başındaki beş üst düzey alanı ve satır numaralarını bulur. `-o jsonpath='{...}'` tek tek alanları okur: `.status.phase` aşama, `.status.podIP` IP, `.spec.nodeName` atanan node; `{"\n"}` satır sonu ekler.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 1:apiVersion: v1
 2:kind: Pod
 3:metadata:
-17:spec:
-82:status:
+12:spec:
+70:status:
 Running 10.244.0.5 m04-control-plane
 ```
 
-Dosyayı bir editörle açıp (`less hello-from-cluster.yaml`, çıkmak için `q`) şunları bulun: sizin yazmadığınız ama cluster'ın varsayılan olarak doldurduğu `spec` alanları (`restartPolicy: Always`, `dnsPolicy`, `terminationGracePeriodSeconds`), `status.conditions` listesi (`PodScheduled`, `Initialized`, `ContainersReady`, `Ready`) ve `status.containerStatuses[].state.running`. **`status`'u siz yazmazsınız**; bir manifest'e `status` yazsanız bile cluster onu yok sayar.
+Dosyayı bir editörle açıp (`less hello-from-cluster.yaml`, çıkmak için `q`) şunları bulun: sizin yazmadığınız ama cluster'ın varsayılan olarak doldurduğu `spec` alanları (`restartPolicy: Always`, `dnsPolicy: ClusterFirst`, `terminationGracePeriodSeconds: 30`), `status.conditions` listesi (`PodReadyToStartContainers`, `Initialized`, `Ready`, `ContainersReady`, `PodScheduled`) ve `status.containerStatuses[].state.running`. **`status`'u siz yazmazsınız**; bir manifest'e `status` yazsanız bile cluster onu yok sayar.
 
 ### Adım 5 — İskelet üretin, buyurgan Pod'u silin
 
@@ -238,7 +246,9 @@ kubectl delete pod hello
 
 **Açıklama:** Adım 2'deki komutun aynısına `--dry-run=client -o yaml` eklerseniz Pod oluşturulmaz, yalnızca YAML'ı üretilir. `hello-from-cluster.yaml` ile karşılaştırın: iskelet çok daha kısadır, çünkü `status` ve varsayılan değerler yoktur. `delete pod` Pod'u siler; Pod'un container'ına önce kibarca kapanma sinyali (`SIGTERM`, M01) gönderilir, varsayılan olarak 30 saniye beklenir.
 
-**Örnek çıktı (`cat`):**
+> **Not:** Provada `kubectl delete pod hello` yaklaşık **30 saniye** sürdü ve `pod "hello" deleted from lab04 namespace` yazdı. agnhost `serve-hostname` süreci `SIGTERM`'e tepki vermez; kubelet 30 saniyelik süre dolunca container'ı `SIGKILL` ile sonlandırır. Komut takılmadı, bekliyor; Adım 8'de bu süreyi kısaltmanın yolunu göreceksiniz. Beklemek istemezseniz `kubectl delete pod hello --wait=false` komutu silme isteğini gönderip hemen döner.
+
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; `cat`):**
 
 ```text
 apiVersion: v1
@@ -319,13 +329,13 @@ kubectl get pods --show-labels
 
 **Açıklama:** İlk `apply` Pod'u oluşturur (`created`). İkinci `apply` dosyadaki istenen durumu cluster'la karşılaştırır, fark bulmaz ve `unchanged` yazar. Bildirimsel modelin "tekrar çalıştırılabilir" olması budur (ders notu 5.3). `--show-labels` label'ları gösterir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 pod/web created
 pod/web unchanged
 NAME   READY   STATUS    RESTARTS   AGE   LABELS
-web    1/1     Running   0          5s    app=web
+web    1/1     Running   0          3s    app=web
 ```
 
 Şimdi dosyaya bir label ekleyin: `labels:` altına `app: web` ile aynı hizada `tier: frontend` satırını yazın, kaydedin ve uygulayın:
@@ -343,11 +353,18 @@ Son olarak Pod'un değiştirilemeyen bir alanını değiştirmeyi deneyin: dosya
 kubectl apply -f web-pod.yaml
 ```
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; fark bloğu kısaltıldı):**
 
 ```text
-The Pod "web" is invalid: spec: Forbidden: pod updates may not change fields other than `spec.containers[*].image`, ...
+The Pod "web" is invalid: spec: Forbidden: pod updates may not change fields other than `spec.containers[*].image`,`spec.initContainers[*].image`,`spec.activeDeadlineSeconds`,`spec.tolerations` (only additions to existing tolerations),`spec.terminationGracePeriodSeconds` (allow it to be set to 1 if it was previously negative)
+@@ -108,7 +108,7 @@
+...
+-     "ContainerPort": 8080,
++     "ContainerPort": 8081,
+...
 ```
+
+Hatanın altındaki fark bloğu, değiştirmeye çalıştığınız alanı (`-` eski, `+` yeni) gösterir.
 
 **Açıklama:** Çalışan bir Pod'un `spec`'inin büyük kısmı **değiştirilemez (immutable)**. Bir Pod'u "değiştirmek" çoğu zaman silip yeniden oluşturmak demektir. Bu işi sizin yerinize yapan nesne Deployment'tır (LAB-04-03). Dosyadaki değeri `8080`'e geri alın ve `kubectl apply -f web-pod.yaml` ile `unchanged` gördüğünüzü doğrulayın.
 
@@ -369,12 +386,16 @@ kill %1
 - `curl` yanıtı `web` olmalıdır. `echo` satır sonu ekler.
 - `kill %1` arka plandaki 1 numaralı işi (port-forward) sonlandırır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; `/tmp/pf-web.log` içeriği de eklendi):**
 
 ```text
-[1] 12345
 web
+Forwarding from 127.0.0.1:18080 -> 8080
+Forwarding from [::1]:18080 -> 8080
+Handling connection for 18080
 ```
+
+Etkileşimli bir terminalde `&` satırından sonra `[1] 12345` gibi bir iş numarası da görürsünüz. `port-forward` hem IPv4 (`127.0.0.1`) hem IPv6 (`[::1]`) adresinde dinlediği için `localhost` adı hangisine çözülürse çözülsün `curl` çalışır.
 
 > **Not:** İsterseniz `kubectl port-forward pod/web 18080:8080` komutunu `&` olmadan ikinci bir terminalde çalıştırıp ilk terminalden `curl` yapabilirsiniz; işiniz bitince ikinci terminalde `Ctrl+C`. GCP VM'inde ikinci terminal, ikinci bir `gcloud compute ssh` oturumudur.
 
@@ -424,12 +445,12 @@ kubectl exec duo -c web -- hostname
 
 **Açıklama:** Çok container'lı Pod'da `logs` ve `exec` için hangi container'ı istediğinizi `-c AD` ile söylersiniz. Söylemezseniz `kubectl` varsayılan container'ı seçer ve bunu bir satırla bildirir. `--tail=3` son üç satırı gösterir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
-10:15:03 yanit: duo
-10:15:08 yanit: duo
-10:15:13 yanit: duo
+07:44:02 yanit: duo
+07:44:07 yanit: duo
+07:44:12 yanit: duo
 duo
 ```
 
@@ -453,14 +474,16 @@ kubectl get pods once fail crash
 - `--command --` sonrasındaki her şeyi image'ın giriş noktası yerine çalıştırır (`args` değil `command` olarak). `sh -c '...; exit N'` belirli bir çıkış koduyla biten bir süreçtir.
 - `kubectl get pods AD1 AD2 AD3` yalnızca adı verilen Pod'ları listeler.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
-NAME    READY   STATUS             RESTARTS      AGE
-crash   0/1     CrashLoopBackOff   2 (15s ago)   20s
-fail    0/1     Error              0             20s
-once    0/1     Completed          0             20s
+NAME    READY   STATUS      RESTARTS      AGE
+once    0/1     Completed   0             20s
+fail    0/1     Error       0             20s
+crash   0/1     Error       2 (19s ago)   20s
 ```
+
+`crash` için `STATUS` sütunu bir an `Error`, bir an `CrashLoopBackOff` gösterir. Provada (Kubernetes 1.37) container her çöküşten sonra bir süre `Error` (son durum: sonlandı), ardından `CrashLoopBackOff` (bekleme) olarak listelendi; `kubectl get pod crash -w` ile ikisini sırayla görebilirsiniz. İkisi de aynı şeyi anlatır: kubelet çöken container'ı giderek uzayan aralıklarla yeniden başlatıyor. Asıl işaret `RESTARTS` sayısının artması ve `describe` çıktısındaki `Back-off restarting failed container` olayıdır.
 
 Aşamaları doğrudan okuyun:
 
@@ -472,7 +495,7 @@ kubectl describe pod crash | grep -A3 'Last State'
 
 **Açıklama:** `for p in ...; do ...; done` döngüsü her Pod için aşamayı yazar (M01'de döngüye kısaca değinildi). `logs --previous` yeniden başlamış container'ın **önceki** çalışmasının çıktısıdır; çöken uygulamaların hata mesajı çoğu zaman yalnızca orada bulunur.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; `STATUS` `CrashLoopBackOff` iken):**
 
 ```text
 once: Succeeded
@@ -482,7 +505,10 @@ coktum
     Last State:     Terminated
       Reason:       Error
       Exit Code:    3
+      Started:      Tue, 08 Dec 2026 07:44:15 +0000
 ```
+
+> **Not:** `STATUS` `Error` gösterdiği anda `kubectl logs crash --previous` provada `unable to retrieve container logs for containerd://...` hatası verdi. O anda "mevcut" container zaten çökmüş olan son çalıştırmadır; ondan önceki çalıştırmanın günlüğü kubelet tarafından silinmiştir. Bu durumda `kubectl logs crash` (`--previous` olmadan) son çalıştırmanın çıktısını (`coktum`) gösterir; ya da birkaç saniye sonra, `STATUS` `CrashLoopBackOff` olduğunda `--previous` ile tekrar deneyin.
 
 Yorum:
 
@@ -504,7 +530,7 @@ kubectl wait --for=condition=Ready pod/web --timeout=60s
 kubectl get pod web -o jsonpath='{.status.podIP}{"\n"}'
 ```
 
-**Açıklama:** Pod'u silip aynı dosyadan yeniden oluşturursunuz. `kubectl wait --for=condition=Ready` Pod hazır olana kadar (en çok 60 saniye) bekler. İki IP'yi karşılaştırın: büyük olasılıkla farklıdır. Ad aynı olsa da bu **yeni bir Pod**'dur (`uid`'i de farklıdır). Pod IP'sine bağlanan bir istemci şimdi boşluğa istek atardı; çözüm LAB-04-04'teki Service'tir.
+**Açıklama:** Pod'u silip aynı dosyadan yeniden oluşturursunuz (silme, Adım 5'teki gibi yaklaşık 30 saniye sürer). `kubectl wait --for=condition=Ready` Pod hazır olana kadar (en çok 60 saniye) bekler. İki IP'yi karşılaştırın: büyük olasılıkla farklıdır (provada `10.244.0.6` → `10.244.0.11`). Ad aynı olsa da bu **yeni bir Pod**'dur (`uid`'i de farklıdır). Pod IP'sine bağlanan bir istemci şimdi boşluğa istek atardı; çözüm LAB-04-04'teki Service'tir.
 
 ## Doğrulama
 
@@ -532,9 +558,9 @@ sleep 2; curl -s http://localhost:18080; echo; kill %1
 | `Error from server (AlreadyExists): namespaces "lab04" already exists` | Namespace daha önce oluşturuldu | Sorun değil; devam edin |
 | `Error from server (Forbidden): namespaces is forbidden` (Sandbox) | Sandbox'ta namespace oluşturma yetkiniz yok | Adım 1'i atlayın, kendi projenizi kullanın |
 | `No resources found in default namespace.` | Varsayılan namespace `lab04` yapılmadı | Adım 1'deki `set-context` komutu; veya `-n lab04` |
-| `error: error parsing web-pod.yaml: error converting YAML to JSON: yaml: line 9: ...` | Girinti hatası veya sekme karakteri | `grep -n $'\t' web-pod.yaml` sekme içeren satırları numarasıyla gösterir (ya da `cat -et web-pod.yaml`: sekmeler `^I` görünür; `cat -A` macOS'ta yoktur); sekmeleri boşlukla değiştirin; hizaları ders notu 5.5'teki örnekle karşılaştırın |
+| `error: error parsing web-pod.yaml: error converting YAML to JSON: yaml: line 9: ...` (sekme karakterinde: `found character that cannot start any token`) | Girinti hatası veya sekme karakteri | `grep -n $'\t' web-pod.yaml` sekme içeren satırları numarasıyla gösterir (ya da `cat -et web-pod.yaml`: sekmeler `^I` görünür; `cat -A` macOS'ta yoktur); sekmeleri boşlukla değiştirin; hizaları ders notu 5.5'teki örnekle karşılaştırın |
 | `strict decoding error: unknown field "spec.containers[0].port"` | Alan adı yanlış (`port` değil `ports`, liste) | `kubectl explain pod.spec.containers.ports` |
-| `ErrImagePull` / `ImagePullBackOff` | Image adında yazım hatası | `kubectl describe pod AD` → Events; image adını düzeltin, Pod'u silip yeniden oluşturun |
+| `ErrImagePull` / `ImagePullBackOff` (provada yanlış yazılmış image adıyla 8 saniyede `ErrImagePull`) | Image adında yazım hatası | `kubectl describe pod AD` → Events; image adını düzeltin, Pod'u silip yeniden oluşturun |
 | `curl: (7) Failed to connect to localhost port 18080` | `port-forward` başlamadı veya kapandı | `cat /tmp/pf-web.log`; `jobs` ile arka plan işini kontrol edin; port 18080 doluysa başka bir yerel port seçin |
 | `error: unable to forward port because pod is not running` | Pod henüz `Running` değil | `kubectl get pod web`; hazır olana kadar bekleyin |
 | `Defaulted container "web" out of: web, sidecar` | Çok container'lı Pod'da `-c` verilmedi | Hata değil, bilgi; istediğiniz container'ı `-c` ile seçin |
@@ -552,7 +578,7 @@ kubectl delete -f web-pod.yaml -f duo-pod.yaml
 kubectl delete pod once fail crash
 ```
 
-**Açıklama:** İlk iki komut `kind-m04` ve `lab04` yazmalıdır. `kubectl delete -f DOSYA` dosyada tanımlı nesneleri siler; birden çok `-f` verilebilir. Buyurgan oluşturduğunuz Pod'ları adlarıyla silersiniz (`hello` Adım 5'te silinmişti).
+**Açıklama:** İlk iki komut `kind-m04` ve `lab04` yazmalıdır. `web` ve `duo` silinirken komut ~30 saniye bekler (`web`'de kapanma süresi varsayılan 30 saniyedir). `kubectl delete -f DOSYA` dosyada tanımlı nesneleri siler; birden çok `-f` verilebilir. Buyurgan oluşturduğunuz Pod'ları adlarıyla silersiniz (`hello` Adım 5'te silinmişti).
 
 > **Not:** `lab04` namespace'ini **silmeyin**; sonraki lablar onu kullanır. Silinmesi LAB-04-09'un temizliğindedir.
 
@@ -583,19 +609,19 @@ Beklenen: `No resources found in lab04 namespace.` (Silinen Pod'lar birkaç sani
 - **M03 bağlantısı:** Adım 8'den önce sorun: "M03'te `podman pod` ile ne yapmıştık?" `podman kube generate` çıktısı ile `duo-pod.yaml`'ı yan yana gösterebilirsiniz.
 - **Takılma noktaları:** `--` ile `--command --` farkı; YAML'da sekme; `port-forward`'ı arka plana atınca `kill %1`'i unutmak (port dolu kalır); `STATUS` ile `phase`'i aynı sanmak; `kubectl get pods`'un yanlış namespace'e bakması.
 - **ENV-00 öğrencileri:** Adım 1'i atlarlar; `lab04` geçen yerlerde kendi proje adlarını kullanırlar. `port-forward` OpenShift'te de çalışır.
-- **Kanıt için:** Sahibinin provasında Adım 3 (Events), Adım 6 (immutable hata metni) ve Adım 9 (`get pods` tablosu) çıktılarının temizlenmiş halini `evidence/LAB-04-02/` altına kaydedin; örnek çıktılar bunlarla değiştirilecek.
+- **VM provası (2026-12-08, `evidence/LAB-04-02.md`):** Adım 3 (Events, 1.37'de `spec.containers{...}:` önekli), Adım 6 (immutable hata metni) ve Adım 9 (`get pods` tablosu) gerçek çıktılarla değiştirildi. Sınıfta iki sürpriz bekleyin: `kubectl delete pod` agnhost `serve-hostname` Pod'larında 30 saniye sürer (`SIGTERM`'e tepki yok); `crash` Pod'u `Error` ile `CrashLoopBackOff` arasında gidip gelir ve `Error` anında `logs --previous` hata verir (Adım 9 Not kutusu).
 - Ayrıntılı zaman planı ve sınıf soruları: `instructor/notes.md`.
 
 ## Doğrulama Durumu
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, agnhost 2.68.0 (hedef) |
-| Kanıt | — (`evidence/LAB-04-02/` henüz yok) |
-| Açık engeller | Immutable alan hata mesajının Kubernetes 1.37'deki tam metni; `serve-hostname`'in log çıktısı; Sandbox'ta agnhost'un rastgele UID ile çalışması — doğrulanmalı |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3 GCP VM, rootless Podman 6.1.4, `kind` v0.33.0 |
+| Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, agnhost 2.68.0 |
+| Kanıt | `evidence/LAB-04-02.md` (VM provası) |
+| Açık engeller | Sandbox'ta agnhost'un rastgele UID ile çalışması; ENV-00/ENV-01 yolu — doğrulanmalı |
 
 ## Kaynaklar
 

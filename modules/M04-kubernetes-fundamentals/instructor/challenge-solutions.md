@@ -2,7 +2,7 @@
 
 Bu dosya, M04'teki lab challenge'larının örnek çözümlerini, README bölüm 12'deki gerçek hayat senaryosunun örnek uygulamasını, LAB-04-09'un katman katman tam çözümünü ve değerlendirmede bakılacak noktaları içerir. Öğrencilerle paylaşılmaz; önce lablardaki ipuçlarını kullanmalarını isteyin.
 
-Bütün çıktılar **örnek çıktıdır**; gerçek bir cluster'da çalıştırılmamıştır (durum: DOCUMENTED). Pod adları, IP'ler, süreler ve bazı hata metinleri sizin cluster'ınızda farklı olacaktır. "Doğrulanmalı" diye işaretlenen davranışlar ilk provada `field-notes.md`'ye işlenecektir.
+"Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08)" diye işaretlenen bloklar kursun GCP lab VM'inde (`kind` v0.33.0, Kubernetes v1.37.0) yapılan provadan alınmıştır (kanıt: `evidence/LAB-04-NN.md`); "Örnek çıktı" diye kalanlar çalıştırılmamıştır. Lab durumu yine `DOCUMENTED`'dır. Pod adları, IP'ler ve süreler sizin cluster'ınızda farklı olacaktır.
 
 LAB-04-09'un düzeltilmiş manifest'leri `instructor/solutions/lab-04-09/` altındadır (her düzeltme `# fix N:` yorumuyla işaretli); bu dosya onları kopyalamaz, yalnızca teşhis yolunu anlatır.
 
@@ -142,19 +142,21 @@ podman ps --format '{{.Names}}'
 podman ps --format '{{.Names}}' | wc -l
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; `kubectl wait --for=condition=Ready node --all` sonrasında; `podman ps` sırası değişebilir):**
 
 ```text
 NAME                      STATUS   ROLES           AGE   VERSION
-m04-multi-control-plane   Ready    control-plane   70s   v1.37.0
-m04-multi-worker          Ready    <none>          50s   v1.37.0
-m04-multi-worker2         Ready    <none>          50s   v1.37.0
-m04-multi-control-plane
+m04-multi-control-plane   Ready    control-plane   25s   v1.37.0
+m04-multi-worker          Ready    <none>          15s   v1.37.0
+m04-multi-worker2         Ready    <none>          15s   v1.37.0
+m04-control-plane
 m04-multi-worker
 m04-multi-worker2
-m04-control-plane
+m04-multi-control-plane
 4
 ```
+
+Üç node'lu cluster provada 35 saniyede kuruldu (düğüm image'ı yerelde varken).
 
 **Beklenen yanıt:** Üç node; worker'ların `ROLES` sütunu `<none>`'dur (worker rolü bir label olarak tanımlanmadığı için). Podman'da 4 container çalışır: yeni cluster'ın 3 node'u + `m04-control-plane`. Her Kubernetes node'u bir container'dır.
 
@@ -180,11 +182,11 @@ kubectl config get-contexts
 kubectl config current-context
 ```
 
-**Beklenen:** `kind-m04-multi` listeden kalkar; etkin context `kind-m04` kalır. Öğrenci silmeden önce `kind-m04-multi`'ye geri geçtiyse silme işlemi etkin context'i boşaltabilir (doğrulanmalı); `kubectl config use-context kind-m04` ile düzeltin.
+**Beklenen:** `kind-m04-multi` listeden kalkar; etkin context `kind-m04` ise öyle kalır. Öğrenci silmeden önce `kind-m04-multi`'ye geri geçtiyse silme işlemi etkin context'i boşaltır: provada `kubectl config current-context` → `error: current-context is not set`. `kubectl config use-context kind-m04` ile düzeltin.
 
 **Sık yanlışlar ve notlar:**
 
-- Ana yapılandırmayı kopyalayıp `extraPortMappings`'i silmemek → port çakışması.
+- Ana yapılandırmayı kopyalayıp `extraPortMappings`'i silmemek → port çakışması. Provada metin: `Command Output: Error: rootlessport listen tcp 127.0.0.1:30080: bind: address already in use`; `kind` yarım kalan node'u kendisi siler (`Deleted nodes: ["...-control-plane"]`).
 - `name:` alanını değiştirmemek → `node(s) already exist for a cluster with the name "m04"`.
 - Rootless Podman'da üç node, inotify sınırlarına daha kolay takılır (`Too many open files`); LAB-04-01 "Sık Karşılaşılan Hatalar" son satırlarından biri. Bellek yetmiyorsa cluster'ı hemen silin (İpucu 3).
 - Değerlendirme: Öğrenci "worker'larda control plane Pod'ları var mı?" sorusuna `kubectl get pods -n kube-system -o wide` ile `NODE` sütununa bakarak yanıt verirse "İyi": API sunucusu, etcd, zamanlayıcı yalnızca control plane node'undadır; `kube-proxy` ve `kindnet` her node'dadır (DaemonSet; M09).
@@ -202,17 +204,17 @@ kubectl get pods -A -l app=web
 kubectl delete pod web -n default
 ```
 
-**Örnek çıktı (ikinci komut):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; ikinci komut):**
 
 ```text
 NAMESPACE   NAME   READY   STATUS    RESTARTS   AGE
-default     web    1/1     Running   0          8s
-lab04       web    1/1     Running   0          21m
+default     web    1/1     Running   0          5s
+lab04       web    1/1     Running   0          5m10s
 ```
 
 **Açıklama:** Manifest'te `metadata.namespace` yazmadığı için `-n default` hangi namespace'te oluşacağını belirler. `-A` bütün namespace'leri listeler ve `NAMESPACE` sütununu ekler. Alternatif: `kubectl get pods -A --field-selector metadata.name=web`.
 
-**Ek not:** Manifest'te `namespace: lab04` yazsaydı `-n default` ile uygulamak hata verirdi (`the namespace from the provided object "lab04" does not match the namespace "default"`; metin doğrulanmalı). Ad kapsamını kanıtlayan nokta: aynı ad iki namespace'te çakışmadan durur (README 5.7).
+**Ek not:** Manifest'te `namespace: lab04` yazsaydı `-n default` ile uygulamak hata verirdi; provadaki metin: `error: the namespace from the provided object "lab04" does not match the namespace "default". You must pass '--namespace=lab04' to perform this operation.` Ad kapsamını kanıtlayan nokta: aynı ad iki namespace'te çakışmadan durur (README 5.7).
 
 ### Görev 2 — Komutla label ve dosyayla label
 
@@ -232,7 +234,7 @@ kubectl get pod web --show-labels
 
 **Beklenen yanıt (fark):** Komutla eklenen label yalnızca cluster'dadır; dosyada ve Git'te izi yoktur, cluster silinip `apply -f` ile kurulunca kaybolur. Dosyaya yazılan label bildirimsel istenen durumun parçasıdır; tekrarlanabilir ve incelenebilir.
 
-**"İyi" düzeyi için ek gözlem:** Komutla eklenmiş bir label'ı sonraki `kubectl apply` **silmez**: istemci tarafı `apply`, yalnızca daha önce kendisinin yönettiği (son uygulanan yapılandırmada bulunan) alanları kaldırır. Yani cluster ile dosya sessizce ayrışabilir. Öğrenci bunu `kubectl label pod web extra=1` → `kubectl apply -f web-pod.yaml` → `--show-labels` ile kendisi gösterirse çok iyi.
+**"İyi" düzeyi için ek gözlem:** Komutla eklenmiş bir label'ı sonraki `kubectl apply` **silmez** (provada `extra=1` → `apply` → `pod/web unchanged`, label duruyor): istemci tarafı `apply`, yalnızca daha önce kendisinin yönettiği (son uygulanan yapılandırmada bulunan) alanları kaldırır. Yani cluster ile dosya sessizce ayrışabilir. Öğrenci bunu `kubectl label pod web extra=1` → `kubectl apply -f web-pod.yaml` → `--show-labels` ile kendisi gösterirse çok iyi.
 
 ### Görev 3 — Ortam değişkeni
 
@@ -260,14 +262,16 @@ kubectl wait --for=condition=Ready pod/web --timeout=60s
 kubectl exec web -- printenv GREETING
 ```
 
-**Örnek çıktı (ilk ve son komut):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; ilk ve son komut, ilk satır kısaltıldı):**
 
 ```text
-The Pod "web" is invalid: spec: Forbidden: pod updates may not change fields other than `spec.containers[*].image`, ...
+The Pod "web" is invalid: spec: Forbidden: pod updates may not change fields other than `spec.containers[*].image`,`spec.initContainers[*].image`, ...
 merhaba
 ```
 
-**Kabul edilen diğer yol:** `kubectl replace --force -f web-pod.yaml` (silip yeniden oluşturur). **Sık yanlış:** `env`'i `spec` düzeyine yazmak → `strict decoding error: unknown field "spec.env"`.
+`kubectl delete -f web-pod.yaml` yaklaşık 30 saniye sürer (agnhost `SIGTERM`'e tepki vermez).
+
+**Kabul edilen diğer yol:** `kubectl replace --force -f web-pod.yaml` (silip yeniden oluşturur). **Sık yanlış:** `env`'i `spec` düzeyine yazmak → `strict decoding error: unknown field "spec.env"` (provada çalışan Pod'a `apply` edilince mesaj `The request is invalid: patch: Invalid value: "...": strict decoding error: unknown field "spec.env"` biçiminde, uzun bir JSON'la birlikte geldi).
 
 ---
 
@@ -289,15 +293,15 @@ kubectl get pods --show-labels
 kubectl get pod "$P" -o jsonpath='{.metadata.ownerReferences}{"\n"}'
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 NAME                   READY   STATUS    RESTARTS   AGE   LABELS
-web-7f9c6b5d48-2hfkl   1/1     Running   0          40s   app=debug,pod-template-hash=7f9c6b5d48
-web-7f9c6b5d48-8vq9d   1/1     Running   0          40s   app=web,pod-template-hash=7f9c6b5d48
-web-7f9c6b5d48-c4xzn   1/1     Running   0          3s    app=web,pod-template-hash=7f9c6b5d48
-web-7f9c6b5d48-rm4tz   1/1     Running   0          40s   app=web,pod-template-hash=7f9c6b5d48
-web-7f9c6b5d48-wq7nc   1/1     Running   0          40s   app=web,pod-template-hash=7f9c6b5d48
+web-6ff875d54c-48v6r   1/1     Running   0          4s    app=debug,pod-template-hash=6ff875d54c
+web-6ff875d54c-cdbbt   1/1     Running   0          3s    app=web,pod-template-hash=6ff875d54c
+web-6ff875d54c-gs2ch   1/1     Running   0          4s    app=web,pod-template-hash=6ff875d54c
+web-6ff875d54c-l5x86   1/1     Running   0          4s    app=web,pod-template-hash=6ff875d54c
+web-6ff875d54c-rkmsj   1/1     Running   0          4s    app=web,pod-template-hash=6ff875d54c
 
 ```
 
@@ -318,7 +322,7 @@ kubectl get deployment web -o jsonpath='{.spec.template.spec.containers[0].image
 kubectl rollout history deployment/web
 ```
 
-**Örnek çıktı (son iki komut):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; son iki komut):**
 
 ```text
 registry.k8s.io/e2e-test-images/agnhost:2.67.0
@@ -340,7 +344,7 @@ kubectl rollout status deployment/web
 kubectl get deployment web -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
 ```
 
-**Beklenen:** `diff` image ve `change-cause` satırlarındaki farkı gösterir; `apply` sonrası image `2.68.0`. Bu son adım "acil müdahaleden sonra doğruluk kaynağına dön" alışkanlığıdır.
+**Beklenen:** `diff` image ve `change-cause` satırlarındaki farkı gösterir (provada ayrıca `generation: 9` → `10`; çıkış kodu 1); `apply` sonrası image `2.68.0`. `undo` komutu `last-applied-configuration` uyarısı yazar (LAB-04-03 Adım 6). Bu son adım "acil müdahaleden sonra doğruluk kaynağına dön" alışkanlığıdır.
 
 ### Görev 3 — İskeleti karşılaştırma
 
@@ -350,13 +354,12 @@ cat web-skeleton.yaml
 diff -u web-skeleton.yaml web-deploy.yaml
 ```
 
-**Örnek çıktı (`cat`; `creationTimestamp: null` satırları sürüme göre görünmeyebilir, doğrulanmalı):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; `cat`, `kubectl` v1.37.3 `creationTimestamp: null` satırı yazmıyor):**
 
 ```text
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  creationTimestamp: null
   labels:
     app: web
   name: web
@@ -368,7 +371,6 @@ spec:
   strategy: {}
   template:
     metadata:
-      creationTimestamp: null
       labels:
         app: web
     spec:
@@ -391,7 +393,7 @@ status: {}
 | `replicas` | 3 | 4 (lab sonunda) | — |
 | Boş alanlar | `strategy: {}`, `resources: {}`, `status: {}` | yok | Silinebilir (README 5.4). |
 
-**Tuzak (yalnızca soran öğrenciye):** `kubectl create deployment ... -- serve-hostname --http=true --port=8080` yazmak `args`'ı değil `command`'ı doldurur; image'ın giriş noktası (`/agnhost`) ezilir ve container `serve-hostname` adlı bir program bulamadığı için başlayamaz (hata metni doğrulanmalı). `kubectl run`'daki `--` davranışından farklıdır (LAB-04-02 Adım 2).
+**Tuzak (yalnızca soran öğrenciye):** `kubectl create deployment ... -- serve-hostname --http=true --port=8080` yazmak `args`'ı değil `command`'ı doldurur; image'ın giriş noktası (`/agnhost`) ezilir ve container `serve-hostname` adlı bir program bulamadığı için başlayamaz. Provada Pod `RunContainerError` oldu; `describe` mesajı: `exec: "serve-hostname": executable file not found in $PATH` (`kubectl get deployment ... -o jsonpath='{...command}'` → `["serve-hostname","--http=true","--port=8080"]`). `kubectl run`'daki `--` davranışından farklıdır (LAB-04-02 Adım 2).
 
 ---
 
@@ -441,10 +443,13 @@ spec:
 EOF
 kubectl apply -f api.yaml
 kubectl rollout status deployment/api
+sleep 5
 for i in 1 2 3 4; do kubectl exec deploy/web -- curl -s http://api; echo; done
 ```
 
-**Örnek çıktı (döngü):**
+**Not:** Provada `sleep 5` olmadan, `rollout status` biter bitmez çalıştırılan dört isteğin dördü de `command terminated with exit code 7` ile başarısız oldu (kube-proxy Service kurallarını henüz yazmamıştı; LAB-04-04 Adım 3 Not). Tekrar denemede trafik 0,4–0,7 saniye sonra aktı. Öğrenci bu hatayı görüp birkaç saniye sonra tekrar denerse doğru davranmıştır.
+
+**Örnek çıktı (döngü; Pod adları sizde farklıdır):**
 
 ```text
 api-6b8d9c7f5-k2m4x
@@ -465,21 +470,24 @@ for n in web web.lab04 web.lab04.svc web.lab04.svc.cluster.local; do echo "== $n
 kubectl delete pod tmp -n default
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; ana makineden gelen arama alanları maskelendi):**
 
 ```text
-search default.svc.cluster.local svc.cluster.local cluster.local
+search default.svc.cluster.local svc.cluster.local cluster.local dns.podman ZONE.c.PROJE.internal c.PROJE.internal google.internal
 nameserver 10.96.0.10
 options ndots:5
 == web
 command terminated with exit code 6
+
 == web.lab04
-web-7f9c6b5d48-hn8qd
+web-6ff875d54c-cfpb2
 == web.lab04.svc
-web-7f9c6b5d48-zl6tc
+web-6ff875d54c-56wzz
 == web.lab04.svc.cluster.local
-web-7f9c6b5d48-5xk2p
+web-6ff875d54c-clvb5
 ```
+
+`search` satırının son dört alanı ana makineden (Podman ağı ve GCP) gelir; GCP'de proje kimliği içerir, paylaşırken maskeleyin.
 
 **Beklenen yanıt:** Kısa ad `web` çalışmaz: `default`'taki Pod'un `search` satırı önce `web.default.svc.cluster.local`'ı dener; `default`'ta `web` Service'i yoktur (çıkış kodu 6 = `Could not resolve host`). `web.lab04` çalışır, çünkü ikinci arama alanı `svc.cluster.local` eklenince `web.lab04.svc.cluster.local` olur. `web.lab04.svc` üçüncü alanla tamamlanır; tam ad her yerden çalışır. Öğrenci `ndots:5`'i "noktası 5'ten az olan adlar önce arama listesiyle denenir" diye açıklarsa "İyi" (M02 arama alanları).
 
@@ -503,7 +511,7 @@ kubectl describe service nosel | grep -E 'Selector|Endpoints'
 kubectl get endpointslices -l kubernetes.io/service-name=nosel
 ```
 
-**Beklenen yanıt:** `Selector: <none>`, `Endpoints` boş ve `nosel` için EndpointSlice yok (denetleyici selector'sız Service'e dokunmaz). `kubectl explain` açıklamasının özü: selector boşsa Service'in endpoint'lerini harici bir sürecin yönettiği varsayılır ve Kubernetes onları değiştirmez; `ExternalName` türünde yok sayılır (tam metin cluster'da `kubectl explain` ile okunur). Kullanım alanı: cluster dışındaki bir hedefe (ör. bir veritabanı IP'si) cluster içi bir adla gitmek; endpoint'ler elle yazılan bir EndpointSlice ile verilir. DNS adıyla dış hedef için `ExternalName` (README 5.10).
+**Beklenen yanıt:** `Selector: <none>`, `Endpoints` boş ve `nosel` için EndpointSlice yok (denetleyici selector'sız Service'e dokunmaz). `kubectl explain` açıklamasının özü: selector boşsa Service'in endpoint'lerini harici bir sürecin yönettiği varsayılır ve Kubernetes onları değiştirmez; `ExternalName` türünde yok sayılır. Provadaki tam metin: "Route service traffic to pods with label keys and values matching this selector. If empty or not present, the service is assumed to have an external process managing its endpoints, which Kubernetes will not modify. Only applies to types ClusterIP, NodePort, and LoadBalancer. Ignored if type is ExternalName." Provada `describe`: `Selector: <none>`, `Endpoints: <none>`; EndpointSlice sorgusu `No resources found in lab04 namespace.` Kullanım alanı: cluster dışındaki bir hedefe (ör. bir veritabanı IP'si) cluster içi bir adla gitmek; endpoint'ler elle yazılan bir EndpointSlice ile verilir. DNS adıyla dış hedef için `ExternalName` (README 5.10).
 
 **İleri (isteğe bağlı) — elle EndpointSlice:** Bir `web` Pod'unun IP'sini hedef gösterin (IP'yi `kubectl get pods -l app=web -o wide`'dan alın):
 
@@ -525,12 +533,13 @@ ports:
 endpoints:
 - addresses: ["${WEB_IP}"]
 EOF
+sleep 3
 kubectl exec client -- curl -s -m 3 http://nosel; echo
 kubectl delete endpointslice nosel-1
 kubectl delete -f nosel-svc.yaml
 ```
 
-**Açıklama:** `kubernetes.io/service-name` label'ı slice'ı Service'e bağlar; `ports[].name` Service portunun adıyla aynı olmalıdır; port numarası hedefin gerçek portudur (8080). Here document'ta `EOF` tırnaksız yazıldı, çünkü `${WEB_IP}` açılmalı. Bu adım doğrulanmalı.
+**Açıklama:** `kubernetes.io/service-name` label'ı slice'ı Service'e bağlar; `ports[].name` Service portunun adıyla aynı olmalıdır; port numarası hedefin gerçek portudur (8080). Here document'ta `EOF` tırnaksız yazıldı, çünkü `${WEB_IP}` açılmalı. Provada çalıştı: `endpointslice.discovery.k8s.io/nosel-1 created`, ardından `curl http://nosel` bir `web-...` Pod adı döndürdü.
 
 ---
 
@@ -561,7 +570,7 @@ kubectl exec deploy/web -- ls /etc/web-config
 kubectl exec deploy/web -- cat /etc/web-config/greeting.txt; echo
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 greeting.txt
@@ -589,20 +598,42 @@ kubectl exec deploy/web -- ls -la /etc/db-secret
 kubectl exec deploy/web -- ls -lL /etc/db-secret
 ```
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; üç komutun çıktısı, `total` satırları çıkarıldı):**
 
 ```text
-lrwxrwxrwx. 1 root root 18 Dec  7 10:20 DB_PASSWORD -> ..data/DB_PASSWORD
-lrwxrwxrwx. 1 root root 14 Dec  7 10:20 DB_USER -> ..data/DB_USER
-drwxr-xr-x. 2 root root 80 Dec  7 10:20 ..2026_12_07_10_20_15.123456789
-lrwxrwxrwx. 1 root root 31 Dec  7 10:20 ..data -> ..2026_12_07_10_20_15.123456789
--r--------. 1 root root 16 Dec  7 10:20 DB_PASSWORD
--r--------. 1 root root  3 Dec  7 10:20 DB_USER
+lrwxrwxrwx. 1 root root 18 Dec  8 08:06 DB_PASSWORD -> ..data/DB_PASSWORD
+lrwxrwxrwx. 1 root root 14 Dec  8 08:06 DB_USER -> ..data/DB_USER
+
+drwxrwxrwt. 3 root root 120 Dec  8 08:06 .
+drwxr-xr-x. 1 root root  89 Dec  8 08:06 ..
+drwxr-xr-x. 2 root root  80 Dec  8 08:06 ..2026_12_08_08_06_51.1541824404
+lrwxrwxrwx. 1 root root  32 Dec  8 08:06 ..data -> ..2026_12_08_08_06_51.1541824404
+lrwxrwxrwx. 1 root root  18 Dec  8 08:06 DB_PASSWORD -> ..data/DB_PASSWORD
+lrwxrwxrwx. 1 root root  14 Dec  8 08:06 DB_USER -> ..data/DB_USER
+
+-r--------. 1 root root 16 Dec  8 08:06 DB_PASSWORD
+-r--------. 1 root root  3 Dec  8 08:06 DB_USER
 ```
 
 **Beklenen yanıt:** Görünen dosyalar `..data/` altındaki gerçek dosyalara sembolik bağdır; `..data` da zaman damgalı bir dizine bağdır. Kubelet yeni sürümü yeni bir dizine yazar, sonra `..data` bağını tek hamlede (atomik olarak) yeni dizine çevirir; uygulama hiçbir zaman yarısı eski, yarısı yeni bir dosya kümesi görmez. İzin, bağda değil hedef dosyada görünür (`ls -lL`). YAML `0400`'ı sekizlik sayı olarak okur; JSON yazılsaydı ondalık `256` gerekirdi.
 
-**Tartışma fırsatı (doğrulanmalı):** httpd UID 1001 ile çalışır; dosyalar `root` sahipliğinde ve `0400` ise `kubectl exec deploy/web -- cat /etc/db-secret/DB_USER` `Permission denied` verebilir. Dosya izinleri container'ın kullanıcısıyla birlikte düşünülmelidir; Pod düzeyinde `securityContext.fsGroup` dosyaların grubunu ayarlar. OpenShift'te kısıtlı güvenlik bağlamı (SCC) bunu kendiliğinden yapar (M10). Bu gözlemi yapan öğrenciye "İyi".
+**Tartışma fırsatı (provada doğrulandı):** httpd UID 1001 ile çalışır; dosyalar `root` sahipliğinde ve `0400` olunca uygulama kendi Secret'ını okuyamaz:
+
+```text
+cat: /etc/db-secret/DB_USER: Permission denied
+command terminated with exit code 1
+```
+
+Pod şablonuna (`spec.template.spec`) `securityContext.fsGroup: 1001` eklenince kubelet dosyaların grubunu 1001 yapar ve gruba okuma izni ekler; provada hem `defaultMode: 0400` hem `0440` ile sonuç aynıydı:
+
+```text
+-r--r-----. 1 root 1001 16 Dec  8 08:06 DB_PASSWORD
+-r--r-----. 1 root 1001  3 Dec  8 08:06 DB_USER
+app rc=0
+uid=1001(default) gid=0(root) groups=0(root),1001
+```
+
+Yani `fsGroup` verildiğinde `0400` istense bile dosya grup tarafından okunabilir olur. Dosya izinleri container'ın kullanıcısıyla birlikte düşünülmelidir. OpenShift'te kısıtlı güvenlik bağlamı (SCC) Pod'a kendiliğinden bir `fsGroup` atar (M10). Bu gözlemi yapan öğrenciye "İyi".
 
 ### Görev 3 — `--from-env-file`
 
@@ -633,7 +664,7 @@ kubectl delete pod envtest
 kubectl delete configmap app-env
 ```
 
-**Beklenen:** ConfigMap'te üç ayrı anahtar (`--from-file` olsaydı tek bir `app.env` anahtarı olurdu — sık karışıklık); `printenv` `blue`, `test`, `lab04`. agnhost'un varsayılan komutu `pause` olduğu için Pod ayakta kalır.
+**Beklenen:** ConfigMap'te üç ayrı anahtar (`--from-file` olsaydı tek bir `app.env` anahtarı olurdu — sık karışıklık); `printenv` `blue`, `test`, `lab04` (provada böyle). agnhost'un varsayılan komutu `pause` olduğu için Pod ayakta kalır.
 
 ---
 
@@ -674,16 +705,16 @@ kubectl get pod "$P"
 
 **Açıklama:** Deployment önce silinir; böylece yuvarlanan güncelleme, hazır olmayan eski Pod'larla karışmaz. `failureThreshold × periodSeconds` = 30 saniye: açılışa tanınan süre. Startup probe başarılı olana kadar liveness ve readiness **çalışmaz**.
 
-**Örnek çıktı (ilk `describe` süzgeci ve son `describe`):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; ilk `describe` süzgeci ve son `describe`'ın son iki satırı):**
 
 ```text
-  Warning  Unhealthy  2s (x3 over 8s)  kubelet  Startup probe failed: HTTP probe failed with statuscode: 404
+  Warning  Unhealthy  1s (x3 over 7s)  kubelet            spec.containers{web}: Startup probe failed: HTTP probe failed with statuscode: 404
 ...
-  Warning  Unhealthy  12s (x6 over 27s)  kubelet  Startup probe failed: HTTP probe failed with statuscode: 404
-  Warning  Unhealthy  2s (x2 over 7s)    kubelet  Readiness probe failed: HTTP probe failed with statuscode: 404
+  Warning  Unhealthy  10s (x6 over 25s)  kubelet            spec.containers{web}: Startup probe failed: HTTP probe failed with statuscode: 404
+  Warning  Unhealthy  2s (x2 over 7s)    kubelet            spec.containers{web}: Readiness probe failed: HTTP probe failed with statuscode: 404
 ```
 
-**Beklenen yanıt:** İlk 20 saniyede Events'te yalnızca `Startup probe failed` vardır; `Liveness probe failed` hiç görünmez. Dosya oluşturulunca startup başarılı olur, liveness (`tcpSocket`) sessizce başarılı çalışır, readiness ise `/ready.html` olmadığı için başarısız olmaya başlar (labdaki davranış). Öğrenci 30 saniyeyi geçirirse container `Container web failed startup probe, will be restarted` ile yeniden başlatılır (metin doğrulanmalı); bu da doğru bir gözlemdir: `emptyDir` container yeniden başlamasında silinmez, bu yüzden dosyayı oluşturduğu an başarılı olur.
+**Beklenen yanıt:** İlk 20 saniyede Events'te yalnızca `Startup probe failed` vardır; `Liveness probe failed` hiç görünmez. Dosya oluşturulunca startup başarılı olur, liveness (`tcpSocket`) sessizce başarılı çalışır, readiness ise `/ready.html` olmadığı için başarısız olmaya başlar (labdaki davranış). Öğrenci 30 saniyeyi geçirirse container `Container web failed startup probe, will be restarted` ile yeniden başlatılır (provada, dosyası oluşturulmayan ikinci Pod'da 49. saniyede `RESTARTS 1` ve bu olay görüldü); bu da doğru bir gözlemdir: `emptyDir` container yeniden başlamasında silinmez, bu yüzden dosyayı oluşturduğu an başarılı olur.
 
 **Kabul edilen diğer yol:** `exec` türünde, container'ın çalışma süresine bakan bir startup probe (ör. `/proc/1` dizininin oluşturulma zamanı ile şimdiki zamanı karşılaştıran bir `sh -c` komutu). Çalışır ama okunması zordur ve image'da `stat` bulunmasına bağlıdır (doğrulanmalı).
 
@@ -700,7 +731,7 @@ Container'a:
 
 **Beklenen yanıt:**
 
-- Yeni Pod'da `/ready.html` yoktur; liveness baştan başarısızdır ve yaklaşık 30 saniyede bir (varsayılan `periodSeconds: 10` × `failureThreshold: 3`) container yeniden başlatılır. Uygulama **hiç ayağa kalkamaz**.
+- Yeni Pod'da `/ready.html` yoktur; liveness baştan başarısızdır ve yaklaşık 30 saniyede bir (varsayılan `periodSeconds: 10` × `failureThreshold: 3`) container yeniden başlatılır. Uygulama **hiç ayağa kalkamaz**. Provada (yalnızca Deployment kısmı uygulandı) 75. saniyede iki Pod da `0/1 Running 2 (14s ago)`; Events: `Liveness probe failed: HTTP probe failed with statuscode: 404` ve `Container web failed liveness probe, will be restarted`.
 - Dosyayı ilk 30 saniye içinde oluşturursanız Pod hazır olur. Sonra `rm /var/www/html/ready.html`: readiness hemen başarısız olur (trafikten çıkar), ~30 saniye sonra liveness da başarısız olur ve container yeniden başlatılır. `emptyDir` container yeniden başlamasında silinmediği için dosya yine yoktur → döngü → `CrashLoopBackOff`.
 
 **Neden kötü tasarım:** Readiness "şu an trafik veremiyorum" der ve geçici olabilir (aşırı yük, ısınma, bir bağımlılığın yavaşlaması). Aynı koşul liveness'a bağlanınca geçici bir durum yeniden başlatmaya, yeniden başlatma da daha uzun bir kesintiye dönüşür; bütün kopyalar aynı anda etkilenir. Kural: liveness yalnızca "yeniden başlatmadan düzelemeyecek kadar bozuk muyum?" sorusunu sorar (README 5.13).
@@ -748,25 +779,29 @@ kubectl describe pod -l app=memhog | grep -A 12 '^    State:'
 kubectl delete -f memhog-deploy.yaml
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; `-w` çıktısı ve `describe` süzgeci kısaltıldı):**
 
 ```text
 NAME                      READY   STATUS              RESTARTS      AGE
-memhog-6f9b8d7c5d-x2k9m   0/1     ContainerCreating   0             1s
-memhog-6f9b8d7c5d-x2k9m   1/1     Running             0             2s
-memhog-6f9b8d7c5d-x2k9m   0/1     OOMKilled           0             6s
-memhog-6f9b8d7c5d-x2k9m   1/1     Running             1 (2s ago)    8s
-memhog-6f9b8d7c5d-x2k9m   0/1     OOMKilled           1 (6s ago)    12s
-memhog-6f9b8d7c5d-x2k9m   0/1     CrashLoopBackOff    1 (2s ago)    14s
+memhog-56855d4dcc-jl8hb   1/1     Running             0             1s
+memhog-56855d4dcc-jl8hb   0/1     OOMKilled           0             2s
+memhog-56855d4dcc-jl8hb   1/1     Running             1 (6s ago)    8s
+memhog-56855d4dcc-jl8hb   0/1     OOMKilled           1 (8s ago)    10s
+memhog-56855d4dcc-jl8hb   0/1     CrashLoopBackOff    1 (14s ago)   23s
+memhog-56855d4dcc-jl8hb   1/1     Running             2 (14s ago)   23s
+memhog-56855d4dcc-jl8hb   0/1     OOMKilled           2 (16s ago)   25s
+memhog-56855d4dcc-jl8hb   0/1     CrashLoopBackOff    2 (26s ago)   50s
 ...
-    State:          Waiting
-      Reason:       CrashLoopBackOff
+    State:          Terminated
+      Reason:       OOMKilled
+      Exit Code:    137
     Last State:     Terminated
       Reason:       OOMKilled
       Exit Code:    137
+    Restart Count:  3
 ```
 
-**Beklenen yanıt:** `restartPolicy` artık `Always` (Deployment yalnızca bunu kabul eder); container her bellek aşımında öldürülür ve yeniden başlatılır, yeniden başlatmalar arasındaki bekleme uzar (`CrashLoopBackOff`). `State` şu anki durumu (bekliyor), `Last State` bir önceki çalışmanın nasıl bittiğini gösterir: `OOMKilled`, kod 137. Teşhis için `Last State` okunmalı; yalnızca `CrashLoopBackOff`'a bakan öğrenci kök nedeni kaçırır.
+**Beklenen yanıt:** `restartPolicy` artık `Always` (Deployment yalnızca bunu kabul eder); container her bellek aşımında (provada 1–2 saniyede) öldürülür ve yeniden başlatılır, yeniden başlatmalar arasındaki bekleme uzar (`CrashLoopBackOff`). `State` şu anki durumu, `Last State` bir önceki çalışmanın nasıl bittiğini gösterir: `OOMKilled`, kod 137. Kubernetes 1.37'de `State` bekleme süresinin bir kısmında `Waiting / CrashLoopBackOff` yerine son çalışmanın sonucunu (`Terminated / OOMKilled`) gösterir (provada böyle; LAB-04-02 Adım 9'daki `crash` Pod'uyla aynı davranış); iki durumda da kök neden `Last State`'te okunur. `describe -l` çıktısında Events yoktur (`--show-events=true` gerekir), bu süzgeç Events'e dayanmadığı için etkilenmez. Teşhis için `Last State` okunmalı; yalnızca `CrashLoopBackOff`'a bakan öğrenci kök nedeni kaçırır.
 
 ---
 
@@ -788,6 +823,20 @@ kubectl get jobs -w
 ```
 
 **Beklenen:** `report` `Complete` olur, yaklaşık 30 saniye sonra listeden kalkar; Pod'ları da birlikte silinir. Silme TTL denetleyicisi tarafından yapılır ve birkaç saniye gecikebilir. Job'u önce silmek gerekir: tamamlanmış bir Job'a `apply` onu yeniden çalıştırmaz.
+
+Provada `kubectl get jobs -w` yerine her 5 saniyede bir `kubectl get job report --no-headers` çalıştırıldı (tekrarlayan satırlar `uniq -c` ile sayıldı). **Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
+
+```text
+      1 report   Complete   3/3   18s   18s
+      1 report   Complete   3/3   18s   23s
+      ...
+      1 report   Complete   3/3   18s   43s
+      6 Error from server (NotFound): jobs.batch "report" not found
+```
+
+Job 18 saniyede tamamlandı ve yaklaşık 30 saniye sonra (AGE 43–48 s arası) silindi; ardından `kubectl get pods -l batch.kubernetes.io/job-name=report` `No resources found` verdi.
+
+> **Not:** Bu challenge'tan sonra LAB-04-07 Temizlik'teki `kubectl delete -f ... -f report-job.yaml` satırı `--ignore-not-found` olmadan `Error from server (NotFound): error when deleting "report-job.yaml": jobs.batch "report" not found` verir (provada görüldü). Bu yüzden lab'ın temizlik komutuna `--ignore-not-found` eklendi.
 
 ### Görev 2 — Süre sınırı
 
@@ -814,7 +863,9 @@ kubectl get job deadline -o jsonpath='{.status.conditions[?(@.type=="Failed")].r
 kubectl delete -f deadline-job.yaml
 ```
 
-**Beklenen yanıt:** `DeadlineExceeded`. `activeDeadlineSeconds` bütün Job için geçerlidir ve `backoffLimit`'ten önce gelir: süre dolunca çalışan Pod sonlandırılır ve yeni deneme yapılmaz. Pod loglarında yalnızca `basladi` görünür.
+**Beklenen yanıt:** `DeadlineExceeded` (provada doğrulandı: `kubectl wait` `condition met`, ardından `DeadlineExceeded`). `activeDeadlineSeconds` bütün Job için geçerlidir ve `backoffLimit`'ten önce gelir: süre dolunca çalışan Pod sonlandırılır ve yeni deneme yapılmaz.
+
+> **Not:** Provada süre dolduktan hemen sonra `kubectl get pods -l batch.kubernetes.io/job-name=deadline` ve `kubectl logs -l ...` ikisi de `No resources found in lab04 namespace.` verdi: süre aşımında Job denetleyicisi çalışan Pod'u sonlandırıp **siler**. Bu yüzden logda `basladi` satırını sonradan okuyamazsınız. Görmek isterseniz Job çalışırken (ilk 10 saniyede) `kubectl logs -f job/deadline` açın.
 
 ### Görev 3 — Her pazartesi 09:00 (İstanbul)
 
@@ -840,7 +891,7 @@ EOF
 kubectl apply -f weekly-cronjob.yaml --dry-run=server
 ```
 
-**Beklenen:** `cronjob.batch/weekly-report created (server dry run)`. Alanlar: dakika `0`, saat `9`, ayın günü `*`, ay `*`, haftanın günü `1` (pazartesi). **Sık yanlışlar:** `9 0 * * 1` (her pazartesi 00:09); `timeZone` yerine container'a `TZ` ortam değişkeni vermek (bu yalnızca container içindeki `date`'i etkiler, zamanlamayı değil).
+**Beklenen:** `cronjob.batch/weekly-report created (server dry run)` (provada bu satır görüldü). Alanlar: dakika `0`, saat `9`, ayın günü `*`, ay `*`, haftanın günü `1` (pazartesi). **Sık yanlışlar:** `9 0 * * 1` (her pazartesi 00:09); `timeZone` yerine container'a `TZ` ortam değişkeni vermek (bu yalnızca container içindeki `date`'i etkiler, zamanlamayı değil).
 
 ---
 

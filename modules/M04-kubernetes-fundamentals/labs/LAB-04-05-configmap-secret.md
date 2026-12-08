@@ -10,7 +10,7 @@ Bu labda bir web sunucusunun yapılandırmasını image'dan ayırırsınız: kar
 | **Uyumlu ortamlar** | ENV-02 — Podman üzerinde `kind` · ENV-00 Developer Sandbox · ENV-01 OpenShift Local |
 | **Gerekli yetki** | Namespace düzeyi |
 | **Öğrenci başına ortam** | Kendi `kind` cluster'ı veya kendi Sandbox projesi |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 ## Amaç
 
@@ -48,7 +48,7 @@ Beklenen: `kind-m04`, `lab04`; iş yükü yok; yalnızca `configmap/kube-root-ca
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| ENV-02 — `kind` | DOCUMENTED | Yok |
+| ENV-02 — `kind` | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, `kind` v0.33.0 / Kubernetes v1.37.0, 2026-12-08) | Yok |
 | ENV-00 Developer Sandbox | DOCUMENTED (doğrulanmadı) | Projede OpenShift'in otomatik oluşturduğu ek ConfigMap ve Secret'lar görünür (ör. `openshift-service-ca.crt`, servis hesabı secret'ları); onlara dokunmayın. httpd container'ı rastgele UID ile çalışır (beklenen uyum, doğrulanmalı). |
 | ENV-01 OpenShift Local | DOCUMENTED (doğrulanmadı) | ENV-00 ile aynı not |
 
@@ -84,15 +84,17 @@ kubectl get configmap web-config -o yaml
 
 **Açıklama:** `--from-literal=ANAHTAR=DEĞER` her seferinde bir anahtar ekler; boşluk içeren değerler tırnak içinde yazılır. `-o yaml` çıktısında değerlerin `data` alanında **düz metin** olarak durduğunu görürsünüz.
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; `metadata` kısaltıldı):**
 
 ```text
+configmap/web-config created
 apiVersion: v1
 data:
   GREETING: Merhaba M04
   LOG_LEVEL: info
 kind: ConfigMap
 metadata:
+  creationTimestamp: "2026-12-08T08:03:58Z"
   name: web-config
   namespace: lab04
 ```
@@ -136,12 +138,15 @@ kubectl get secret db-secret -o yaml
 
 **Açıklama:** `create secret generic` serbest anahtar–değer çiftlerinden oluşan bir Secret (`type: Opaque`) oluşturur. Parola tek tırnak içinde yazılır; böylece shell parolanın içindeki özel karakterleri yorumlamaz (M01, tırnaklar). `describe` değerleri **göstermez**, yalnızca boyutlarını yazar. `-o yaml` ise `data` alanında kodlanmış değerleri gösterir.
 
-**Örnek çıktı (`describe`, kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; `describe`, kısaltılmış):**
 
 ```text
 Name:         db-secret
 Namespace:    lab04
-Type:         Opaque
+Labels:       <none>
+Annotations:  <none>
+
+Type:  Opaque
 
 Data
 ====
@@ -149,7 +154,7 @@ DB_PASSWORD:  16 bytes
 DB_USER:      3 bytes
 ```
 
-**Örnek çıktı (`-o yaml`, kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; `-o yaml`, `metadata` çıkarıldı):**
 
 ```text
 apiVersion: v1
@@ -169,7 +174,7 @@ echo -n 'app' | base64
 
 **Açıklama:** `jsonpath` tek bir alanı okur; `base64 -d` kodlamayı çözer (macOS'ta `base64 -D` de çalışır). İkinci komut tersini yapar: `echo -n` satır sonu eklemeden yazar, `base64` kodlar; sonuç `YXBw`, yani Secret'taki değerin aynısıdır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 lab-parolasi-123
@@ -254,7 +259,8 @@ kubectl rollout status deployment/web
 - `envFrom[].configMapRef` ConfigMap'in **bütün** anahtarlarını ortam değişkeni yapar; `prefix: CFG_` her adın başına ön ek koyar (`CFG_GREETING`, `CFG_LOG_LEVEL`), böylece adlar çakışmaz.
 - `volumes` Pod düzeyinde veri kaynaklarını tanımlar; `volumeMounts` onları container'da bir dizine bağlar. ConfigMap volume'unda her anahtar bir dosya olur (`/var/www/html/index.html`); Secret volume'unda da öyle (`/etc/db-secret/DB_USER`, `/etc/db-secret/DB_PASSWORD`).
 - Secret volume'unda alan adı `secretName`'dir, ConfigMap volume'unda `name`; sık karıştırılır.
-- httpd image'ı bu ilk çalıştırmada indirilir; birkaç dakika sürebilir.
+- httpd image'ı bu ilk çalıştırmada indirilir; birkaç dakika sürebilir (provada image indirmesi dahil `rollout status` 8 saniyede bitti).
+- httpd, `/var/www/html` salt okunur (`readOnly: true`) bağlıyken sorunsuz başlar; image root olmayan UID 1001 ile çalışır (`kubectl exec deploy/web -- id` → `uid=1001(default) gid=0(root) groups=0(root)`).
 
 ### Adım 5 — Pod içinde doğrulayın
 
@@ -267,7 +273,7 @@ kubectl exec deploy/web -- cat /var/www/html/index.html
 
 **Açıklama:** `exec deploy/web` Deployment'ın Pod'larından birini kendisi seçer; Pod adını bulmanız gerekmez. `printenv AD1 AD2...` yalnızca istenen ortam değişkenlerini basar. Secret volume'undaki dosyalarda değer **çözülmüş** (düz metin) haldedir; uygulama onu doğrudan okur.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 Merhaba M04
@@ -294,7 +300,7 @@ curl -s http://localhost:18080/
 kill %1
 ```
 
-Beklenen: Yukarıdaki HTML. (Port-forward ve `kill %1` için LAB-04-02 Adım 7.)
+Beklenen: Yukarıdaki HTML (provada aynı HTML döndü; `kubectl logs deploy/web` son satırında isteğin kaydı görünür: `"GET / HTTP/1.1" 200 117 "-" "curl/8.12.1"`). (Port-forward ve `kill %1` için LAB-04-02 Adım 7.)
 
 > **Not:** `kubectl exec deploy/web -- printenv` komutunu argümansız çalıştırırsanız `DB_USER` dahil bütün ortam değişkenlerini görürsünüz. Ortam değişkenleri `kubectl describe pod` çıktısında değerleriyle değil kaynaklarıyla görünür, ama container içinde ve bazen hata ayıklama loglarında açıkça görünebilir. Hassas değerler için dosya (volume) yolu genellikle tercih edilir.
 
@@ -310,6 +316,16 @@ kubectl create configmap web-config --from-literal=GREETING="Merhaba yeniden" --
 
 **Açıklama:** İlk ConfigMap dosyadan güncellenir. İkincisi buyurgan oluşturulmuştu; aynı komut `--dry-run=client -o yaml` ile YAML'a çevrilir ve `kubectl apply -f -` ile uygulanır (`-f -`: "dosyayı standart girdiden oku"). Bu, buyurgan bir nesneyi bildirimsel olarak güncellemenin yaygın bir yoludur. macOS'ta `sed -i ''` kullanın.
 
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
+
+```text
+configmap/web-page configured
+Warning: resource configmaps/web-config is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+configmap/web-config configured
+```
+
+Uyarı beklenen bir durumdur: `web-config` buyurgan `create` ile oluşturulduğu için `apply`'ın kullandığı "son uygulanan yapılandırma" açıklaması yoktu; `kubectl` onu bu ilk `apply`'da ekler. Bir sonraki `apply`'da uyarı çıkmaz.
+
 Şimdi Pod'u **yeniden başlatmadan** iki değere bakın:
 
 ```bash
@@ -323,7 +339,7 @@ Büyük olasılıkla ortam değişkeni hâlâ `Merhaba M04`, dosya ise hâlâ `S
 for i in $(seq 1 12); do kubectl exec deploy/web -- grep -o 'Surum: [0-9]' /var/www/html/index.html; sleep 10; done
 ```
 
-**Açıklama:** Döngü iki dakika boyunca her 10 saniyede bir dosyadaki sürümü yazar; `Surum: 2` görünce `Ctrl+C` ile durdurabilirsiniz. kubelet volume olarak bağlanan ConfigMap'leri belirli aralıklarla eşitler; değişiklik **anında değil**, genellikle bir dakika civarında (bazen daha uzun) yansır. `subPath` ile bağlanan dosyalar hiç güncellenmez.
+**Açıklama:** Döngü iki dakika boyunca her 10 saniyede bir dosyadaki sürümü yazar; `Surum: 2` görünce `Ctrl+C` ile durdurabilirsiniz. kubelet volume olarak bağlanan ConfigMap'leri belirli aralıklarla eşitler; değişiklik **anında değil**, genellikle bir dakika civarında (bazen daha uzun) yansır. Provada (`kind`, Kubernetes 1.37) değişiklik `apply`'dan yaklaşık 80 saniye sonra göründü: döngünün ilk sekiz satırı `Surum: 1`, sonrakiler `Surum: 2` yazdı. Ortam değişkeni ise değişmedi (`Merhaba M04`). `subPath` ile bağlanan dosyalar hiç güncellenmez.
 
 Ortam değişkenini güncellemek için Pod'ların yeniden oluşturulması gerekir:
 
@@ -333,7 +349,7 @@ kubectl rollout status deployment/web
 kubectl exec deploy/web -- printenv GREETING
 ```
 
-**Açıklama:** `rollout restart` Pod şablonuna bir zaman damgası açıklaması ekleyerek yeni bir rollout başlatır; Pod'lar yeniden oluşturulur ve ortam değişkenleri yeni değerle gelir. Beklenen: `Merhaba yeniden`.
+**Açıklama:** `rollout restart` Pod şablonuna bir zaman damgası açıklaması ekleyerek yeni bir rollout başlatır; Pod'lar yeniden oluşturulur ve ortam değişkenleri yeni değerle gelir. Beklenen: `deployment.apps/web restarted`, ardından `Merhaba yeniden` (provada böyle).
 
 | Bağlama yolu | ConfigMap değişince | Yeni değeri almak için |
 |---|---|---|
@@ -365,13 +381,15 @@ kubectl describe pod broken | tail -n 4
 
 **Açıklama:** `kubectl create -f -` YAML'ı standart girdiden okur; burada here-document ile doğrudan verirsiniz. `web-settings` adında bir ConfigMap yok (`web-config` var).
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 NAME     READY   STATUS                       RESTARTS   AGE
 broken   0/1     CreateContainerConfigError   0          10s
-  Normal   Pulled     5s (x2 over 10s)  kubelet  Container image "registry.access.redhat.com/ubi10/httpd-24:10.3" already present on machine
-  Warning  Failed     5s (x2 over 10s)  kubelet  Error: configmap "web-settings" not found
+  ----     ------     ----              ----               -------
+  Normal   Scheduled  10s               default-scheduler  Successfully assigned lab04/broken to m04-control-plane
+  Normal   Pulled     9s (x2 over 10s)  kubelet            spec.containers{web}: Container image "registry.access.redhat.com/ubi10/httpd-24:10.3" already present on machine and can be accessed by the pod
+  Warning  Failed     9s (x2 over 10s)  kubelet            spec.containers{web}: Error: configmap "web-settings" not found
 ```
 
 Bu, LAB-04-09'da karşılaşacağınız hatalardan biridir: Pod zamanlanır, image çekilir, ama kubelet container'ı başlatmak için gereken yapılandırmayı bulamaz. ConfigMap'i oluşturduğunuz anda Pod kendiliğinden başlar. Pod'u silin:
@@ -405,7 +423,7 @@ kubectl get secret db-secret -o jsonpath='{.data.DB_PASSWORD}' | base64 -d; echo
 | `CreateContainerConfigError`, Events: `configmap "x" not found` / `secret "x" not found` | Başvurulan nesne yok veya adı yanlış | `kubectl get cm,secret`; adı düzeltin veya nesneyi oluşturun |
 | `Error: couldn't find key GREETING in ConfigMap lab04/web-config` | Anahtar adı yanlış (büyük/küçük harf duyarlı) | `kubectl get cm web-config -o yaml` ile anahtarları kontrol edin |
 | `error: failed to create configmap: configmaps "web-config" already exists` | Buyurgan `create` ikinci kez çalıştırıldı | Adım 6'daki `--dry-run=client -o yaml \| kubectl apply -f -` yöntemi |
-| `unknown field "spec.template.spec.volumes[1].secret.name"` | Secret volume'unda `name` yerine `secretName` gerekir | `secretName: db-secret` |
+| `strict decoding error: unknown field "spec.template.spec.volumes[1].secret.name"` (provada, mevcut Deployment'a `apply` edilince uzun bir `The request is invalid: patch: ...` metninin sonunda) | Secret volume'unda `name` yerine `secretName` gerekir | `secretName: db-secret` |
 | Ortam değişkeni güncellenmiyor | Ortam değişkenleri yalnızca container başlarken okunur | `kubectl rollout restart deployment/web` |
 | Dosya güncellenmiyor | Henüz eşitlenmedi veya `subPath` ile bağlandı | 1–2 dk bekleyin; `subPath` kullanıyorsanız Pod'u yeniden başlatın |
 | `base64: invalid input` | Değerin sonunda satır sonu var veya yanlış alan okundu | `-o jsonpath='{.data.ANAHTAR}'` ile tam olarak tek alanı okuyun |
@@ -426,14 +444,14 @@ kubectl delete pod broken --ignore-not-found
 kubectl get all,configmaps,secrets
 ```
 
-Beklenen: İş yükü yok; yalnızca `configmap/kube-root-ca.crt`.
+Beklenen: İş yükü yok; yalnızca `configmap/kube-root-ca.crt` (provada böyle).
 
 Shell geçmişinizden lab parolasını içeren satırları temizlemek isterseniz `history | grep lab-parolasi` ile satır numaralarını bulup `history -d NUMARA` ile silebilirsiniz. Gerçek parolalar için bu adım bir alışkanlık olmalıdır.
 
 ## Challenge
 
 1. `/etc/web-config/` dizinine `web-config` ConfigMap'inin yalnızca `GREETING` anahtarını, dosya adı `greeting.txt` olacak şekilde bağlayın.
-2. Secret volume'undaki dosyaların izinlerini `0400` yapın ve `ls -l` ile gösterin. Neden dosyalar sembolik bağ (symlink) olarak görünüyor? Container root dışı bir UID ile çalışıyorsa (ör. 1001) `0400` dosyayı okuyamayabilir; bu durumda `securityContext.fsGroup` ile birlikte `0440` kullanın (doğrulanmalı).
+2. Secret volume'undaki dosyaların izinlerini `0400` yapın ve `ls -l` ile gösterin. Neden dosyalar sembolik bağ (symlink) olarak görünüyor? Bu labdaki httpd container'ı root dışı UID 1001 ile çalışır; `0400` ile dosyayı okuyabiliyor mu? Okuyamıyorsa Pod düzeyinde `securityContext.fsGroup` deneyin ve `ls -lL` çıktısındaki grup ve izinlerin nasıl değiştiğine bakın.
 3. `--from-env-file` ile bir dosyadan (`app.env`: üç satır `ANAHTAR=DEĞER`) ConfigMap oluşturun ve bütün anahtarları `envFrom` ile bir Pod'a verin.
 
 **İpucu 1:** `kubectl explain deployment.spec.template.spec.volumes.configMap.items`
@@ -446,7 +464,7 @@ Shell geçmişinizden lab parolasını içeren satırları temizlemek isterseniz
 
 - **Süre dağılımı:** Adım 1–3 ~8 dk, Adım 4–5 ~8 dk (httpd image indirmesi dahil), Adım 6 ~6 dk (bekleme süresinde soru-cevap yapın), Adım 7 ~3 dk.
 - **Vurgu (atlanamaz):** Adım 3'teki `base64 -d` anı. Sınıfa sorun: "Bu Secret'ı GitHub'a koysanız ne olur?" Ardından bekleyen veri şifrelemesinden (encryption at rest) ve harici sır yönetiminin (Vault, External Secrets, Sealed Secrets) varlığından söz edin; ayrıntı ileri modüllerde.
-- **Adım 6 beklemesi:** Dosyanın güncellenmesi ortama göre bir dakikadan uzun sürebilir. Bu süreyi "env ile volume farkı" tartışmasına kullanın: hangi uygulamalar yapılandırma dosyasını çalışırken yeniden okur?
+- **Adım 6 beklemesi:** Dosyanın güncellenmesi ortama göre bir dakikadan uzun sürebilir (provada ~80 saniye). Bu süreyi "env ile volume farkı" tartışmasına kullanın: hangi uygulamalar yapılandırma dosyasını çalışırken yeniden okur?
 - **Takılma noktaları:** `secretName` / `name`; `envFrom` altında `prefix`'in girintisi (`configMapRef` ile aynı düzeyde); macOS `sed -i`; `kubectl exec deploy/web` sözdizimi.
 - **OpenShift köprüsü:** OpenShift web console'unda ConfigMap ve Secret'ları formla oluşturabilir ve bir Deployment'a "Add Secret to workload" ile bağlayabilirsiniz (M08).
 - Ayrıntılı zaman planı ve sınıf soruları: `instructor/notes.md`.
@@ -455,12 +473,12 @@ Shell geçmişinizden lab parolasını içeren satırları temizlemek isterseniz
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, `ubi10/httpd-24:10.3` (hedef) |
-| Kanıt | — (`evidence/LAB-04-05/` henüz yok) |
-| Açık engeller | httpd image'ının salt okunur `/var/www/html` ile sorunsuz başlaması; ConfigMap volume güncellemesinin `kind`'da ne kadar sürdüğü; `CreateContainerConfigError` mesajının 1.37'deki tam metni — doğrulanmalı |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3 GCP VM, rootless Podman 6.1.4, `kind` v0.33.0 |
+| Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, `ubi10/httpd-24:10.3` (Apache 2.4.63) |
+| Kanıt | `evidence/LAB-04-05.md` (VM provası); ConfigMap volume güncellemesi ~80 sn |
+| Açık engeller | ENV-00/ENV-01'de httpd'nin rastgele UID ile çalışması — doğrulanmalı |
 
 ## Kaynaklar
 

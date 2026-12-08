@@ -10,7 +10,7 @@ Bu labda üç kopyalı bir Deployment'ı YAML ile dağıtır; Deployment → Rep
 | **Uyumlu ortamlar** | ENV-02 — Podman üzerinde `kind` · ENV-00 Developer Sandbox · ENV-01 OpenShift Local |
 | **Gerekli yetki** | Namespace düzeyi (`lab04` veya kendi projeniz) |
 | **Öğrenci başına ortam** | Kendi `kind` cluster'ı veya kendi Sandbox projesi |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 ## Amaç
 
@@ -48,7 +48,7 @@ Beklenen: `kind-m04`, `lab04`, `No resources found in lab04 namespace.`
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| ENV-02 — `kind` | DOCUMENTED | Yok |
+| ENV-02 — `kind` | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, `kind` v0.33.0 / Kubernetes v1.37.0, 2026-12-08) | Yok |
 | ENV-00 Developer Sandbox | DOCUMENTED (doğrulanmadı) | Kota nedeniyle 5 kopyaya ölçekleme reddedilebilir; bu durumda 4 kullanın. Boşta kalan iş yükleri belirli bir süre sonra durdurulabilir (`versions.yaml` → `developer_sandbox`). |
 | ENV-01 OpenShift Local | DOCUMENTED (doğrulanmadı) | Yok |
 
@@ -130,20 +130,24 @@ kubectl get deploy,rs,pods -l app=web -o wide
 
 **Açıklama:** `rollout status` Deployment'ın bütün kopyaları hazır olana kadar bekler. `get deploy,rs,pods` üç türü tek komutla listeler; `-l app=web` yalnızca bu uygulamanın nesnelerini süzer.
 
-**Örnek çıktı (sütunlar kısaltıldı):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; `-o wide` sütunları kısaltıldı):**
 
 ```text
+deployment.apps/web created
+Waiting for deployment "web" rollout to finish: 0 of 3 updated replicas are available...
+Waiting for deployment "web" rollout to finish: 1 of 3 updated replicas are available...
+Waiting for deployment "web" rollout to finish: 2 of 3 updated replicas are available...
 deployment "web" successfully rolled out
 NAME                  READY   UP-TO-DATE   AVAILABLE   AGE
-deployment.apps/web   3/3     3            3           20s
+deployment.apps/web   3/3     3            3           4s
 
 NAME                             DESIRED   CURRENT   READY   AGE
-replicaset.apps/web-6d4b8f7c9d   3         3         3       20s
+replicaset.apps/web-7fdf58658d   3         3         3       4s
 
-NAME                       READY   STATUS    RESTARTS   AGE   IP           NODE
-pod/web-6d4b8f7c9d-4kq7x   1/1     Running   0          20s   10.244.0.11  m04-control-plane
-pod/web-6d4b8f7c9d-9zr2m   1/1     Running   0          20s   10.244.0.12  m04-control-plane
-pod/web-6d4b8f7c9d-t8wnp   1/1     Running   0          20s   10.244.0.10  m04-control-plane
+NAME                       READY   STATUS    RESTARTS   AGE   IP            NODE
+pod/web-7fdf58658d-qt4cv   1/1     Running   0          4s    10.244.0.17   m04-control-plane
+pod/web-7fdf58658d-w2q2m   1/1     Running   0          4s    10.244.0.15   m04-control-plane
+pod/web-7fdf58658d-xkdph   1/1     Running   0          4s    10.244.0.16   m04-control-plane
 ```
 
 Sütunlar: Deployment'ta `READY 3/3` (hazır/istenen), `UP-TO-DATE` (son şablonla çalışan kopya sayısı), `AVAILABLE` (kullanılabilir kopya). ReplicaSet'te `DESIRED/CURRENT/READY`. Adlara bakın: ReplicaSet adı `web-` + şablonun özeti, Pod adı ReplicaSet adı + rastgele ek.
@@ -160,11 +164,11 @@ kubectl get rs "$RS" -o jsonpath='{.metadata.ownerReferences[0].kind}/{.metadata
 
 **Açıklama:** `POD=$(...)` komutun çıktısını bir shell değişkenine atar (M01). `.items[0]` listedeki ilk Pod'dur. `metadata.ownerReferences` bir nesnenin sahibini gösterir: Pod'un sahibi ReplicaSet, ReplicaSet'in sahibi Deployment.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
-Pod: web-6d4b8f7c9d-4kq7x
-ReplicaSet/web-6d4b8f7c9d
+Pod: web-7fdf58658d-qt4cv
+ReplicaSet/web-7fdf58658d
 Deployment/web
 ```
 
@@ -184,21 +188,21 @@ kubectl delete pod "$POD"
 
 **Açıklama:** `-w` ilk listeyi basar, sonra her değişikliği yeni bir satır olarak ekler. Pod silinince ReplicaSet denetleyicisi "istenen 3, gerçek 2" farkını görür ve hemen yeni bir Pod oluşturur (ders notu 5.3, uzlaştırma döngüsü).
 
-**Örnek çıktı (ikinci terminal):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; ikinci terminal, yinelenen satırlar çıkarıldı):**
 
 ```text
-NAME                   READY   STATUS              RESTARTS   AGE
-web-6d4b8f7c9d-4kq7x   1/1     Running             0          2m
-web-6d4b8f7c9d-9zr2m   1/1     Running             0          2m
-web-6d4b8f7c9d-t8wnp   1/1     Running             0          2m
-web-6d4b8f7c9d-4kq7x   1/1     Terminating         0          2m
-web-6d4b8f7c9d-xb5lq   0/1     Pending             0          0s
-web-6d4b8f7c9d-xb5lq   0/1     ContainerCreating   0          0s
-web-6d4b8f7c9d-xb5lq   1/1     Running             0          1s
-web-6d4b8f7c9d-4kq7x   0/1     Completed           0          2m
+NAME                   READY   STATUS    RESTARTS   AGE
+web-7fdf58658d-qt4cv   1/1     Running   0          5s
+web-7fdf58658d-w2q2m   1/1     Running   0          5s
+web-7fdf58658d-xkdph   1/1     Running   0          5s
+web-7fdf58658d-qt4cv   1/1     Terminating   0          6s
+web-7fdf58658d-k4gfl   0/1     Pending       0          0s
+web-7fdf58658d-k4gfl   0/1     ContainerCreating   0          0s
+web-7fdf58658d-k4gfl   1/1     Running             0          0s
+web-7fdf58658d-qt4cv   0/1     Error               0          36s
 ```
 
-Yeni Pod'un adı farklıdır (yeni bir Pod'dur) ama aynı ReplicaSet'e aittir. İkinci terminali açık bırakın; sonraki adımlarda da izleyeceksiniz.
+Yeni Pod'un adı farklıdır (yeni bir Pod'dur) ama aynı ReplicaSet'e aittir. Yeni Pod, eskisi daha `Terminating` iken hemen gelir. Eski Pod'un 30 saniye `Terminating` kalıp `Error` ile bitmesi, LAB-04-02'de gördüğünüz kapanma süresidir: agnhost `SIGTERM`'e tepki vermez, kubelet 30 saniye sonra `SIGKILL` gönderir ve container sıfırdan farklı kodla biter. Birinci terminaldeki `kubectl delete pod` komutu da bu yüzden ~30 saniye bekler. İkinci terminali açık bırakın; sonraki adımlarda da izleyeceksiniz.
 
 Şimdi aynı anda iki Pod silin:
 
@@ -207,7 +211,7 @@ kubectl delete pod $(kubectl get pods -l app=web -o jsonpath='{.items[0].metadat
 kubectl get pods -l app=web
 ```
 
-Beklenen: Kısa süre sonra yine 3 Pod `Running`.
+Beklenen: Kısa süre sonra yine 3 Pod `Running` (silinen ikisi 30 saniye boyunca `Terminating` olarak listede görünür; `-l app=web` onları da sayar).
 
 ### Adım 4 — Ölçekleme: buyurgan ve bildirimsel
 
@@ -257,12 +261,13 @@ kubectl rollout status deployment/web
 
 **Açıklama:** `sed -e KURAL1 -e KURAL2` iki değiştirmeyi birden yapar; `/` yerine `#` ayırıcısı kullanılır, çünkü image adında `/` vardır. Pod şablonundaki (`spec.template`) herhangi bir değişiklik yeni bir **rollout** başlatır: Deployment yeni bir ReplicaSet oluşturur, onu kademeli büyütür, eskisini kademeli küçültür. İkinci terminalde yeni Pod'ların gelip eskilerin gittiğini izleyin.
 
-**Örnek çıktı (`rollout status`):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; `rollout status`, yinelenen satırlar çıkarıldı):**
 
 ```text
 Waiting for deployment "web" rollout to finish: 2 out of 4 new replicas have been updated...
 Waiting for deployment "web" rollout to finish: 3 out of 4 new replicas have been updated...
 Waiting for deployment "web" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "web" rollout to finish: 3 of 4 updated replicas are available...
 deployment "web" successfully rolled out
 ```
 
@@ -271,12 +276,12 @@ kubectl get rs -l app=web -o wide
 kubectl rollout history deployment/web
 ```
 
-**Örnek çıktı (sütunlar kısaltıldı):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; `SELECTOR` sütunu çıkarıldı):**
 
 ```text
 NAME             DESIRED   CURRENT   READY   AGE   CONTAINERS   IMAGES
-web-6d4b8f7c9d   0         0         0       8m    web          registry.k8s.io/e2e-test-images/agnhost:2.67.0
-web-7f9c6b5d48   4         4         4       40s   web          registry.k8s.io/e2e-test-images/agnhost:2.68.0
+web-6ff875d54c   4         4         4       1s    web          registry.k8s.io/e2e-test-images/agnhost:2.68.0
+web-7fdf58658d   0         0         0       69s   web          registry.k8s.io/e2e-test-images/agnhost:2.67.0
 
 deployment.apps/web
 REVISION  CHANGE-CAUSE
@@ -298,7 +303,7 @@ kubectl rollout status deployment/web --timeout=60s
 
 **Açıklama:** Bu adımda bilerek buyurgan komut (`set image`) kullanırsınız; sahada acil durumlarda böyle hızlı müdahaleler görürsünüz. `--timeout=60s` `rollout status`'un en çok 60 saniye beklemesini sağlar. Yeni Pod'lar image'ı çekemeyecek ve hiçbir zaman hazır olmayacak.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; yinelenen satırlar çıkarıldı):**
 
 ```text
 deployment.apps/web image updated
@@ -312,19 +317,21 @@ kubectl get pods -l app=web
 kubectl get deployment web
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
-NAME                   READY   STATUS             RESTARTS   AGE
-web-7f9c6b5d48-2hfkl   1/1     Running            0          3m
-web-7f9c6b5d48-8vq9d   1/1     Running            0          3m
-web-7f9c6b5d48-rm4tz   1/1     Running            0          3m
-web-85c7d9f6b4-jj2xp   0/1     ImagePullBackOff   0          65s
-web-85c7d9f6b4-wq7nc   0/1     ErrImagePull       0          65s
+NAME                   READY   STATUS         RESTARTS   AGE
+web-5454c96dc5-z4n2c   0/1     ErrImagePull   0          61s
+web-5454c96dc5-zwwqq   0/1     ErrImagePull   0          61s
+web-6ff875d54c-2srsv   1/1     Running        0          61s
+web-6ff875d54c-8qgkl   1/1     Running        0          62s
+web-6ff875d54c-mcqwb   1/1     Running        0          62s
 
 NAME   READY   UP-TO-DATE   AVAILABLE   AGE
-web    3/4     2            3           12m
+web    3/4     2            3           2m10s
 ```
+
+Yeni Pod'ların `STATUS` sütunu `ErrImagePull` ile `ImagePullBackOff` arasında gidip gelir.
 
 **Yorum:** Yuvarlanan güncelleme, yeni Pod'lar hazır olmadıkça eski Pod'ların hepsini kapatmaz. Varsayılan ayarlarla (`maxUnavailable` ve `maxSurge` %25) 4 kopyanın en çok 1'i eksik olabilir ve en çok 1 fazlası açılabilir; bu yüzden 3 eski Pod hâlâ çalışıyor ve uygulama (azalmış kapasiteyle) hizmet vermeye devam ediyor. Ayrıntı M07'de.
 
@@ -339,14 +346,24 @@ kubectl get deploy,rs -l app=web
 
 **Açıklama:** `--field-selector=status.phase=Pending` Pod'ları bir alanın değerine göre süzer; image'ı çekilemeyen Pod'lar `Pending` aşamasındadır. `describe` çıktısının sonundaki Events'te `Failed to pull image ... not found` görürsünüz. `rollout undo` bir önceki revizyona (2.68.0) döner.
 
-**Örnek çıktı (Events kısmı):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; Events kısmı, `rpc error` satırı kısaltıldı):**
 
 ```text
-  Warning  Failed     30s (x3 over 70s)  kubelet  Failed to pull image "registry.k8s.io/e2e-test-images/agnhost:9.99.9": ... not found
-  Warning  Failed     30s (x3 over 70s)  kubelet  Error: ErrImagePull
-  Normal   BackOff    5s (x4 over 69s)   kubelet  Back-off pulling image "registry.k8s.io/e2e-test-images/agnhost:9.99.9"
-  Warning  Failed     5s (x4 over 69s)   kubelet  Error: ImagePullBackOff
+  Normal   Pulling    19s (x3 over 60s)  kubelet            spec.containers{web}: Pulling image "registry.k8s.io/e2e-test-images/agnhost:9.99.9"
+  Warning  Failed     19s (x3 over 60s)  kubelet            spec.containers{web}: Failed to pull image "registry.k8s.io/e2e-test-images/agnhost:9.99.9": rpc error: code = NotFound desc = failed to pull and unpack image "...": failed to resolve reference "...": registry.k8s.io/e2e-test-images/agnhost:9.99.9: not found
+  Warning  Failed     19s (x3 over 60s)  kubelet            spec.containers{web}: Error: ErrImagePull
+  Normal   BackOff    4s (x3 over 59s)   kubelet            spec.containers{web}: Back-off pulling image "registry.k8s.io/e2e-test-images/agnhost:9.99.9"
+  Warning  Failed     4s (x3 over 59s)   kubelet            spec.containers{web}: Error: ImagePullBackOff
 ```
+
+`rollout undo` çıktısının başında bir uyarı görürsünüz:
+
+```text
+Warning: resource deployments/web was previously managed with 'kubectl apply'. Rolling back will not update the kubectl.kubernetes.io/last-applied-configuration annotation, which may cause unexpected behavior on future 'kubectl apply' operations. Consider using 'kubectl apply' with your previous configuration file instead.
+deployment.apps/web rolled back
+```
+
+**Açıklama:** `kubectl` size aşağıdaki "dosyanız artık geride" uyarısının aynısını söylüyor: geri alma cluster'ı değiştirir, `apply`'ın hatırladığı son yapılandırmayı değiştirmez. Acil durumda `undo` hızlıdır; ardından doğruluk kaynağı olan dosyayı `apply` ile yeniden esas almak gerekir.
 
 Geri almanın geçmişte nasıl göründüğüne bakın:
 
@@ -357,7 +374,7 @@ kubectl get deployment web -o jsonpath='{.metadata.annotations.kubernetes\.io/ch
 
 **Açıklama:** İkinci komut Deployment'ın üzerindeki `change-cause` açıklamasını yazar; açıklama adındaki noktalar `\.` ile kaçırılır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 deployment.apps/web
@@ -377,7 +394,7 @@ guncelleme: agnhost 2.68.0
 kubectl diff -f web-deploy.yaml
 ```
 
-**Açıklama:** `kubectl diff` dosyadaki istenen durumla cluster'daki hali karşılaştırır ve farkları `diff` biçiminde gösterir; fark yoksa hiçbir şey yazmaz. Burada büyük olasılıkla **hiçbir şey** görmezsiniz: geri alma hem image'ı (`2.68.0`) hem `change-cause` açıklamasını (`guncelleme: agnhost 2.68.0`) dosyadaki hale döndürdü. Yalnızca `kubectl set image` yapıp geri almasaydınız `diff` image satırındaki farkı gösterirdi. Bir fark görürseniz `kubectl apply -f web-deploy.yaml` ile dosyadaki hali yeniden esas alın. (Boş çıktı beklentisi doğrulanmalı.)
+**Açıklama:** `kubectl diff` dosyadaki istenen durumla cluster'daki hali karşılaştırır ve farkları `diff` biçiminde gösterir; fark yoksa hiçbir şey yazmaz. Burada büyük olasılıkla **hiçbir şey** görmezsiniz: geri alma hem image'ı (`2.68.0`) hem `change-cause` açıklamasını (`guncelleme: agnhost 2.68.0`) dosyadaki hale döndürdü. Yalnızca `kubectl set image` yapıp geri almasaydınız `diff` image satırındaki farkı gösterirdi. Bir fark görürseniz `kubectl apply -f web-deploy.yaml` ile dosyadaki hali yeniden esas alın. (Provada çıktı boştu, çıkış kodu 0.)
 
 ### Adım 7 — Deployment'ı silin: zincirleme silme
 
@@ -390,7 +407,7 @@ kubectl get deploy,rs,pods -l app=web
 
 **Açıklama:** Deployment silinince sahiplik zinciri sayesinde onun ReplicaSet'leri ve onların Pod'ları da silinir (çöp toplama, garbage collection). Pod'ları tek tek silmeniz gerekmez.
 
-Beklenen: Birkaç saniye `Terminating` satırları, ardından `No resources found in lab04 namespace.`
+Beklenen: `kubectl delete` hemen döner (`deployment.apps "web" deleted from lab04 namespace`); Pod'lar ise yaklaşık 30 saniye `Terminating` görünür, ardından `No resources found in lab04 namespace.` Provada geri alma ve yeniden uygulama sırasında kalan eski Pod'larla birlikte 12 Pod aynı anda `Terminating` listelendi.
 
 ## Doğrulama
 
@@ -449,7 +466,7 @@ Beklenen: `No resources found in lab04 namespace.`
 - **Süre dağılımı:** Adım 1–2 ~8 dk, Adım 3 ~5 dk, Adım 4 ~5 dk, Adım 5–6 ~12 dk, Adım 7 ~2 dk.
 - **Canlı demo (atlanamaz):** Adım 3'ü projeksiyonda kendi cluster'ınızda iki terminal yan yana göstererek yapın; öğrenciler sonra kendileri tekrarlasın. Silme anında sınıfa sorun: "Yeni Pod'u kim oluşturdu? Kubelet mi, zamanlayıcı mı, ReplicaSet denetleyicisi mi?" (Oluşturan ReplicaSet denetleyicisi; node'u zamanlayıcı seçer; çalıştıran kubelet.)
 - **Vurgu:** Adım 4'teki "apply geri aldı" anı bildirimsel modelin en akılda kalan gösterimidir; Adım 6'daki "dosyanız artık geride" uyarısı GitOps'a (M29) zemin hazırlar.
-- **Takılma noktaları:** macOS `sed -i`; `$POD` değişkeninin yeni terminalde tanımsız olması; `rollout status`'un `--timeout` olmadan beklemesi; `get all`'ın ConfigMap/Secret göstermemesi.
+- **Takılma noktaları:** agnhost Pod'larının silinmesinin 30 saniye sürmesi (`SIGTERM`'e tepki yok; provada gözlendi, Adım 3 açıklaması); `rollout undo`'nun `last-applied-configuration` uyarısı; macOS `sed -i`; `$POD` değişkeninin yeni terminalde tanımsız olması; `rollout status`'un `--timeout` olmadan beklemesi; `get all`'ın ConfigMap/Secret göstermemesi.
 - **Sandbox:** Kota nedeniyle Adım 4'te 5 kopya reddedilirse sorun değil; amaç "apply geri getirdi" gözlemidir.
 - Ayrıntılı zaman planı ve sınıf soruları: `instructor/notes.md`.
 
@@ -457,12 +474,12 @@ Beklenen: `No resources found in lab04 namespace.`
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, agnhost 2.67.0 → 2.68.0 (hedef) |
-| Kanıt | — (`evidence/LAB-04-03/` henüz yok) |
-| Açık engeller | Bozuk güncellemede kaç eski Pod'un çalışır kaldığı (varsayılan stratejiyle 3 beklenir); `rollout status` mesajlarının 1.37'deki tam metni; Sandbox kotası — doğrulanmalı |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3 GCP VM, rootless Podman 6.1.4, `kind` v0.33.0 |
+| Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, agnhost 2.67.0 → 2.68.0 |
+| Kanıt | `evidence/LAB-04-03.md` (VM provası); bozuk güncellemede 3 eski Pod çalışır kaldı (`3/4`) |
+| Açık engeller | Sandbox kotası; ENV-00/ENV-01 yolu — doğrulanmalı |
 
 ## Kaynaklar
 

@@ -10,7 +10,7 @@ Bu labda readiness probe'unun bir Pod'u trafikten nasıl çıkarıp geri aldığ
 | **Uyumlu ortamlar** | ENV-02 — Podman üzerinde `kind` · ENV-00 Developer Sandbox · ENV-01 OpenShift Local |
 | **Gerekli yetki** | Namespace düzeyi (Adım 6'daki `kubectl describe node` yerelde cluster-admin ister; Sandbox'ta atlanır) |
 | **Öğrenci başına ortam** | Kendi `kind` cluster'ı veya kendi Sandbox projesi |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 ## Amaç
 
@@ -46,7 +46,7 @@ Beklenen: `kind-m04`, `lab04`, `No resources found…`
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| ENV-02 — `kind` | DOCUMENTED | Bellek limitinin (Adım 7) rootless Podman içindeki `kind` node'unda uygulanması doğrulanmalı. |
+| ENV-02 — `kind` | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, `kind` v0.33.0 / Kubernetes v1.37.0, 2026-12-08) | Bellek limiti rootless Podman içindeki `kind` node'unda uygulandı (`memhog` 20 saniyede `OOMKilled`). macOS/Windows'ta denenmedi. |
 | ENV-00 Developer Sandbox | DOCUMENTED (doğrulanmadı) | Adım 6'da ResourceQuota, aşırı isteği zamanlamadan **önce** reddeder (Pod hiç oluşmaz, `exceeded quota` hatası); `describe node` yetkisi yoktur. LimitRange istek/limit yazmayan Pod'lara varsayılan değer atar, bu yüzden QoS sınıfları farklı çıkabilir. |
 | ENV-01 OpenShift Local | DOCUMENTED (doğrulanmadı) | Adım 6'da node kapasitesi farklıdır; `cpu: "100"` yine de karşılanamaz. |
 
@@ -144,30 +144,36 @@ kubectl get pods -l app=ready-web
 - `resources` istek ve limitleri tanımlar (Adım 6–8).
 - Tek dosyada iki nesne var (`---`); `client` Pod'u LAB-04-04'teki test istemcisinin buyurgan halidir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 NAME                         READY   STATUS    RESTARTS   AGE
-ready-web-5c8d7b9f6c-7jxkp   0/1     Running   0          20s
-ready-web-5c8d7b9f6c-ws2nm   0/1     Running   0          20s
+ready-web-5d455645b6-262wl   0/1     Running   0          21s
+ready-web-5d455645b6-pn5wm   0/1     Running   0          21s
 ```
 
 Pod'lar `Running` ama `READY 0/1`: süreç çalışıyor, ama `/ready.html` yok, httpd `404` döndürüyor, probe başarısız. Nedeni görün:
 
 ```bash
-kubectl describe pod -l app=ready-web | grep -m2 'Readiness probe failed'
+kubectl describe pod -l app=ready-web --show-events=true | grep 'Readiness probe failed'
 kubectl describe service ready-web | grep Endpoints
 kubectl exec client -- curl -sS --max-time 3 http://ready-web
 ```
 
-**Örnek çıktı:**
+**Açıklama:** `kubectl describe` bir label seçiciyle (`-l`) birden çok nesneyi anlatırken, `kubectl` 1.37'de Events bölümünü varsayılan olarak **göstermez**; `--show-events=true` bunu açar. (Tek bir Pod'u adıyla `describe` ettiğinizde Events her zaman görünür.)
+
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; ilk komutun çıktısı sadeleştirildi):**
 
 ```text
-  Warning  Unhealthy  3s (x5 over 23s)  kubelet  Readiness probe failed: HTTP probe failed with statuscode: 404
-  Warning  Unhealthy  4s (x5 over 24s)  kubelet  Readiness probe failed: HTTP probe failed with statuscode: 404
-Endpoints:         
+  Warning  Unhealthy  2m22s (x2 over 2m23s)  kubelet  spec.containers{web}: Readiness probe failed: Get "http://10.244.0.72:8080/ready.html": dial tcp 10.244.0.72:8080: connect: connection refused
+  Warning  Unhealthy  22s (x23 over 2m17s)   kubelet  spec.containers{web}: Readiness probe failed: HTTP probe failed with statuscode: 404
+  ...
+Endpoints:                
 curl: (7) Failed to connect to ready-web port 80 after 1 ms: Could not connect to server
+command terminated with exit code 7
 ```
+
+İlk olay (`connection refused`), httpd daha portu açmadan yapılan sınamadır; sonrakiler `404`'tür: httpd çalışıyor ama `/ready.html` yok.
 
 **Yorum:** Hazır olmayan Pod'lar Service'in endpoint listesine **girmez**; bu yüzden Service'in arkasında hiç hedef yok ve bağlantı kurulamıyor. Pod'lar **yeniden başlatılmıyor** (`RESTARTS 0`): readiness'in görevi trafiği kesmektir, iyileştirmek değil.
 
@@ -184,18 +190,20 @@ for i in 1 2 3 4; do kubectl exec client -- curl -s http://ready-web; done
 
 **Açıklama:** `sh -c '...'` Pod içinde iki dosya oluşturur: bir karşılama sayfası (Pod adını içerir) ve probe'un aradığı `ready.html`. Tek tırnak içindeki `$HOSTNAME` sizin shell'inizde değil, Pod içindeki shell'de açılır. 5 saniyelik probe aralığından sonra Pod hazır olur.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 NAME                         READY   STATUS    RESTARTS   AGE
-ready-web-5c8d7b9f6c-7jxkp   1/1     Running   0          1m
-ready-web-5c8d7b9f6c-ws2nm   0/1     Running   0          1m
-Endpoints:         10.244.0.31:8080
-yanit veren: ready-web-5c8d7b9f6c-7jxkp
-yanit veren: ready-web-5c8d7b9f6c-7jxkp
-yanit veren: ready-web-5c8d7b9f6c-7jxkp
-yanit veren: ready-web-5c8d7b9f6c-7jxkp
+ready-web-5d455645b6-262wl   1/1     Running   0          27s
+ready-web-5d455645b6-pn5wm   0/1     Running   0          27s
+Endpoints:                10.244.0.72:8080
+yanit veren: ready-web-5d455645b6-262wl
+yanit veren: ready-web-5d455645b6-262wl
+yanit veren: ready-web-5d455645b6-262wl
+yanit veren: ready-web-5d455645b6-262wl
 ```
+
+httpd UID 1001 ile çalışır ve `emptyDir`'e sorunsuz yazar (`sh -c` komutu hatasız döndü).
 
 Bütün istekler tek hazır Pod'a gidiyor. Şimdi o Pod'u "hazır değil" yapın:
 
@@ -206,9 +214,9 @@ kubectl get pods -l app=ready-web
 kubectl describe service ready-web | grep Endpoints
 ```
 
-Beklenen: İki Pod da yine `0/1`, `Endpoints` boş, `RESTARTS` hâlâ `0`. Gerçek uygulamalarda readiness uç noktası "veritabanı bağlantım hazır mı, önbelleğim ısındı mı?" sorusuna cevap verir; aşırı yük altında geçici olarak "hazır değilim" diyerek trafikten çekilebilir.
+Beklenen: İki Pod da yine `0/1`, `Endpoints` boş, `RESTARTS` hâlâ `0` (provada böyle). Gerçek uygulamalarda readiness uç noktası "veritabanı bağlantım hazır mı, önbelleğim ısındı mı?" sorusuna cevap verir; aşırı yük altında geçici olarak "hazır değilim" diyerek trafikten çekilebilir.
 
-> **Not:** `kubectl get endpointslices -l kubernetes.io/service-name=ready-web -o yaml` çıktısında hazır olmayan Pod'ların IP'leri de bulunur, ama `conditions.ready: false` olarak işaretlenir. `kube-proxy` yalnızca hazır olanlara trafik gönderir. `kubectl describe service` çıktısındaki `Endpoints` satırı yalnızca hazır olanları gösterir.
+> **Not:** `kubectl get endpointslices -l kubernetes.io/service-name=ready-web -o yaml` çıktısında hazır olmayan Pod'ların IP'leri de bulunur, ama `conditions.ready: false` olarak işaretlenir (provada tek Pod hazırken: `10.244.0.72 ready=true`, `10.244.0.73 ready=false`). `kube-proxy` yalnızca hazır olanlara trafik gönderir. `kubectl describe service` çıktısındaki `Endpoints` satırı yalnızca hazır olanları gösterir.
 
 ### Adım 3 — Liveness probe: kilitlenen uygulama
 
@@ -238,26 +246,27 @@ kubectl get pod liveness -w
 
 **Açıklama:** `livenessProbe` 3 saniye bekledikten sonra her 3 saniyede bir `/healthz`'yi sınar. Varsayılan `failureThreshold` 3 olduğu için art arda üç başarısızlıktan sonra kubelet container'ı öldürür ve `restartPolicy: Always` gereği yeniden başlatır. `-w` ile `RESTARTS` sütununun arttığını izleyin; yaklaşık bir buçuk dakika sonra `Ctrl+C` ile çıkın.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; ilk iki `ContainerCreating` satırı çıkarıldı):**
 
 ```text
-NAME       READY   STATUS    RESTARTS   AGE
-liveness   1/1     Running   0          5s
-liveness   1/1     Running   1 (1s ago)   23s
-liveness   1/1     Running   2 (1s ago)   43s
-liveness   0/1     CrashLoopBackOff   2 (1s ago)   61s
-liveness   1/1     Running   3 (20s ago)   80s
+NAME       READY   STATUS              RESTARTS   AGE
+liveness   1/1     Running             0          0s
+liveness   1/1     Running             1 (0s ago)   18s
+liveness   1/1     Running             2 (0s ago)   36s
+liveness   1/1     Running             3 (0s ago)   54s
+liveness   0/1     CrashLoopBackOff    3 (1s ago)   73s
 ```
 
 ```bash
 kubectl describe pod liveness | tail -n 8
 ```
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; son iki satır kısaltıldı):**
 
 ```text
-  Warning  Unhealthy  10s (x9 over 70s)  kubelet  Liveness probe failed: HTTP probe failed with statuscode: 500
-  Normal   Killing    10s (x3 over 64s)  kubelet  Container liveness failed liveness probe, will be restarted
+  Warning  Unhealthy  18s (x12 over 78s)  kubelet            spec.containers{liveness}: Liveness probe failed: HTTP probe failed with statuscode: 500
+  Normal   Killing    18s (x4 over 72s)   kubelet            spec.containers{liveness}: Container liveness failed liveness probe, will be restarted
+  Warning  BackOff    17s (x2 over 18s)   kubelet            spec.containers{liveness}: Back-off restarting failed container liveness in pod liveness_lab04(...)
 ```
 
 **Yorum:** Uygulama gerçekten "bozulduğunda" kubelet onu yeniden başlatarak kendiliğinden iyileştirir. Yeniden başlatmalar sıklaşınca kubelet bekleme süresini uzatır; bu sırada durum `CrashLoopBackOff` görünür.
@@ -294,6 +303,18 @@ kubectl logs bad-probe --previous | tail -n 3
 
 Beklenen: `RESTARTS` 1 veya daha fazla; Events'te `Liveness probe failed: HTTP probe failed with statuscode: 404`.
 
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
+
+```text
+NAME        READY   STATUS    RESTARTS      AGE
+bad-probe   1/1     Running   3 (18s ago)   45s
+10.244.0.1 - - [08/Dec/2026:08:11:30 +0000] "GET /healthz HTTP/1.1" 404 196 "-" "kube-probe/1.37"
+10.244.0.1 - - [08/Dec/2026:08:11:33 +0000] "GET /healthz HTTP/1.1" 404 196 "-" "kube-probe/1.37"
+[Tue Dec 08 08:11:33.697343 2026] [mpm_event:notice] [pid 1:tid 1] AH00491: caught SIGTERM, shutting down
+```
+
+`logs --previous` çıktısında kubelet'in sınama istekleri (`kube-probe/1.37`, yanıt `404`) ve kubelet'in gönderdiği `SIGTERM` ile httpd'nin düzgün kapanışı görünür: uygulama hiçbir hata yazmadı, onu öldüren yanlış yapılandırılmış probe'dur. Events: `Container web failed liveness probe, will be restarted`.
+
 Düzeltin: bu uygulamanın gerçek bir sağlık uç noktası yok, ama 8080 portunun açık olması "süreç yaşıyor" demek için yeterlidir. Dosyada `httpGet` bloğunu `tcpSocket` ile değiştirin:
 
 ```bash
@@ -321,7 +342,7 @@ kubectl get pod bad-probe
 
 **Açıklama:** Pod'un probe tanımı değiştirilemeyen bir alandır (LAB-04-02 Adım 6); bu yüzden Pod'u silip yeniden oluşturursunuz. Deployment kullansaydınız `apply` bunu sizin yerinize yuvarlanan güncellemeyle yapardı. `tcpSocket` probe'u yalnızca portta bir TCP bağlantısı kurulup kurulamadığına bakar.
 
-Beklenen: `RESTARTS 0`, `Running`.
+Beklenen: `RESTARTS 0`, `Running` (provada 30 saniye sonra `1/1 Running 0`). httpd `SIGTERM`'i dinlediği için `kubectl delete pod bad-probe` agnhost Pod'larının aksine hemen (provada 0,4 saniyede) döner.
 
 > **Not:** Labda aynı `bad-probe-pod.yaml` dosyasının üzerine yazıyorsunuz. Hazır kopyalarda bu iki hal ayrı dosyalardır: hatalı hal `labs/files/lab-04-06/bad-probe-pod.yaml`, düzeltilmiş hal `labs/files/lab-04-06/bad-probe-pod-fixed.yaml`. Karşılaştırırken düzeltilmiş dosyanızı `-fixed` olanla `diff -u` edin; ikisini birlikte `apply` etmeyin, aynı Pod'un iki farklı halidir.
 
@@ -336,15 +357,15 @@ for p in $(kubectl get pods -o name); do echo "$p: $(kubectl get $p -o jsonpath=
 
 **Açıklama:** İlk komut `ready-web` container'ının istek ve limitlerini JSON olarak yazar. Döngü namespace'teki her Pod'un QoS sınıfını yazar; `-o name` çıktıyı `pod/AD` biçiminde verir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 {"limits":{"cpu":"200m","memory":"128Mi"},"requests":{"cpu":"50m","memory":"32Mi"}}
 pod/bad-probe: BestEffort
 pod/client: BestEffort
 pod/liveness: BestEffort
-pod/ready-web-5c8d7b9f6c-7jxkp: Burstable
-pod/ready-web-5c8d7b9f6c-ws2nm: Burstable
+pod/ready-web-5d455645b6-262wl: Burstable
+pod/ready-web-5d455645b6-pn5wm: Burstable
 ```
 
 `ready-web`'in isteği limitinden küçük → `Burstable`. Hiçbir şey yazmayan Pod'lar → `BestEffort`. `Guaranteed`'ı Adım 7'de göreceksiniz. (Sandbox'ta LimitRange varsayılan değer atadığı için `BestEffort` görmeyebilirsiniz.)
@@ -360,14 +381,15 @@ kubectl describe pod greedy | tail -n 3
 
 **Açıklama:** `--overrides` `kubectl run`'ın üreteceği Pod'un alanlarını JSON ile değiştirir; burada container'a 100 CPU çekirdeği **isteği** verirsiniz. Hiçbir node bu kadar boş kapasiteye sahip olmadığı için zamanlayıcı Pod'u yerleştiremez.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
+pod/greedy created
 NAME     READY   STATUS    RESTARTS   AGE
 greedy   0/1     Pending   0          5s
   Type     Reason            Age   From               Message
   ----     ------            ----  ----               -------
-  Warning  FailedScheduling  5s    default-scheduler  0/1 nodes are available: 1 Insufficient cpu. ...
+  Warning  FailedScheduling  5s    default-scheduler  0/1 nodes are available: 1 Insufficient cpu. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
 ```
 
 Node'un kapasitesine ve şu ana kadar ayrılmış isteklere bakın (yalnızca yerel cluster):
@@ -376,7 +398,21 @@ Node'un kapasitesine ve şu ana kadar ayrılmış isteklere bakın (yalnızca ye
 kubectl describe node m04-control-plane | grep -A 8 'Allocated resources'
 ```
 
-**Açıklama:** `Allocated resources` bölümü, node'a zamanlanmış Pod'ların istek ve limitlerinin toplamını ve node kapasitesine oranını gösterir. Zamanlayıcı **gerçek kullanıma değil isteklere** bakar: isteği 50m olan ama 2 çekirdek yakan bir Pod, zamanlayıcının gözünde 50m'dir.
+**Açıklama:** `Allocated resources` bölümü, node'a zamanlanmış Pod'ların istek ve limitlerinin toplamını ve node kapasitesine oranını gösterir.
+
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08; 8 vCPU'lu VM):**
+
+```text
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests     Limits
+  --------           --------     ------
+  cpu                1050m (13%)  400m (5%)
+  memory             354Mi (1%)   596Mi (1%)
+  ephemeral-storage  0 (0%)       0 (0%)
+```
+
+`kind` node'u ana makinenin bütün CPU ve belleğini kapasite olarak görür (burada 8 CPU); kapasite sizin makinenize göre değişir. Zamanlayıcı **gerçek kullanıma değil isteklere** bakar: isteği 50m olan ama 2 çekirdek yakan bir Pod, zamanlayıcının gözünde 50m'dir.
 
 > **ENV-00:** Sandbox'ta bu komut büyük olasılıkla node'a değil **kotaya** takılır: `kubectl run` hemen `exceeded quota` veya `maximum cpu usage per Container` hatasıyla reddedilir ve Pod hiç oluşmaz (doğrulanmadı). Bu da bir "istek" denetimidir, ama zamanlayıcıdan önce, kabul aşamasında yapılır.
 
@@ -419,17 +455,18 @@ kubectl get pod memhog -o jsonpath='{.status.containerStatuses[0].state.terminat
 - `limits.memory: 64Mi` aşıldığı anda çekirdek süreci öldürür. `restartPolicy: Never` olduğu için container yeniden başlatılmaz; sonucu rahatça inceleyebilirsiniz.
 - İstek = limit (hem CPU hem bellek) olduğu için QoS sınıfı `Guaranteed`'dır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
+pod/memhog created
 NAME     READY   STATUS      RESTARTS   AGE
-memhog   0/1     OOMKilled   0          20s
+memhog   0/1     OOMKilled   0          21s
 OOMKilled 137 Guaranteed
 ```
 
 **Yorum:** Çıkış kodu 137 = 128 + 9, yani süreç `SIGKILL` (9) ile öldürüldü (M01, sinyaller). `OOMKilled` nedeni, container'ı öldürenin uygulamanın kendisi değil, bellek limitini uygulayan çekirdek olduğunu gösterir. `restartPolicy: Always` olsaydı (Deployment'ta olduğu gibi) bu, `RESTARTS` sayısı artan bir `CrashLoopBackOff` olarak görünürdü. CPU limiti aşıldığında ise süreç öldürülmez, yalnızca **kısılır** (yavaşlar).
 
-> **Not:** Rootless Podman üzerindeki `kind`'da bellek limitinin uygulanması cgroup v2 devrine bağlıdır. `memhog` 20 saniyede `OOMKilled` olmazsa `kubectl get pod memhog` ile birkaç kez daha bakın; hâlâ `Running` ise limit uygulanmıyor olabilir: Pod'u silin ve durumu eğitmeninize bildirin (doğrulanmalı).
+> **Not:** Rootless Podman üzerindeki `kind`'da bellek limitinin uygulanması cgroup v2 devrine bağlıdır. 2026-12-08 RHEL 10.3 provasında limit uygulandı: container 2 saniye içinde `OOMKilled` oldu (challenge 3'teki Deployment'ta gözlendi). Kendi makinenizde `memhog` 20 saniyede `OOMKilled` olmazsa `kubectl get pod memhog` ile birkaç kez daha bakın; hâlâ `Running` ise limit uygulanmıyor olabilir: Pod'u silin ve durumu eğitmeninize bildirin.
 
 ## Doğrulama
 
@@ -456,10 +493,10 @@ kubectl get pod memhog -o jsonpath='{.status.containerStatuses[0].state.terminat
 | Pod `Running` ama hep `0/1` | Readiness probe başarısız (yol, port, uygulama hazır değil) | `kubectl describe pod` → `Readiness probe failed: ...` mesajı; yolu ve portu `curl` ile container içinden deneyin |
 | `RESTARTS` sürekli artıyor, uygulama logunda hata yok | Liveness probe yanlış yapılandırılmış | Adım 4; probe yolunu/portunu düzeltin veya `tcpSocket` kullanın; `initialDelaySeconds`/`startupProbe` ile açılışa süre tanıyın |
 | `Liveness probe failed: ... connect: connection refused` | Uygulama henüz dinlemiyor (yavaş açılış) veya port yanlış | `startupProbe` ekleyin veya `initialDelaySeconds` artırın |
-| `The Pod "x" is invalid: spec.containers[0].resources.requests: Invalid value: ...: must be less than or equal to cpu limit` | İstek limitten büyük | İsteği küçültün veya limiti büyütün |
+| `The Pod "x" is invalid: spec.containers[0].resources.requests: Invalid value: "500m": must be less than or equal to cpu limit of 100m` | İstek limitten büyük | İsteği küçültün veya limiti büyütün |
 | `0/1 nodes are available: 1 Insufficient cpu` / `Insufficient memory` | İstekler node kapasitesini aşıyor | İsteği küçültün; diğer Pod'ları silin |
 | `exceeded quota` / `forbidden: maximum ... per Container` (Sandbox) | Proje kotası veya LimitRange | `kubectl describe quota`, `kubectl describe limitrange` |
-| `memory: 128m` yazdım, Pod hemen öldü veya reddedildi | `m` bellekte "mili" demektir; `Mi` yazılmalı | `128Mi` |
+| `memory: 128m` yazdım; `Warning: ... fractional byte value "128m" is invalid, must be an integer`, Pod `ContainerCreating`'de kalıyor, Events'te `FailedMount ... no space left on device` | `m` bellekte "mili" demektir; `Mi` yazılmalı. Provada Pod kabul edildi ama 0 baytlık bellek limiti nedeniyle servis hesabı volume'u bile yazılamadı | `128Mi`; Pod'u silip yeniden oluşturun |
 | `memhog` `OOMKilled` olmuyor | Bellek limiti uygulanmıyor (rootless ortam) | Not kutusu (Adım 7) |
 | `kubectl run greedy ... --overrides` JSON hatası | Tırnak veya parantez hatası | Komutu olduğu gibi kopyalayın; tek tırnaklar JSON'u shell'den korur |
 
@@ -494,7 +531,8 @@ Beklenen: `No resources found in lab04 namespace.`
 - **Süre dağılımı:** Adım 1–2 ~10 dk (httpd image önceki labdan önbellekte), Adım 3–4 ~10 dk, Adım 5–7 ~10 dk.
 - **Vurgu (atlanamaz):** Readiness ile liveness farkını tahtada iki sütunla yazın ("trafiği keser / yeniden başlatır"). Adım 2'de endpoint listesinin değiştiğini ve `RESTARTS`'ın değişmediğini sınıfa özellikle gösterin. Sınıfa sorun: "Veritabanı 30 saniye yanıt vermezse readiness mi liveness mı başarısız olmalı?"
 - **Takılma noktaları:** `$HOSTNAME`'in tek tırnak nedeniyle Pod içinde açılması (çift tırnakla yazan öğrenci kendi makinesinin adını görür); probe'un değiştirilemez alan olması (Pod'u silmek gerekir); `128m` / `128Mi`; `--overrides` JSON'u.
-- **`OOMKilled` riski:** Adım 7 rootless ortamda henüz denenmedi. Sınıftan önce kendi makinenizde deneyin; limit uygulanmıyorsa Adım 7'yi projeksiyonda OpenShift Local veya Sandbox üzerinde gösterin.
+- **`OOMKilled`:** Adım 7 2026-12-08'de RHEL 10.3 GCP VM'inde rootless `kind` üzerinde çalıştı (`OOMKilled 137 Guaranteed`). macOS/Windows Podman machine'de denenmedi; orada limit uygulanmazsa Adım 7'yi projeksiyonda lab VM'inde gösterin.
+- **`describe -l`:** `kubectl` 1.37'de birden çok nesneyi `describe` ederken Events gizlidir; Adım 1'deki `--show-events=true` bayrağını atlayan öğrenci boş çıktı görür.
 - **Demo fikri:** Adım 6'dan sonra `kubectl describe node` çıktısındaki `Allocated resources` tablosunu açıp "zamanlayıcı neye bakıyor?" sorusunu sorun.
 - Ayrıntılı zaman planı ve sınıf soruları: `instructor/notes.md`.
 
@@ -502,12 +540,12 @@ Beklenen: `No resources found in lab04 namespace.`
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, agnhost 2.68.0, `ubi10/httpd-24:10.3`, `ubi10/ubi-minimal:10.3` (hedef) |
-| Kanıt | — (`evidence/LAB-04-06/` henüz yok) |
-| Açık engeller | Rootless `kind`'da bellek limitinin uygulanması ve `tail /dev/zero` ile `OOMKilled` süresi; httpd'nin UID 1001 ile `emptyDir`'e yazabilmesi; probe event metinlerinin 1.37'deki tam hali; Sandbox'ta kota davranışı — doğrulanmalı |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3 GCP VM, rootless Podman 6.1.4, `kind` v0.33.0 |
+| Ürün sürümleri | Kubernetes v1.37.0 (`kind` v0.33.0), `kubectl` v1.37.3, agnhost 2.68.0, `ubi10/httpd-24:10.3`, `ubi10/ubi-minimal:10.3` |
+| Kanıt | `evidence/LAB-04-06.md` (VM provası); `OOMKilled` rootless `kind`'da çalıştı |
+| Açık engeller | Sandbox'ta kota davranışı; macOS/Windows'ta bellek limiti — doğrulanmalı |
 
 ## Kaynaklar
 
