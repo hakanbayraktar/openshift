@@ -179,7 +179,7 @@ Aşağıdaki soruları yanıtlayın. Bir soruya "hayır" diyorsanız ilgili adı
 |---|---|---|
 | Matriste her seçenek benzer puan aldı | Ağırlıklar eşit dağıtıldı veya zorunlu kısıt ölçüt olarak sulandırıldı | Zorunlu kısıtı eleme ölçütüne çevirin; kalan ağırlıkları senaryoya göre yeniden dağıtın |
 | Senaryo 2'de Assisted Installer seçildi | Hybrid Cloud Console'daki Assisted Installer'ın Red Hat'in SaaS'ına bağlandığı gözden kaçtı | README 5.4 ve 5.7: Assisted **SaaS** bağlantısız kullanılamaz; kurum içi Assisted Service mirror ile bağlantısız çalışır ama önce bir yönetim cluster'ı gerektirir |
-| Senaryo 2'de "IPI" yazıldı, gerekçe "installer her şeyi kurar" | Bare metalde IPI'nin de sunucu, ağ ve yük dengeleme hazırlığı istediği unutuldu | README 5.3, istisna paragrafı |
+| Senaryo 2'de "IPI" yazıldı, gerekçe "installer her şeyi kurar" | Bare metal'de IPI'nin de sunucu, ağ ve yük dengeleme hazırlığı istediği unutuldu | README 5.3, istisna paragrafı |
 | Senaryo 3'te compact veya 3+N seçildi | Mağaza başına tek sunucu kısıtı atlandı | Kısıt tablosuna geri dönün; SNO ve HA eksikliğinin telafisi |
 | ADR uzun bir teknik rehbere dönüştü | ADR ile kurulum kılavuzu karıştırıldı | ADR "ne ve neden"dir; "nasıl" M18'in işidir |
 | Senaryo 1'de AWS bare metal "en iyi" çıktı ama bütçe kısıtı yok sayıldı | Ölçüt olarak maliyet eklenmedi | "Bütçe sıfır" bir eleme ölçütüdür veya sahibin onayına bağlanır; ADR'de açıkça yazın |
@@ -190,7 +190,7 @@ Bu lab hiçbir kaynak oluşturmaz. Doldurduğunuz dosyalarda sır yoktur ve mini
 
 ## Challenge
 
-1. **Duyarlılık analizi:** Senaryo 2'de tek bir kısıtı değiştirin: "Üretim ağı onaylı bir vekil sunucu üzerinden Red Hat adreslerine çıkabilir." Kararınız değişiyor mu? Matrisin hangi ağırlıkları değişir? ADR'nize "Yeniden açma koşulu" bölümüne bu durumu ekleyin.
+1. **Duyarlılık analizi:** Senaryo 2'de tek bir kısıtı değiştirin: "Üretim ağı onaylı bir vekil sunucu üzerinden Red Hat adreslerine çıkabilir." Kararınız değişiyor mu? Matrisin hangi ağırlıkları değişir? ADR'nizin "Yeniden açma koşulu" bölümüne bu durumu ekleyin.
 2. **Dördüncü senaryo:** Kuzey Market'in merkezi, e-ticaret sitesi için AWS'de bir cluster istiyor; ekip AWS'yi iyi biliyor ama cluster'ı işletecek kişi sayısı az. IPI, mevcut VPC'ye IPI ve ROSA arasında karar verin. Yalnızca bu modülde doğrulanmış bilgileri kullanın (README 5.4, M05 5.3); doğrulanmamış bir bilgiye dayandığınız yeri "doğrulanmalı" diye işaretleyin.
 
 **İpucu:** Challenge 2'de "cluster'ı kim işletecek?" sorusu, D0 ağacının ikinci sorusudur. (Çözüm: `instructor/challenge-solutions.md`)

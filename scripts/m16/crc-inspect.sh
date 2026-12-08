@@ -26,7 +26,7 @@
 #
 # Read-only: never runs crc start/stop/setup/delete/cleanup, oc login, oc debug,
 # oc rsh or any command that changes the host or the cluster. It never reads or
-# prints the pull secret, the kubeadmin password, the SSH private key or the
+# prints the pull secret, the kubeadmin/developer passwords, the SSH private key or the
 # contents of any kubeconfig; for those files only existence and mode are shown.
 #
 # Requirements: Linux host prepared with "crc setup" (RHEL 10 GCP VM of ENV-01
@@ -87,7 +87,7 @@ Save a baseline before LAB-16-06:
   crc-inspect.sh | tee ~/m16/lab-16-04/inspect-baseline.txt
 
 Read-only: no crc start/stop/setup/delete/cleanup, no oc login/debug/rsh.
-Secret files (pull secret, kubeadmin-password, kubeconfig, id_ed25519) are
+Secret files (pull secret, kubeadmin-password, developer-password, kubeconfig, id_ed25519) are
 never read; only their existence and mode are reported.
 Exit codes: 0 no FAIL (warnings allowed), 1 a check failed, 2 usage error,
 3 not supported (not Linux).
@@ -257,7 +257,7 @@ inspect_crc() {
   section "2. crc program and configuration"
   if [ -L "${CRC_LINK}" ]; then
     target="$(readlink "${CRC_LINK}")"
-    if [ -x "${target}" ]; then
+    if [ -x "${CRC_LINK}" ]; then
       pass "${CRC_LINK} -> ${target}"
     else
       fail "${CRC_LINK} -> ${target} (target missing or not executable)"
@@ -352,12 +352,18 @@ inspect_libvirt() {
     if [ "${cfg_cpus}" = "${cpus}" ]; then pass "vCPU matches crc config cpus (${cpus})"
     else warn "vCPU ${cpus} != crc config cpus ${cfg_cpus} (config changes apply at the next crc start)"; fi
   fi
-  case "${cfg_mem}${maxmem_kib}" in
-    ''|*[!0-9]*) : ;;
-    *)
-      if [ "${cfg_mem}" -eq "$((maxmem_kib / 1024))" ]; then pass "memory matches crc config memory (${cfg_mem} MiB)"
-      else warn "memory $((maxmem_kib / 1024)) MiB != crc config memory ${cfg_mem} MiB (applies at the next crc start)"; fi ;;
-  esac
+  if [ -n "${cfg_mem}" ] && [ -n "${maxmem_kib}" ]; then
+    case "${cfg_mem}" in
+      *[!0-9]*) : ;;
+      *)
+        case "${maxmem_kib}" in
+          *[!0-9]*) : ;;
+          *)
+            if [ "${cfg_mem}" -eq "$((maxmem_kib / 1024))" ]; then pass "memory matches crc config memory (${cfg_mem} MiB)"
+            else warn "memory $((maxmem_kib / 1024)) MiB != crc config memory ${cfg_mem} MiB (applies at the next crc start)"; fi ;;
+        esac ;;
+    esac
+  fi
   disk="$(vsh domblklist crc 2>/dev/null | awk '$1 ~ /^[vsh]d[a-z]$/ {print $2; exit}')"
   info "disk: ${disk:-?}"
   info "libvirt networks:"
@@ -374,7 +380,7 @@ inspect_files() {
   fi
   find "${CRC_DIR}" -maxdepth 2 -printf '%M %10s  %p\n' 2>/dev/null | sort -k3 | indent || true
 
-  for f in kubeconfig kubeadmin-password id_ed25519; do
+  for f in kubeconfig kubeadmin-password developer-password id_ed25519; do
     if [ -e "${MACHINE_DIR}/${f}" ]; then
       case "$(file_mode "${MACHINE_DIR}/${f}")" in
         600|400) pass "secret file ${MACHINE_DIR}/${f}: mode $(file_mode "${MACHINE_DIR}/${f}") (content not read)" ;;
@@ -530,12 +536,16 @@ inspect_cluster() {
 
   if ocq get clusteroperators 2>/dev/null | indent; then
     out="$(ocq get clusteroperators -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions[?(@.type=="Available")].status}{" "}{.status.conditions[?(@.type=="Degraded")].status}{"\n"}{end}' 2>/dev/null || true)"
-    bad="$(printf '%s\n' "${out}" | awk 'NF>0 && ($2!="True" || $3=="True") {print $1" (Available="$2", Degraded="$3")"}')"
-    if [ -z "${bad}" ]; then
-      pass "all $(printf '%s\n' "${out}" | grep -c . || true) ClusterOperators Available=True, Degraded not True"
+    if [ -z "${out}" ]; then
+      warn "could not read ClusterOperators status"
     else
-      warn "ClusterOperators not healthy:"
-      printf '%s\n' "${bad}" | indent
+      bad="$(printf '%s\n' "${out}" | awk 'NF>0 && ($2!="True" || $3=="True") {print $1" (Available="$2", Degraded="$3")"}')"
+      if [ -z "${bad}" ]; then
+        pass "all $(printf '%s\n' "${out}" | grep -c . || true) ClusterOperators Available=True, Degraded not True"
+      else
+        warn "ClusterOperators not healthy:"
+        printf '%s\n' "${bad}" | indent
+      fi
     fi
   fi
 

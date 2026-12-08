@@ -14,8 +14,8 @@ Dosyayı ben doldururum. Her madde modül kapanmadan önce materyale işlenir ve
 > - pull secret içeriği;
 > - `kubeadmin` ve `developer` parolaları ile `crc console --credentials` çıktısı;
 > - `oc login --token=…` satırları;
-> - `~/.kube/config` ve `~/.crc/machines/crc/kubeconfig`;
-> - `~/.crc/machines/crc/kubeadmin-password` ve `id_ed25519` dosyaları;
+> - `~/.kube/config` ve `~/.crc/machines/crc/` altındaki dört sır dosyası (`kubeconfig`, `kubeadmin-password`, `developer-password`, `id_ed25519`);
+> - bundle dizinindeki `id_ecdsa_crc` SSH özel anahtarı;
 > - `.openshift_install_state.json`, `auth/` ve `*.ign` içerikleri (LAB-16-02 Challenge 2);
 > - SSH özel anahtarları.
 >
@@ -38,7 +38,7 @@ Dosyayı ben doldururum. Her madde modül kapanmadan önce materyale işlenir ve
 | Tarih | |
 | Lab makinesi | `crc-host` (GCP; bölge, makine türü, vCPU/RAM) / yerel |
 | Host işletim sistemi | `cat /etc/redhat-release`: · `uname -r`: |
-| İç içe sanallaştırma | `grep -cE 'vmx\|svm' /proc/cpuinfo`: |
+| İç içe sanallaştırma | `grep -cwE 'vmx\|svm' /proc/cpuinfo`: |
 | Etkin OpenShift Local | `crc version`: (2.65.0 / 5.0.0 veya 2.64.0 / 4.22.14) |
 | Kurulu `crc` sürümleri | `ls ~/.local/bin/crc-*`: |
 | `crc config` | `cpus`: · `memory`: · `disk-size`: · `preset`: · `network-mode`: · `enable-cluster-monitoring`: |
@@ -104,26 +104,26 @@ Her maddeyi ilk provada kapatın. "Sonuç" sütununa gözlemi (sırsız), "İşl
 | D-01 | RHCOS 10.2 için x86 mimari düzeyi (`x86-64-v2` mi, `x86-64-v3` mü) | `installation-overview.md` 7 | 5.0 sürüm notları / belge; `crc-host` CPU bayrakları | | |
 | D-02 | 5.0 `installation-machine-requirements.adoc` içindeki eski ifadeler (RHEL 9.8, RHEL 8.6) | `installation-overview.md` 7 | Belgenin güncel hâli | | |
 | D-03 | Assisted Installer SaaS'ın 5.0 desteği | README 7; `installation-overview.md` 7 | Hybrid Cloud Console'da sürüm listesi (hesap bilgisi kaydetmeden) | | |
-| D-04 | Hosted Control Planes'in 5.0 platform listesi | README 5.5, 7; `architecture.md` 5 | 5.0 HCP belgesi | | |
-| D-05 | Assisted Installer'da bootstrap rolünü üstlenen host'un davranışı | `architecture.md` 4; `installation-overview.md` | Assisted belgesi | | |
-| D-06 | SNO'ya day-2 worker ekleme | `architecture.md` T3 | 5.0 belgesi | | |
+| D-04 | Hosted Control Planes'in 5.0 platform listesi | README 5.5, 7; `architecture.md` 5 | 5.0 HCP belgesi | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| D-05 | Assisted Installer'da bootstrap rolünü üstlenen host'un davranışı | `architecture.md` 4; `installation-overview.md` | Assisted belgesi | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| D-06 | SNO'ya day-2 worker ekleme | `architecture.md` T3 | 5.0 belgesi | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
 | D-07 | Agent-based / Assisted'da CSR'ların otomatik onayı (`agent-installer-csr-approver`) | `installation-overview.md` T1 | Agent-based belgesi | | |
-| D-08 | Agent-based'de sonradan worker ekleme: `oc adm node-image create` | `installation-overview.md` T1 | `oc adm node-image --help` (5.0.3 `oc`) | | |
-| D-09 | OpenShift Local'da `crc daemon` port yönlendirmesinin ayrıntısı | `architecture.md` D4 | LAB-16-04 Adım 4 (`ss -tlnp`) | | |
-| D-10 | `ClusterVersion` `spec.overrides` listesinin içeriği | README 5.13 | LAB-16-05 Adım 4 | | |
-| D-11 | OpenShift Local'da `platformStatus.type` = `None` | README 5.13 | LAB-16-05 Adım 5 | | |
-| D-12 | Mac'ten Route adresine erişim (ENV-01 Faz I yöntemi) | README 11 | LAB-16-04 Challenge 3 | | |
+| D-08 | Agent-based'de sonradan worker ekleme: `oc adm node-image create` | `installation-overview.md` T1 | `oc adm node-image --help` (5.0.3 `oc`) | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| D-09 | OpenShift Local'da `crc daemon` port yönlendirmesinin ayrıntısı | `architecture.md` D4 | LAB-16-04 Adım 4 (`ss -tlnp`) | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| D-10 | `ClusterVersion` `spec.overrides` listesinin içeriği | README 5.13 | LAB-16-05 Adım 4 | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| D-11 | OpenShift Local'da `platformStatus.type` = `None` | README 5.13 | LAB-16-05 Adım 5 | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| D-12 | Mac'ten Route adresine erişim (ENV-01 Faz I yöntemi) | README 11 | LAB-16-04 Challenge 3 | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
 
 ### LAB-16-02
 
 | # | Madde | Sonuç | İşlendi |
 |---|---|---|---|
-| L2-01 | `openshift-install version` çıktı biçimi (commit satırı, `release architecture`) | | |
+| L2-01 | `openshift-install version` çıktı biçimi (commit satırı, `release architecture`) | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
 | L2-02 | `oc version --client` çıktısı | | |
 | L2-03 | Arşivden çıkan dosya boyutları | | |
-| L2-04 | `coreos print-stream-json` JSON yolları (`.stream`, `.architectures.x86_64.artifacts.metal.release`) ve akış adları | | |
+| L2-04 | `coreos print-stream-json` JSON yolları (`.stream`, `.architectures.x86_64.artifacts.metal.release`) ve akış adları | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
 | L2-05 | 4.22.24 programının varsayılan RHCOS sürüm dizgisi (9.8 bekleniyor) | | |
-| L2-06 | `explain` çıktı biçimi ve platform listesi | | |
+| L2-06 | `explain` çıktı biçimi ve platform listesi | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
 | L2-07 | RHEL 10'da önerilen `oc` varyantı (genel / `rhel9`) | | |
 | L2-08 | Challenge 2: sahte pull secret ve internetsiz `create manifests`; üretilen dosya sayısı | | |
 | L2-09 | Challenge 1 tahminleri: `kube-vip`, `karpenter-operator`, `driver-toolkit-10`, `agentic-skills`, `haproxy-router-haproxy28/32`, `cluster-update-console-plugin` ne işe yarar; `oc-mirror` 5.0.3 payload'unda neden yok | | |
@@ -132,12 +132,12 @@ Her maddeyi ilk provada kapatın. "Sonuç" sütununa gözlemi (sırsız), "İşl
 
 | # | Madde | Sonuç | İşlendi |
 |---|---|---|---|
-| L3-01 | `crc status` iletisi (instance yokken) | | |
-| L3-02 | `crc config set memory 8192` ve `crc config set cpus 2` hata metinleri | | |
+| L3-01 | `crc status` iletisi (instance yokken) | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| L3-02 | `crc config set memory 8192` ve `crc config set cpus 2` hata metinleri | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
 | L3-03 | `crc start` süresi | | |
 | L3-04 | Node adı `crc`, node yaşı, Kubernetes sürümü | | |
 | L3-05 | `oc whoami` → `kube:admin` | | |
-| L3-06 | Var olan instance'ta `disk-size` değişikliğinin davranışı | | |
+| L3-06 | Var olan instance'ta `disk-size` değişikliğinin davranışı | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
 | L3-07 | Sürüm geçişi süresi ve `crc setup`'ın bundle indirip indirmediği | | |
 | L3-08 | RHEL 10.3 host'ta `crc start`'ın başarısı (ENV-01'in açık sorusu) | | |
 | L3-09 | Challenge 2: `memory 20480` ile `RAM Usage` ve açılış | | |
@@ -146,14 +146,14 @@ Her maddeyi ilk provada kapatın. "Sonuç" sütununa gözlemi (sırsız), "İşl
 
 | # | Madde | Sonuç | İşlendi |
 |---|---|---|---|
-| L4-01 | Bundle dizininin içeriği ve `crc-bundle-info.json` değerleri (`baseDomain`, `internalIP`, `buildInfo`) | | |
-| L4-02 | Instance diskinin yolu ve backing file'ı (`qemu-img info -U`) | | |
-| L4-03 | `virsh net-list --all` çıktısı (user-mode'da `crc` ağı var mı) | | |
-| L4-04 | `/etc/hosts` satırları (adlar ve sıra) | | |
+| L4-01 | Bundle dizininin içeriği ve `crc-bundle-info.json` değerleri (`baseDomain`, `internalIP`, `buildInfo`) | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| L4-02 | Instance diskinin yolu ve backing file'ı (`qemu-img info -U`) | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| L4-03 | `virsh net-list --all` çıktısı (user-mode'da `crc` ağı var mı) | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| L4-04 | `/etc/hosts` satırları (adlar ve sıra) | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
 | L4-05 | 6443/443/80/2222 dinleyicisinin süreç adı | | |
-| L4-06 | `/readyz`'nin kimlik doğrulamasız `ok` dönmesi | | |
-| L4-07 | `apiServerInternalURI` değeri | | |
-| L4-08 | kubeconfig bağlam adları | | |
+| L4-06 | `/readyz`'nin kimlik doğrulamasız `ok` dönmesi | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| L4-07 | `apiServerInternalURI` değeri | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| L4-08 | kubeconfig bağlam adları | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
 | L4-09 | `virsh` paket adı (RHEL 10) | | |
 | L4-10 | Challenge 1: `crc.log` açılış satırları (sertifika yenileme, pull secret yerleştirme) | | |
 | L4-11 | Challenge 2: iki bundle'da `openshiftInstallerVersion`, `clusterName`, `appsDomain` | | |
@@ -165,15 +165,15 @@ Her maddeyi ilk provada kapatın. "Sonuç" sütununa gözlemi (sırsız), "İşl
 |---|---|---|---|
 | L5-01 | Node adı ve lekeler (taint) | | |
 | L5-02 | `/etc/kubernetes/manifests` dosya adları | | |
-| L5-03 | etcd Pod etiketi (`app=etcd`) ve `etcdctl` container adı | | |
-| L5-04 | Override listesi | | |
-| L5-05 | `monitoring` ClusterOperator'ın durumu | | |
+| L5-03 | etcd Pod etiketi (`k8s-app=etcd`) ve `etcdctl` container adı | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| L5-04 | Override listesi | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| L5-05 | `monitoring` ClusterOperator'ının durumu | | |
 | L5-06 | `oc adm upgrade` çıktısı | | |
-| L5-07 | `platformStatus.type` ve topoloji değerleri | | |
+| L5-07 | `platformStatus.type` ve topoloji değerleri | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
 | L5-08 | Machine API nesnelerinin yokluğu | | |
 | L5-09 | Node `os-release` (5.0.0 → RHCOS 10.2? 4.22.14 → RHCOS 9.8?) | | |
 | L5-10 | L2'de (CRC VM içinde) `vmx` bayrağı | | |
-| L5-11 | `oc debug` geçici namespace adı | | |
+| L5-11 | `oc debug` geçici namespace adı | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
 | L5-12 | Challenge 2: en son `Available` olan Operator | | |
 | L5-13 | Challenge 3: iki sürümde Kubernetes ara sürümü ve ClusterOperator sayısı | | |
 
@@ -181,12 +181,12 @@ Her maddeyi ilk provada kapatın. "Sonuç" sütununa gözlemi (sırsız), "İşl
 
 | # | Madde | Sonuç | İşlendi |
 |---|---|---|---|
-| L6-01 | Senaryo 1a hata metinleri | | |
+| L6-01 | Senaryo 1a hata metinleri | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
 | L6-02 | Senaryo 2, 3, 4'ün gerçek belirtileri (lab ve `challenge-solutions.md` güncellenecek) | | |
-| L6-03 | Kart 2: `crc start`'ın `/etc/hosts` satırlarını yeniden yazıp yazmadığı | | |
-| L6-04 | Kart 3: soket ve servisi başlatmanın yetip yetmediği | | |
-| L6-05 | Kart 4: `crc status` iletisi; `crc daemon` biriminin hangi programı çalıştırdığı (`systemctl --user cat crc-daemon.service`) | | |
-| L6-06 | `crc cleanup` sonrası `/etc/hosts` ve kullanıcı birimi kalıntıları | | |
+| L6-03 | Kart 2: `crc start`'ın `/etc/hosts` satırlarını yeniden yazıp yazmadığı | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| L6-04 | Kart 3: soket ve servisi başlatmanın yetip yetmediği | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| L6-05 | Kart 4: `crc status` iletisi; `crc daemon` biriminin hangi programı çalıştırdığı (`systemctl --user cat crc-daemon.service`) | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
+| L6-06 | `crc cleanup` sonrası `/etc/hosts` ve kullanıcı birimi kalıntıları | Kaynak koddan doğrulandı (2026-12-08); VM provasında gözlenecek | |
 | L6-07 | 4.22 bundle'ı taşıyan daha yeni bir `crc` sürümü var mı (Senaryo 6) | | |
 
 ## Örnek çıktıların kanıtla değiştirilmesi
@@ -195,7 +195,7 @@ Her lab "Örnek çıktı" blokları taşır. Gerçek çıktı `evidence/` altın
 
 | Lab / adım | Örnek çıktı bloğu | `evidence/` dosyası | Tarih | Güncellendi mi? |
 |---|---|---|---|---|
-| LAB-16-02 Adım 3 | `openshift-install version` (iki sürüm) | `evidence/LAB-16-02/` | | |
+| LAB-16-02 Adım 4 | `openshift-install version` (iki sürüm) | `evidence/LAB-16-02/` | | |
 | LAB-16-02 Adım 5 | `release.txt` karşılaştırması | | | |
 | LAB-16-02 Adım 6 | `print-stream-json` | | | |
 | LAB-16-03 Adım 3 | `crc config set` hataları | `evidence/LAB-16-03/` | | |

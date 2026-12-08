@@ -53,7 +53,7 @@ oc whoami
 | A1 | `cd ~/m16-demo/5.0.3 && ./openshift-install version` | `release image …@sha256:2537…` satırı | "Bu program yalnızca bu digest'teki sürümü kurar." |
 | A2 | `grep -E '^(Name\|Pull From):' release.txt` | `Pull From:` satırındaki aynı digest | "Aynadaki `release.txt` aynı şeyi söylüyor. Program ve belge uyuşuyor." |
 | A3 | `grep -E '^  (kubernetes\|machine-os) ' release.txt ../4.22.24/release.txt` | İki sürümde de `machine-os 10.2` | Sınıfa sorun: "4.22 node'ları hangi RHCOS ile açılır?" Yanıtları dinleyin, düzeltmeyin. |
-| A4 | `../4.22.24/openshift-install coreos print-stream-json \| grep -o '"release": "[^"]*"' \| head -1` ve aynısını `./openshift-install` ile | 4.22: `9.8…`, 5.0: `10.2…` (beklenen; doğrulanmalı) | "Payload'da iki RHCOS da var; **varsayılan** 4.22'de 9.8, 5.0'da 10.2. `release.txt`'in `machine-os` satırına bakarak karar vermeyin." |
+| A4 | `../4.22.24/openshift-install coreos print-stream-json \| jq -r '.architectures.x86_64.artifacts.metal.release'` ve aynısını `./openshift-install` ile | 4.22: `9.8…`, 5.0: `10.2…` (kaynak koddan doğrulandı, 2026-12-08; VM provasında gözlenecek) | "Payload'da iki RHCOS da var; **varsayılan** 4.22'de 9.8, 5.0'da 10.2. `release.txt`'in `machine-os` satırına bakarak karar vermeyin." |
 | A5 | `./openshift-install explain installconfig.platform \| head -40` | Platform listesi: `aws`, `baremetal`, `none` … | "Kursta üçünü kullanacağız: M17 `aws`, M18 `baremetal` ve `none`." |
 | A6 | `./openshift-install explain installconfig.networking` | `clusterNetwork`, `machineNetwork`, `serviceNetwork` | "Bunlar birinci gün kararlarıdır; kurulumdan sonra değiştirmek ya çok zor ya imkânsız." |
 
@@ -83,8 +83,8 @@ Pull From: quay.io/openshift-release-dev/ocp-release@sha256:253759753452443017f2
 | B1 | `dig +short api.crc.testing` | Boş çıktı | "DNS'e sordum: kimse bilmiyor." |
 | B2 | `getent hosts api.crc.testing console-openshift-console.apps-crc.testing` | `127.0.0.1` iki satır | "Sisteme sordum: biliyor. Çünkü `/etc/hosts`'ta." |
 | B3 | `grep -n 'crc.testing' /etc/hosts` | Uzun satır, her Route ayrı ad | "Gerçek cluster'da bunun yerine tek bir `*.apps` joker kaydı var. `/etc/hosts` joker bilmez." |
-| B4 | `ss -tlnp \| grep -E ':(6443\|443\|80)\b'` | Host'ta `127.0.0.1:6443` dinleyen süreç | "API sunucusu host'ta çalışmıyor; host'ta bir yönlendirici var. Gerçek cluster'da bu kutunun adı yük dengeleyici." |
-| B5 | `curl -sk https://api.crc.testing:6443/readyz; echo` | `ok` (beklenen; doğrulanmalı) | "Yük dengeleyici bir control plane node'unun sağlıklı olup olmadığına tam olarak bu yola bakarak karar verir." |
+| B4 | `ss -tlnp \| grep -E ':(6443\|443\|80)\b'` | Host'ta `127.0.0.1:6443` ile `*:443` / `*:80` dinleyen süreç | "API sunucusu host'ta çalışmıyor; host'ta bir yönlendirici var (6443 yalnız `127.0.0.1`, 443 ve 80 bütün arayüzler `*` — bulutta güvenlik duvarı korur). Gerçek cluster'da bu kutunun adı yük dengeleyici." |
+| B5 | `curl -sk https://api.crc.testing:6443/readyz; echo` | `ok` (kaynak koddan doğrulandı, 2026-12-08; VM provasında gözlenecek) | "Yük dengeleyici bir control plane node'unun sağlıklı olup olmadığına tam olarak bu yola bakarak karar verir." |
 | B6 | Tahtadaki D2'ye dönün | — | "`api-int` ve 22623 burada yok gibi görünüyor. Nerede olduklarını LAB-16-04'te bulacaksınız." |
 
 **Örnek çıktı (B1–B2, B5):**
@@ -109,11 +109,11 @@ ok
 | C1 | `NODE=$(oc get nodes -o jsonpath='{.items[0].metadata.name}'); oc get nodes` | `ROLES: control-plane,master,worker` | "Üç rol, bir makine." |
 | C2 | `oc debug node/"$NODE" -- chroot /host ls /etc/kubernetes/manifests` | `etcd-pod.yaml`, `kube-apiserver-pod.yaml` … | "Bu dosyaları kubelet okur ve Pod'ları API'ye sormadan başlatır. Bootstrap'ın kalıcı control plane'e devrettiği şey bunlardır." |
 | C3 | `oc get pods -n openshift-kube-apiserver \| grep kube-apiserver-` | `kube-apiserver-crc` | Sınıfa sorun: "Bu Pod'u silersek ne olur?" **Komutu çalıştırmayın.** Yanıt: kubelet yeniden oluşturur; tek node'da kısa bir kesinti. |
-| C4 | `ETCD_POD=$(oc get pods -n openshift-etcd -l app=etcd -o jsonpath='{.items[0].metadata.name}'); oc rsh -n openshift-etcd -c etcdctl "$ETCD_POD" etcdctl member list -w table` | Tek satır | "Bir üye: çoğunluk 1, tolere edilen kayıp 0. HA yok." Quorum tablosunu gösterin. |
-| C5 | `oc get clusterversion version -o jsonpath='{range .spec.overrides[*]}{.kind}{" "}{.namespace}{"/"}{.name}{"\n"}{end}'` | Override listesi (doğrulanmalı) | "OpenShift Local bazı bileşenleri CVO'nun yönetiminden çıkarır. Üretimde bunu yapmazsınız." |
-| C6 | `oc get infrastructure cluster -o jsonpath='{.status.platformStatus.type}{"\n"}'` | `None` (beklenen; doğrulanmalı) | "Platform `none`: installer altyapıyla konuşmuyor; Machine API ile node eklenemez." |
+| C4 | `ETCD_POD=$(oc get pods -n openshift-etcd -l k8s-app=etcd -o jsonpath='{.items[0].metadata.name}'); oc rsh -n openshift-etcd -c etcdctl "$ETCD_POD" etcdctl member list -w table` | Tek satır | "Bir üye: çoğunluk 1, tolere edilen kayıp 0. HA yok." Quorum tablosunu gösterin. |
+| C5 | `oc get clusterversion version -o jsonpath='{range .spec.overrides[*]}{.kind}{" "}{.namespace}{"/"}{.name}{"\n"}{end}'` | 8 girdilik override listesi (kaynak koddan doğrulandı, 2026-12-08; VM provasında gözlenecek) | "OpenShift Local bazı bileşenleri CVO'nun yönetiminden çıkarır. Üretimde bunu yapmazsınız." |
+| C6 | `oc get infrastructure cluster -o jsonpath='{.status.platformStatus.type}{"\n"}'` | `None` (kaynak koddan doğrulandı, 2026-12-08; VM provasında gözlenecek) | "Platform `none`: installer altyapıyla konuşmuyor; Machine API ile node eklenemez." |
 
-Etiket veya container adı farklıysa (`app=etcd`, `etcdctl`) LAB-16-05 hata tablosundaki komutlarla adı bulun ve `field-notes.md`'ye not edin.
+Etiket veya container adı farklıysa (`k8s-app=etcd`, `etcdctl`) LAB-16-05 hata tablosundaki komutlarla adı bulun ve `field-notes.md`'ye not edin.
 
 **Geçiş cümlesi:** "Şimdi bu bulguların her birini bir kanıt tablosuna çevireceksiniz: LAB-16-05."
 

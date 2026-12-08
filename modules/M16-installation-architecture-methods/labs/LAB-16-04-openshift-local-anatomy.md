@@ -394,7 +394,7 @@ Betik `STATICALLY_VALIDATED` durumundadır: sözdizimi ve mantığı denendi, ç
 
 ## Sonuç Doğrulaması
 
-- [ ] Çalışma sayfasının beş bölümü dolu; her OpenShift Local bulgusu gerçek cluster karşılığıyla eşlenmiş.
+- [ ] Çalışma sayfasının beş veri bölümü ve 6. gözlem/soru bölümü dolu; her OpenShift Local bulgusu gerçek cluster karşılığıyla eşlenmiş.
 - [ ] Sır taşıyan dosyaları (`~/.crc/machines/crc/` altındaki dördü, bundle'daki `id_ecdsa_crc`, `~/.kube/config`) adlarıyla biliyorsunuz ve hiçbirini açmadınız.
 - [ ] `getent` ↔ `dig` farkını ve API'ye giden yolu (ad → `127.0.0.1` → yönlendirici → CRC VM) bir cümleyle açıklayabiliyorsunuz.
 - [ ] `/readyz` yolunun gerçek cluster'daki rolünü (yük dengeleyici sağlık kontrolü) yazdınız.

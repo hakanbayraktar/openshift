@@ -243,10 +243,14 @@ revert_daemon() {
 }
 
 revert_version() {
-  local cur
+  local cur link_before_path
   [ -L "${CRC_LINK}" ] || { fail "${CRC_LINK} is no longer a symlink; not touching it. Fix by hand: ln -sfn ${LINK_BEFORE} ${CRC_LINK}"; return 1; }
+  case "${LINK_BEFORE}" in
+    /*) link_before_path="${LINK_BEFORE}" ;;
+    *) link_before_path="$(dirname "${CRC_LINK}")/${LINK_BEFORE}" ;;
+  esac
   cur="$(readlink "${CRC_LINK}")"
-  if [ "${cur}" = "${LINK_BEFORE}" ] || [ "$(readlink -f "${CRC_LINK}")" = "$(readlink -f "${LINK_BEFORE}" 2>/dev/null || echo none)" ]; then
+  if [ "${cur}" = "${LINK_BEFORE}" ] || [ "$(readlink -f "${CRC_LINK}")" = "$(readlink -f "${link_before_path}" 2>/dev/null || echo none)" ]; then
     pass "${CRC_LINK} already points to ${cur}"
     return 0
   fi
@@ -254,7 +258,7 @@ revert_version() {
     fail "${CRC_LINK} -> ${cur} was changed after the fault; not touching it. Original: ${LINK_BEFORE}"
     return 1
   fi
-  [ -x "${LINK_BEFORE}" ] || { fail "original target ${LINK_BEFORE} is missing or not executable"; return 1; }
+  [ -x "${link_before_path}" ] || { fail "original target ${LINK_BEFORE} is missing or not executable"; return 1; }
   ln -sfn "${LINK_BEFORE}" "${CRC_LINK}"
   pass "${CRC_LINK} -> ${LINK_BEFORE} restored"
   return 0
@@ -263,7 +267,7 @@ revert_version() {
 # ---------------------------------------------------------------- verify
 
 verify() {
-  local ver api u st vm os exe
+  local ver api u st vm os exe link_real
   section "Verification"
   ver="$(crc_version_line)"
   if [ -n "${BASE_VERSION}" ]; then
@@ -290,8 +294,9 @@ verify() {
 
   if [ -n "${DAEMON_EXE_BEFORE}" ] && [ -n "${LINK_BEFORE}" ]; then
     exe="$(daemon_exe)"
-    if [ -n "${exe}" ] && [ "${exe}" != "$(readlink -f "${LINK_BEFORE}")" ]; then
-      warn "crc daemon runs ${exe}, not $(readlink -f "${LINK_BEFORE}"). Restart it: systemctl --user restart crc-daemon.service (if OpenShift becomes Unreachable: crc stop; crc start)"
+    link_real="$(readlink -f "${CRC_LINK}" 2>/dev/null || true)"
+    if [ -n "${exe}" ] && [ -n "${link_real}" ] && [ "${exe}" != "${link_real}" ]; then
+      warn "crc daemon runs ${exe}, not ${link_real}. Restart it: systemctl --user restart crc-daemon.service (if OpenShift becomes Unreachable: crc stop; crc start)"
     fi
   fi
 

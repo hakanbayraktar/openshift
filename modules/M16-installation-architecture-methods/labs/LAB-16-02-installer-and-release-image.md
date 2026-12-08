@@ -44,7 +44,7 @@ command -v curl tar sha256sum jq
 
 - `uname -m`: İşlemci mimarisi. Bu lab `x86_64` içindir; aynada `arm64` arşivleri de vardır ama komutlardaki dosya adları değişir.
 - `df -h ~`: Ev dizininizin bulunduğu dosya sistemindeki boş alan. En az ~3 GB boş yer olmalı.
-- `command -v curl tar sha256sum jq`: Dört aracın yolunu yazar; yazmadığı araç kurulu değildir. `jq` eksikse `sudo dnf -y install jq` ile kurun (kendi makinenizde kurulum yapmadan önce sahibin/kendi onayınızı alın). `jq` olmadan da lab yapılabilir; ilgili adımlarda `grep` yedeği verilmiştir.
+- `command -v curl tar sha256sum jq`: Dört aracın yolunu yazar; yazmadığı araç kurulu değildir. `jq` eksikse `sudo dnf -y install jq` ile kurun (kendi makinenizde kurulum yapmadan önce sahibin/kendi onayınızı alın). `jq` olmadan da lab yapılabilir; ilgili adımda `python3` yedeği verilmiştir.
 
 **Örnek çıktı:**
 
@@ -276,7 +276,19 @@ done
 
 - `openshift-install coreos print-stream-json`: Programın, node'ları açmak için kullanacağı RHCOS görüntülerinin listesini (CoreOS "stream" meta verisi) JSON olarak basar. UPI ve Agent-based kurulumlarda canlı ISO'nun adresi buradan alınır (M18). Program bu bilgiyi kendi içinde taşır; internete çıkmaz.
 - `jq -r '.stream, …metal.release'`: Akışın adını (`.stream`) ve x86_64 bare metal görüntüsünün RHCOS sürümünü (`.architectures.x86_64.artifacts.metal.release`) yazar. İki yol da kurulum programının gömülü akış dosyalarında (`data/data/coreos/coreos-rhel-9.json`, `coreos-rhel-10.json`) vardır.
-- `jq -r '.architectures.x86_64.artifacts.metal.formats.iso.disk.location'`: x86_64 canlı ISO'nun adresi. Resmî belgenin UPI akışı ISO adresini bu komutun çıktısından okur (M18). Dosyada `grep … | head -1` ile ilk `.iso` adresini aramayın: dosya birden çok mimari içerir ve ilk eşleşme aarch64 ISO'su olabilir.
+- `jq -r '.architectures.x86_64.artifacts.metal.formats.iso.disk.location'`: x86_64 canlı ISO'nun adresi. Resmî belgenin UPI akışı ISO adresini bu komutun çıktısından okur (M18). Dosyada `grep … | head -1` ile ilk `"release"` veya `.iso` satırını aramayın: dosya birden çok mimari içerir ve ilk eşleşme `aarch64` gibi başka bir mimariye ait olabilir.
+
+**`jq` kurulu değilse (`python3` yedeği):**
+
+```bash
+cd ~/m16/lab-16-02
+for V in 4.22.24 5.0.3; do
+  echo "== $V"
+  python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); m = d["architectures"]["x86_64"]["artifacts"]["metal"]; print(d["stream"]); print(m["release"]); print(m["formats"]["iso"]["disk"]["location"])' "$V/stream.json"
+done
+```
+
+**Açıklama (`python3` yedeği):** Aynı JSON yollarını (`stream`, `architectures.x86_64.artifacts.metal.release` ve `…formats.iso.disk.location`) `jq` olmadan, RHEL'de hazır gelen `python3` ile okur; yine mimariyi açıkça `x86_64` olarak seçtiği için `grep … | head -1` tuzağına düşmez.
 
 **Örnek çıktı:**
 
@@ -373,7 +385,7 @@ diff <(4.22.24/openshift-install explain installconfig) <(5.0.3/openshift-instal
 | `sha256sum: WARNING: 1 computed checksum did NOT match` | İndirme yarım kaldı veya bozuldu | Dosyayı silip yeniden indirin |
 | `openshift-install: command not found` | `./` yazılmadı; program `PATH`'te değil | `./openshift-install …` veya tam yol |
 | `oc version --client` OpenShift Local'ın sürümünü yazıyor | `./` unutuldu; `PATH`'teki `crc` `oc`'u çalıştı | `./oc version --client` |
-| `jq: error … Cannot index …` veya `null` | `stream.json` içindeki yol farklı | `jq 'keys' stream.json` ile yapıya bakın; `grep` yedeğini kullanın |
+| `jq: error … Cannot index …` veya `null` | `stream.json` içindeki yol farklı (veya `jq` kurulu değil) | `jq 'keys' stream.json` ile yapıya bakın; `jq` yoksa Adım 6'daki `python3` yedeğini kullanın |
 | `explain` çıktısı: `only installconfig resource is supported` | `installconfig` dışında bir kaynak adı yazıldı | `installconfig.` ile başlayın |
 | `No space left on device` | Disk dolu (OpenShift Local önbelleği büyük) | `df -h ~`; temizlik adımındaki arşivleri silin |
 
@@ -418,7 +430,7 @@ rm -rf ~/m16/lab-16-02
 - **Süre dağılımı:** İndirme hızına çok bağlıdır. GCP VM'inde aynadan indirme hızlıdır (ölçülmedi); sınıfta öğrenciler kendi ev bağlantısından indiriyorsa ~1 GB'lık toplam indirme 10 dakikayı aşabilir. Ders öncesinde öğrencilerden Adım 1–2'yi yapmalarını isteyebilirsiniz.
 - **Canlı demo:** Adım 4'ü yansıtarak yapın: iki digest'i alt alta koyup "program bu sürümü kurar, başkasını değil" cümlesini kurun. Ardından Adım 5'teki `machine-os` tuzağını sınıfa soru olarak sorun ("4.22 hangi RHCOS ile gelir?") ve Adım 6 ile yanıtlayın.
 - **Vurgulanacak noktalar:** (1) Kurulum programı sürüme özeldir; "en yeni installer ile eski sürüm kurayım" diye bir şey yoktur. (2) Digest değişmezdir. (3) `release.txt` ve `explain`, internete veya belgeye gitmeden kanıt üretir. (4) Bütünlük doğrulaması atlanmaz.
-- **Takılma noktaları:** `./` unutulup `PATH`'teki `oc` çalıştırılır; `V=` değişkeni yeni terminalde kaybolur; `jq` yolu çalışmazsa öğrenci takılıp kalır (grep yedeğini gösterin).
+- **Takılma noktaları:** `./` unutulup `PATH`'teki `oc` çalıştırılır; `V=` değişkeni yeni terminalde kaybolur; `jq` kurulu değilse veya yolu çalışmazsa öğrenci takılıp kalır (Adım 6'daki `python3` yedeğini gösterin).
 - **Sınıf ortamı:** Paylaşımlı bir makinede çalışılıyorsa her öğrenci kendi ev dizininde çalışır; arşivler toplamda ~1 GB/öğrenci yer tutar.
 - Ayrıntılı zaman planı: `instructor/notes.md`.
 

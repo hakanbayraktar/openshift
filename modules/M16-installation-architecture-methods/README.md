@@ -46,7 +46,7 @@ Modül iki bloktan oluşur:
 - **Blok A — Kurulum mimarisi ve yöntemleri (teori ağırlıklı).** Her kurulumun ortak yapı taşları ve sırası; IPI, UPI, Agent-based Installer, Assisted Installer; SNO, compact, 3+N ve diğer topolojiler; `api`, `api-int`, `*.apps` adları ve yük dengeleyici; destek, abonelik, bağlantısız kurulum. Blok A sonunda bir müşteri senaryosu için kurulum yöntemi seçip kararınızı bir **mimari karar kaydı** (ADR) ile gerekçelendirirsiniz.
 - **Blok B — Yerel kurulum: OpenShift Local derinlemesine (lab ağırlıklı).** OpenShift Local'ı kurar, kaynaklarını yapılandırır, 4.22 ile 5.0 arasında geçiş yapar; bundle'ı, libvirt VM'ini, DNS adlarını, kubeconfig'i ve tek node'un içini (statik Pod'lar, etcd, ClusterOperator'lar) inceler; Blok A'daki kavramların burada nasıl "küçültüldüğünü" görür ve OpenShift Local'ın neyi yapamadığını kanıtla listelersiniz.
 
-> **Not — Kapsam sınırı:** Bu modülde çok node'lu bir cluster **kurmazsınız**. AWS üzerinde IPI kurulumu M17'de, bare metalde Agent-based ve Assisted kurulum M18'de yapılır. Bu modülün görevi, o iki modüle girmeden önce kafanızda doğru haritayı oluşturmak ve elinizdeki tek cluster'ı tanımaktır. Cluster yaşam döngüsü (yükseltme, sertifika döngüsü, node ekleme) M19'dadır.
+> **Not — Kapsam sınırı:** Bu modülde çok node'lu bir cluster **kurmazsınız**. AWS üzerinde IPI kurulumu M17'de, bare metal'de Agent-based ve Assisted kurulum M18'de yapılır. Bu modülün görevi, o iki modüle girmeden önce kafanızda doğru haritayı oluşturmak ve elinizdeki tek cluster'ı tanımaktır. Cluster yaşam döngüsü (yükseltme, sertifika döngüsü, node ekleme) M19'dadır.
 
 ## 2. Öğrenme Hedefleri
 
@@ -96,7 +96,7 @@ Yeni terimler `docs/glossary.md` sözlüğüne eklenmek üzere ayrıca bildirilm
 | Terim | Açıklama |
 |---|---|
 | kurulum programı (installation program, `openshift-install`) | Kurulum dosyalarını adım adım cluster'a dönüştüren Go programı. Her sürümü belirli bir release image'a sabitlidir. |
-| release image (sürüm imajı) | Bir OpenShift sürümünün bütün bileşen image'larını ve manifest'lerini tek bir digest altında toplayan image. Örnek: 5.0.3 → `quay.io/openshift-release-dev/ocp-release@sha256:2537…`. |
+| sürüm imajı (release image) | Bir OpenShift sürümünün bütün bileşen image'larını ve manifest'lerini tek bir digest altında toplayan image. Örnek: 5.0.3 → `quay.io/openshift-release-dev/ocp-release@sha256:2537…`. |
 | kurulum yapılandırma dosyası (`install-config.yaml`) | Cluster adı, temel alan adı, ağ aralıkları, platform, makine sayıları, pull secret ve SSH anahtarını tutan dosya. `apiVersion: v1`. Kurulum programı çalışınca **tüketilir**. |
 | Ignition yapılandırma dosyası (Ignition config) | RHCOS'un ilk açılışta yalnızca bir kez okuduğu, diski ve dosyaları yapılandıran JSON. `bootstrap.ign`, `master.ign`, `worker.ign`. İçinde sertifikalar vardır; sırdır. |
 | bootstrap makinesi (bootstrap machine) | Kurulum sırasında geçici etcd ve geçici control plane'i taşıyan, işi bitince kapatılan makine. |
@@ -190,7 +190,7 @@ sshKey: '<SSH_PUBLIC_KEY>'
 - `baseDomain` + `metadata.name`: Cluster'ın bütün adları bu ikisinden türetilir: `api.ocp.lab.example.com`, `api-int.ocp.lab.example.com`, `*.apps.ocp.lab.example.com`. Kurulumdan sonra **değiştirilemez**.
 - `controlPlane.replicas` / `compute[].replicas`: Topolojiyi belirler. `3` + `0` compact, `1` + `0` SNO, `3` + `2` HA.
 - `networking`: Üç ayrı ağ vardır ve **çakışmamalıdır**: `machineNetwork` (node'ların bağlı olduğu gerçek ağ), `clusterNetwork` (Pod IP'leri; `hostPrefix: 23` her node'a /23'lük bir dilim verir), `serviceNetwork` (Service IP'leri). Kurum ağınızda 10.128.0.0/14 veya 172.30.0.0/16 zaten kullanılıyorsa bu alanları değiştirmeniz gerekir; kurulumdan sonra değiştirmek ya çok zordur ya da imkânsızdır.
-- `platform.none`: Installer hiçbir altyapı API'sine bağlanmaz. AWS'de `platform.aws`, bare metalde VIP'li kurulumda `platform.baremetal` yazılır (M17, M18).
+- `platform.none`: Installer hiçbir altyapı API'sine bağlanmaz. AWS'de `platform.aws`, bare metal'de VIP'li kurulumda `platform.baremetal` yazılır (M17, M18).
 - `osImageStream`: Node'ların hangi RHCOS akışıyla açılacağı (`rhel-9` veya `rhel-10`). Yazılmazsa varsayılan kullanılır: 4.22 kurulum programında varsayılan sabittir (`DefaultOSImageStream = rhel-9`, `release-4.22` dalı); 5.0 kurulum programı varsayılanı sürümün ana numarasından türetir ve 5.x için `rhel-10` seçer (`release-5.0` dalı, `pkg/rhcos/stream.go`).
 - `pullSecret`, `sshKey`: Dosyanın sır taşıyan iki alanı. Bu yüzden `install-config.yaml` hiçbir zaman repoya girmez.
 
@@ -230,7 +230,7 @@ Diyagram: [`architecture.md` D1-b](architecture.md#3-bootstrap-ve-ignition-akı�
 
 **Cevap: iki temel model vardır** (`installation-process.adoc`):
 
-- **Installer tarafından sağlanan altyapı (IPI):** Altyapının hazırlanmasını kurulum programına devredersiniz. Program cluster için gereken ağı, makineleri ve işletim sistemlerini kendisi oluşturur. Varsayılan kurulum türüdür. Program bir kurulum sihirbazı gibi çalışır: kendisinin bilemeyeceği değerleri sorar, gerisine makul varsayılanlar koyar. **İstisna:** bare metalde IPI kullansanız bile sunucuları, ağı ve yük dengeleme altyapısını siz hazırlarsınız; installer sunucuların **BMC**'sini (baseboard management controller, sunucunun uzaktan yönetim kartı) kullanarak işletim sistemini kurar.
+- **Installer tarafından sağlanan altyapı (IPI):** Altyapının hazırlanmasını kurulum programına devredersiniz. Program cluster için gereken ağı, makineleri ve işletim sistemlerini kendisi oluşturur. Varsayılan kurulum türüdür. Program bir kurulum sihirbazı gibi çalışır: kendisinin bilemeyeceği değerleri sorar, gerisine makul varsayılanlar koyar. **İstisna:** bare metal'de IPI kullansanız bile sunucuları, ağı ve yük dengeleme altyapısını siz hazırlarsınız; installer sunucuların **BMC**'sini (baseboard management controller, sunucunun uzaktan yönetim kartı) kullanarak işletim sistemini kurar.
 - **Kullanıcı tarafından sağlanan altyapı (UPI):** Bütün altyapıyı siz sağlarsınız: bootstrap makinesi, ağ, yük dengeleme, depolama ve cluster makineleri. Kurulum programı yalnızca gereken varlıkları (Ignition dosyalarını) üretir. Belge, UPI'de sizin yönetmeniz gereken kaynakları şöyle sayar: control plane ve compute makinelerinin altyapısı, yük dengeleyiciler, DNS kayıtları ve alt ağlar dahil cluster ağı, cluster altyapısı ve uygulamalar için depolama.
 
 Agent-based Installer ve Assisted Installer bu iki modelin arasında durur: altyapıyı (makineler, ağ, DNS, depolama, gerekirse yük dengeleyici) **siz** sağlarsınız, ama makinelere işletim sistemini yazmak, Ignition'ı dağıtmak, bootstrap'ı yürütmek ve CSR'ları onaylamak gibi zahmetli adımları bir **ajan** sizin yerinize yapar.
@@ -247,7 +247,7 @@ Resmî belge dört kurulum yöntemi sayar (`installation-overview.adoc`) ve heps
 |---|---|---|---|
 | *Interactive* | **Assisted Installer** | Hybrid Cloud Console'da web arayüzüyle cluster tanımlanır; discovery ISO indirilir; host'lar bu ISO'dan açılır. Kurulum öncesi doğrulamalar yapar; REST API'si de vardır. Belgeye göre "OpenShift'i kurmanın en kolay yolu". | İnternete bağlı veri merkezi; ekip web arayüzünü tercih ediyor |
 | *Local Agent-based* | **Agent-based Installer** | Assisted'in yararlarını yerel olarak sunar: `install-config.yaml` + `agent-config.yaml` → `openshift-install agent create image` → ISO. | **Bağlantısız** ortamlar ve kısıtlı ağlar; tekrarlanabilir, dosya tabanlı kurulum |
-| *Automated* | **IPI** | Installer altyapıyı oluşturur; bare metalde BMC'leri kullanır. Bağlantılı veya bağlantısız. | Desteklenen bulut (M17), BMC'li bare metal |
+| *Automated* | **IPI** | Installer altyapıyı oluşturur; bare metal'de BMC'leri kullanır. Bağlantılı veya bağlantısız. | Desteklenen bulut (M17), BMC'li bare metal |
 | *Full control* | **UPI** | Altyapıyı siz hazırlar ve işletirsiniz; en yüksek özelleştirme. Bağlantılı veya bağlantısız. | Kurumun kendi DNS/LB/ağ süreçleri var; desteklenen otomasyonun olmadığı ortam |
 
 Belgenin kendi önerisi: "Mümkünse Assisted Installer'ı kullanın"; bağlantısız ortamda Agent-based; bootstrap VM'li bir provisioner kurup altyapıyı kendiniz işletmekten kaçınabiliyorsanız kaçının (`installation-process.adoc`).
@@ -285,7 +285,7 @@ LAB-16-01 bu iki aracı üç senaryoda kullanır. Şablonlar: `labs/files/lab-16
 | **SNO** | 1 (control plane + worker) | Yok | Uç konum, şube, lab |
 | **İki node + arbiter** | 2 control plane + 1 küçük arbiter | Var | İki güçlü sunucu + bir küçük sunucu; 4.22 ve 5.0'da GA |
 | **İki node + fencing (TNF)** | 2 control plane + BMC fencing | Var | Yalnızca iki sunucu; 4.21'de önizleme, 4.22 ve 5.0'da GA; yalnızca `baremetal`, `external`, `none` |
-| **Compact** | 3 control plane (iş yükü de çalıştırır), 0 worker | Var | Küçük üretim, sanallaştırma kümesi, lab |
+| **Compact** | 3 control plane (iş yükü de çalıştırır), 0 worker | Var | Küçük üretim, sanallaştırma cluster'ı, lab |
 | **HA (3+N)** | 3 control plane + en az 2 worker | Var | Genel üretim |
 | **Hosted Control Planes** | Control plane'ler yönetim cluster'ında | Yönetim cluster'ına bağlı | Çok sayıda cluster |
 
@@ -298,7 +298,7 @@ LAB-16-01 bu iki aracı üç senaryoda kullanır. Şablonlar: `labs/files/lab-16
 | Compute | 2 | 8 GB | 100 GB | 300 |
 
 - **etcd diski** p99 fsync gecikmesi 10 ms'yi geçmemelidir. Yavaş disk, OpenShift kurulumlarının en sık ve en sinsi sorunudur: kurulum geçer ama cluster kararsız çalışır.
-- Bare metalde 1 vCPU, SMT (Hyper-Threading) kapalıyken 1 fiziksel çekirdektir.
+- Bare metal'de 1 vCPU, SMT (Hyper-Threading) kapalıyken 1 fiziksel çekirdektir.
 - **SNO:** en az 4 vCPU / 16 GB / 120 GB; belge, 4 vCPU'nun iş yüklerine çok az pay bıraktığını söyler. Agent-based Installer'ın önerisi SNO, compact ve HA için 8 vCPU / 16 GB / 120 GB; arbiter için 2 vCPU / 8 GB / 50 GB; TNF için 4 vCPU / 16 GB / 120 GB'dır.
 - **UPI'de** en az 1 geçici bootstrap + 3 control plane + 2 compute; **1 compute desteklenmez**, 0 compute (compact) desteklenir.
 - **AWS IPI varsayılanı:** 1 bootstrap (installer siler) + 3 control plane + 3 worker. Instance tipi belge ile kaynak kod arasında çelişkilidir; M17'de `install-config.yaml`'a açıkça yazılır.
@@ -362,7 +362,7 @@ Kurulum mimarisi iki sürümde **aynıdır**: yöntemler, platform listesi, kayn
 
 **Destek ve abonelik** (M05 5.6'dan özet): Kendi yönettiğiniz OpenShift bir aboneliğe bağlıdır; denemek için 60 günlük, kendi kendine destekli bir değerlendirme aboneliği vardır ve süre etkinleştirmeyle başlar. OpenShift Local ücretsizdir (Red Hat hesabı + pull secret) ama yalnızca yerel geliştirme ve test içindir. OKD ise topluluk desteklidir. Bir kurulumun **destekli** sayılması için yöntem–platform–topoloji üçlüsünün resmî destek listesinde olması gerekir; kursun GCP iç içe sanallaştırma ortamları bu yüzden "deneysel — desteklenmiyor" etiketlidir.
 
-**Bağlantısız kurulum (disconnected):** Bazı kurumlarda (savunma, kamu, finans, endüstriyel tesis) cluster internete hiç çıkamaz. Kurulum yine mümkündür, ama release ve Operator image'larını önce iç ağdaki bir **mirror registry**'ye kopyalamanız gerekir. Bu iş için `oc-mirror` (v2) kullanılır; eski `oc adm release mirror` komutu 4.21'den beri kullanımdan kaldırılmıştır. Agent-based Installer bu ortam için tasarlanmıştır: `install-config.yaml`'a mirror registry'nin sertifikası (`additionalTrustBundle`) ve image kaynak eşlemesi (`imageContentSources`) eklenir; bu iki alan yalnızca mirror registry kullanıldığında zorunludur. Hybrid Cloud Console'daki Assisted Installer **SaaS** hizmeti internete bağlı olduğu için bağlantısız ortamda kullanılamaz. Assisted Installer'ın kurum içinde çalışan biçimi ise (multicluster engine ve Infrastructure Operator ile kurulan Assisted Service) bir mirror registry ile bağlantısız çalışabilir (`modules/ztp-enabling-assisted-installer-service-on-bare-metal.adoc`); bu yol önce bir yönetim cluster'ı gerektirdiği için ilk cluster'da genellikle Agent-based Installer seçilir. Ayrıntı ve sınırlı uygulama: M18 LAB-18-15.
+**Bağlantısız kurulum (disconnected):** Bazı kurumlarda (savunma, kamu, finans, endüstriyel tesis) cluster internete hiç çıkamaz. Kurulum yine mümkündür, ama release ve Operator image'larını önce iç ağdaki bir **mirror registry**'ye kopyalamanız gerekir. Bu iş için `oc-mirror` (v2) kullanılır; eski `oc adm release mirror` komutu 4.21'den beri kullanımdan kaldırılmıştır. Agent-based Installer bu ortam için tasarlanmıştır: `install-config.yaml`'a mirror registry'nin sertifikası (`additionalTrustBundle`) ve image kaynak eşlemesi (`imageDigestSources`; eski `imageContentSources` alanı 4.14'ten beri kullanımdan kaldırılmıştır) eklenir; bu iki alan yalnızca mirror registry kullanıldığında zorunludur. Hybrid Cloud Console'daki Assisted Installer **SaaS** hizmeti internete bağlı olduğu için bağlantısız ortamda kullanılamaz. Assisted Installer'ın kurum içinde çalışan biçimi ise (multicluster engine ve Infrastructure Operator ile kurulan Assisted Service) bir mirror registry ile bağlantısız çalışabilir (`modules/ztp-enabling-assisted-installer-service-on-bare-metal.adoc`); bu yol önce bir yönetim cluster'ı gerektirdiği için ilk cluster'da genellikle Agent-based Installer seçilir. Ayrıntı ve sınırlı uygulama: M18 LAB-18-15.
 
 ### Blok B — Yerel kurulum: OpenShift Local derinlemesine
 
@@ -385,7 +385,7 @@ OpenShift Local, SNO ve HA cluster'ın karşılaştırması: [`architecture.md` 
 
 ### 5.9 Bundle, preset, `crc setup` ve `crc config`
 
-**Bundle:** `crc setup`, etkin `crc` programının bundle'ını indirip `~/.crc/cache/` altına açar. Adı sürümü ve sanallaştırma sürücüsünü taşır: `crc_libvirt_5.0.0_amd64.crcbundle` (5,35 GB) ve 4.22 için `crc_libvirt_4.22.14_amd64.crcbundle` (6,33 GB). Kursun gerçek çalıştırmasında bir sürümün önbelleği diskte açılmış haliyle yaklaşık 25 GB tuttu (ENV-01 Faz E).
+**Bundle:** `crc setup`, etkin `crc` programının bundle'ını indirip `~/.crc/cache/` altına açar. Adı sürümü ve sanallaştırma sürücüsünü taşır: `crc_libvirt_5.0.0_amd64.crcbundle` (5,35 GB) ve 4.22 için `crc_libvirt_4.22.14_amd64.crcbundle` (6,33 GB). Kursun gerçek çalıştırmasında bir sürümün önbelleği diskte açılmış hâliyle yaklaşık 25 GB tuttu (ENV-01 Faz E).
 
 **Preset:** OpenShift Local üç ürün çalıştırabilir: `openshift` (bu kurs), `microshift` ve `okd`. `openshift` preset'inin asgarisi 4 vCPU, 10,5 GB (10752 MiB) bellek, 35 GB disk; varsayılan disk boyutu 31 GiB'tır.
 
@@ -550,7 +550,7 @@ api-int.<c>.<a> ─► API LB  :6443, :22623 (yalnız iç)
 | [`LAB-16-03`](labs/LAB-16-03-openshift-local-install-configure.md) | OpenShift Local'ı kurma ve yapılandırma; 4.22 ↔ 5.0 | 75 dk (bekleme ~25) | rehberli | `ENV-01` | `sudo` + cluster-admin | Adım 1–4 evet; Adım 5 ve sonrası pull secret sonrası |
 | [`LAB-16-04`](labs/LAB-16-04-openshift-local-anatomy.md) | OpenShift Local anatomisi: bundle, libvirt, DNS, kubeconfig, `kubeadmin` | 50 dk | rehberli | `ENV-01` | `sudo` + cluster-admin | Adım 1–2 evet; Adım 3 ve sonrası pull secret sonrası |
 | [`LAB-16-05`](labs/LAB-16-05-single-node-internals-limits.md) | Tek node'un içi ve "OpenShift Local neyi yapamaz" kanıt tablosu | 45 dk | rehberli | `ENV-01` | cluster-admin | Pull secret sonrası |
-| [`LAB-16-06`](labs/LAB-16-06-troubleshoot-openshift-local-challenge.md) | Challenge: açılmayan OpenShift Local + temiz kaldırma | 50 dk | challenge | `ENV-01` | `sudo` | Kısmi: senaryo 1 bugün; 2–3 pull secret sonrası; 4–5 kâğıt üzerinde |
+| [`LAB-16-06`](labs/LAB-16-06-troubleshoot-openshift-local-challenge.md) | Challenge: açılmayan OpenShift Local + temiz kaldırma | 50 dk | challenge | `ENV-01` | `sudo` | Kısmi: senaryo 1a bugün; 2–4 pull secret sonrası; 1b, 5–6 kâğıt üzerinde |
 
 **Öğrenci başına ortam:** LAB-16-01 kâğıt veya Markdown; LAB-16-02 herhangi bir Linux makinesi (internet erişimi, ~1 GB boş disk); LAB-16-03..06 öğrencinin **kendi** `crc-host` VM'i veya kendi bilgisayarındaki OpenShift Local. Paylaşımlı bir cluster kullanılmaz; OpenShift Local tek kullanıcılıdır.
 
@@ -663,7 +663,7 @@ api-int.<c>.<a> ─► API LB  :6443, :22623 (yalnız iç)
 
 **Mülakat soruları (Seviye 2):**
 
-1. IPI ile UPI arasındaki fark nedir? Bare metalde IPI kullanırken hâlâ sizin yapmanız gereken işler nelerdir?
+1. IPI ile UPI arasındaki fark nedir? Bare metal'de IPI kullanırken hâlâ sizin yapmanız gereken işler nelerdir?
 2. Bootstrap makinesi ne yapar, ne zaman ve neden kaldırılır? Agent-based Installer'da bootstrap nerededir?
 3. `api` ile `api-int` neden ayrı adlardır? 22623 portu nedir, neden dışarıya açılmaz?
 4. Bir müşteri "Ignition dosyalarını dün ürettik, bugün kuruluma devam edeceğiz" diyor. Ne söylersiniz?

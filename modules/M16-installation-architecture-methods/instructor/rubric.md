@@ -53,7 +53,7 @@ Her senaryo ayrı değerlendirilir; Senaryo 2 zorunludur, 1 ve 3 sınıf süresi
 
 | # | Ölçüt | Yetersiz | Yeterli | İyi |
 |---|---|---|---|---|
-| 1 | **Karar matrisi** | 4'ten az seçenek veya 5'ten az ölçüt | ≥4 seçenek, ≥5 ağırlıklı ölçüt | Yasal kısıt (veri kurum dışına çıkamaz) eleme ölçütü olarak ele alınmış; AWS'nin yalnız merkez ofis uygulaması için ayrıca değerlendirilmiş |
+| 1 | **Karar matrisi** | 4'ten az seçenek veya 5'ten az ölçüt | ≥4 seçenek, ≥5 ağırlıklı ölçüt | Yasal kısıt (veri kurum dışına çıkamaz) eleme ölçütü olarak ele alınmış; AWS yalnız merkez ofis uygulaması için ayrıca değerlendirilmiş |
 | 2 | **ADR** | Reddedilen seçenek veya kabul edilen risk yok | En az bir reddedilen seçenek ve bir risk | "Yönetilen hizmet aboneliği bütçesi yok" kısıtının ROSA'yı nasıl etkilediği; güncelleme penceresinin bağlantısız/vekil kararına etkisi |
 | 3 | **Topoloji taslağı** | Makine listesi veya DNS listesi eksik | Makine listesi (rol, sayı, asgari kaynak T2'den), DNS kayıtları, LB/VIP kararı | Port matrisi (6443/22623/443/80) ve PTR'ler; iki hastane için aynı kalıbın nasıl tekrarlanacağı |
 | 4 | **Birinci gün kararları** | Liste yok veya yanlış kalem (ör. "uygulama sayısı") | Cluster adı/alan adı, ağ aralıkları, topoloji, platform | Her kalem için "neden şimdi" notu; kurum ağıyla çakışma kontrolü |
@@ -73,7 +73,7 @@ Her senaryo ayrı değerlendirilir; Senaryo 2 zorunludur, 1 ve 3 sınıf süresi
 | Teslim | Yeterli | İyi |
 |---|---|---|
 | `standard.md` (LAB-16-03) | Host gereksinim tablosu, `crc config` ayarları ve gerekçeleri, ön kontrol eşleme tablosu, başarı ölçütleri | Challenge 3: yeni bir geliştiricinin tek başına kurabileceği belge; sır kuralları ve geçiş prosedürü dahil |
-| Çalışma sayfası (LAB-16-04) | 6 bölüm doldurulmuş; sır içeren dosyalar "içerik okunmadı" diye işaretli | `dig` ↔ `getent` farkı ve `/readyz`'nin LB sağlık kontrolüyle ilişkisi kendi cümleleriyle açıklanmış |
+| Çalışma sayfası (LAB-16-04) | Beş veri bölümü ve 6. gözlem/soru bölümü doldurulmuş; sır içeren dosyalar "içerik okunmadı" diye işaretli | `dig` ↔ `getent` farkı ve `/readyz`'nin LB sağlık kontrolüyle ilişkisi kendi cümleleriyle açıklanmış |
 | Kanıt tablosu (LAB-16-05) | 10 satırın en az 8'inde komut + gözlenen sonuç | Her satırda "gerçek cluster'da nasıl olurdu" sütunu dolu; quorum hesabı doğru |
 
 ## 4. LAB-16-06 teşhis notları
@@ -93,7 +93,7 @@ Her senaryo notu ayrı puanlanır (Senaryo 1a, 2, 3, 4 uygulamalı; 1b, 5, 6 kâ
 
 ## 5. Geri bildirim örnekleri
 
-- **İyi:** "Senaryo 2'de Assisted'ı 'internet hiçbir zaman yok' kısıtıyla elemen ve bunu matriste ağırlık değil eleme olarak göstermen tam istediğimiz şey."
-- **Geliştirilecek:** "ADR'nin 'Karar' bölümü bir kurulum kılavuzuna dönüşmüş. Komutları M18'e bırak; burada yalnızca neyi ve neden seçtiğini yaz."
-- **Geliştirilecek:** "Senaryo 3'te önce `crc delete` denemişsin. Sorun çözüldü ama kök nedeni bilmiyorsun ve instance'ı kaybettin. Katman sırasını izleyip `ss` ve `systemctl --user status` ile başlamalıydın."
-- **Geçit:** "Teslimde `kubeadmin` parolası görünüyor. Dosyayı düzelt; parolayı bir yere yüklediysen cluster'ı yeniden oluşturmayı düşün. Teslimini düzeltince değerlendireceğim."
+- **İyi:** "Senaryo 2'de Assisted'ı 'internet hiçbir zaman yok' kısıtıyla elemeniz ve bunu matriste ağırlık değil eleme olarak göstermeniz tam istediğimiz şey."
+- **Geliştirilecek:** "ADR'nin 'Karar' bölümü bir kurulum kılavuzuna dönüşmüş. Komutları M18'e bırakın; burada yalnızca neyi ve neden seçtiğinizi yazın."
+- **Geliştirilecek:** "Senaryo 3'te önce `crc delete` denemişsiniz. Sorun çözüldü ama kök nedeni bilmiyorsunuz ve instance'ı kaybettiniz. Katman sırasını izleyip `ss` ve `systemctl --user status` ile başlamalıydınız."
+- **Geçit:** "Teslimde `kubeadmin` parolası görünüyor. Dosyayı düzeltin; parolayı bir yere yüklediyseniz cluster'ı yeniden oluşturmayı düşünün. Tesliminizi düzelttiğinizde değerlendireceğim."

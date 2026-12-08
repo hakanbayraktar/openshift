@@ -24,7 +24,7 @@ Bu dosya, M16'yı (Kurulum Mimarisi, Yöntemleri ve Yerel Kurulum) sınıfta anl
 
 Modül planı teori 4 saat + lab 5,5 saat öngörür. README'deki lab süreleri toplamı 320 dakikadır (60 + 40 + 75 + 50 + 45 + 50). Önerilen model **iki gün**: 1. gün Blok A (teori ağırlıklı, cluster gerekmez), 2. gün Blok B (OpenShift Local). Her öğrenci kendi Red Hat hesabı, kendi pull secret'ı ve kendi `crc-host` VM'iyle (veya kendi bilgisayarındaki OpenShift Local'la) çalışır; paylaşımlı cluster yoktur.
 
-### 1. gün — Blok A: Kurulum mimarisi ve yöntemleri (~4 sa 20 dk, iki mola dahil)
+### 1. gün — Blok A: Kurulum mimarisi ve yöntemleri (~4 sa 10 dk, iki mola dahil)
 
 | Saat | Süre | Bölüm | Slayt | Not |
 |---|---|---|---|---|
@@ -41,7 +41,7 @@ Modül planı teori 4 saat + lab 5,5 saat öngörür. README'deki lab süreleri 
 | 2:55 | 60 dk | `LAB-16-01` (2–3 kişilik gruplar) | S5 | Her grup Senaryo 2'yi tam yapar. Son 10 dk'da iki grubun Senaryo 2 kararını 2'şer dk sunmasını isteyin. |
 | 3:55 | 15 dk | Gerçek hayat senaryosu (README 12) tartışması; mini proje tanıtımı; ertesi gün için hazırlık talimatı | S5 sonu | Ertesi gün için: "VM'i ders başlamadan 40 dk önce başlatın, `crc start` çalıştırın" (bölüm 6.2). |
 
-Dağılım: teori + demo ~145 dk, lab 100 dk, mola 20 dk, açılış/kapanış 25 dk.
+Dağılım: teori + demo 105 dk, lab 100 dk, mola 20 dk, açılış/kapanış 25 dk (toplam 250 dk).
 
 ### 2. gün — Blok B: OpenShift Local derinlemesine (~5 sa 15 dk, iki mola dahil)
 
@@ -59,7 +59,7 @@ Dağılım: teori + demo ~145 dk, lab 100 dk, mola 20 dk, açılış/kapanış 2
 | 4:10 | 50 dk | `LAB-16-06` (ikili, kartlarla) | S9 | Senaryo 3'ü en sona koymayın (geri alma uzun sürebilir). Temiz kaldırma adımı isteğe bağlı; sınıfta **önermeyin** (M06+ instance'ı lazım). |
 | 5:00 | 15 dk | Kapanış: quiz, mini proje teslim tarihi, `field-notes.md` hatırlatması; **herkes `crc stop` + VM durdurma** | S9 sonu | Bölüm 7'deki öğrenci kontrol listesini herkese çalıştırtın; `TERMINATED` görmeden kimse ayrılmasın. |
 
-Dağılım: teori + demo ~80 dk (S7 lab içinde), lab 220 dk, mola 20 dk, açılış/kapanış 25 dk.
+Dağılım: teori + demo 50 dk (ayrıca LAB-16-03 beklemesinde ~20 dk S7 anlatımı; fiilen ~70 dk), lab 220 dk, mola 20 dk, açılış/kapanış 25 dk (toplam 315 dk).
 
 ### Kendi kendine çalışma temposu (sahibi ve sınıf dışı öğrenciler için)
 
@@ -108,7 +108,7 @@ Ayrıntılı adımlar ve söylenecekler `demo-script.md` dosyasındadır.
 6. **Üç ad, iki yük dengeleyici:** `api` / `api-int` / `*.apps`; 6443, 22623 (yalnız iç), 443, 80; `/readyz`; PTR kayıtları.
 7. **Kurulum mimarisi 4.22 ve 5.0'da aynıdır;** fark node işletim sistemindedir (RHCOS 9.8 ↔ 10.2). `release.txt`'deki `machine-os` satırı yanıltıcıdır.
 8. **OpenShift Local bir kurulum değil, önceden kurulmuş bir görüntüdür;** yükseltilemez, tek node'dur, iç içe sanallaştırmada desteklenmez.
-9. **Sırlar:** pull secret, `install-config.yaml`, `*.ign`, `auth/`, `~/.crc/machines/crc/` içindeki üç dosya, `crc console --credentials` çıktısı.
+9. **Sırlar:** pull secret, `install-config.yaml`, `*.ign`, `auth/`, `~/.crc/machines/crc/` içindeki dört dosya (`kubeconfig`, `kubeadmin-password`, `developer-password`, `id_ed25519`), bundle'daki `id_ecdsa_crc`, `~/.kube/config`, `crc console --credentials` çıktısı.
 10. **Sorun giderme katman sırasıyla:** host → servisler → libvirt → ad → cluster. Yıkıcı komut son çaredir.
 
 ## 4. Sınıfa sorulacak sorular
@@ -117,7 +117,7 @@ Ayrıntılı adımlar ve söylenecekler `demo-script.md` dosyasındadır.
 |---|---|---|
 | S1 | "Hiçbir şey yokken ilk API sunucusu nerede çalışır?" | Bootstrap'taki geçici control plane; tek üyeli etcd |
 | S1 | "Ignition'ı dün ürettik, bugün kuruyoruz. Sorun var mı?" | Sertifikalar 24 saatte dolar; belge 12 saat içinde kullanmayı önerir; yeniden üretin |
-| S2 | "Bare metalde IPI seçtik. Artık DNS ve yük dengeleyiciyle uğraşmayacak mıyız?" | Hayır; bare metal IPI'de altyapı hazırlığı yine sizdedir (VIP ile harici LB gerekmeyebilir ama DNS gerekir) |
+| S2 | "Bare metal'de IPI seçtik. Artık DNS ve yük dengeleyiciyle uğraşmayacak mıyız?" | Hayır; bare metal IPI'de altyapı hazırlığı yine sizdedir (VIP ile harici LB gerekmeyebilir ama DNS gerekir) |
 | S2 | "Assisted Installer bu kadar kolaysa neden herkes onu kullanmıyor?" | SaaS sürümü internete bağlanır, bağlantısız ortamda kullanılamaz; kurum içi Assisted Service bağlantısız çalışabilir ama önce bir yönetim cluster'ı (multicluster engine) ister; bazı kurumlar dosya tabanlı tekrarlanabilirlik ister |
 | S3 | "Neden 2 control plane yok da 3 var?" | Quorum: 2 üye 1 kaybı tolere etmez; iki node'lu topolojiler arbiter veya fencing ister |
 | S4 | "API çalışıyor, Console açılmıyor. İlk nereye bakarsınız?" | `*.apps` DNS ve Ingress yük dengeleyici; Console ve OAuth birer `Route`'tur |
@@ -183,6 +183,8 @@ Ayrıntılı adımlar ve söylenecekler `demo-script.md` dosyasındadır.
 ### Öğrenci kontrol listesi (2. gün sonunda herkes çalıştırır)
 
 ```bash
+REPO=~/openshift
+bash "$REPO/scripts/m16/restore-crc.sh"
 ls /etc/hosts.m16-backup 2>/dev/null && echo "WARNING: restore /etc/hosts (LAB-16-06 Kart 2)" || echo "hosts OK"
 ls -l ~/.local/bin/crc
 crc version
@@ -197,7 +199,7 @@ gcloud compute instances stop "$VM_NAME" --zone="$ZONE"
 gcloud compute instances describe "$VM_NAME" --zone="$ZONE" --format="value(status)"
 ```
 
-Beklenen: `hosts OK`; `crc` bağı öğrencinin kullanmak istediği sürümü gösteriyor; `crc stop` sonrası VM durduruldu ve durum `TERMINATED`.
+Beklenen: `restore-crc.sh` kayıtlı arıza olmadığını raporluyor; `hosts OK`; `crc` bağı öğrencinin kullanmak istediği sürümü gösteriyor; `crc stop` sonrası VM durduruldu ve durum `TERMINATED`.
 
 ### Eğitmen
 

@@ -1,6 +1,6 @@
 # LAB-16-06 — Challenge: Açılmayan OpenShift Local ve Temiz Kaldırma
 
-Bu challenge labında OpenShift Local'ın açılmadığı veya erişilemediği altı durumu katman katman teşhis edersiniz: dördünü kendi ortamınızda (veya eşinizin ortamında) geri alınabilir biçimde kurup gerçekten yaşar, ikisini (saat kayması, süresi dolmuş sertifika) verilen günlük çıktılarından kâğıt üzerinde çözersiniz. Her senaryo için bir teşhis notu yazarsınız. Son olarak, isteğe bağlı ve yıkıcı bir adımda instance'ı temiz biçimde kaldırıp kalıntı kalmadığını kanıtlarsınız.
+Bu challenge labında OpenShift Local'ın açılmadığı veya erişilemediği altı durumu (yedi parça: 1a, 1b ve 2–6) katman katman teşhis edersiniz: dördünü (1a, 2, 3, 4) kendi ortamınızda (veya eşinizin ortamında) geri alınabilir biçimde uygulayıp gerçekten yaşar, üçünü (1b bellek/OOM, 5 saat kayması, 6 süresi dolmuş sertifika) verilen günlük çıktılarından kâğıt üzerinde çözersiniz. Her senaryo için bir teşhis notu yazarsınız. Son olarak, isteğe bağlı ve yıkıcı bir adımda instance'ı temiz biçimde kaldırıp kalıntı kalmadığını kanıtlarsınız.
 
 | | |
 |---|---|

@@ -315,6 +315,17 @@ Aşağıdaki tabloyu `~/m16/lab-16-05/evidence-table.md` dosyasına kopyalayın 
 
 **Açıklama:** Bu tablo, LAB-16-01'deki gibi bir **karar belgesidir**: "OpenShift Local'da çalıştı" ile "üretimde çalışır" arasındaki farkı somutlaştırır. Gözlemlerinizden biri tablodaki "beklenen"le çelişiyorsa (ör. Machine API nesneleri çıktı), materyal yanlış olabilir; sonucu `field-notes.md`'ye yazın.
 
+### İsteğe bağlı — Cluster özetini betikle doğrulayın
+
+Adım 1–7'yi elle tamamladıktan sonra, kurs reposundaki salt okunur inceleme betiğinin yalnızca cluster bölümünü çalıştırarak `ClusterVersion`, `ClusterOperator`, node, `Infrastructure` ve etcd özetini tek raporda görebilirsiniz:
+
+```bash
+REPO=~/openshift
+bash "$REPO/scripts/m16/crc-inspect.sh" --section cluster
+```
+
+**Açıklama:** `--section cluster` yalnızca cluster kontrollerini çalıştırır; `oc debug` veya `oc rsh` çalıştırmaz, salt okunurdur (`STATICALLY_VALIDATED`, `scripts/README.md`). Mevcut `oc login` oturumunuz yerine `~/.crc/machines/crc/kubeconfig` (`system:admin`) ile çalıştırmak için `--crc-kubeconfig` ekleyebilirsiniz.
+
 ## Sonuç Doğrulaması
 
 - [ ] `notes.md`: statik Pod dosyaları, etcd üye sayısı ve quorum yanıtları, override listesi, `oc adm upgrade` gözlemi.
@@ -356,7 +367,7 @@ Oturumu kapatacaksanız `crc stop` ve GCP VM'ini durdurun (ENV-01 H.2).
 ## Eğitmen Notu
 
 - **Süre dağılımı:** Adım 1–3 ~19 dk, Adım 4–6 ~15 dk, kanıt tablosu ~8 dk. Kanıt tablosunu sınıfta ikili çalışmayla doldurtun; bir ikili 5.0, diğeri 4.22 cluster'ındaysa Challenge 3 kendiliğinden tartışmaya dönüşür.
-- **Canlı demo:** Adım 2'deki statik Pod ↔ mirror Pod ilişkisini gösterin: "`oc delete pod kube-apiserver-crc` yazsaydık ne olurdu?" sorusunu sorun; **komutu çalıştırmayın**. Yanıt: kubelet manifest dosyasından Pod'u yeniden oluşturur; ama API sunucusu birkaç saniye yanıt vermeyebilir ve tek node'da bu bir kesintidir.
+- **Canlı demo:** Adım 2'deki statik Pod ↔ mirror Pod ilişkisini gösterin: "`oc delete pod kube-apiserver-crc -n openshift-kube-apiserver` yazsaydık ne olurdu?" sorusunu sorun; **komutu çalıştırmayın**. Yanıt: kubelet manifest dosyasından Pod'u yeniden oluşturur; ama API sunucusu birkaç saniye yanıt vermeyebilir ve tek node'da bu bir kesintidir.
 - **Vurgulanacak noktalar:** (1) Üç rol tek node'da. (2) Statik Pod'lar kubelet'in elindedir. (3) 1 etcd üyesi = HA yok; 2 üye de çözüm değildir. (4) Override'lar OpenShift Local'ın bir "kısaltması"dır; üretimde desteklenmez. (5) `platform=None` → Machine API yok.
 - **Takılma noktaları:** `NODE` ve `ETCD_POD` değişkenleri; `jsonpath` tırnakları; `oc debug`'ın ilk çalıştırmadaki bekleyişi; öğrencilerin `oc debug` içinde node'da değişiklik yapma isteği (engelleyin).
 - **Sınıf ortamı:** Her öğrenci kendi instance'ında cluster-admin'dir; paylaşımlı cluster kullanılmaz. Kanıt tablolarında IP adreslerinin yer tutucuyla değiştirildiğini kontrol edin.

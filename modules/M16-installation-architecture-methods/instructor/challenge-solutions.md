@@ -39,8 +39,8 @@ Bu dosya; README 12. bölümdeki gerçek hayat senaryosunun, 14. bölümdeki mü
 - **Topoloji:** SNO (en az 4 vCPU / 16 GB / 120 GB).
 - **Yöntem:** Agent-based Installer; her fabrika için aynı kalıptan üretilmiş ISO. Merkez bağlantılıysa Assisted Installer da olur.
 - **HA yokluğunun riski:** Sunucu kaybı = hizmet kaybı; yükseltme sırasında kesinti.
-- **Riski azaltma:** Yedek sunucu veya parça; belgelenmiş "yeniden kurulum + uygulamayı Git'ten dağıtma" prosedürü; etcd yedeği (M2x); uygulamanın yerel önbellekle bir süre çalışabilmesi.
-- **İleri ve isteğe bağlı:** İki sunucu barındırılabiliyorsa iki node + arbiter. Bu topolojinin hangi sürüm ve platformlarda desteklendiği doğrulanmalı.
+- **Riski azaltma:** Yedek sunucu veya parça; belgelenmiş "yeniden kurulum + uygulamayı Git'ten dağıtma" prosedürü; etcd yedeği (M35); uygulamanın yerel önbellekle bir süre çalışabilmesi.
+- **İleri ve isteğe bağlı:** Yalnızca iki sunucu barındırılabiliyorsa topoloji **iki node + fencing (TNF)**'dir (BMC üzerinden fencing gerekir; 4.22 ve 5.0'da `baremetal`, `external` ve `none` platformlarında GA). Yanına küçük bir üçüncü sunucu eklenebiliyorsa **iki node + arbiter** (toplam üç makine; 4.22 ve 5.0'da GA) seçilebilir.
 
 **Geliştiriciler:** OpenShift Local, her geliştiricinin kendi makinesinde, yalnızca geliştirme için. Sınırları:
 
@@ -74,7 +74,7 @@ Alternatif: merkez cluster'da geliştirici başına bir namespace (quota ile).
    - `install-config.yaml` içinde `imageDigestSources` ve `additionalTrustBundle`.
    - Taşınabilir ortamla içeri alınan release image ve Operator katalogları.
    - Yerel DNS ve NTP.
-   - Kurulum sonrası OperatorHub'ın mirror kataloglarına yöneltilmesi.
+   - Kurulum sonrası software catalog'un (eski adı OperatorHub; `OperatorHub` CR'ı) mirror kataloglarına yöneltilmesi.
 
    Assisted Installer SaaS bu senaryoda elenir.
 6. **Compact ↔ 3+N Ingress:** Compact'ta node'lar hem control plane hem worker'dır; Ingress LB üç node'a da yönlendirir. 3+N'de router Pod'ları worker'larda çalışır; LB worker'lara (veya ayrılmış infra node'larına) yönlendirir.
@@ -87,7 +87,7 @@ Alternatif: merkez cluster'da geliştirici başına bir namespace (quota ile).
    - Gerçek DNS yok; `/etc/hosts` ile çalışır.
 
    Bunlardan herhangi üçü yeterlidir.
-8. **4.22 ↔ 5.0 kurulum farkı:** Kurulum mimarisi ve yöntemleri aynıdır. En önemli fark varsayılan node işletim sistemidir: 4.22'de RHCOS RHEL 9.8 tabanlı (`rhel-9` akışı), 5.0'da RHEL 10.2 tabanlı (`rhel-10`). `install-config.yaml`'daki `osImageStream` alanıyla seçilir. Etkisi: donanım ve sürücü uyumluluğu, MachineConfig'ler, düğüm üzerindeki araçlar. Tuzak: 4.22.24'ün `release.txt`'inde `machine-os 10.2` satırı görünür ama varsayılan akış rhel-9'dur. Ek: Kubernetes sürümü 1.35 ↔ 1.36.
+8. **4.22 ↔ 5.0 kurulum farkı:** Kurulum mimarisi ve yöntemleri aynıdır. En önemli fark varsayılan node işletim sistemidir: 4.22'de RHCOS RHEL 9.8 tabanlı (`rhel-9` akışı), 5.0'da RHEL 10.2 tabanlı (`rhel-10`). `install-config.yaml`'daki `osImageStream` alanıyla seçilir. Etkisi: donanım ve sürücü uyumluluğu, MachineConfig'ler, node üzerindeki araçlar. Tuzak: 4.22.24'ün `release.txt`'inde `machine-os 10.2` satırı görünür ama varsayılan akış rhel-9'dur. Ek: Kubernetes sürümü 1.35 ↔ 1.36.
 
 ---
 
@@ -244,7 +244,7 @@ Beklenen başlıklar ve asgari içerik:
 - **Sır kuralları:**
   - Pull secret mod 600, git dışında.
   - `crc console --credentials` paylaşılmaz.
-  - `~/.crc/machines/crc/` içindeki üç dosya sırdır.
+  - `~/.crc/machines/crc/` içindeki dört dosya (`kubeconfig`, `kubeadmin-password`, `developer-password`, `id_ed25519`) sırdır.
 
 Rubrik: `rubric.md` 3.
 
@@ -258,7 +258,7 @@ Rubrik: `rubric.md` 3.
    - SSH bekleme;
    - kubelet sertifikası denetimi/yenilemesi;
    - pull secret'ın cluster'a eklenmesi;
-   - operatörlerin beklenmesi.
+   - Operator'ların beklenmesi.
 
    Satır metinleri **doğrulanmalı**; öğrenci gerçek satırları alıntılar. Değerlendirilen nokta: alıntıda parola, token veya pull secret içeriği olmaması.
 2. **İki bundle:** `openshiftInstallerVersion` farklıdır (4.22.14 ↔ 5.0.0). `clusterName` (`crc`) ve `appsDomain` (`apps-crc.testing`) aynı olmalıdır. Kaynak kodundaki sabitlerle tutarlıdır; bundle içinde gerçek değer **doğrulanmalı**.
@@ -282,7 +282,7 @@ Rubrik: `rubric.md` 3.
 | 4 | Yönetilen bileşenler | `ClusterVersion` `spec.overrides` içinde `unmanaged: true` girdiler |
 | 5 | Cluster izleme | `monitoring` ClusterOperator'ı yok, `Available=False` veya override'da (`enable-cluster-monitoring` kapalı). Görünüş doğrulanmalı |
 | 6 | Gerçek DNS | `dig` boş; `getent` → `127.0.0.1` (`/etc/hosts`) |
-| 7 | Uzaktan erişim | Host'ta yalnızca `127.0.0.1` dinleyicisi; Mac'ten SSH tüneli gerekir |
+| 7 | Uzaktan erişim | API (6443) ve SSH (2222) yalnızca `127.0.0.1`'de, 443 ve 80 host'un bütün arayüzlerinde (`*` / `0.0.0.0`, dışarıdan bulut güvenlik duvarıyla korunur) dinlenir; Mac'ten erişim SSH tüneliyle yapılır |
 | 8 | OpenShift Virtualization | `/proc/cpuinfo`'da `vmx`/`svm` yok veya iç içe sanallaştırma; desteklenmez |
 | 9 | Üretim desteği | Belge: yalnızca geliştirme ve test |
 | 10 | Sertifika yaşam döngüsü | `crc start` günlüğünde kubelet sertifikası denetimi/yenilemesi; bundle bir yılda dolar |

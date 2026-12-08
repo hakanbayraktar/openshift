@@ -185,7 +185,7 @@ flowchart LR
 | SNO | Uç konum (edge), küçük şube, lab | Yok: node giderse cluster gider | Kaynak asgarisi 4 vCPU / 16 GB / 120 GB; belge 4 vCPU'nun az pay bıraktığını söyler |
 | İki node + arbiter | Rafta iki güçlü sunucu, üçüncüsü küçük | Var (etcd quorum'u arbiter sağlar) | 4.22 ve 5.0'da GA |
 | İki node + fencing (TNF) | Yalnız iki sunucu | Var (fencing: BMC ile sağlıksız node'u kapatma) | 4.22 ve 5.0'da GA; yalnız `baremetal`, `external`, `none` |
-| Compact | Küçük üretim, lab, sanallaştırma kümesi | Var | Worker yok; iş yükleri control plane'de |
+| Compact | Küçük üretim, lab, sanallaştırma cluster'ı | Var | Worker yok; iş yükleri control plane'de |
 | HA (3+N) | Genel üretim | Var | Kurulumun varsayılan biçimi |
 | Hosted Control Planes | Çok sayıda cluster | Yönetim cluster'ına bağlı | Kavram olarak. 5.0 GA: AWS, IBM Power, IBM Z, OpenShift Virtualization, bare metal, Azure; teknoloji önizlemesi: bare metal dışı Agent, RHOSP (`modules/hcp-support-matrix.adoc`) |
 
