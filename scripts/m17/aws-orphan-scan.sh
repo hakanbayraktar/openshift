@@ -56,7 +56,9 @@ Usage:
 Identification (one of):
   --dir DIR               Install directory; reads DIR/metadata.json (infraID,
                           clusterID, clusterName, region, cluster domain).
-                          Keep metadata.json until the scan is clean.
+                          A successful 'destroy cluster' deletes metadata.json:
+                          copy it to a separate directory before destroying
+                          and point --dir there.
   --infra-id ID           infraID, e.g. mycluster-a1b2c (from metadata.json or
                           the tag key kubernetes.io/cluster/<infraID>).
   --region REGION         Required with --infra-id.
