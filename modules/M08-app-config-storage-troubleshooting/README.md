@@ -1013,8 +1013,8 @@ Bu mini proje, kurs bitirme projesi `CAP-01`'in doğrudan ön çalışmasıdır.
 
 ## 14. Değerlendirme
 
-- **Quiz:** `quiz.md` (hazırlanacak; 15 soru, odak: bağlama yolu seçimi ve değişikliğin ne zaman yansıdığı, Pending PVC nedeni, RWO + rolling, belirtiden probe türü, `OOMKilled`, kota hatası, HPA şartları, Helm/Kustomize eşleştirme, verilen `describe`/event çıktısından kök neden, teşhis komutlarını sıralama).
-- **Hızlı not sayfası:** `cheatsheet.md` (hazırlanacak).
+- **Quiz:** [`quiz.md`](quiz.md) (27 soru, 100 puan, geçme notu 70; cevap anahtarı `instructor/quiz-answers.md`; odak: bağlama yolu seçimi ve değişikliğin ne zaman yansıdığı, Pending PVC nedeni, RWO + rolling, belirtiden probe türü, `OOMKilled`, kota hatası, HPA şartları, Helm/Kustomize eşleştirme, verilen `describe`/event çıktısından kök neden, teşhis komutlarını sıralama).
+- **Hızlı not sayfası:** [`cheatsheet.md`](cheatsheet.md) (tek sayfa, yazdırılabilir).
 - **Challenge lab:** [`LAB-08-07`](labs/LAB-08-07-break-and-fix-challenge.md).
 - **Arıza el kitapları:** [`RB-018`](../../runbooks/RB-018-crashloopbackoff.md), [`RB-019`](../../runbooks/RB-019-imagepullbackoff.md).
 - **Mülakat soruları (Seviye 1 düzeyinde, isteğe bağlı):**
