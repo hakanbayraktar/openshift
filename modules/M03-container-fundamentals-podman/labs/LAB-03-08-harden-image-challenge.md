@@ -10,7 +10,7 @@ Bu challenge'da bir ekipten "bende çalışıyor" notuyla gelen kötü bir `Cont
 | **Uyumlu ortamlar** | RHEL 10 lab makinesi (ana yol: GCP VM) · kendi Linux bilgisayarınız · macOS / Windows'ta Podman machine |
 | **Gerekli yetki** | Normal kullanıcı (rootless Podman) |
 | **Öğrenci başına ortam** | Kendi Podman'ı; build sırasında internet erişimi (UBI paket deposu) |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 > **Not:** Bu bir **challenge** labıdır. Adım adım çözüm verilmez; yalnızca kurulum, "beklenen doğru durum" kontrol listesi, yöntem ve kademeli ipuçları verilir.
 
@@ -27,8 +27,8 @@ Bu lab sonunda:
 
 - **Seviye:** Seviye 0 · **Tür:** challenge
 - **Kurulum:** 3 dk · **İnceleme ve düzeltme:** 13 dk · **Rapor:** 2 dk · **Temizlik:** 2 dk
-- **Uzun bekleme:** Kötü image'ın build'i gereksiz paketler kurduğu için birkaç dakika sürebilir; bekleme sırasında incelemeye başlayabilirsiniz.
-- Süreler tahminidir; ölçülmemiştir.
+- **Uzun bekleme:** Kötü image'ın build'i gereksiz paketler (96 paket, ~84 MB indirme) kurar. RHEL 10.3 GCP VM provasında ~20 saniye sürdü; yavaş bir ağda birkaç dakika sürebilir. Bekleme sırasında incelemeye başlayabilirsiniz.
+- Build süreleri dışındaki süreler tahminidir; ölçülmemiştir.
 
 ## Ön Koşullar
 
@@ -51,7 +51,7 @@ Beklenen: `rootless=true os=linux`; `app.py hazir`; `challenge dizini bos`; `808
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 (GCP VM, yerel VM), rootless | DOCUMENTED | Yok |
+| RHEL 10 (GCP VM, yerel VM), rootless | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, Podman 6.1.4, 2026-12-08) | `curl` adresi `127.0.0.1` (LAB-03-03 Adım 2'deki not) |
 | Diğer Linux | DOCUMENTED (beklenen uyum) | — |
 | macOS (Apple Silicon) Podman machine | DOCUMENTED | Boyutlar `arm64` image'lara göre farklıdır; kontrol göreli olduğu için etkilenmez |
 | Windows 11 Podman machine | DOCUMENTED (koşullu) | Git Bash ile doğrulanmalı |
@@ -72,7 +72,7 @@ Düzeltilmiş image `localhost/m03-challenge:fixed` adını taşımalı ve aşa�
 |---|---|---|
 | K1 | Container root olmayan bir kullanıcıyla çalışır | Image'ın `User` alanı boş, `root` veya `0` değil |
 | K2 | OpenShift'in rastgele UID'siyle çalışır | `--user 23456:0` ile başlatılan container'da `/` → HTTP `200` |
-| K3 | Image küçüktür | Düzeltilmiş image, kötü image'ın boyutunun **yarısından** küçük |
+| K3 | Image küçüktür | Düzeltilmiş image, kötü image'ın boyutunun **üçte birinden** küçük |
 | K4 | Image'da sır yoktur | `podman history --no-trunc`, `podman image inspect` ve `/app` içeriğinde parola veya gizli not yok |
 | K5 | Taban image sabit sürümlüdür | Her `FROM` satırında `:latest` değil, sürüm tag'i (ör. `:10.3`) |
 | K6 | Uygulama çalışır | `/healthz` → `ok...`; `GREETING` varsayılanı `Merhaba` |
@@ -121,11 +121,25 @@ Kötü image'ın "bende çalışıyor" halini görün:
 ```bash
 podman run -d --name m03-bad -p 8080:8080 localhost/m03-challenge:bad
 sleep 1
-curl -s http://localhost:8080/
+curl -s http://127.0.0.1:8080/
 podman rm -f m03-bad
 ```
 
-Beklenen: Sayfa geliyor. Gerçekten "çalışıyor". Sorun başka yerde.
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; container kimliği kısaltıldı):**
+
+```text
+366e59cb8860...
+Merhaba
+version: bozuk
+host: 366e59cb8860
+uid: 0 gid: 0
+visits: 1
+m03-bad
+```
+
+Sayfa geliyor. Gerçekten "çalışıyor" (`uid: 0`: root olarak). Sorun başka yerde.
+
+> **Not:** Bu labdaki bütün `curl` komutları `localhost` yerine `127.0.0.1` kullanır. `hello-web` yalnızca IPv4 dinler; rootless Podman'ın `pasta` ağında `localhost` önce IPv6 `::1`'e gider ve boş yanıt alır (LAB-03-03 Adım 2'deki not). Kontrol bloğunda `localhost` yazarsanız K2 `EKSIK (HTTP 000)` ve K6 `EKSIK` verir; image doğru olsa bile.
 
 ### Adım 2 — İnceleyin, düzeltin, raporlayın
 
@@ -189,13 +203,13 @@ case "$U" in ""|root|0|0:*|root:*) echo "K1 EKSIK (User='$U')";; *) echo "K1 TAM
 podman rm -f m03-fix-random >/dev/null 2>&1
 podman run -d --name m03-fix-random --user 23456:0 -p 8080:8080 "$FIX" >/dev/null
 sleep 2
-CODE=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/)
+CODE=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/)
 [ "$CODE" = "200" ] && echo "K2 TAMAM" || echo "K2 EKSIK (HTTP $CODE)"
 
-# K3 - fixed image smaller than half of the bad one
+# K3 - fixed image smaller than one third of the bad one
 SB=$(podman image inspect --format '{{.Size}}' "$BAD")
 SF=$(podman image inspect --format '{{.Size}}' "$FIX")
-[ "$SF" -lt $((SB / 2)) ] && echo "K3 TAMAM ($SF < $SB/2)" || echo "K3 EKSIK ($SF >= $SB/2)"
+[ "$SF" -lt $((SB / 3)) ] && echo "K3 TAMAM ($SF < $SB/3)" || echo "K3 EKSIK ($SF >= $SB/3)"
 
 # K4 - no secrets in history, env or /app
 H=$(podman history --no-trunc --format '{{.CreatedBy}}' "$FIX" | grep -ciE 'password|parola|gizli|secret|api key')
@@ -210,7 +224,7 @@ elif echo "$FROMS" | grep -vqE '^FROM [^ ]+:[0-9]+(\.[0-9]+)*( [Aa][Ss] [^ ]+)?$
 else echo "K5 TAMAM"; fi
 
 # K6 - application works
-curl -s http://localhost:8080/healthz | grep -q '^ok' && curl -s http://localhost:8080/ | head -n 1 | grep -q '^Merhaba' && echo "K6 TAMAM" || echo "K6 EKSIK"
+curl -s http://127.0.0.1:8080/healthz | grep -q '^ok' && curl -s http://127.0.0.1:8080/ | head -n 1 | grep -q '^Merhaba' && echo "K6 TAMAM" || echo "K6 EKSIK"
 
 podman rm -f m03-fix-random >/dev/null
 ```
@@ -219,23 +233,23 @@ podman rm -f m03-fix-random >/dev/null
 
 - `$( ... )` komut çıktısını değişkene yazar; `[ ... ] && A || B` koşul doğruysa A'yı, değilse B'yi çalıştırır (M01).
 - `case "$U" in ...` kullanıcı alanının boş, `root` veya `0` olup olmadığına bakar.
-- K3'te `$((SB / 2))` shell'in tam sayı aritmetiğidir; `.Size` bayt cinsindendir.
+- K3'te `$((SB / 3))` shell'in tam sayı aritmetiğidir; `.Size` bayt cinsindendir.
 - K4'te üç sayı (geçmişte, ortam değişkenlerinde ve `/app` içinde eşleşen satır sayısı) yan yana yazılır; üçü de `0` olmalıdır.
 - K5'te önce `FROM` satırları `FROMS` değişkenine alınır. Hiç `FROM` satırı yoksa (ör. dosya yanlış dizinde veya boş) `EKSIK` yazar; aksi halde her `FROM` satırının `ad:sürüm` (isteğe bağlı `AS ad`) biçiminde olup olmadığına bakılır. `grep -v` deseni **tutmayan** satırları seçer, `-q` yalnızca bulup bulmadığını bildirir: uymayan bir satır bulunursa `EKSIK` yazar. Bu yüzden önceki bir aşamanın adına dayanan `FROM micro` gibi tag'siz bir satır da `EKSIK` sayılır; LAB-03-06'daki `Containerfile.v3` son aşamada image'ı tam adıyla yazar.
 - Bu blok yalnızca okur ve kendi açtığı `m03-fix-random` container'ını siler; başka hiçbir şeye dokunmaz.
 
-**Örnek çıktı (düzeltilmiş image ile):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; düzeltilmiş image ile):**
 
 ```text
 K1 TAMAM (User=1001)
 K2 TAMAM
-K3 TAMAM (123456789 < 456789012/2)
+K3 TAMAM (122666574 < 480576407/3)
 K4 TAMAM
 K5 TAMAM
 K6 TAMAM
 ```
 
-Sayılar örnektir. Bonus maddeleri kendiniz kontrol edin: `ls -a` ile `.containerignore`; `podman image inspect --format '{{.Config.Cmd}}'` çıktısının `[python3 /app/app.py]` olması (shell biçiminde `[/bin/sh -c python3 /app/app.py]` görünür); `podman run --rm "$FIX" bash -c 'command -v dnf microdnf || echo "paket yoneticisi yok"'`.
+Boyutlar sizin çözümünüze göre değişir (provada kötü image 481 MB, üç aşamalı çözüm 123 MB). Bonus maddeleri kendiniz kontrol edin: `ls -a` ile `.containerignore`; `podman image inspect --format '{{.Config.Cmd}}'` çıktısının `[python3 /app/app.py]` olması (shell biçiminde `[/bin/sh -c python3 /app/app.py]` görünür); `podman run --rm "$FIX" bash -c 'command -v dnf microdnf || echo "paket yoneticisi yok"'`.
 
 > **İpucu:** Kontrolü önce **kötü** image ile çalıştırmak isterseniz `FIX=localhost/m03-challenge:bad` yazın (K3 o durumda anlamsızdır). Hangi ölçütlerin `EKSIK` çıktığını görmek iyi bir başlangıçtır.
 
@@ -266,6 +280,7 @@ Sayılar örnektir. Bonus maddeleri kendiniz kontrol edin: `ls -a` ile `.contain
 | K1 `EKSIK` ama `Containerfile`'da `USER` var | `USER` bir ara aşamada kaldı, son aşamada yok | `USER` son `FROM`'dan sonraki bölümde olmalı |
 | K2 `EKSIK (HTTP 500)` | Yazılan dizin root grubuna açık değil | `chgrp -R 0` + `chmod -R g=u`, `USER`'dan önce |
 | K2 `EKSIK (HTTP 000)` | Container başlamadı | `podman logs m03-fix-random`; build hatası veya `python3` yok |
+| K2 `EKSIK (HTTP 000)` ve K6 `EKSIK`, ama container çalışıyor | Kontrol bloğunda `localhost` yazılmış; `curl` IPv6'ya gidip boş yanıt aldı | `http://127.0.0.1:8080/` (Adım 1'deki not) |
 | K3 `EKSIK` | Hâlâ büyük taban veya gereksiz paketler | Paket listesini sadeleştirin; çok aşamalı build veya `ubi-minimal` |
 | K4 `history` sayısı sıfır değil | `ENV ADMIN_PASSWORD` veya komut satırında sır duruyor | Satırı tamamen kaldırın (yorum satırı yapmak `history`'yi temizler, ama yine de silin) |
 | K4 `files` sayısı sıfır değil | `COPY . /app` gizli notu kopyaladı | `.containerignore` ve yalnızca `app.py`'yi kopyalamak |
@@ -278,10 +293,11 @@ Sayılar örnektir. Bonus maddeleri kendiniz kontrol edin: `ls -a` ile `.contain
 ```bash
 podman rm -f m03-bad m03-fix-random 2>/dev/null
 podman rmi localhost/m03-challenge:bad localhost/m03-challenge:fixed
+podman rmi registry.access.redhat.com/ubi10/ubi:latest
 podman image prune
 ```
 
-**Açıklama:** Challenge container'larını ve image'larını siler. `podman image prune` yalnızca adsız (`<none>`) ara image'ları siler (LAB-03-06 Temizlik uyarısı: `-a` kullanmayın).
+**Açıklama:** Challenge container'larını ve image'larını siler. Kötü `Containerfile` `ubi:latest`'i çektiği için yerelde `ubi10/ubi:latest` adı oluşmuştur; provada `ubi:10.3` ile aynı image olduğundan `podman rmi` yalnızca bu adı kaldırır (`Untagged:`), `ubi:10.3` yerinde kalır. `podman image prune` yalnızca adsız (`<none>`) ara image'ları siler ve önce `Are you sure you want to continue? [y/N]` diye sorar; `y` yazın (LAB-03-06 Temizlik uyarısı: `-a` kullanmayın).
 
 `~/m03/challenge` dizinini, raporunuzu eğitmeninize teslim ettikten (veya kişisel reponuza kopyaladıktan) sonra silin:
 
@@ -353,12 +369,12 @@ Temizlikten **önce** yapın. Kontrol listesinin bütün satırları `TAMAM` old
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | Podman 6.1.x / 6.2.x (beklenen); `ubi10/ubi:latest` (= `10.3`, 2026-12-07); kurulan paketlerin UBI 10 BaseOS/AppStream depolarında bulunduğu depo meta verisinden doğrulandı (2026-12-07) |
-| Kanıt | — (`evidence/LAB-03-08/` henüz yok) |
-| Açık engeller | Kötü image'ın build süresi ve boyutu; K3 eşiğinin (yarı boyut) çok aşamalı ve `ubi-minimal` çözümlerinde sağlandığı; kontrol bloğunun Git Bash ve macOS `bash` 3.2 ile çalışması; `podman history` çıktısında `ENV` satırının görünme biçimi; `scripts/m03/check-image.sh` ve `scripts/m03/cleanup.sh` betiklerinin gerçek bir Podman ile çalıştırılması (yalnızca statik kontrol yapıldı) — doğrulanmalı |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3 GCP PAYG VM, rootless (prova); sahibin çalıştırması bekleniyor |
+| Ürün sürümleri | `podman-6.1.4-1.el10_3`; `ubi10/ubi:latest` (= `10.3`, aynı image kimliği, 2026-12-08); kötü build 96 paket kurdu |
+| Kanıt | `evidence/LAB-03-08.md` (VM provası) |
+| Açık engeller | Kötü image 481 MB (~20 sn build); üç aşamalı çözüm (123 MB) ve B planı (154 MB) K3 eşiğini geçti; K3 eşiği provadan sonra yarıdan üçte bire (~160 MB) çekildi, böylece tek aşamalı `ubi:10.3` çözümü (220 MB) artık geçmez (prova boyutlarıyla hesap); `history` satırı, `check-image.sh` ve `cleanup.sh` provada çalıştı; kontrol bloğu `127.0.0.1` ile düzeltildi. Kontrol bloğunun Git Bash ve macOS'ta çalışması — doğrulanmalı |
 
 ## Kaynaklar
 

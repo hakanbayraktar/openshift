@@ -177,7 +177,7 @@ podman rm -f -t 0 m03-vol
 podman run -d --name m03-vol -p 8080:8000 -e MESAJ="Bu mesaj gorunmemeli" -v m03-data:/srv/site registry.access.redhat.com/ubi10/ubi:10.3 \
   bash -c 'test -f /srv/site/index.html || echo "<h1>$MESAJ</h1>" > /srv/site/index.html; exec python3 -m http.server 8000 --directory /srv/site'
 sleep 1
-curl -s http://localhost:8080/
+curl -s http://127.0.0.1:8080/
 podman volume inspect --format '{{.Mountpoint}}' m03-data
 podman volume rm m03-data
 ```
@@ -205,7 +205,7 @@ Hedef: H2 (tag listeleme, tag verme), H5 (registry'ye gönderme) · LAB-03-02 Ad
 
 ```bash
 podman run -d --name m03-v1-random --user 12345:0 -p 8081:8080 localhost/hello-web:v1
-curl -s -w 'HTTP %{http_code}\n' http://localhost:8081/
+curl -s -w 'HTTP %{http_code}\n' http://127.0.0.1:8081/
 ```
 
 (2) Beklenen: `error: cannot write to /app/data: Permission denied` ve `HTTP 500` (uygulama ayakta, `/healthz` çalışır ama sayaç dosyasına yazamaz).
@@ -228,7 +228,7 @@ podman build -f Containerfile.v3 -t localhost/hello-web:v3 .
 podman run -d --name m03-v3-random --user 12345:0 -p 8081:8080 localhost/hello-web:v3
 sleep 1
 podman exec m03-v3-random id
-curl -s -w 'HTTP %{http_code}\n' http://localhost:8081/
+curl -s -w 'HTTP %{http_code}\n' http://127.0.0.1:8081/
 ```
 
 (5) Beklenen: `uid=12345(12345) gid=0(root) groups=0(root)` ve `HTTP 200`. Podman, image'da tanımlı olmayan UID için container başlarken `/etc/passwd`'e adı UID'nin kendisi olan bir satır ekler. (6) Rootless Podman'da container içinde yalnızca kullanıcı namespace'inde eşlenmiş UID'ler kullanılabilir (0 ve `/etc/subuid` aralığı kadarı); `1000680000` gibi aralık dışı bir UID ile container başlamaz. Aralık içinde, image'da tanımlı olmayan herhangi bir UID OpenShift'in davranışını taklit etmeye yeter. (`m03-v1-random` kaldırılmazsa 8081 portu çakışır.)
@@ -265,7 +265,7 @@ podman run -d --name m03-site -p 8080:8000 -e MESAJ="Merhaba M03" registry.acces
 ```
 
 c) `-p DIŞARISI:İÇERİSİ`: önce ana makine (sizin `curl`'ün bağlanacağı port), sonra container içindeki port.
-d) `podman port m03-site` → `8000/tcp -> 0.0.0.0:8080`; ek olarak `curl -s http://localhost:8080/`.
+d) `podman port m03-site` → `8000/tcp -> 0.0.0.0:8080`; ek olarak `curl -s http://127.0.0.1:8080/`. (Öğrenci `localhost` yazarsa tam puan verin, ama Python sunucusunda `localhost`'un boş döneceğini hatırlatın: README 5.6 notu.)
 Hedef: H4, H3 · Ders notu 5.6, 11 · LAB-03-03 Adım 2.
 
 **F2.**

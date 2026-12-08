@@ -10,7 +10,7 @@ Bu labda bir registry'deki tag'leri listeler, aynı ailenin üç farklı boyutta
 | **Uyumlu ortamlar** | RHEL 10 lab makinesi (ana yol: GCP VM) · kendi Linux bilgisayarınız · macOS / Windows'ta Podman machine |
 | **Gerekli yetki** | Normal kullanıcı (rootless Podman) |
 | **Öğrenci başına ortam** | Kendi Podman'ı |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 ## Amaç
 
@@ -49,7 +49,7 @@ Beklenen: `rootless=true os=linux`; listede en az `registry.access.redhat.com/ub
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 (GCP VM, yerel VM), rootless | DOCUMENTED | Yok |
+| RHEL 10 (GCP VM, yerel VM), rootless | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, Podman 6.1.4, 2026-12-08) | Yok |
 | Diğer Linux | DOCUMENTED (beklenen uyum) | Eski Podman sürümlerinde `podman search --list-tags` çıktı biçimi farklı olabilir |
 | macOS (Apple Silicon) Podman machine | DOCUMENTED | `arm64` image'lar iner; boyutlar ve digest'ler amd64'ten farklıdır |
 | Windows 11 Podman machine | DOCUMENTED (koşullu) | Git Bash ile doğrulanmalı |
@@ -79,12 +79,12 @@ podman images
 
 **Açıklama:** Bu kullanıcının yerel image deposundaki image'ları listeler. Sütunlar: `REPOSITORY` (registry + depo yolu), `TAG`, `IMAGE ID` (yerel kimliğin kısaltması), `CREATED` (image'ın oluşturulma zamanı; sizin indirdiğiniz zaman değil), `SIZE` (açılmış, diskteki boyut).
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-REPOSITORY                                TAG         IMAGE ID      CREATED      SIZE
-registry.access.redhat.com/ubi10/httpd-24 10.3        5d6e7f8a9b0c  2 days ago   288 MB
-registry.access.redhat.com/ubi10/ubi      10.3        1f2e3d4c5b6a  3 days ago   221 MB
+REPOSITORY                                 TAG         IMAGE ID      CREATED       SIZE
+registry.access.redhat.com/ubi10/httpd-24  10.3        b1041e6ecf38  19 hours ago  286 MB
+registry.access.redhat.com/ubi10/ubi       10.3        4929566bf3d4  22 hours ago  220 MB
 ```
 
 Kendi listenizdeki bir satırı parçalarına ayırın (ders notu 5.4): registry `registry.access.redhat.com`, ad alanı `ubi10`, depo `ubi`, tag `10.3`.
@@ -101,7 +101,7 @@ podman search --list-tags --limit 1000 registry.access.redhat.com/ubi10/ubi | gr
 - `--limit 1000` listelenecek tag sayısının üst sınırıdır. Red Hat her güncellemede zaman damgalı yeni tag'ler (`10.3-1794483856` gibi) yayımladığı için depoda yüzlerce tag vardır.
 - `grep -E ' (10\.[0-9]+|latest)$'` yalnızca "ana" tag'leri (`10.0`, `10.1`, …, `latest`) süzer.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 registry.access.redhat.com/ubi10/ubi  10.0
@@ -111,13 +111,13 @@ registry.access.redhat.com/ubi10/ubi  10.3
 registry.access.redhat.com/ubi10/ubi  latest
 ```
 
-2026-12-07 itibarıyla `10.0`–`10.3` ve `latest` tag'leri bulunuyordu (registry API'si). Daha sonra çalışıyorsanız listede yeni sürümler olabilir.
+2026-12-08 itibarıyla `10.0`–`10.3` ve `latest` tag'leri bulunuyordu. Daha sonra çalışıyorsanız listede yeni sürümler olabilir. Depoda bu tarihte 3000'den fazla tag vardı; çoğu imza ve onay kayıtlarıdır (`sha256-...sig`, `sha256-...att`). Liste alfabetik sıralı geldiği için sürüm tag'leri ve `latest` ilk ~330 satırdadır; `--limit 1000` bu yüzden yeterlidir. `--limit` vermezseniz yalnızca ilk 25 tag listelenir.
 
 > **Not:** Bir tag'in yanındaki zaman damgalı tag'ler (`10.3-1794483856`) **değişmeyen** sürüm tag'leridir: aynı içerik, aynı ad. `10.3` ise her güvenlik güncellemesinde yeni bir image'a kayar. "10.3 serisinin en güncel hali" istiyorsanız `10.3`, "tam olarak bu yapı" istiyorsanız zaman damgalı tag veya digest kullanırsınız.
 
 Tarayıcıyla da bakın: <https://catalog.redhat.com/> adresinde `ubi10` arayın. Katalog, her image için açıklamayı, desteklenen mimarileri ve tag'leri gösterir.
 
-> **İpucu:** Anahtar kelimeyle arama (`podman search httpd`) hangi registry'lerde arayacağını `registries.conf`'tan alır ve sonuç registry'nin arama desteğine bağlıdır. Red Hat image'ları için Ecosystem Catalog daha güvenilir bir arama yeridir. `podman search --limit 5 quay.io/podman` gibi registry'yi açıkça yazdığınız aramalar quay.io'da çalışır (doğrulanmalı).
+> **İpucu:** Anahtar kelimeyle arama (`podman search httpd`) hangi registry'lerde arayacağını `registries.conf`'tan alır ve sonuç registry'nin arama desteğine bağlıdır. Red Hat image'ları için Ecosystem Catalog daha güvenilir bir arama yeridir. `podman search --limit 5 quay.io/podman` gibi registry'yi açıkça yazdığınız aramalar quay.io'da çalışır (VM provasında `quay.io/containers/podman` dahil beş sonuç döndü).
 
 ### Adım 3 — Aynı aileden küçük image'ları indirin
 
@@ -129,16 +129,16 @@ podman images --format 'table {{.Repository}}:{{.Tag}}\t{{.Size}}' | grep -E 'RE
 
 **Açıklama:** `podman pull` image'ı yalnızca indirir, container başlatmaz. Son komut `--format 'table ...'` ile yalnızca ad ve boyut sütunlarını içeren bir tablo yazdırır; `\t` sütunlar arasına sekme koyar. `grep` başlık satırını ve UBI satırlarını bırakır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-REPOSITORY:TAG                                    SIZE
-registry.access.redhat.com/ubi10/ubi-micro:10.3   24.3 MB
-registry.access.redhat.com/ubi10/ubi-minimal:10.3 88 MB
-registry.access.redhat.com/ubi10/ubi:10.3         221 MB
+REPOSITORY:TAG                                     SIZE
+registry.access.redhat.com/ubi10/ubi-minimal:10.3  88 MB
+registry.access.redhat.com/ubi10/ubi:10.3          220 MB
+registry.access.redhat.com/ubi10/ubi-micro:10.3    24.4 MB
 ```
 
-Boyutlar amd64 katmanlarından hesaplanan değerlere yakındır (ders notu 5.9); sizinkiler biraz farklı olabilir, Apple Silicon'da da farklıdır. Fark açık: aynı aile, yaklaşık 9 kat boyut farkı.
+Satırlar boyuta göre sıralı gelmez (sıralamayı Challenge 1'de yapacaksınız). Boyutlar amd64 içindir; sizinkiler biraz farklı olabilir, Apple Silicon'da da farklıdır. Fark açık: aynı aile, yaklaşık 9 kat boyut farkı.
 
 Neden bu kadar fark var? İçlerinde ne olduğuna bakın:
 
@@ -151,7 +151,7 @@ done
 
 **Açıklama:** Bir `for` döngüsü (M01) üç image'ın her biri için geçici bir container (`--rm`) başlatır. Container içinde `command -v KOMUT` komut bulunursa yolunu yazar ve başarıyla biter; çıktıyı `/dev/null`'a atıp yalnızca sonuca göre `var` veya `yok` yazdırıyoruz.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 == ubi
@@ -182,11 +182,11 @@ podman images --format '{{.ID}}  {{.Repository}}:{{.Tag}}' | grep -E 'ubi10/ubi:
 
 **Açıklama:** `podman tag KAYNAK YENİ_AD` var olan bir image'a ikinci bir ad verir. Kopya **oluşturmaz**; disk kullanımı değişmez. `localhost/` öneki "bu ad bir registry'ye ait değil, yerel" demektir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-1f2e3d4c5b6a  registry.access.redhat.com/ubi10/ubi:10.3
-1f2e3d4c5b6a  localhost/benim-ubi:deneme
+4929566bf3d4  localhost/benim-ubi:deneme
+4929566bf3d4  registry.access.redhat.com/ubi10/ubi:10.3
 ```
 
 **Doğrulama:** İki satırda **aynı IMAGE ID**. Tag'in bir işaretçi olduğunun kanıtı budur (ders notu 5.3). LAB-03-05'te bir image'ı registry'ye göndermeden önce aynı yöntemle registry adını taşıyan bir tag vereceksiniz.
@@ -200,7 +200,7 @@ podman image inspect --format 'entrypoint={{.Config.Entrypoint}} cmd={{.Config.C
 
 **Açıklama:** `podman image inspect` bir image'ın bütün meta verisini JSON olarak verir; `--format` ile istediğimiz alanları seçeriz. `{{index .Labels "version"}}` image'ın `version` etiketini (label) okur. İlk komut taban image'ı, ikincisi uygulama image'ını inceler. `httpd-24` yerelde yoksa Podman önce onu indirmez, hata verir; bu durumda `podman pull registry.access.redhat.com/ubi10/httpd-24:10.3` çalıştırın.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 mimari=amd64 os=linux cmd=[/bin/bash] user= surum=10.3
@@ -226,16 +226,25 @@ podman image inspect --format '{{len .RootFS.Layers}} katman' registry.access.re
 - `podman history` image'ın nasıl oluşturulduğunu en yeni adımdan en eskiye doğru listeler. `CREATED BY` sütunu her adımın yönergesini, `SIZE` o adımın eklediği boyutu gösterir. Boyutu `0 B` olan satırlar yalnızca meta veri değiştiren adımlardır (`ENV`, `LABEL`, `CMD`, `USER`).
 - `.RootFS.Layers` image'ın dosya sistemi katmanlarının listesidir; `len` uzunluğunu verir.
 
-**Örnek çıktı (`history`, kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; `history` kısaltılmış):**
 
 ```text
-ID            CREATED      CREATED BY                                     SIZE        COMMENT
-5d6e7f8a9b0c  2 days ago   /bin/sh -c #(nop) CMD ["/usr/bin/run-httpd"]   0 B
-<missing>     2 days ago   /bin/sh -c #(nop) USER 1001                    0 B
-<missing>     2 days ago   /bin/sh -c ...                                 30.7 MB
-<missing>     2 days ago   /bin/sh -c #(nop) EXPOSE 8080/tcp 8443/tcp     0 B
-<missing>     2 days ago   /bin/sh -c ...                                 34.5 MB
-<missing>     3 days ago   ...                                            223 MB
+ID            CREATED       CREATED BY                                     SIZE        COMMENT
+b1041e6ecf38  19 hours ago  /bin/sh -c #(nop) LABEL "org.opencontainer...  30.7MB
+<missing>     19 hours ago  /bin/sh -c #(nop) COPY dir:0b5a44532bf1761...  0B
+<missing>     19 hours ago  /bin/sh -c #(nop) CMD ["/usr/bin/run-httpd"]   0B
+<missing>     19 hours ago  /bin/sh -c #(nop) USER 1001                    0B
+<missing>     19 hours ago  /bin/sh -c /usr/libexec/httpd-prepare && r...  0B
+...
+<missing>     19 hours ago  /bin/sh -c #(nop) EXPOSE 8443                  0B
+<missing>     19 hours ago  /bin/sh -c #(nop) EXPOSE 8080                  0B
+...
+<missing>     19 hours ago  /bin/sh -c #(nop) LABEL "io.buildah.stage....  0B          FROM registry.access.redhat.com/ubi10/s2i-core:10.3-1796619199
+<missing>     26 hours ago  /bin/sh -c #(nop) LABEL "org.opencontainer...  34.5MB
+...
+<missing>     26 hours ago  /bin/sh -c #(nop) ENV SUMMARY="Base image ...  0B          FROM registry.access.redhat.com/ubi10:10.3-1796317848
+<missing>     4 days ago    /bin/sh -c #(nop) LABEL "org.opencontainer...  220MB
+<missing>     4 days ago    /bin/sh -c #(nop) CMD ["/bin/bash"]            0B
 ...
 ```
 
@@ -244,7 +253,7 @@ ID            CREATED      CREATED BY                                     SIZE  
 3 katman
 ```
 
-`<missing>` bir hata değildir: o ara adımlar ayrı image olarak yerelinizde bulunmaz, yalnızca geçmiş kaydı vardır. `CREATED BY` sütunundaki metin yönergeye göre değişir; tam çıktı doğrulanmalı.
+`<missing>` bir hata değildir: o ara adımlar ayrı image olarak yerelinizde bulunmaz, yalnızca geçmiş kaydı vardır. Bu image'da paket kuran `RUN` satırlarının boyutu `0B` görünür; çünkü Red Hat her yapı aşamasının değişikliklerini tek bir katmanda toplar ve boyut, aşamanın son satırına (`LABEL "org.opencontainer...`) yazılır. Üç boyutlu satır, üç katmana karşılık gelir: UBI taban (`220MB`), `s2i-core` ara image'ı (`34.5MB`) ve `httpd-24` (`30.7MB`). `COMMENT` sütunundaki `FROM ...` notları, image'ın hangi image üzerine kurulduğunu gösterir.
 
 > **Uyarı:** `podman history --no-trunc` her adımın tam komutunu gösterir. Bir image'ın oluşturulmasında `ENV PAROLA=...` veya komut satırında bir token kullanılmışsa **burada görünür**. LAB-03-08'de bunu bir güvenlik açığı olarak arayacaksınız.
 
@@ -255,7 +264,7 @@ podman image inspect --format '{{index .RootFS.Layers 0}}' registry.access.redha
 podman image inspect --format '{{index .RootFS.Layers 0}}' registry.access.redhat.com/ubi10/httpd-24:10.3
 ```
 
-İlk katmanların özeti aynıysa paylaşılıyordur. 2026-12-07'de bu iki image'ın taban katmanları **farklı** yapılardan geliyordu (registry manifestleri); yani her ikisi de diskte ayrı yer kaplar. LAB-03-04'te kendi image'ınızı `ubi:10.3` üzerine kurduğunuzda taban katmanın paylaşıldığını göreceksiniz.
+İlk katmanların özeti aynıysa paylaşılıyordur. 2026-12-08'deki VM provasında bu iki image'ın taban katmanları **farklıydı** (`sha256:8baf9733...` ve `sha256:00b7338f...`): `httpd-24`, `ubi:10.3`'ün daha eski bir yapısı üzerine kurulmuştu (yukarıdaki `history` çıktısında taban satırı `4 days ago`). Yani ikisi de diskte ayrı yer kaplar. LAB-03-04'te kendi image'ınızı `ubi:10.3` üzerine kurduğunuzda taban katmanın paylaşıldığını göreceksiniz.
 
 ### Adım 7 — Digest ve `latest` tuzağı
 
@@ -266,14 +275,16 @@ podman images --digests --format '{{.Repository}}:{{.Tag}} {{.Digest}}' | grep '
 podman image inspect --format '{{json .RepoDigests}}' registry.access.redhat.com/ubi10/ubi:10.3
 ```
 
-**Açıklama:** `--digests` digest sütununu ekler. `RepoDigests`, bu image'ın registry'deki digest'li adlarını listeler. Çok mimarili image'larda bu listede iki farklı digest görebilirsiniz: biri bütün mimarileri içeren image dizininin (index), diğeri sizin mimarinize ait image'ın digest'i (ders notu 5.3).
+**Açıklama:** `--digests` digest sütununu ekler. `RepoDigests`, bu image'ın registry'deki digest'li adlarını listeler. Çok mimarili image'larda bu listede iki farklı digest görürsünüz: biri bütün mimarileri içeren image dizininin (index), diğeri sizin mimarinize ait image'ın digest'i (ders notu 5.3).
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; digest'ler kısaltıldı):**
 
 ```text
-registry.access.redhat.com/ubi10/ubi:10.3 sha256:0463e3a64140...
-["registry.access.redhat.com/ubi10/ubi@sha256:0463e3a64140...","registry.access.redhat.com/ubi10/ubi@sha256:7985bb8dd164..."]
+registry.access.redhat.com/ubi10/ubi:10.3 sha256:7985bb8dd16479e7661f067fc612559d9043e7d49febae2298c94929fd305be8
+["localhost/benim-ubi@sha256:0463e3a64140...","localhost/benim-ubi@sha256:7985bb8dd164...","registry.access.redhat.com/ubi10/ubi@sha256:0463e3a64140...","registry.access.redhat.com/ubi10/ubi@sha256:7985bb8dd164..."]
 ```
+
+`podman images --digests` image dizininin digest'ini (`7985bb8d...`) yazar. `0463e3a6...` ise amd64 image'ının kendi digest'idir (`podman manifest inspect registry.access.redhat.com/ubi10/ubi:10.3` çıktısında `amd64` satırının üstünde görünür); Doğrulama bölümündeki `{{.Digest}}` bu değeri verir. `localhost/benim-ubi` satırları Adım 4'teki ek tag'den gelir: aynı image'a verilmiş her ad, aynı digest'lerle listelenir.
 
 **7b. Digest ile çalıştırın:**
 
@@ -283,11 +294,13 @@ podman run --rm registry.access.redhat.com/ubi10/ubi@sha256:7985bb8dd16479e7661f
 
 **Açıklama:** `@sha256:...` biçimi image'ı tag yerine **içerik özetiyle** belirtir. Bu digest, 2026-12-07'de `ubi10/ubi:10.3` tag'inin gösterdiği image dizininin digest'idir (registry API'sinden okundu). Red Hat eski image'ları registry'de tuttuğu sürece bu komut **her zaman aynı** image'ı çalıştırır, `10.3` tag'i yeni bir yapıya kaysa bile. Image yerelde zaten olduğundan yeniden indirilmemesi beklenir; tag yeni bir yapıya kaydıysa ve sizde yeni yapı varsa eski yapı indirilir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-Red Hat Enterprise Linux release 10.3 (...)
+Red Hat Enterprise Linux release 10.3 (Coughlan)
 ```
+
+Provada image yeniden indirilmedi; digest, yereldeki `10.3` image'ıyla aynıydı.
 
 **7c. `latest` tuzağı:**
 
@@ -296,13 +309,13 @@ podman pull registry.access.redhat.com/ubi10/ubi:latest
 podman images --format '{{.ID}}  {{.Repository}}:{{.Tag}}' | grep 'ubi10/ubi:'
 ```
 
-**Açıklama:** `latest` tag'ini çekiyoruz. Bugün `latest` ve `10.3` aynı image'ı gösteriyorsa indirme olmaz (katmanlar zaten yerelde) ve iki satırda aynı IMAGE ID görürsünüz.
+**Açıklama:** `latest` tag'ini çekiyoruz. Bugün `latest` ve `10.3` aynı image'ı gösteriyorsa yeni bir image oluşmaz ve iki satırda aynı IMAGE ID görürsünüz. `podman pull` çıktısında `Copying blob sha256:...` satırları yine görünebilir; önemli olan son satırdaki image kimliğinin `10.3` ile aynı olmasıdır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-1f2e3d4c5b6a  registry.access.redhat.com/ubi10/ubi:latest
-1f2e3d4c5b6a  registry.access.redhat.com/ubi10/ubi:10.3
+4929566bf3d4  registry.access.redhat.com/ubi10/ubi:latest
+4929566bf3d4  registry.access.redhat.com/ubi10/ubi:10.3
 ```
 
 Şimdi düşünün: RHEL 10.4 yayımlandığında `latest` 10.4'e kayar. `FROM ...ubi:latest` yazan bir `Containerfile` aynı gün, hiçbir satırı değişmeden, farklı bir işletim sistemi sürümüyle build olur. "Dün çalışıyordu, bugün build kırıldı" böyle başlar. Bu yüzden kursta her zaman sürüm tag'i (`10.3`) kullanıyoruz.
@@ -318,20 +331,20 @@ podman image inspect --format '{{.Digest}}' registry.access.redhat.com/ubi10/ubi
 | Kontrol | Beklenen |
 |---|---|
 | İki tag | İki satır, **aynı** IMAGE ID |
-| `history` | `CMD`, `USER` gibi yönergeler içeren satırlar |
+| `history` | `#(nop)` ile başlayan yönerge satırları (provada ilk üçü `LABEL`, `COPY`, `COPY`) |
 | Digest | `sha256:` ile başlayan bir değer |
 
 ## Sık Karşılaşılan Hatalar
 
 | Belirti | Neden | Çözüm |
 |---|---|---|
-| `Error: ... manifest unknown` | Tag yanlış veya yok (ör. `10.9`) | Adım 2'deki gibi tag'leri listeleyin |
-| `Error: ... name unknown` / `repository not found` | Depo adı yanlış (ör. `ubi10/ubi-mini`) | Catalog'da doğru adı arayın |
+| `Error: ... reading manifest 10.9 in registry.access.redhat.com/ubi10/ubi: manifest unknown` | Tag yanlış veya yok (ör. `10.9`) | Adım 2'deki gibi tag'leri listeleyin |
+| `Error: ... name unknown: Repo not found` | Depo adı yanlış (ör. `ubi10/ubi-mini`) | Catalog'da doğru adı arayın |
 | `podman search --list-tags` hiçbir şey göstermiyor | `grep` kalıbı tag biçimine uymadı veya ağ sorunu | `grep` olmadan çalıştırıp ilk satırlara bakın; `curl -sI https://registry.access.redhat.com` |
 | `podman image inspect` → `image not known` | Image yerelde yok | Önce `podman pull` |
-| `podman rmi` → `image used by container ...` | Image'dan oluşturulmuş bir container var (durmuş olsa bile) | `podman ps -a --filter ancestor=IMAGE`; container'ı silin |
+| `podman rmi` → `Error: image used by ...: image is in use by a container` | Image'dan oluşturulmuş bir container var (durmuş olsa bile) | `podman ps -a --filter ancestor=IMAGE`; container'ı silin |
 | `podman rmi` image'ı silmedi, yalnızca "Untagged" yazdı | Image'ın başka tag'leri var | Beklenen davranış; son tag silinince image da silinir |
-| Format çıktısı `<no value>` | Alan adı yanlış yazıldı (büyük-küçük harfe duyarlı) | `podman image inspect IMAGE` ile tam JSON'a bakın |
+| `Error: template: ... can't evaluate field config in type interface {}` (veya `field Usr`) ya da `index .Labels "..."` boş satır yazıyor | Alan adı veya etiket adı yanlış yazıldı (büyük-küçük harfe duyarlı) | `podman image inspect IMAGE` ile tam JSON'a bakın |
 | Digest ile çalıştırma `manifest unknown` veriyor | Digest yanlış kopyalandı veya registry eski yapıyı kaldırdı | Adım 7a'daki kendi digest'inizi kullanın |
 
 ## Temizlik
@@ -341,7 +354,7 @@ podman rmi localhost/benim-ubi:deneme registry.access.redhat.com/ubi10/ubi:lates
 podman images --format '{{.Repository}}:{{.Tag}}' | grep -E 'benim-ubi|ubi10/ubi:latest' || echo "ek tag'ler kaldirildi"
 ```
 
-**Açıklama:** `podman rmi` burada yalnızca **tag'leri** kaldırır (`Untagged: ...`); aynı image `ubi10/ubi:10.3` adıyla kaldığı için silinmez. Ad olarak IMAGE ID verseydiniz Podman image'ın birden fazla tag'i olduğu için hata verirdi.
+**Açıklama:** `podman rmi` burada yalnızca **tag'leri** kaldırır (`Untagged: ...`); aynı image `ubi10/ubi:10.3` adıyla kaldığı için silinmez. Ad olarak IMAGE ID verseydiniz Podman image'ın birden fazla tag'i olduğu için hata verirdi: `Error: unable to delete image "4929566b..." by ID with more than one tag ([...]): please force removal`.
 
 Beklenen: `ek tag'ler kaldirildi`.
 
@@ -357,7 +370,7 @@ Beklenen: `ek tag'ler kaldirildi`.
 **İpucu 1:** `podman images --sort size`.
 **İpucu 2:** `.Config.WorkingDir` ve `.Config.Env`.
 **İpucu 3:** Adım 2'deki komut ve `grep -c`.
-**İpucu 4:** `podman manifest inspect REGISTRY/DEPO:TAG` registry'deki manifesti yazdırır; çıktıdaki digest'leri karşılaştırın veya iki çıktıyı `diff` ile kıyaslayın (doğrulanmalı).
+**İpucu 4:** `podman manifest inspect REGISTRY/DEPO:TAG` registry'deki manifesti yazdırır; çıktıdaki digest'leri karşılaştırın veya iki çıktıyı `diff` ile kıyaslayın.
 
 (Çözüm: `instructor/challenge-solutions.md`)
 
@@ -375,12 +388,12 @@ Beklenen: `ek tag'ler kaldirildi`.
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | Podman 6.1.x / 6.2.x (beklenen); UBI 10 `10.3` image'ları |
-| Kanıt | — (`evidence/LAB-03-02/` henüz yok) |
-| Açık engeller | `podman search --list-tags --limit` davranışı ve çıktı biçimi; anahtar kelimeyle quay.io araması; `history` çıktısındaki `CREATED BY` metinleri; `RepoDigests` içeriği; `podman manifest inspect` ile uzak manifest okuma — doğrulanmalı. Tag listesi, digest'ler, katman sayıları ve image içerikleri registry API'sinden ve katman dosya listelerinden okundu (2026-12-07). |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3 GCP PAYG VM, rootless (prova); sahibin çalıştırması bekleniyor |
+| Ürün sürümleri | `podman-6.1.4-1.el10_3`; UBI 10 `10.3` image'ları (amd64) |
+| Kanıt | `evidence/LAB-03-02.md` (VM provası) |
+| Açık engeller | `--list-tags --limit`, quay.io araması, `history` metinleri, `RepoDigests`, `podman manifest inspect` ve challenge provada doğrulandı. Apple Silicon boyut/digest değerleri; Skopeo yolu (Challenge 4 Yol B; VM'de `skopeo` kurulu değildi) — doğrulanmalı |
 
 ## Kaynaklar
 

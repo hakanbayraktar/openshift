@@ -10,7 +10,7 @@ Bu labda kendi bilgisayarınızda (veya lab VM'inizde) hesapsız bir yerel regis
 | **Uyumlu ortamlar** | RHEL 10 lab makinesi (ana yol: GCP VM) · kendi Linux bilgisayarınız · macOS / Windows'ta Podman machine |
 | **Gerekli yetki** | Normal kullanıcı (rootless Podman). quay.io bölümü için ücretsiz quay.io hesabı. |
 | **Öğrenci başına ortam** | Kendi Podman'ı ve kendi yerel registry'si; paylaşımlı makinede 5050 portu çakışır |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: kısmen (2026-12-08; yerel registry geçti, quay.io bölümü denenmedi) |
 
 ## Amaç
 
@@ -26,7 +26,7 @@ Bu lab sonunda:
 
 - **Seviye:** Seviye 0 · **Tür:** rehberli
 - **Hazırlık:** 2 dk · **Uygulama:** 15 dk · **Temizlik:** 3 dk · quay.io (isteğe bağlı): 10 dk
-- **Uzun bekleme:** Registry image'ının ilk indirilmesi (küçük bir image; boyutu doğrulanmalı).
+- **Uzun bekleme:** Registry image'ının ilk indirilmesi (küçük bir image; yerelde açılmış boyutu 52,2 MB, amd64, VM provası 2026-12-08).
 - Süreler tahminidir; ölçülmemiştir.
 
 ## Ön Koşullar
@@ -51,7 +51,7 @@ Beklenen: `rootless=true os=linux`; `hello-web:v2 hazir`; `5050 ve 8080 bos`. `h
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 (GCP VM, yerel VM), rootless | DOCUMENTED | Yok |
+| RHEL 10 (GCP VM, yerel VM), rootless | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, Podman 6.1.4, 2026-12-08; Adım 1–4, challenge) | `hello-web`'e `curl` `127.0.0.1` ile (LAB-03-03 Adım 2'deki not); registry'ye `localhost:5050` sorunsuz |
 | Diğer Linux | DOCUMENTED (beklenen uyum) | — |
 | macOS (Apple Silicon) Podman machine | DOCUMENTED | `podman push` komutu Podman machine içinde çalışır; `localhost:5050` VM içinde de çözülür (doğrulanmalı). Registry yapılandırma dosyası değiştirilecekse VM içinde değiştirilir. |
 | Windows 11 Podman machine | DOCUMENTED (koşullu) | macOS ile aynı; Git Bash'te `read -rs` doğrulanmalı |
@@ -61,7 +61,7 @@ Beklenen: `rootless=true os=linux`; `hello-web:v2 hazir`; `5050 ve 8080 bos`. `h
 
 `hello-web` image'ınız şu an yalnızca sizin makinenizde. Bir başka makinenin (ileride bir Kubernetes veya OpenShift cluster'ının) onu çalıştırabilmesi için image'ın bir **registry**'de olması gerekir. Önce hiçbir hesap gerektirmeyen yerel bir registry ile süreci öğreneceksiniz; sonra isteğe bağlı olarak gerçek bir genel registry'ye (quay.io) göndereceksiniz. Seviye 0 bitirme projesi (CAP-00) için quay.io önerilir.
 
-Yerel registry olarak CNCF Distribution projesinin resmî image'ını (`ghcr.io/distribution/distribution`) kullanıyoruz. Bu image GitHub'ın registry'sinden kimlik doğrulamasız çekilir; Docker Hub'daki eşdeğerinin aksine sınıfta hız sınırına takılma riski düşüktür (ghcr.io'nun anonim çekme koşulları doğrulanmalı).
+Yerel registry olarak CNCF Distribution projesinin resmî image'ını (`ghcr.io/distribution/distribution`) kullanıyoruz. Bu image GitHub'ın registry'sinden kimlik doğrulamasız çekilir; Docker Hub'daki eşdeğerinin aksine sınıfta hız sınırına takılma riski düşüktür (VM provasında giriş yapmadan çekildi; ghcr.io'nun anonim çekme sınırları doğrulanmalı).
 
 ```mermaid
 flowchart LR
@@ -90,12 +90,15 @@ curl -s http://localhost:5050/v2/_catalog
 - `-v m03-registry-data:/var/lib/registry`: registry'nin image'ları sakladığı dizini adlandırılmış bir volume'a bağlar (LAB-03-03). Registry container'ı silinse bile gönderdiğiniz image'lar kalır.
 - `curl http://localhost:5050/v2/_catalog`: registry'nin standart HTTP arayüzüne (Distribution API) "hangi depolar var?" diye sorar. Henüz boştur.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; kısaltılmış):**
 
 ```text
 Trying to pull ghcr.io/distribution/distribution:3.1.3...
+Getting image source signatures
+Copying blob sha256:26d748bc7f979b03efaeac56d2dbdf6144976722b895e64cbdf56b5051a0b3ef
 ...
-5f6a7b8c9d0e...
+Writing manifest to image destination
+d2bfa186c76d...
 {"repositories":[]}
 ```
 
@@ -110,11 +113,11 @@ podman images --format '{{.ID}}  {{.Repository}}:{{.Tag}}' | grep 'hello-web:v2'
 
 **Açıklama:** `podman push` image'ın **nereye** gideceğini adından okur. `localhost/hello-web:v2` adında registry yoktur ("yerel" işaretidir); `localhost:5050/hello-web:v2` ise "`localhost:5050` adresindeki registry'nin `hello-web` deposu, `v2` tag'i" demektir (ders notu 5.4). `podman tag` kopya oluşturmaz.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-b2c3d4e5f6a7  localhost:5050/hello-web:v2
-b2c3d4e5f6a7  localhost/hello-web:v2
+d68c8acb3521  localhost:5050/hello-web:v2
+d68c8acb3521  localhost/hello-web:v2
 ```
 
 Beklenen: İki ad, **aynı** IMAGE ID.
@@ -127,14 +130,18 @@ Beklenen: İki ad, **aynı** IMAGE ID.
 podman push localhost:5050/hello-web:v2
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; özetler kısaltıldı):**
 
 ```text
 Getting image source signatures
-Error: trying to reuse blob sha256:... at destination: pinging container registry localhost:5050: Get "https://localhost:5050/v2/": http: server gave HTTP response to HTTPS client
+Copying blob sha256:44ece297...
+Copying blob sha256:90c31ed9...
+Copying blob sha256:560c2a81...
+Copying blob sha256:8baf9733...
+Error: trying to reuse blob sha256:8baf9733346f389768e9f256373685498ca59dbfeaf3ddd78fc63bb67133394e at destination: pinging container registry localhost:5050: Get "https://localhost:5050/v2/": http: server gave HTTP response to HTTPS client
 ```
 
-**Açıklama:** Podman varsayılan olarak registry'lerle **HTTPS** üzerinden ve sertifikasını doğrulayarak konuşur (M02, TLS). Yerel registry'miz HTTP konuştuğu için bağlantı reddedilir. Bu hatayı görmeniz beklenir; hata metni sürüme göre biraz farklı olabilir (doğrulanmalı). Bazı Podman sürümleri `localhost` adreslerine farklı davranabilir; hata almazsanız sorun değil, gönderim zaten başarılı olmuştur.
+**Açıklama:** Podman varsayılan olarak registry'lerle **HTTPS** üzerinden ve sertifikasını doğrulayarak konuşur (M02, TLS). Yerel registry'miz HTTP konuştuğu için bağlantı reddedilir. Bu hatayı görmeniz beklenir; Podman 6.1.4 `localhost:5050` için de bu hatayı verdi. Başka bir sürümde hata almazsanız sorun değil, gönderim zaten başarılı olmuştur.
 
 Şimdi TLS doğrulamasını **yalnızca bu komut için** kapatarak gönderin:
 
@@ -144,18 +151,19 @@ podman push --tls-verify=false localhost:5050/hello-web:v2
 
 **Açıklama:** `--tls-verify=false` HTTP'ye ve doğrulanamayan sertifikalara izin verir. Bunu yalnızca kendi makinenizdeki lab registry'si için kullanın; gerçek bir registry'de TLS hatası alırsanız çözüm doğrulamayı kapatmak değil, sertifika sorununu çözmektir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; özetler kısaltıldı):**
 
 ```text
 Getting image source signatures
-Copying blob 0a1b2c3d4e5f done   |
-Copying blob 1b2c3d4e5f6a done   |
-...
-Copying config b2c3d4e5f6 done   |
+Copying blob sha256:44ece297...
+Copying blob sha256:560c2a81...
+Copying blob sha256:8baf9733...
+Copying blob sha256:90c31ed9...
+Copying config sha256:d68c8acb...
 Writing manifest to image destination
 ```
 
-Her `Copying blob` satırı bir katmandır. Taban katman (`ubi10/ubi`) dahil bütün katmanlar gönderilir, çünkü hedef registry boştur.
+Etkileşimli bir terminalde satırların sonunda bir ilerleme çubuğu ve `done` görürsünüz. Her `Copying blob` satırı bir katmandır (dört katman: UBI tabanı, `RUN dnf`, `COPY`, `RUN mkdir`). Taban katman (`ubi10/ubi`) dahil bütün katmanlar gönderilir, çünkü hedef registry boştur.
 
 **Doğrulama:**
 
@@ -164,7 +172,7 @@ curl -s http://localhost:5050/v2/_catalog
 curl -s http://localhost:5050/v2/hello-web/tags/list
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 {"repositories":["hello-web"]}
@@ -179,7 +187,7 @@ curl -s http://localhost:5050/v2/hello-web/tags/list
 > insecure = true
 > ```
 >
-> Rootless kullanıcı için bu satırlar `~/.config/containers/registries.conf.d/` altında `.conf` uzantılı bir dosyaya konabilir; macOS/Windows'ta dosya Podman machine **içinde** oluşturulmalıdır (`podman machine ssh`). Bu lab bayrakla ilerler; dosyayı oluşturursanız temizlikte silin. Kullanıcı düzeyindeki ek dosyaların okunması doğrulanmalı. `~/.config/containers/registries.conf` adında **tam** bir dosya oluşturmayın: o dosya varsa sistemin dosyasının yerine geçer ve diğer ayarlar (kısa ad listesi dahil) kaybolur.
+> Rootless kullanıcı için bu satırlar `~/.config/containers/registries.conf.d/` altında `.conf` uzantılı bir dosyaya konabilir; macOS/Windows'ta dosya Podman machine **içinde** oluşturulmalıdır (`podman machine ssh`). Bu lab bayrakla ilerler; dosyayı oluşturursanız temizlikte silin. VM provasında `~/.config/containers/registries.conf.d/m03-local.conf` dosyası okundu: dosya varken bayraksız `podman push localhost:5050/hello-web:v2` başarılı oldu, silinince HTTPS hatası geri geldi. `~/.config/containers/registries.conf` adında **tam** bir dosya oluşturmayın: o dosya varsa sistemin dosyasının yerine geçer ve diğer ayarlar (kısa ad listesi dahil) kaybolur.
 
 ### Adım 4 — Yerel kopyayı silin, registry'den geri çekin
 
@@ -191,33 +199,37 @@ podman pull --tls-verify=false localhost:5050/hello-web:v2
 
 **Açıklama:** İki tag'i silince image'ın son adı da gider ve image yerelden silinir (`hello-web:v2`'den oluşturulmuş bir container kalmışsa `podman rmi` hata verir; önce onu silin). Ardından registry'den geri çekeriz. Bu, başka bir makinenin image'ınızı nasıl aldığının birebir aynısıdır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; özetler kısaltıldı):**
 
 ```text
 Untagged: localhost:5050/hello-web:v2
 Untagged: localhost/hello-web:v2
-Deleted: b2c3d4e5f6a7...
+Deleted: d68c8acb3521fc22383384b61687f3c690c7db4bf74326a739fbd89e18bd39e7
+Deleted: 5bb6dc694d87...
+...
 v2 yerelde yok
 Trying to pull localhost:5050/hello-web:v2...
 Getting image source signatures
-Copying blob 0a1b2c3d4e5f skipped: already exists
-Copying blob 1b2c3d4e5f6a done   |
-...
+Copying blob sha256:42844af3...
+Copying blob sha256:22bc1717...
+Copying blob sha256:0d9bc735...
+Copying blob sha256:710bd389...
+Copying config sha256:d68c8acb...
 Writing manifest to image destination
-b2c3d4e5f6a7...
+d68c8acb3521fc22383384b61687f3c690c7db4bf74326a739fbd89e18bd39e7
 ```
 
-`skipped: already exists` satırlarına dikkat: taban katman ve `v1` ile ortak katmanlar zaten yerelde olduğu için yeniden indirilmedi (katman paylaşımı). Yalnızca `v2`'ye özgü katmanlar indi.
+Geri gelen image'ın kimliği (`d68c8acb3521`) silinenle **aynıdır**: içerik değişmedi. Ek `Deleted:` satırları, `v2` build'inin ara image'larıdır. Taban katman ve `v1` ile ortak katmanlar zaten yerelde olduğu için etkileşimli bir terminalde bu satırların bazılarının sonunda `skipped: already exists` görmeniz beklenir (katman paylaşımı; provada betikle çalıştırıldığı için bu ek görünmedi).
 
 Geri gelen image'ı çalıştırın:
 
 ```bash
 podman run -d --name m03-from-registry -p 8080:8080 localhost:5050/hello-web:v2
 sleep 1
-curl -s http://localhost:8080/healthz
+curl -s http://127.0.0.1:8080/healthz
 ```
 
-Beklenen: `ok (v2)`.
+Beklenen: `ok (v2)`. Registry'ye `localhost:5050` ile, `hello-web`'e `127.0.0.1` ile istek gönderiyoruz: registry iki IP sürümünü de dinler, `hello-web` yalnızca IPv4'ü (LAB-03-03 Adım 2'deki not).
 
 Sonraki lablar `localhost/hello-web:v2` adını kullanır; yerel adı geri verin:
 
@@ -305,7 +317,7 @@ podman pull "quay.io/$QUAY_USER/hello-web:v2"
 ```bash
 curl -s http://localhost:5050/v2/hello-web/tags/list
 podman ps --filter name=m03-from-registry --format '{{.Names}} {{.Image}} {{.Status}}'
-curl -s http://localhost:8080/healthz
+curl -s http://127.0.0.1:8080/healthz
 ```
 
 | Kontrol | Beklenen |
@@ -320,10 +332,10 @@ curl -s http://localhost:8080/healthz
 | Belirti | Neden | Çözüm |
 |---|---|---|
 | `http: server gave HTTP response to HTTPS client` | Yerel registry HTTP, Podman HTTPS bekliyor | `--tls-verify=false` (yalnızca yerel lab registry'si) |
-| `bind: address already in use` (5050) | Port dolu | `podman ps`; başka bir port seçin ve bütün komutlarda değiştirin |
+| `Error: pasta failed with exit code 1: Listen failed for HOST TCP port */5050: Address already in use` | Port dolu | `podman ps`; başka bir port seçin ve bütün komutlarda değiştirin |
 | `Error: ... requested access to the resource is denied` / `unauthorized` (push) | Giriş yapılmadı, yanlış kullanıcı adı veya depo başkasına ait | `podman login`; image adındaki kullanıcı adını kontrol edin |
-| `podman push localhost/hello-web:v2` → `pinging container registry localhost: Get "https://localhost/v2/": dial tcp ... connect: connection refused` benzeri hata (tam metin doğrulanmalı) | Image'ı registry adresi içeren hedef adla etiketlemeden gönderdiniz. Adın ilk parçası (`localhost`) registry adresi olarak yorumlanır; Podman bu yüzden HTTPS'in varsayılan portunda (443) `localhost` adlı bir registry arar ve bulamaz. Image yanlış hedefe gitmeye çalışır, sizin `localhost:5050` registry'nize değil | Önce tam hedef adla etiketleyin (`podman tag localhost/hello-web:v2 localhost:5050/hello-web:v2`), sonra o adı gönderin |
-| `image not known` (push) | Etiketlemeyi unuttunuz veya ad yazım hatası | `podman images` ile tam adı kontrol edin |
+| `podman push localhost/hello-web:v2` → üç kez `Failed, retrying in 1s ... (1/3)` uyarısı, ardından `Error: trying to reuse blob ... pinging container registry localhost: Get "https://localhost/v2/": dial tcp [::1]:443: connect: connection refused` | Image'ı registry adresi içeren hedef adla etiketlemeden gönderdiniz. Adın ilk parçası (`localhost`) registry adresi olarak yorumlanır; Podman bu yüzden HTTPS'in varsayılan portunda (443) `localhost` adlı bir registry arar ve bulamaz. Image yanlış hedefe gitmeye çalışır, sizin `localhost:5050` registry'nize değil | Önce tam hedef adla etiketleyin (`podman tag localhost/hello-web:v2 localhost:5050/hello-web:v2`), sonra o adı gönderin |
+| `Error: localhost:5050/hello-web:yok: image not known` (push) | Etiketlemeyi unuttunuz veya ad yazım hatası | `podman images` ile tam adı kontrol edin |
 | `podman rmi` → `image used by container` | Image'dan oluşturulmuş container var | `podman rm -f AD`, sonra `podman rmi` |
 | quay.io: `unauthorized` (pull, çıkış yapılmışken) | Depo özel | Web arayüzünden **Public** yapın |
 | quay.io girişinde `invalid username/password` | Red Hat hesabının parolası doğrudan kabul edilmiyor | Hesap ayarlarından CLI parolası/token veya robot hesabı (5a.3) |
@@ -379,12 +391,12 @@ Beklenen: İlk iki liste yalnızca başlık; son komut `localhost/hello-web:v1` 
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | Podman 6.1.x / 6.2.x (beklenen); `ghcr.io/distribution/distribution:3.1.3` (tag, mimariler ve port 5000 GHCR manifestinden okundu, 2026-12-07) |
-| Kanıt | — (`evidence/LAB-03-05/` henüz yok) |
-| Açık engeller | Bayraksız push'taki hata metni ve `localhost` için özel davranış olup olmadığı; Podman machine içinde `localhost:5050` erişimi; kullanıcı düzeyi `registries.conf.d` dosyasının okunması; ghcr.io anonim çekme koşulları; quay.io ücretsiz hesap koşulları, CLI'dan oluşturulan deponun görünürlüğü, Red Hat hesabıyla CLI parolası yöntemi; Git Bash'te `read -s` — doğrulanmalı |
+| Durum | `DOCUMENTED` · VM provası: kısmen (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3 GCP PAYG VM, rootless (prova; Adım 1–4, Doğrulama, Challenge, Temizlik); sahibin çalıştırması bekleniyor |
+| Ürün sürümleri | `podman-6.1.4-1.el10_3`; `ghcr.io/distribution/distribution:3.1.3` (yerelde 52,2 MB, amd64) |
+| Kanıt | `evidence/LAB-03-05.md` (VM provası) |
+| Açık engeller | Bayraksız push hata metni (6.1.4'te `localhost:5050` için de hata), yanlış hedef adla push hatası, kullanıcı düzeyi `registries.conf.d` ve challenge provada doğrulandı; `hello-web` `curl`'leri `127.0.0.1`'e çevrildi. **Adım 5 (quay.io) hesap gerektirdiği için denenmedi:** ücretsiz hesap koşulları, CLI'dan oluşturulan deponun görünürlüğü, Red Hat hesabıyla CLI parolası yöntemi — doğrulanmalı. Podman machine içinde `localhost:5050`; ghcr.io anonim çekme sınırları; terminalde `skipped: already exists` satırları; Git Bash'te `read -s` — doğrulanmalı |
 
 ## Kaynaklar
 

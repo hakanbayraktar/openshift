@@ -48,9 +48,9 @@ podman pull "$IMG"
 podman image inspect --format 'user={{.Config.User}} cmd={{.Config.Cmd}}' "$IMG"
 podman run -d --name m03-grade --user 12345:0 -p 18080:8080 "$IMG"
 sleep 2
-curl -s -w 'HTTP %{http_code}\n' http://localhost:18080/
-curl -s -w 'HTTP %{http_code}\n' http://localhost:18080/
-curl -s http://localhost:18080/healthz
+curl -s -w 'HTTP %{http_code}\n' http://127.0.0.1:18080/
+curl -s -w 'HTTP %{http_code}\n' http://127.0.0.1:18080/
+curl -s http://127.0.0.1:18080/healthz
 time podman stop m03-grade
 podman rm m03-grade
 ```

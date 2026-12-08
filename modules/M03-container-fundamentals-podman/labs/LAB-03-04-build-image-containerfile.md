@@ -10,7 +10,7 @@ Bu labda küçük bir Python web uygulaması olan `hello-web` için ilk `Contain
 | **Uyumlu ortamlar** | RHEL 10 lab makinesi (ana yol: GCP VM) · kendi Linux bilgisayarınız · macOS / Windows'ta Podman machine |
 | **Gerekli yetki** | Normal kullanıcı (rootless Podman) |
 | **Öğrenci başına ortam** | Kendi Podman'ı; build sırasında internet erişimi (UBI paket deposu) |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 ## Amaç
 
@@ -53,7 +53,7 @@ Beklenen: `rootless=true os=linux`; `ubi10/ubi:10.3 yerelde`; `HTTP/` ile başla
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 (GCP PAYG VM), rootless | DOCUMENTED | Build içindeki `dnf`'in yalnızca UBI depolarını kullanması bekleniyor (RHUI makinesinde doğrulanmalı) |
+| RHEL 10 (GCP PAYG VM), rootless | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, Podman 6.1.4, 2026-12-08) | Build içindeki `dnf` yalnızca UBI depolarını (BaseOS, AppStream, CodeReady Builder) kullandı; `This system is not registered...` uyarısı zararsızdır (Adım 4) |
 | RHEL 10 (abonelikli, yerel VM) | DOCUMENTED | Abonelikli makinede build container'ına makinenin RHEL depoları da açılabilir; `dnf` çıktısında farklı depo adları görebilirsiniz |
 | Diğer Linux | DOCUMENTED (beklenen uyum) | — |
 | macOS (Apple Silicon) Podman machine | DOCUMENTED | Image `arm64` olarak oluşur |
@@ -83,7 +83,7 @@ flowchart LR
     CTX -- "podman build -t localhost/hello-web:v1 ." --> IMG["localhost/hello-web:v1"]
     BASE["ubi10/ubi:10.3"] -- "FROM" --> IMG
     IMG -- "podman run -p 8080:8080" --> C["m03-hello-web"]
-    U["curl localhost:8080"] --> C
+    U["curl 127.0.0.1:8080"] --> C
 ```
 
 Oluşturulacaklar: `~/m03/hello-web/` dizini (`app.py`, `Containerfile`, `.containerignore`); `localhost/hello-web:v1` ve `localhost/hello-web:v2` image'ları; `m03-hello-web`, `m03-hello-web-tr` container'ları. Temizlikte container'lar silinir; **dizin ve image'lar sonraki lablar için saklanır**.
@@ -242,36 +242,45 @@ podman build -t localhost/hello-web:v1 .
 - `-t localhost/hello-web:v1` image'a ad ve tag verir. `localhost/` öneki "yerelde oluşturuldu" demektir.
 - Sondaki `.` **build bağlamıdır**: bulunduğunuz dizin. Bu noktayı unutmak en sık yapılan hatadır.
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; kısaltılmış):**
 
 ```text
 STEP 1/8: FROM registry.access.redhat.com/ubi10/ubi:10.3
 STEP 2/8: RUN dnf install -y procps-ng && dnf clean all
-Red Hat Universal Base Image 10 (RPMs) - BaseOS      1.2 MB/s | 450 kB     00:00
+Updating Subscription Management repositories.
+Unable to read consumer identity
+
+This system is not registered with an entitlement server. You can use subscription-manager to register.
+
+Red Hat Universal Base Image 10 (RPMs) - BaseOS 1.6 MB/s | 181 kB     00:00
+Red Hat Universal Base Image 10 (RPMs) - AppStr 4.5 MB/s | 420 kB     00:00
+Red Hat Universal Base Image 10 (RPMs) - CodeRe 306 kB/s |  27 kB     00:00
 ...
-Installed:
-  procps-ng-4.0.x-x.el10.x86_64
+Installing:
+ procps-ng    x86_64    4.0.4-13.el10    ubi-10-for-x86_64-baseos-rpms    381 k
+...
 Complete!
 ...
---> 3a4b5c6d7e8f
+18 files removed
+--> f49618bde2fb
 STEP 3/8: WORKDIR /app
---> 4b5c6d7e8f9a
+--> 1c2e1b653231
 STEP 4/8: COPY app.py /app/app.py
---> 5c6d7e8f9a0b
+--> ca3b235a41d1
 STEP 5/8: RUN mkdir -p /app/data
---> 6d7e8f9a0b1c
+--> fd1b16f39e04
 STEP 6/8: ENV GREETING="Merhaba"     APP_VERSION="v1"
---> 7e8f9a0b1c2d
+--> a3919d97b679
 STEP 7/8: EXPOSE 8080
---> 8f9a0b1c2d3e
+--> 539de8c19579
 STEP 8/8: CMD ["python3", "/app/app.py"]
 COMMIT localhost/hello-web:v1
---> 9e8d7c6b5a4f
+--> c3c30fdc0ed0
 Successfully tagged localhost/hello-web:v1
-9e8d7c6b5a4f...
+c3c30fdc0ed094cabbef4f9aee09f9e44e5bcc4316babec127199f8d3c216907
 ```
 
-Her yönerge bir `STEP`'tir; açıklama satırları sayılmaz. Her adımın sonundaki `--> KİMLİK` o adımdan sonra oluşan ara image'dır; önbellek bu ara image'larla çalışır. Paket deposu satırları ortamınıza göre değişir.
+Her yönerge bir `STEP`'tir; açıklama satırları sayılmaz. Her adımın sonundaki `--> KİMLİK` o adımdan sonra oluşan ara image'dır; önbellek bu ara image'larla çalışır. Paket deposu satırları ortamınıza göre değişir. `Unable to read consumer identity` ve `This system is not registered...` satırları, UBI image'ındaki `dnf`'in abonelik eklentisinden gelir; abonelik gerekmeyen UBI depolarıyla çalıştığımız için **zararsızdır**. GCP PAYG makinesinde build yalnızca `ubi-10-for-x86_64-*` depolarını kullandı; ana makinenin RHUI depoları container'a açılmadı. Provada ilk build yaklaşık 5 saniye sürdü (GCP'nin ağı hızlıdır; ev bağlantısında daha uzun sürer).
 
 **Doğrulama:**
 
@@ -280,7 +289,7 @@ podman images localhost/hello-web
 podman history localhost/hello-web:v1
 ```
 
-Beklenen: `localhost/hello-web` deposunda `v1` tag'i; `history` çıktısında sizin yönergeleriniz en üstte (`CMD`, `EXPOSE`, `ENV`, `RUN mkdir`, `COPY`, `WORKDIR`, `RUN dnf`), altında taban image'ın satırları.
+Beklenen: `localhost/hello-web` deposunda `v1` tag'i (provada `241 MB`); `history` çıktısında sizin yönergeleriniz en üstte (`CMD`, `EXPOSE`, `ENV`, `RUN mkdir`, `COPY`, `WORKDIR`, `RUN dnf`), altında taban image'ın satırları. `RUN dnf` satırının `COMMENT` sütununda `FROM registry.access.redhat.com/ubi10/ubi:10.3` yazar: sizin katmanlarınızın nereden başladığını gösterir. Provada `RUN dnf` katmanı `20.9MB`, `COPY` `4.61kB` idi.
 
 Taban katmanın **paylaşıldığını** da görün (LAB-03-02 Adım 6):
 
@@ -296,35 +305,35 @@ Beklenen: İki satır **aynı**. Image'ınız `ubi10/ubi:10.3`'ün katmanını k
 ```bash
 podman run -d --name m03-hello-web -p 8080:8080 localhost/hello-web:v1
 sleep 1
-curl -s http://localhost:8080/
-curl -s http://localhost:8080/
-curl -s http://localhost:8080/healthz
+curl -s http://127.0.0.1:8080/
+curl -s http://127.0.0.1:8080/
+curl -s http://127.0.0.1:8080/healthz
 podman logs m03-hello-web
 ```
 
-**Açıklama:** Kendi image'ınızı, LAB-03-01'deki image'larla tamamen aynı şekilde çalıştırırsınız. Ana sayfayı iki kez isteyip sayacın arttığını görürüz.
+**Açıklama:** Kendi image'ınızı, LAB-03-01'deki image'larla tamamen aynı şekilde çalıştırırsınız. Ana sayfayı iki kez isteyip sayacın arttığını görürüz. `hello-web` yalnızca IPv4'te (`0.0.0.0`) dinlediği için adres `localhost` değil `127.0.0.1`'dir (LAB-03-03 Adım 2'deki not; `curl http://localhost:8080/` provada boş döndü).
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 Merhaba
 version: v1
-host: 1c2d3e4f5a6b
+host: 13602beca6d9
 uid: 0 gid: 0
 visits: 1
 Merhaba
 version: v1
-host: 1c2d3e4f5a6b
+host: 13602beca6d9
 uid: 0 gid: 0
 visits: 2
 ok
 hello-web v1 listening on 0.0.0.0:8080
-10.88.0.1 - - [07/Dec/2026 10:40:01] "GET / HTTP/1.1" 200 -
-10.88.0.1 - - [07/Dec/2026 10:40:01] "GET / HTTP/1.1" 200 -
-10.88.0.1 - - [07/Dec/2026 10:40:02] "GET /healthz HTTP/1.1" 200 -
+10.0.0.10 - - [08/Dec/2026 07:05:48] "GET / HTTP/1.1" 200 -
+10.0.0.10 - - [08/Dec/2026 07:05:48] "GET / HTTP/1.1" 200 -
+10.0.0.10 - - [08/Dec/2026 07:05:48] "GET /healthz HTTP/1.1" 200 -
 ```
 
-Log satırlarının başındaki istemci adresi sizde farklı olacaktır: varsayılan rootless ağ kipinde (`pasta`) istemcinin gerçek kaynak adresi container'a iletilir.
+Log satırlarının başındaki istemci adresi sizde farklı olacaktır: varsayılan rootless ağ kipinde (`pasta`) container, ana makinenin ağ adresini kopyalar ve istek container'a bu adresten gelir (provada VM'in iç IP adresi).
 
 `uid: 0` dikkatinizi çeksin: uygulama container içinde **root** olarak çalışıyor, çünkü `Containerfile`'da `USER` yok. LAB-03-06'nın konusu.
 
@@ -333,7 +342,7 @@ Log satırlarının başındaki istemci adresi sizde farklı olacaktır: varsay�
 ```bash
 podman run -d --name m03-hello-web-tr -p 8081:8080 -e GREETING="Hos geldiniz, OpenShift ogrencisi" localhost/hello-web:v1
 sleep 1
-curl -s http://localhost:8081/ | head -n 1
+curl -s http://127.0.0.1:8081/ | head -n 1
 ```
 
 Beklenen: `Hos geldiniz, OpenShift ogrencisi`. `ENV` image'daki varsayılandır; `-e` onu ezer.
@@ -347,12 +356,12 @@ podman run --rm localhost/hello-web:v1 ps -ef
 
 **Açıklama:** `podman run IMAGE KOMUT` yazdığınızda `CMD` tamamen yerine geçer: uygulama başlamaz, verdiğiniz komut çalışır ve container biter (ders notu 5.7). İkinci komut, `procps-ng` paketiyle gelen `ps`'i kullanır; container'da yalnızca `ps`'in kendisinin PID 1 olduğunu görürsünüz.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-Python 3.12.x
+Python 3.12.16
 UID          PID    PPID  C STIME TTY          TIME CMD
-root           1       0  0 10:42 ?        00:00:00 ps -ef
+root           1       0 33 07:05 ?        00:00:00 ps -ef
 ```
 
 ### Adım 6 — Build bağlamı kontrolü ve düzgün kapanma
@@ -370,21 +379,24 @@ podman ps -a --filter name=m03-hello-web --format '{{.Names}} {{.Status}}'
 - `time podman stop` bu kez hızlı biter. LAB-03-01 Adım 7a'daki 10 saniyelik bekleme yoktur, çünkü `hello-web` `SIGTERM`'i yakalayıp kapanır.
 - `podman logs --tail 1` kapanma mesajını gösterir; `Exited (0)` düzgün kapanma demektir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-total 8
-drwxr-xr-x. 1 root root   30 Dec  7 10:39 .
-dr-xr-xr-x. 1 root root   12 Dec  7 10:40 ..
--rw-r--r--. 1 root root 2190 Dec  7 10:35 app.py
-drwxr-xr-x. 1 root root   22 Dec  7 10:40 data
+total 4
+drwxr-xr-x. 1 root root   18 Dec  8 07:05 .
+dr-xr-xr-x. 1 root root   39 Dec  8 07:05 ..
+-rw-r--r--. 1 root root 2211 Dec  8 07:05 app.py
+drwxr-xr-x. 1 root root   24 Dec  8 07:05 data
 m03-hello-web
 
-real    0m0.4s
+real    0m0.105s
 ...
 received SIGTERM, shutting down
-m03-hello-web Exited (0) 1 second ago
+m03-hello-web Exited (0) Less than a second ago
+m03-hello-web-tr Up 2 seconds
 ```
+
+`--filter name=m03-hello-web` adı bu metni **içeren** bütün container'ları seçer; bu yüzden hâlâ çalışan `m03-hello-web-tr` de listelenir.
 
 ### Adım 7 — İkinci sürüm ve katman önbelleği
 
@@ -400,7 +412,7 @@ grep -n 'APP_VERSION=' Containerfile
 
 **Açıklama:** `sed -i` dosyayı yerinde düzenler (M01). `-i.bak` biçimi hem Linux'taki GNU `sed` hem macOS'taki BSD `sed` ile çalışır; yedek dosyayı hemen sileriz. Birinci komut `/healthz` yanıtına sürüm bilgisini ekler, ikincisi `Containerfile`'daki sürümü `v2` yapar. `\\n` sed içinde `\n` karakter dizisini olduğu gibi eşleştirmek içindir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 27:            self.reply(200, "ok (" + APP_VERSION + ")\n")
@@ -415,27 +427,27 @@ Satır numaraları sizde farklı olabilir; önemli olan iki değişikliğin de y
 time podman build -t localhost/hello-web:v2 .
 ```
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; kısaltılmış):**
 
 ```text
 STEP 1/8: FROM registry.access.redhat.com/ubi10/ubi:10.3
 STEP 2/8: RUN dnf install -y procps-ng && dnf clean all
---> Using cache 3a4b5c6d7e8f...
---> 3a4b5c6d7e8f
+--> Using cache f49618bde2fb9eb02ee44846ab3510e4b00d887cd732ab0550bf6e2624eaf82b
+--> f49618bde2fb
 STEP 3/8: WORKDIR /app
---> Using cache 4b5c6d7e8f9a...
---> 4b5c6d7e8f9a
+--> Using cache 1c2e1b65323141378f8b62f4b61d908ea7db0e6b8afbd5933796cde63d820b87
+--> 1c2e1b653231
 STEP 4/8: COPY app.py /app/app.py
---> a1b2c3d4e5f6
+--> ebb990c81bbd
 STEP 5/8: RUN mkdir -p /app/data
---> b2c3d4e5f6a7
+--> e67577b3fcc2
 ...
 Successfully tagged localhost/hello-web:v2
 
-real    0m3.1s
+real    0m1.695s
 ```
 
-**Yorum:** `RUN dnf install` ve `WORKDIR` adımlarında **`Using cache`** yazıyor: bu adımlar ve öncekiler değişmediği için katmanları yeniden kullanıldı; paket indirilmedi. `COPY app.py` adımında `app.py` değiştiği için önbellek bozuldu ve o adımdan **sonraki her adım** yeniden çalıştı. Süre ilk build'e göre belirgin biçimde kısa.
+**Yorum:** `RUN dnf install` ve `WORKDIR` adımlarında **`Using cache`** yazıyor: bu adımlar ve öncekiler değişmediği için katmanları yeniden kullanıldı; paket indirilmedi. `COPY app.py` adımında `app.py` değiştiği için önbellek bozuldu ve o adımdan **sonraki her adım** yeniden çalıştı. Süre ilk build'e göre belirgin biçimde kısa (provada ~5 sn yerine ~1,7 sn; paket deposu yavaşsa fark dakikalara çıkar).
 
 **Doğrulama:**
 
@@ -443,7 +455,7 @@ real    0m3.1s
 podman images localhost/hello-web
 podman run -d --name m03-hello-web-v2 -p 8080:8080 localhost/hello-web:v2
 sleep 1
-curl -s http://localhost:8080/healthz
+curl -s http://127.0.0.1:8080/healthz
 podman rm -f m03-hello-web-v2
 ```
 
@@ -457,8 +469,8 @@ Beklenen: `v1` ve `v2` iki ayrı IMAGE ID; `curl` çıktısı `ok (v2)`.
 podman images --format '{{.Repository}}:{{.Tag}}' | grep 'localhost/hello-web'
 podman run --rm -d --name m03-check -p 8080:8080 localhost/hello-web:v2
 sleep 1
-curl -s http://localhost:8080/ | head -n 2
-curl -s http://localhost:8080/healthz
+curl -s http://127.0.0.1:8080/ | head -n 2
+curl -s http://127.0.0.1:8080/healthz
 podman stop m03-check
 ```
 
@@ -476,12 +488,13 @@ podman stop m03-check
 | Belirti | Neden | Çözüm |
 |---|---|---|
 | `Error: no context directory and no Containerfile specified` / `requires at least 1 argument` | Sondaki `.` unutuldu | `podman build -t AD .` |
-| `Error: ... no such file or directory` (`Containerfile` bulunamadı) | Yanlış dizindesiniz | `cd ~/m03/hello-web`; `ls` |
+| `Error: no Containerfile or Dockerfile specified or found in context directory, ...: no such file or directory` | Yanlış dizindesiniz | `cd ~/m03/hello-web`; `ls` |
 | `COPY ...: no such file or directory` | Dosya bağlamda değil, adı yanlış veya `.containerignore` dışladı | `ls`; `cat .containerignore` |
 | `dnf` adımında `Curl error` / `Cannot download repomd.xml` | Build içinden UBI deposuna erişilemiyor | Ön kontroldeki `curl -sI https://cdn-ubi.redhat.com`; kurumsal vekil sunucu (proxy) varsa eğitmeninize danışın |
 | `dnf` adımında `No match for argument` | Paket adı yanlış veya UBI deposunda yok | Paket adını kontrol edin; UBI deposu RHEL'in alt kümesidir |
 | Her build'de `dnf` baştan çalışıyor | `Containerfile`'da `COPY` `RUN dnf`'ten önce | Sırayı düzeltin (ders notu 5.7) |
-| `curl` → `Connection reset` / boş yanıt | Uygulama `127.0.0.1`'i dinliyor veya çöktü | `podman logs AD`; `app.py`'de `0.0.0.0` |
+| `curl http://localhost:8080/` boş yanıt (`curl` çıkış kodu `56`), `127.0.0.1` ile çalışıyor | `localhost` önce IPv6 `::1`'e çözülüyor; `hello-web` yalnızca IPv4 dinliyor (LAB-03-03 Adım 2'deki not) | `http://127.0.0.1:8080/` kullanın |
+| `curl http://127.0.0.1:8080/` → `Connection reset` / boş yanıt | Uygulama container içinde `127.0.0.1`'i dinliyor veya çöktü | `podman logs AD`; `app.py`'de `0.0.0.0` |
 | Container hemen `Exited (1)` | Python hatası (ör. kopyalarken bozulmuş girinti) | `podman logs AD`; `app.py`'yi yeniden oluşturun |
 | `sed` değişikliği yapmadı (`grep` boş) | Kalıp eşleşmedi | Dosyayı editörle elle düzenleyin |
 | Windows: `python3\r: No such file` benzeri hata | Dosyalar CRLF satır sonuyla kaydedildi | VS Code'da satır sonunu LF yapın (M00) |
@@ -507,6 +520,14 @@ podman rmi --ignore localhost/hello-web:kotu-sira localhost/hello-web:v-entry
 ```
 
 **Açıklama:** `--ignore`, listede yerelde bulunmayan bir image varsa (ör. o challenge'ı yapmadıysanız) hata vermeden diğerlerini silmeye devam eder.
+
+Challenge 1'deki ilk `kotu-sira` build'i, ikinci build tag'i üzerine aldığında adsız (`<none>`) kalır. `podman images` listesinde `<none>` satırı görürseniz bu adsız image'ları silin:
+
+```bash
+podman image prune -f
+```
+
+**Açıklama:** `podman image prune` hiçbir tag'i olmayan ve hiçbir container'ın kullanmadığı (dangling) image'ları siler; tag'li image'larınıza dokunmaz. `-f` onay sormaz.
 
 **Saklananlar:** `~/m03/hello-web/` dizini ve `localhost/hello-web:v1`, `localhost/hello-web:v2` image'ları LAB-03-05, LAB-03-06 ve LAB-03-08'de kullanılır; **silmeyin**.
 
@@ -543,12 +564,12 @@ rm -rf ~/m03/hello-web
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | Podman 6.1.x / 6.2.x (beklenen); `ubi10/ubi:10.3` (Python 3.12); `procps-ng` (UBI 10 BaseOS deposunda bulunduğu depo meta verisinden doğrulandı, 2026-12-07) |
-| Kanıt | — (`evidence/LAB-03-04/` henüz yok) |
-| Açık engeller | Build çıktı biçimi (`STEP n/8`, `Using cache` satırları); RHUI'li GCP VM'de build içi `dnf`'in kullandığı depolar; `app.py`'nin container içinde çalıştırılması (yalnızca statik kontrol yapıldı: dosya yazım sırasında container dışında bir Python yorumlayıcısında derlendi ve kısa bir yerel denemede `/`, `/healthz`, yazılamayan dizinde 500 yanıtı ve `SIGTERM` ile kapanma beklendiği gibi davrandı; bu bir lab kanıtı değildir); Git Bash'te here-document ve `sed -i.bak` — doğrulanmalı |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3 GCP PAYG VM, rootless (prova); sahibin çalıştırması bekleniyor |
+| Ürün sürümleri | `podman-6.1.4-1.el10_3` (Buildah 1.45.2); `ubi10/ubi:10.3` (Python 3.12.16); `procps-ng-4.0.4-13.el10` (UBI 10 BaseOS) |
+| Kanıt | `evidence/LAB-03-04.md` (VM provası) |
+| Açık engeller | Build çıktı biçimi, `Using cache`, RHUI'li VM'de build içi `dnf` depoları, `app.py`'nin container içinde çalışması ve `SIGTERM` ile kapanması provada doğrulandı; `curl` adresi `127.0.0.1`'e çevrildi. Git Bash'te here-document ve `sed -i.bak` — doğrulanmalı |
 
 ## Kaynaklar
 

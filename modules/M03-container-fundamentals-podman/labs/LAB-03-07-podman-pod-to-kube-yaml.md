@@ -10,7 +10,7 @@ Bu labda iki container'ı aynı ağ namespace'ini paylaşan bir Pod içinde çal
 | **Uyumlu ortamlar** | RHEL 10 lab makinesi (ana yol: GCP VM) · kendi Linux bilgisayarınız · macOS / Windows'ta Podman machine |
 | **Gerekli yetki** | Normal kullanıcı (rootless Podman) |
 | **Öğrenci başına ortam** | Kendi Podman'ı; paylaşımlı makinede 8080 portu çakışır |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 ## Amaç
 
@@ -50,7 +50,7 @@ Beklenen: `rootless=true os=linux`; `hello-web:v3 hazir`; Pod listesi boş; `808
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 (GCP VM, yerel VM), rootless | DOCUMENTED | Yok |
+| RHEL 10 (GCP VM, yerel VM), rootless | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, Podman 6.1.4, 2026-12-08) | Ana makineden `curl` `127.0.0.1` ile (LAB-03-03 Adım 2'deki not); Pod içinden `localhost` sorunsuz |
 | Diğer Linux | DOCUMENTED (beklenen uyum) | Eski Podman sürümlerinde komut `podman generate kube` / `podman play kube` biçimindedir |
 | macOS (Apple Silicon) Podman machine | DOCUMENTED | Üretilen YAML dosyası sizin bilgisayarınıza yazılır; `kube play` dosyayı Podman machine'e iletir (doğrulanmalı) |
 | Windows 11 Podman machine | DOCUMENTED (koşullu) | Git Bash ile doğrulanmalı |
@@ -61,7 +61,7 @@ Beklenen: `rootless=true os=linux`; `hello-web:v3 hazir`; Pod listesi boş; `808
 
 ```mermaid
 flowchart LR
-    U["curl localhost:8080<br/>(ana makine)"] -- "-p 8080:8080<br/>(Pod'a yayımlandı)" --> P
+    U["curl 127.0.0.1:8080<br/>(ana makine)"] -- "-p 8080:8080<br/>(Pod'a yayımlandı)" --> P
     subgraph P["Pod m03-pod — ortak ağ namespace'i"]
         I["infra container"]
         W["m03-pod-web<br/>hello-web:v3 :8080"]
@@ -90,27 +90,27 @@ podman ps -a --pod --filter pod=m03-pod
 - `podman pod ps` Pod'ları listeler: ad, durum, container sayısı.
 - `podman ps -a --pod` container'ları ait oldukları Pod ile birlikte gösterir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-5a6b7c8d9e0f...
-POD ID        NAME        STATUS      CREATED        INFRA ID      # OF CONTAINERS
-5a6b7c8d9e0f  m03-pod     Created     3 seconds ago  6b7c8d9e0f1a  1
-CONTAINER ID  IMAGE                                 COMMAND     CREATED        STATUS      PORTS                   NAMES               POD ID        PODNAME
-6b7c8d9e0f1a  localhost/podman-pause:6.x.x-xxxxxx               3 seconds ago  Created     0.0.0.0:8080->8080/tcp  5a6b7c8d9e0f-infra  5a6b7c8d9e0f  m03-pod
+7d3e3debe706856e2591696e4a65bd604609bacbeeb1842d7b314f42b1e03f11
+POD ID        NAME        STATUS      CREATED                 INFRA ID      # OF CONTAINERS
+7d3e3debe706  m03-pod     Created     Less than a second ago  b16bf9927a37  1
+CONTAINER ID  IMAGE       COMMAND     CREATED                 STATUS      PORTS                   NAMES               POD ID        PODNAME
+b16bf9927a37                          Less than a second ago  Created     0.0.0.0:8080->8080/tcp  7d3e3debe706-infra  7d3e3debe706  m03-pod
 ```
 
-Hiç container eklemediğiniz halde Pod'da **bir** container var: **infra container**. İşi, Pod'un ağ namespace'ini (ve port yayımlamasını) tutmaktır; kendisi uygulama çalıştırmaz. Diğer container'lar onun namespace'ine katılır. Image adı (`podman-pause`) ve sürüm biçimi doğrulanmalı. Kubernetes'teki karşılığı "pause" container'ıdır.
+Hiç container eklemediğiniz halde Pod'da **bir** container var: **infra container**. İşi, Pod'un ağ namespace'ini (ve port yayımlamasını) tutmaktır; kendisi uygulama çalıştırmaz. Diğer container'lar onun namespace'ine katılır. `IMAGE` sütunu boştur: Podman 6.1.4 infra container'ı bir image'dan değil, kendi hazırladığı küçük bir kök dizinden başlatır; `podman images` listesinde bir "pause" image'ı görmezsiniz. Kubernetes'teki karşılığı "pause" container'ıdır.
 
 ### Adım 2 — Uygulama container'ını Pod'a katın
 
 ```bash
 podman run -d --pod m03-pod --name m03-pod-web localhost/hello-web:v3
 sleep 1
-curl -s http://localhost:8080/healthz
+curl -s http://127.0.0.1:8080/healthz
 ```
 
-**Açıklama:** `--pod m03-pod` container'ı bu Pod'un namespace'lerine katar. `-p` yazmadık; port Pod'da yayımlı. Ana makineden `localhost:8080` Pod'a, oradan `hello-web`'e gider.
+**Açıklama:** `--pod m03-pod` container'ı bu Pod'un namespace'lerine katar. `-p` yazmadık; port Pod'da yayımlı. Ana makineden `127.0.0.1:8080` Pod'a, oradan `hello-web`'e gider. (`localhost` yazarsanız `curl` boş döner: `hello-web` yalnızca IPv4 dinler; LAB-03-03 Adım 2'deki not.)
 
 Beklenen: `ok (v3)`.
 
@@ -124,17 +124,17 @@ podman run --rm --pod m03-pod registry.access.redhat.com/ubi10/ubi:10.3 curl -s 
 
 **Açıklama:** Bu geçici container (`--rm`) Pod'a katıldığı için onun `localhost`'u **`hello-web` ile aynı** `localhost`'tur. LAB-03-03'te ayrı container'larda `localhost` her container'ın kendisiydi; Pod içinde ise paylaşılır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 Merhaba
 version: v3
 host: m03-pod
 uid: 1001 gid: 0
-visits: 2
+visits: 1
 ```
 
-`host:` satırında artık container kimliği değil Pod'un adı görünür: Pod içindeki container'lar makine adını da (UTS namespace'i) paylaşır (varsayılan davranış; doğrulanmalı).
+`host:` satırında artık container kimliği değil Pod'un adı görünür: Pod içindeki container'lar makine adını da (UTS namespace'i) paylaşır (Podman 6.1.4'te varsayılan davranış). Pod içinden `localhost` sorunsuz çalışır: `curl` önce IPv6'yı dener, Pod'da IPv6'da dinleyen olmadığı için bağlantı hemen reddedilir ve `curl` IPv4'e geçer. (Ana makinedeki sorun, `pasta`'nın IPv6 bağlantısını önce kabul edip sonra kapatmasından kaynaklanıyordu.)
 
 Şimdi sürekli çalışan yardımcı container'ı (sidecar) ekleyin:
 
@@ -147,12 +147,12 @@ podman logs m03-pod-probe
 
 **Açıklama:** `while true; do ...; sleep 5; done` sonsuz bir döngüdür (M01): her 5 saniyede bir `/healthz`'e istek gönderir ve saat ile HTTP durum kodunu yazar. `$( ... )` komutun çıktısını metne yerleştirir. `sleep 12` birkaç ölçüm birikmesi için bekler.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-11:20:01 healthz: 200
-11:20:06 healthz: 200
-11:20:11 healthz: 200
+07:15:19 healthz: 200
+07:15:24 healthz: 200
+07:15:29 healthz: 200
 ```
 
 **Doğrulama:** İkinci container birinciye `localhost` üzerinden erişiyor; satırlar `200` ile bitiyor.
@@ -168,12 +168,12 @@ podman exec m03-pod-probe ls /app
 
 **Açıklama:** İlk komut Pod'daki üç container'ı (infra, web, probe) listeler. İki container'da `uname -n` aynı adı yazar. Ama `m03-pod-probe` içinde `/app` dizini **yoktur**: o dizin `hello-web` image'ının dosya sistemindedir. Pod ağı (ve makine adını) paylaştırır, **dosya sistemini paylaştırmaz**.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-5a6b7c8d9e0f-infra  Up 2 minutes
-m03-pod-web         Up 2 minutes
-m03-pod-probe       Up 20 seconds
+7d3e3debe706-infra  Up 13 seconds
+m03-pod-web  Up 13 seconds
+m03-pod-probe  Up 12 seconds
 m03-pod
 m03-pod
 ls: cannot access '/app': No such file or directory
@@ -189,11 +189,11 @@ podman logs m03-pod-web2 2>&1 | tail -n 2
 podman rm -f m03-pod-web2
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-m03-pod-web2 Exited (1) 1 second ago
-    ...
+m03-pod-web2 Exited (1) 2 seconds ago
+    self.socket.bind(self.server_address)
 OSError: [Errno 98] Address already in use
 ```
 
@@ -208,17 +208,20 @@ cat ~/m03/m03-pod.yaml
 
 **Açıklama:** `podman kube generate POD` çalışan Pod'un Kubernetes'in anladığı YAML tanımını üretir; `-f DOSYA` çıktıyı ekrana değil dosyaya yazar. (Eski Podman sürümlerinde komut `podman generate kube` idi; ders notu 5.10.)
 
-**Örnek çıktı (kısaltılmış; alanların sırası ve bazı ayrıntılar sürüme göre değişir):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; `SandboxID` değerleri kısaltıldı):**
 
 ```yaml
 # Save the output of this file and use kubectl create -f to import
 # it into Kubernetes.
 #
-# Created with podman-6.x.x
+# Created with podman-6.1.4
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-07T08:22:30Z"
+  annotations:
+    io.kubernetes.cri-o.SandboxID/m03-pod-probe: b16bf9927a37...
+    io.kubernetes.cri-o.SandboxID/m03-pod-web: b16bf9927a37...
+  creationTimestamp: "2026-12-08T07:15:34Z"
   labels:
     app: m03-pod
   name: m03-pod
@@ -229,13 +232,18 @@ spec:
     ports:
     - containerPort: 8080
       hostPort: 8080
-  - args:
+    securityContext:
+      runAsNonRoot: true
+  - command:
     - bash
     - -c
-    - while true; do echo "$(date +%T) healthz: $(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/healthz)"; sleep 5; done
+    - 'while true; do echo "$(date +%T) healthz: $(curl -s -o /dev/null -w "%{http_code}"
+      http://localhost:8080/healthz)"; sleep 5; done'
     image: registry.access.redhat.com/ubi10/ubi:10.3
     name: m03-pod-probe
 ```
+
+`annotations` altındaki `SandboxID` satırları Podman'ın kendi kaydıdır; Kubernetes'te bir anlamı yoktur. `securityContext.runAsNonRoot: true`, `hello-web:v3` image'ında `USER 1001` tanımlı olduğu için eklendi (LAB-03-06'nın emeği YAML'a da yansıdı). Uzun komut satırı YAML'da tek tırnak içinde iki satıra bölünmüştür; anlamı değişmez.
 
 YAML'ı okuyun (ayrıntılar M04'te):
 
@@ -247,7 +255,7 @@ YAML'ı okuyun (ayrıntılar M04'te):
 | `metadata.labels` | Nesneyi gruplamak ve seçmek için etiketler | Podman otomatik `app: m03-pod` ekledi |
 | `spec.containers` | Pod'daki container'ların **listesi**; her biri `-` ile başlar | `m03-pod-web` ve `m03-pod-probe` |
 | `image` | Container'ın image'ı | `podman run`'daki image adı |
-| `args` | Image'ın varsayılan komutunun yerine geçen argümanlar | `podman run`'daki `bash -c '...'` |
+| `command` | Image'ın varsayılan komutunun yerine çalışacak komut (Kubernetes'te `ENTRYPOINT`'in karşılığı; `args` ise `CMD`'nin karşılığıdır) | `podman run`'daki `bash -c '...'` |
 | `ports.containerPort` / `hostPort` | Uygulamanın portu / ana makineye yayımlanan port | `-p 8080:8080` |
 
 İnfra container'ın YAML'da **olmadığına** dikkat edin: Kubernetes onu kendisi oluşturur. Ayrıca `image: localhost/hello-web:v3` satırı, bu dosyanın bir Kubernetes cluster'ında olduğu gibi çalışmayacağını gösterir: cluster sizin makinenizdeki `localhost/` image'ını göremez; image'ın bir registry'de olması gerekir (LAB-03-05). CAP-00'da bu satırı registry adresiyle değiştireceksiniz.
@@ -263,7 +271,7 @@ podman kube play ~/m03/m03-pod.yaml
 sleep 6
 podman pod ps --filter name=m03-pod
 podman ps --pod --filter pod=m03-pod --format '{{.Names}}  {{.Status}}'
-curl -s http://localhost:8080/healthz
+curl -s http://127.0.0.1:8080/healthz
 ```
 
 **Açıklama:**
@@ -272,26 +280,27 @@ curl -s http://localhost:8080/healthz
 - `grep .` boş olmayan bir satır bulursa başarılı olur; Pod silindiyse `m03-pod yok` yazılır.
 - `podman kube play DOSYA` YAML'daki tanıma göre Pod'u ve container'ları **yeniden oluşturur**. Tek bir komutla, hiçbir `podman run` seçeneğini hatırlamadan.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; kimlikler kısaltıldı):**
 
 ```text
-m03-pod
+time="2026-12-08T07:15:45Z" level=warning msg="StopSignal SIGTERM failed to stop container m03-pod-probe in 10 seconds, resorting to SIGKILL"
+7d3e3debe706...
 m03-pod yok
 Pod:
-7c8d9e0f1a2b...
+972b1c59158e...
 Containers:
-8d9e0f1a2b3c...
-9e0f1a2b3c4d...
+e73d9e49209f...
+e1e8cf0c8df3...
 
 POD ID        NAME        STATUS      CREATED        INFRA ID      # OF CONTAINERS
-7c8d9e0f1a2b  m03-pod     Running     6 seconds ago  0f1a2b3c4d5e  3
-0f1a2b3c4d5e-infra       Up 6 seconds
-m03-pod-m03-pod-web      Up 6 seconds
-m03-pod-m03-pod-probe    Up 6 seconds
+972b1c59158e  m03-pod     Running     6 seconds ago  25c5908777a3  3
+972b1c59158e-infra  Up 6 seconds
+m03-pod-m03-pod-web  Up 6 seconds
+m03-pod-m03-pod-probe  Up 6 seconds
 ok (v3)
 ```
 
-`kube play` container adlarına Pod adını önek olarak ekler (`m03-pod-m03-pod-web`); ad biçimi doğrulanmalı.
+`podman pod rm -f` yaklaşık 10 saniye sürer ve bir uyarı yazar: probe container'ının ana süreci olan `bash` PID 1 olarak `SIGTERM`'i görmezden gelir (LAB-03-01 Adım 7a); Podman 10 saniye sonra `SIGKILL` gönderir. Aynı uyarıyı `podman kube down`'da da görürsünüz. `kube play` container adlarına Pod adını önek olarak ekler (`m03-pod-m03-pod-web`).
 
 Dosyadan oluşturduğunuz Pod'u yine dosyayla kaldırın:
 
@@ -299,7 +308,7 @@ Dosyadan oluşturduğunuz Pod'u yine dosyayla kaldırın:
 podman kube down ~/m03/m03-pod.yaml
 ```
 
-**Açıklama:** `podman kube down` dosyada tanımlı Pod'ları durdurup siler. M04'te bunun karşılığı `kubectl apply -f` ve `kubectl delete -f` olacak.
+**Açıklama:** `podman kube down` dosyada tanımlı Pod'ları durdurup siler ve `Pods stopped:`, `Pods removed:` başlıkları altında kimliklerini yazar. M04'te bunun karşılığı `kubectl apply -f` ve `kubectl delete -f` olacak.
 
 ## Doğrulama
 
@@ -326,14 +335,15 @@ podman kube down ~/m03/m03-pod.yaml
 
 | Belirti | Neden | Çözüm |
 |---|---|---|
-| `Error: ... invalid config provided: published or exposed ports must be defined when the pod is created` | `--pod` ile birlikte container'a `-p` yazıldı | Portu `podman pod create -p` ile Pod'da yayımlayın |
+| `Error: invalid config provided: published or exposed ports must be defined when the pod is created: network cannot be configured when it is shared with a pod` | `--pod` ile birlikte container'a `-p` yazıldı | Portu `podman pod create -p` ile Pod'da yayımlayın |
 | Probe logunda `healthz: 000` | `hello-web` henüz başlamadı veya çöktü | `podman logs m03-pod-web`; birkaç saniye bekleyin |
 | İkinci uygulama `Exited (1)`, logda `Address already in use` | Pod içinde aynı port iki kez dinleniyor | Beklenen davranış (Adım 4); farklı port kullanılmalı |
-| `podman kube generate` → `no such pod` | Pod adı yanlış veya Pod silinmiş | `podman pod ps -a` |
-| `podman kube play` → `pod m03-pod already exists` | Aynı adla Pod var | Önce `podman pod rm -f m03-pod` veya `podman kube down DOSYA` |
+| `podman kube generate` → `Error: name or ID "..." not found` | Pod adı yanlış veya Pod silinmiş | `podman pod ps -a` |
+| `podman kube play` → `Error: adding pod to state: name "m03-pod" is in use: pod already exists` | Aynı adla Pod var | Önce `podman pod rm -f m03-pod` veya `podman kube down DOSYA` |
 | `podman kube play` image çekmeye çalışıp `localhost/hello-web` için hata veriyor | Image yerelde yok (silinmiş) veya farklı tag | `podman images localhost/hello-web`; LAB-03-06'yı tamamlayın |
 | `unrecognized command` (`kube generate`) | Çok eski Podman | `podman generate kube` biçimini deneyin; Podman'ı güncelleyin |
-| `bind: address already in use` (Pod oluştururken) | 8080 başka container'da | `podman ps --format '{{.Names}} {{.Ports}}'` |
+| Ana makineden `curl http://localhost:8080/` boş dönüyor (`curl` çıkış kodu `56`) | `localhost` önce IPv6 `::1`'e çözülüyor; `hello-web` yalnızca IPv4 dinliyor | `http://127.0.0.1:8080/` (LAB-03-03 Adım 2'deki not) |
+| `pasta failed with exit code 1: ... Listen failed for HOST TCP port */8080: Address already in use` (Pod'a ilk container eklenirken; port Pod başlarken açılır) | 8080 ana makinede başka bir container'da veya süreçte | `podman ps --format '{{.Names}} {{.Ports}}'` |
 
 ## Temizlik
 
@@ -352,7 +362,7 @@ Beklenen: Üç liste de yalnızca başlık satırı.
 
 **YAML dosyası:** `~/m03/m03-pod.yaml` dosyasını M04'ün ilk labında Kubernetes YAML'ı ile karşılaştırmak için saklayabilirsiniz. Silmek için: `rm -f ~/m03/m03-pod.yaml`.
 
-**Pause image'ı:** Podman'ın infra container için oluşturduğu `localhost/podman-pause:...` image'ını silmeyin; Podman gerektiğinde yeniden oluşturur ama silmenin bir faydası yoktur.
+**Infra container ve ağ:** Podman 6.1.4 infra container için bir image çekmez veya oluşturmaz (Adım 1); temizlenecek ek bir image yoktur. `podman kube play` ilk kullanımda `podman-default-kube-network` adlı bir ağ oluşturur (`podman network ls`); zararsızdır ve sonraki `kube play`'ler onu yeniden kullanır. Makineyi tamamen temizlemek isterseniz: `podman network rm podman-default-kube-network`. Eski Podman sürümlerinde `localhost/podman-pause:...` adlı bir image görürseniz silmeyin; Podman gerektiğinde yeniden oluşturur.
 
 ## Challenge
 
@@ -360,9 +370,9 @@ Beklenen: Üç liste de yalnızca başlık satırı.
 2. `podman kube generate`'e `--service` seçeneği ekleyerek dosyayı yeniden üretin. Dosyaya ne eklendi? Yeni nesnenin `kind`'ı nedir ve sizce ne işe yarar? (Cevabı M04'te doğrulayacaksınız.)
 3. Pod'daki container'ların **paylaşımlı bir dizini** olması için ne gerekir? `hello-web`'in ziyaret sayacını probe container'ından okuyabilecek şekilde Pod'u (önce komutlarla) yeniden kurun.
 
-**İpucu 1:** `sleep 5` → `sleep 2`; `podman kube play --replace DOSYA` var olan Pod'u değiştirir (doğrulanmalı) ya da önce `kube down`.
+**İpucu 1:** `sleep 5` → `sleep 2`; `podman kube play --replace DOSYA` var olan Pod'u kaldırıp dosyadan yeniden oluşturur (ya da önce `kube down`).
 **İpucu 2:** `podman kube generate --service m03-pod`; çıktıda `---` ile ayrılmış ikinci bir belge arayın.
-**İpucu 3:** İki container'a aynı volume'u (`-v m03-pod-data:/app/data`) bağlayın (LAB-03-03 Challenge 2). `hello-web` UID 1001 ile yazar; volume izinleri doğrulanmalı.
+**İpucu 3:** İki container'a aynı volume'u (`-v m03-pod-data:/app/data`) bağlayın (LAB-03-03 Challenge 2). `hello-web` UID 1001 ile yazar; volume'u ilk bağlayan container hangisiyse izinler onun image'ından kopyalanır.
 
 (Çözüm: `instructor/challenge-solutions.md`)
 
@@ -380,12 +390,12 @@ Beklenen: Üç liste de yalnızca başlık satırı.
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | Podman 6.1.x / 6.2.x (beklenen); `localhost/hello-web:v3`; `ubi10/ubi:10.3` (`curl` içerdiği katman dosya listesinden doğrulandı, 2026-12-07) |
-| Kanıt | — (`evidence/LAB-03-07/` henüz yok) |
-| Açık engeller | Infra image adı (`podman-pause`) ve sürüm biçimi; Pod içinde UTS (makine adı) paylaşımının varsayılan olması; `kube generate` çıktısının tam biçimi (alan sırası, `args`/`command` ayrımı, etiketler); `kube play` ile oluşan container adları; `--pod` ile `-p` birlikte kullanıldığında hata metni; `kube play --replace` — doğrulanmalı |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3 GCP PAYG VM, rootless (prova); sahibin çalıştırması bekleniyor |
+| Ürün sürümleri | `podman-6.1.4-1.el10_3`; `localhost/hello-web:v3`; `ubi10/ubi:10.3` |
+| Kanıt | `evidence/LAB-03-07.md` (VM provası) |
+| Açık engeller | Infra container (image yok), UTS paylaşımı, `kube generate` çıktısı (`command`, `annotations`, `securityContext`), `kube play` adları, `--pod` + `-p` hata metni, `kube play --replace` ve challenge provada doğrulandı; ana makine `curl`'leri `127.0.0.1`. macOS'ta `kube play`'in yerel dosyayı Podman machine'e iletmesi; Git Bash — doğrulanmalı |
 
 ## Kaynaklar
 

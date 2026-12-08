@@ -148,7 +148,9 @@ FAILED=0
 pass() { PASSED=$((PASSED + 1)); echo "$1 PASS${2:+ ($2)}"; }
 fail() { FAILED=$((FAILED + 1)); echo "$1 FAIL${2:+ ($2)}"; }
 
-BASE_URL="http://localhost:${PORT}"
+# 127.0.0.1, not localhost: hello-web listens on IPv4 only, and with rootless
+# pasta networking "localhost" (::1 first) gets an empty reply (curl exit 56).
+BASE_URL="http://127.0.0.1:${PORT}"
 
 echo "Checking image: ${IMAGE}"
 echo "Reference (bad) image: ${BAD_IMAGE}"

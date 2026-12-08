@@ -95,10 +95,10 @@ Red Hat Certified System Administrator sınavının (EX200) güncel sürümü RH
 **GCP VM'den tarayıcıyla bakmak isterseniz:** Lablarda yayımladığınız portlara VM içinden `curl` ile erişirsiniz; bu yeterlidir. Kendi tarayıcınızda görmek isterseniz SSH tüneli açabilirsiniz (port yönlendirme, M02):
 
 ```bash
-gcloud compute ssh "$VM_NAME" --zone="$ZONE" --tunnel-through-iap -- -L 8080:localhost:8080
+gcloud compute ssh "$VM_NAME" --zone="$ZONE" --tunnel-through-iap -- -L 8080:127.0.0.1:8080
 ```
 
-**Açıklama:** `--` işaretinden sonrası doğrudan `ssh` komutuna geçer. `-L 8080:localhost:8080`, kendi bilgisayarınızdaki 8080 numaralı portu VM'in `localhost:8080` adresine bağlar. Tünel açıkken tarayıcınızda `http://localhost:8080` adresi VM'deki container'a gider. VM'in güvenlik duvarında port açmanız **gerekmez** ve açmamalısınız.
+**Açıklama:** `--` işaretinden sonrası doğrudan `ssh` komutuna geçer. `-L 8080:127.0.0.1:8080`, kendi bilgisayarınızdaki 8080 numaralı portu VM'in `127.0.0.1:8080` adresine bağlar. Hedefi `localhost` yazmayın: VM tarafında `localhost` önce IPv6 `::1`'e gider ve yalnızca IPv4 dinleyen uygulamalarda (`hello-web`, `python3 -m http.server`) tünel boş yanıt döner (VM provasında `curl` çıkış kodu `52`; bölüm 5.6'daki not). Tünel açıkken tarayıcınızda `http://localhost:8080` adresi VM'deki container'a gider. VM'in güvenlik duvarında port açmanız **gerekmez** ve açmamalısınız.
 
 ### 3.2 Ortak ön kontrol
 
@@ -118,16 +118,16 @@ grep "^$(id -un):" /etc/subuid /etc/subgid
 - `podman info --format '...'` uzun `podman info` çıktısından yalnızca üç alanı seçer. `{{.Host.Security.Rootless}}` gibi ifadeler **Go şablonudur** (Go template): Podman'ın iç veri yapısındaki bir alanı adıyla seçer. Kursta `--format` seçeneğini sık kullanacağız.
 - Son komut, kullanıcınıza ait **alt kullanıcı kimliği aralığını** (subordinate UID/GID) gösterir. Rootless Podman, container içindeki kullanıcıları bu aralığa eşler (bölüm 5.8). `$(id -un)` kullanıcı adınızı yerine koyar.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-podman version 6.1.1
+podman version 6.1.4
 rootless=true cgroup=v2 runtime=crun
-/etc/subuid:ogrenci:524288:65536
-/etc/subgid:ogrenci:524288:65536
+/etc/subuid:kullaniciadi:524288:65536
+/etc/subgid:kullaniciadi:524288:65536
 ```
 
-Beklenen: `rootless=true`; `cgroup=v2`; `/etc/subuid` ve `/etc/subgid` dosyalarında kullanıcınız için birer satır. Sürüm numarası ve aralık değerleri sizde farklı olabilir. RHEL 10.3'ün Podman 6.1 serisiyle geldiği bir RHEL türevinin sürüm notlarından okunmuştur; RHEL'in kendi sürüm notlarından **doğrulanmalı**. Kendi sürümünüzü bu komutla görürsünüz.
+Beklenen: `rootless=true`; `cgroup=v2`; `/etc/subuid` ve `/etc/subgid` dosyalarında kullanıcınız için birer satır. Sürüm numarası ve aralık değerleri sizde farklı olabilir. RHEL 10.3 GCP PAYG image'ında `podman-6.1.4-1.el10_3` paketi kuruluydu (VM provası, 2026-12-08). Kendi sürümünüzü bu komutla görürsünüz.
 
 > **Uyarı — `/etc/subuid` boşsa:** Son komut hiçbir şey yazmıyorsa rootless Podman image çekerken `potentially insufficient UIDs or GIDs available in user namespace` hatası verir. Kullanıcı `useradd` ile oluşturulduğunda bu satırlar normalde otomatik eklenir. GCP'de **OS Login** kullanılıyorsa kullanıcınız `/etc/passwd`'de değil, ağ üzerinden (NSS) tanımlıdır; bu durumda satırlar eklenmeyebilir ve `usermod --add-subuids` da "kullanıcı yok" benzeri bir hatayla başarısız olur (doğrulanmalı). Önce mevcut aralıklara bakın, sonra kendinize **çakışmayan** bir aralığı elle ekleyin:
 
@@ -288,7 +288,7 @@ ps -ef | grep '[s]leep 600'
 podman rm -f m03-sleep
 ```
 
-**Açıklama:** İlk komut arka planda (`-d`) `sleep 600` çalıştıran bir container başlatır. İkinci komut container'ın içinde PID 1'in adını okur: `sleep` görürsünüz. (UBI image'ında `ps` komutu kurulu değildir; çekirdeğin `/proc` altındaki sanal dosyaları aynı bilgiyi verir, M01.) Üçüncü komut aynı süreci Podman'ın gözünden gösterir: `user` container içindeki kullanıcı, `huser` ana makinedeki karşılığıdır. Dördüncü komut ana makinedeki süreç listesinde aynı süreci arar; PID burada **1 değildir**. (macOS/Windows'ta bu son komut sizin bilgisayarınızda bir şey bulmaz, çünkü süreç Podman machine'de çalışır; `podman machine ssh "ps -ef | grep '[s]leep 600'"` ile bakabilirsiniz.) Aynı süreç, iki farklı PID: işte PID namespace'i. Son komut container'ı siler. Bu gözlemi LAB-03-01'de ayrıntılı yapacaksınız.
+**Açıklama:** İlk komut arka planda (`-d`) `sleep 600` çalıştıran bir container başlatır. İkinci komut container'ın içinde PID 1'in adını okur: `sleep` görürsünüz. (UBI image'ında `ps` komutu kurulu değildir; çekirdeğin `/proc` altındaki sanal dosyaları aynı bilgiyi verir, M01.) Üçüncü komut aynı süreci Podman'ın gözünden gösterir: `user` container içindeki kullanıcı, `huser` ana makinedeki karşılığıdır. Dördüncü komut ana makinedeki süreç listesinde aynı süreci arar; PID burada **1 değildir**. (RHEL 10'da `sleep` gibi temel araçlar tek bir `coreutils` programına bağlıdır; `podman top` ve `ps` satırı bu yüzden `/usr/bin/coreutils --coreutils-prog-shebang=sleep /usr/bin/sleep 600` biçimindedir.) (macOS/Windows'ta bu son komut sizin bilgisayarınızda bir şey bulmaz, çünkü süreç Podman machine'de çalışır; `podman machine ssh "ps -ef | grep '[s]leep 600'"` ile bakabilirsiniz.) Aynı süreç, iki farklı PID: işte PID namespace'i. Son komut container'ı siler. Bu gözlemi LAB-03-01'de ayrıntılı yapacaksınız.
 
 ### 5.3 Image, katman ve tag
 
@@ -382,13 +382,19 @@ Bu yüzden `registries.conf`'ta `short-name-mode` ayarı vardır:
 | `permissive` | Terminal varsa sorar; yoksa listedeki registry'leri sırayla dener. Ayar boşsa varsayılan budur. |
 | `disabled` | Sormadan listedeki registry'leri sırayla dener. |
 
-RHEL'de bu ayarın `enforcing` olarak geldiği bilinir; kendi sisteminizde kontrol edin (doğrulanmalı):
+RHEL'de bu ayar `enforcing` olarak gelir; kendi sisteminizde kontrol edin:
 
 ```bash
 grep -rh 'short-name-mode' /etc/containers/ /usr/share/containers/ 2>/dev/null
 ```
 
-**Açıklama:** `grep -r` dizinleri alt dizinleriyle tarar, `-h` dosya adlarını yazmaz. Podman 6 ile birlikte dağıtımın varsayılan yapılandırma dosyaları `/etc/containers`'tan `/usr/share/containers`'a taşındı; sizin `/etc/containers` altındaki değişiklikleriniz önceliklidir (RHEL türevi sürüm notları; RHEL için doğrulanmalı). Bu yüzden iki dizine birden bakıyoruz. macOS/Windows'ta bu komutu `podman machine ssh` ile Podman machine içinde çalıştırın.
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
+
+```text
+short-name-mode="enforcing"
+```
+
+**Açıklama:** `grep -r` dizinleri alt dizinleriyle tarar, `-h` dosya adlarını yazmaz. Podman 6 ile birlikte dağıtımın varsayılan yapılandırma dosyaları `/etc/containers`'tan `/usr/share/containers`'a taşındı; sizin `/etc/containers` altındaki değişiklikleriniz önceliklidir. Bu yüzden iki dizine birden bakıyoruz. RHEL 10.3'te (`containers-common-6.1-2.el10_3`) ayar `/usr/share/containers/registries.conf.d/00-vendor.conf` dosyasındadır; `/etc/containers/registries.conf` dosyası hiç yoktur. Terminal yokken kısa ad hatası: `Error: short-name resolution enforced but cannot prompt without a TTY`; terminalde ise Podman `? Please select an image:` diye sorar. macOS/Windows'ta bu komutu `podman machine ssh` ile Podman machine içinde çalıştırın.
 
 > **Kural:** Bu kursta image'ları **her zaman tam adla** yazacağız: `registry.access.redhat.com/ubi10/ubi:10.3`. Uzun ama belirsizlik yoktur, betiklerde de çalışır, OpenShift'te de aynı adı kullanırsınız.
 
@@ -485,7 +491,9 @@ podman run -p 8081:8080 ...
               └─────── ana makinedeki port (sizin curl ile bağlanacağınız)
 ```
 
-Sıra her zaman **önce ana makine, sonra container**'dır. Akılda tutmak için: "dışarıdan içeriye". `curl http://localhost:8081` isteği ana makinenin 8081 portuna gelir ve container'ın 8080 portuna iletilir.
+Sıra her zaman **önce ana makine, sonra container**'dır. Akılda tutmak için: "dışarıdan içeriye". `curl http://127.0.0.1:8081` isteği ana makinenin 8081 portuna gelir ve container'ın 8080 portuna iletilir.
+
+> **Not — `localhost` değil `127.0.0.1`:** Rootless Podman'ın varsayılan ağ aracı `pasta`, ana makinede yayımlanan portu hem IPv4 hem IPv6 için dinler ve isteği container'a aynı protokolle iletir. `localhost` önce IPv6 adresi `::1`'e çözülür. Container'daki uygulama yalnızca IPv4 dinliyorsa (bu modüldeki `hello-web` ve `python3 -m http.server` örnekleri) bağlantı kabul edilip hemen kapanır ve `curl` boş döner (çıkış kodu `56`; `curl` IPv4'e geçmez). Apache (`httpd-24`) ve registry image'ı iki protokolü de dinlediği için onlarda `localhost` çalışır. Lablarda tutarlılık için Python sunucularına hep `127.0.0.1` ile bağlanırız (RHEL 10.3 GCP VM provasında gözlendi, 2026-12-08; ayrıntı LAB-03-03 Adım 2).
 
 | Yazım | Anlamı |
 |---|---|
@@ -651,7 +659,7 @@ Yani container içinde `id` komutu `uid=0(root)` yazsa da ana makinede o süreç
 Rootless çalışmanın pratik sonuçları:
 
 - **Image'lar ve container'lar kullanıcıya özeldir.** Rootless image'larınız `~/.local/share/containers/storage` altındadır. `sudo podman images` başka (root'un) bir listeyi gösterir. "Image'ım kayboldu" diyen öğrencilerin çoğu bir kez `sudo podman`, bir kez `podman` çalıştırmıştır.
-- **1024 altı portlar:** Linux'ta normal kullanıcılar 1024'ün altındaki portları dinleyemez (`net.ipv4.ip_unprivileged_port_start`, varsayılan 1024). Bu yüzden rootless Podman'da `-p 80:8080` hata verir. Varsayılan rootless ağ kipinde (`pasta`) portu `pasta` aracı kendisi açar ve hata `Error: pasta failed with exit code 1: Failed to bind port 80 (Permission denied) ...` benzeri bir satırdır (tam metin doğrulanmalı). Container'ı kullanıcı tanımlı bir köprü ağına (`podman network create` ile oluşturulan ağ) bağladığınızda ise portu `rootlessport` açar ve hata `rootlessport cannot expose privileged port 80 ...` olur. Çözüm her iki durumda da yüksek bir port kullanmaktır (`-p 8080:8080`). Bu ayarı değiştirmek mümkündür ama sistem genelinde bir güvenlik ayarıdır; lablarda yapmayacağız. macOS'ta Podman machine ile davranış farklı olabilir (doğrulanmalı).
+- **1024 altı portlar:** Linux'ta normal kullanıcılar 1024'ün altındaki portları dinleyemez (`net.ipv4.ip_unprivileged_port_start`, varsayılan 1024). Bu yüzden rootless Podman'da `-p 80:8080` hata verir. Varsayılan rootless ağ kipinde (`pasta`) portu `pasta` aracı kendisi açar ve hata şudur: `Error: pasta failed with exit code 1:` ardından `Listen failed for HOST TCP port */80: Permission denied` ve `Couldn't listen on requested ports`. Container'ı kullanıcı tanımlı bir köprü ağına (`podman network create` ile oluşturulan ağ) bağladığınızda ise portu `rootlessport` açar ve hata `Error: rootlessport cannot expose privileged port 80, you can add 'net.ipv4.ip_unprivileged_port_start=80' to /etc/sysctl.conf (currently 1024), or choose a larger port number (>= 1024): listen tcp :80: bind: permission denied` olur (iki metin de RHEL 10.3 GCP VM provasından, 2026-12-08). Çözüm her iki durumda da yüksek bir port kullanmaktır (`-p 8080:8080`). Bu ayarı değiştirmek mümkündür ama sistem genelinde bir güvenlik ayarıdır; lablarda yapmayacağız. macOS'ta Podman machine ile davranış farklı olabilir (doğrulanmalı).
 - **Ağ:** Rootless container'ların ağ bağlantısı varsayılan olarak kullanıcı alanında çalışan `pasta` aracıyla sağlanır; `-p` ile yayımlanan portları da `pasta` dinler ve istemcinin gerçek kaynak adresini container'a iletir. Bu yüzden uygulama loglarında gördüğünüz istemci adresi ortama göre değişir. (Eski `slirp4netns` desteği Podman 6'da kaldırıldı.)
 - **Kalıcılık:** Rootless container'lar oturumunuza bağlı süreçlerdir. SSH oturumunu kapattığınızda container'ların çalışmaya devam edip etmemesi `systemd` oturum ayarlarına bağlıdır (`loginctl enable-linger`; ayrıntısı M11). Lablar oturum içinde biter.
 
@@ -697,7 +705,7 @@ Red Hat'in **UBI** (Universal Base Image) image'ları RHEL paketlerinden oluşur
 
 Boyutlar ve içerik bilgisi registry'deki `10.3` image'larının katmanlarından okunmuştur (2026-12-07, yalnızca amd64). `podman images`'ın göstereceği boyut biraz farklı olabilir. Dört image da `amd64` ve `arm64` için yayımlanmaktadır.
 
-> **Not:** UBI'nın kendi paket deposu, RHEL paketlerinin bir alt kümesini içerir ve abonelik gerektirmez. Abonelikli bir RHEL makinesinde build yaptığınızda container'a makinenin abonelik depoları da açılabilir; ama yalnızca UBI depolarından kurulan paketlerle oluşturulan image'ı serbestçe dağıtabilirsiniz. GCP PAYG (RHUI) makinesinde build sırasında yalnızca UBI depolarının kullanılması beklenir (doğrulanmalı).
+> **Not:** UBI'nın kendi paket deposu, RHEL paketlerinin bir alt kümesini içerir ve abonelik gerektirmez. Abonelikli bir RHEL makinesinde build yaptığınızda container'a makinenin abonelik depoları da açılabilir; ama yalnızca UBI depolarından kurulan paketlerle oluşturulan image'ı serbestçe dağıtabilirsiniz. GCP PAYG (RHUI) makinesinde build sırasında yalnızca UBI depoları kullanıldı; build çıktısındaki `subscription-manager` uyarısı zararsızdır (RHEL 10.3 GCP VM provası, 2026-12-08; LAB-03-04).
 
 #### Çok aşamalı build
 
@@ -721,7 +729,7 @@ Okuma: `ubi-micro`'da paket yöneticisi yoktur. Bu yüzden `ubi-micro`'nun dosya
 
 Neden boş bir dizine değil de `ubi-micro`'nun kopyasına kuruyoruz? Her RHEL tabanlı image'da, içindeki paketlerin listesini tutan bir RPM veritabanı vardır (`/usr/lib/sysimage/rpm/rpmdb.sqlite`). Boş bir dizine kurup sonucu `ubi-micro`'nun üstüne kopyalasaydınız, yeni veritabanı `ubi-micro`'nunkinin **üzerine yazılırdı**: image'da `ubi-micro`'dan gelen paketler dururken veritabanı yalnızca sonradan kurulanları bilirdi ve güvenlik tarayıcıları (M33) bu paketleri göremezdi. `ubi-micro`'nun kopyasına kurunca `dnf` mevcut paketleri tanır, yalnızca eksikleri ekler ve veritabanı eksiksiz kalır. Ayrıca `--setopt=reposdir=/etc/yum.repos.d` build image'ındaki depo tanımlarını, yani UBI depolarını kullandırır; yalnızca UBI depolarından gelen paketlerle oluşturulan image serbestçe dağıtılabilir (yukarıdaki not; abonelikli makinedeki ek depolar için doğrulanmalı).
 
-Yöntem, Red Hat'in RHEL 10 belgesindeki "Using the UBI micro images" anlatımını izler (bölüm 15). Red Hat'in örneğinde son aşama `FROM micro` (ilk aşamanın adı) diye yazılır; biz aynı image'ı tam adıyla yazıyoruz, çünkü LAB-03-08'deki kontrol her `FROM` satırında sürüm tag'i arar. İkisi aynı image'dır. Tam hali LAB-03-06'da; gerçek bir ortamda henüz build edilmedi (doğrulanmalı).
+Yöntem, Red Hat'in RHEL 10 belgesindeki "Using the UBI micro images" anlatımını izler (bölüm 15). Red Hat'in örneğinde son aşama `FROM micro` (ilk aşamanın adı) diye yazılır; biz aynı image'ı tam adıyla yazıyoruz, çünkü LAB-03-08'deki kontrol her `FROM` satırında sürüm tag'i arar. İkisi aynı image'dır. Tam hali LAB-03-06'da; RHEL 10.3 GCP VM provasında (2026-12-08) sorunsuz build edildi: 27 paket kuruldu, son image 123 MB, RPM veritabanında 53 paket (`ubi-micro`'nun 26'sı dahil).
 
 #### Kontrol listesi
 
@@ -857,7 +865,7 @@ flowchart LR
 
 | Ortam | Durum | Not |
 |---|---|---|
-| RHEL 10 (GCP PAYG VM, yerel VM), rootless Podman | Ana hedef | `container-tools` RHEL depolarından (GCP'de RHUI) kurulur. RHEL 10.3'teki Podman sürümü 6.1 serisi olarak bekleniyor (RHEL türevi sürüm notları; doğrulanmalı). Durum: `DOCUMENTED`. |
+| RHEL 10 (GCP PAYG VM, yerel VM), rootless Podman | Ana hedef | `container-tools` RHEL depolarından (GCP'de RHUI) kurulur. RHEL 10.3'te `podman-6.1.4-1.el10_3` (GCP PAYG VM, 2026-12-08). Durum: `DOCUMENTED` · VM provası yapıldı. |
 | RHEL 9 | Uyumlu (beklenen) | Podman 5.x. Komutlar aynıdır; UBI 9 image'ları da vardır ama lablar UBI 10 kullanır. |
 | Fedora, CentOS Stream, AlmaLinux, Rocky Linux 10 | Uyumlu (beklenen) | Doğrulanmadı. |
 | Ubuntu / Debian | Kısmen | Depodaki Podman sürümü eski olabilir; SELinux yerine AppArmor vardır, `:Z` etkisizdir. |
@@ -875,10 +883,10 @@ flowchart LR
 |---|---|---|
 | Podman güncel sürüm | v6.2.1; bakım çizgisi v5.8.11 | GitHub sürüm sayfası, `versions.yaml` (2026-12-07) |
 | RHEL 10.1'deki Podman | 5.6 | Red Hat Jira RHEL-88463 (arama sonucu özeti) |
-| RHEL 10.3'teki Podman | 6.1.x (beklenen) | AlmaLinux 10.3 sürüm notları (RHEL 10.3 uyumlu türev); **doğrulanmalı** |
+| RHEL 10.3'teki Podman | `podman-6.1.4-1.el10_3` (Buildah 1.45.2, `crun` 1.30.1, `conmon` 2.2.1) | RHEL 10.3 GCP PAYG VM'de `rpm -q` (2026-12-08) |
 | Podman 6'da kaldırılanlar | cgroup v1, CNI, iptables, `slirp4netns`, BoltDB, Intel Mac, Windows 10 | Podman v6.0.0 sürüm notları |
 | Podman 6 davranış değişikliği | `podman volume prune` varsayılan olarak yalnızca **adsız** (anonymous) volume'ları siler; adlandırılmışlar için `--all` | Sürüm notları ve `podman-volume-prune(1)` |
-| Yapılandırma yeri | Dağıtım varsayılanları `/usr/share/containers`'a taşındı; `/etc/containers` yerel ayar için | AlmaLinux 10.3 notları (`containers-common` 6.1); RHEL için doğrulanmalı |
+| Yapılandırma yeri | Dağıtım varsayılanları `/usr/share/containers`'a taşındı; `/etc/containers` yerel ayar için | RHEL 10.3 GCP VM'de doğrulandı (`containers-common-6.1-2.el10_3`; `short-name-mode` `/usr/share/containers/registries.conf.d/00-vendor.conf` içinde, 2026-12-08) |
 | `podman kube generate` | Güncel ad; `podman generate kube` alt komut olarak listelenir | podman.io belgeleri |
 | UBI 10 tag'leri | `10.0`, `10.1`, `10.2`, `10.3`, `latest` (`latest` = `10.3`, 2026-12-07) | `registry.access.redhat.com` tag listesi ve manifest digest'leri |
 
@@ -993,13 +1001,15 @@ Bu modülde her şey elle yapılır; "önce elle, sonra otomasyon" ilkesi. İki 
 | `cannot remove container ... as it is running` | Çalışan container silinmeye çalışıldı | `podman ps` | Önce `podman stop`, sonra `podman rm`; ya da `podman rm -f` |
 | Container başlıyor ve hemen `Exited (0)` | Ana süreç işini bitirdi (ör. `bash` terminalsiz başladı, `echo`) | `podman ps -a`, `podman inspect --format '{{.Config.Cmd}}'` | Uzun süren bir süreç çalıştırın veya etkileşimli için `-it` kullanın |
 | Container hemen `Exited (1)` veya başka hata kodu | Uygulama hatası | `podman logs AD` | Log'daki ilk hatayı düzeltin |
-| `Error: short-name "ubi" did not resolve to an alias and no containers-registries.conf(5) was found` / `short-name resolution enforced but cannot prompt without a TTY` | Kısa image adı | — | Tam adı yazın: `registry.access.redhat.com/ubi10/ubi:10.3` |
+| `Error: short-name resolution enforced but cannot prompt without a TTY` (betikte) veya `? Please select an image:` sorusu (terminalde) | Kısa image adı | — | Tam adı yazın: `registry.access.redhat.com/ubi10/ubi:10.3` |
 | `manifest unknown` / `name unknown` | Image adı veya tag yanlış | `podman search --list-tags REGISTRY/DEPO` | Doğru tag'i seçin |
 | `toomanyrequests` | Registry hız sınırı (Docker Hub) | — | Başka registry'deki eşdeğer image'ı kullanın veya giriş yapın |
 | Bind mount: container içinde `Permission denied` (RHEL) | SELinux etiketi | `ls -Z ~/m03/site`, `sudo ausearch -m avc -ts recent` | `:Z` ekleyin (yalnızca lab dizinine) |
 | Bind mount: dosyaları görüyor ama **yazamıyor** | Container içindeki UID (ör. 1001) ana makinede sizin UID'nize eşlenmiyor | `podman exec AD id`, `podman unshare ls -ln ~/m03/site` | Lab için `podman unshare chown` veya `--userns=keep-id` (ileri konu; LAB-03-03 notu) |
 | macOS: `lsetxattr ... operation not supported` | macOS dosyasında SELinux etiketi ayarlanamıyor | — | `:Z`'yi kaldırın |
-| `Error: pasta failed with exit code 1: Failed to bind port 80 (Permission denied) ...` (varsayılan ağ) veya `rootlessport cannot expose privileged port 80` (kullanıcı tanımlı köprü ağı); tam metin doğrulanmalı | Rootless'ta 1024 altı port | `cat /proc/sys/net/ipv4/ip_unprivileged_port_start` | `-p 8080:...` gibi yüksek port |
+| `Error: pasta failed with exit code 1: Listen failed for HOST TCP port */80: Permission denied` (varsayılan ağ) veya `Error: rootlessport cannot expose privileged port 80, ...` (kullanıcı tanımlı köprü ağı) | Rootless'ta 1024 altı port | `cat /proc/sys/net/ipv4/ip_unprivileged_port_start` | `-p 8080:...` gibi yüksek port |
+| `Error: pasta failed with exit code 1: Listen failed for HOST TCP port */8080: Address already in use` | Ana makinedeki port başka bir container'da veya süreçte | `podman ps --format '{{.Names}} {{.Ports}}'` | Diğer container'ı silin veya başka port seçin |
+| `curl http://localhost:PORT/` boş dönüyor (çıkış kodu `56`), container `Up` | `localhost` önce IPv6 `::1`'e gidiyor; uygulama yalnızca IPv4 dinliyor | `curl -s http://127.0.0.1:PORT/` | `127.0.0.1` kullanın (bölüm 5.6'daki not) |
 | `Cannot connect to Podman. Please verify your connection to the Linux system...` (macOS/Windows) | Podman machine çalışmıyor | `podman machine list` | `podman machine start` |
 | `potentially insufficient UIDs or GIDs available in user namespace` | `/etc/subuid`/`/etc/subgid` girişi yok | `grep "^$(id -un):" /etc/subuid /etc/subgid` | Yerel kullanıcı için: `sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 $(id -un)` ve `podman system migrate`. GCP OS Login kullanıcısında `usermod` başarısız olur (kullanıcı `/etc/passwd`'de değil); önce `cat /etc/subuid` ile mevcut aralıklara bakıp çakışmayan bir aralığı elle ekleyin: `echo "$(id -un):524288:65536" \| sudo tee -a /etc/subuid /etc/subgid`, ardından `podman system migrate` (bölüm 3.2; OS Login'de doğrulanmalı). |
 | `podman images` image'ımı göstermiyor | Image'ı `sudo podman` ile oluşturdunuz (veya tersi) | `sudo podman images` | Hep aynı kullanıcıyla çalışın; lablarda `sudo`'suz |
@@ -1107,4 +1117,4 @@ Doğrulama tarihi: 2026-12-07. docs.redhat.com sayfalarının bir kısmı otomat
 - [ ] `applications/hello-web` referans kopyası repoya eklendi ve lab metniyle aynı
 - [ ] Slayt taslağı, quiz, hızlı not sayfası ve eğitmen notları üretildi
 - [ ] Teknik inceleme ve dil incelemesi yapıldı
-- **Durum:** `DOCUMENTED`
+- **Durum:** `DOCUMENTED` · VM provası: LAB-03-01…08 RHEL 10.3 GCP VM'de prova edildi (2026-12-08); LAB-03-05 kısmen (quay.io adımları hesap gerektirdiği için çalıştırılmadı). Kanıt: `evidence/LAB-03-NN.md`. Sahibin kendi çalıştırması bekleniyor.

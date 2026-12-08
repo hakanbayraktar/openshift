@@ -2,7 +2,7 @@
 
 Bu dosya, M03'teki lab challenge'larının (LAB-03-01 … LAB-03-08) örnek çözümlerini, LAB-03-03'teki ders içi tablonun ve ders notundaki gerçek hayat senaryosunun cevaplarını, LAB-03-08'in tam çözümünü (düzeltilmiş `Containerfile`) ve değerlendirmede bakılacak noktaları içerir. Öğrencilerle paylaşılmaz; önce lablardaki ipuçlarını kullanmalarını isteyin.
 
-Bütün çıktılar **örnek çıktıdır**; gerçek bir Podman kurulumunda çalıştırılarak alınmamıştır (durum: DOCUMENTED). "Doğrulanmalı" diye işaretlenen maddeler ilk gerçek çalıştırmada kontrol edilip `field-notes.md`'ye yazılmalıdır.
+Çıktıların çoğu RHEL 10.3 GCP VM provasında (rootless Podman 6.1.4, 2026-12-08) alınmış **gerçek çıktıdır** ve başlığında öyle yazar; başlığında "Örnek çıktı" yazanlar hâlâ örnektir. Durum: DOCUMENTED (sahibin kendi çalıştırması bekleniyor). "Doğrulanmalı" diye işaretlenen maddeler ilk gerçek çalıştırmada kontrol edilip `field-notes.md`'ye yazılmalıdır.
 
 > **Not:** README'de numaralı bir alıştırma seti yoktur. Ders notundaki düşünme soruları bölüm 9'da (README 12 senaryosu), LAB-03-03 Adım 7'deki "Hangisi ne zaman?" tablosu bölüm 3'te cevaplanmıştır.
 
@@ -97,7 +97,7 @@ PID         USER        HUSER       COMMAND
 podman machine ssh "ps -o pid,user,cmd -p $(podman inspect --format '{{.State.Pid}}' m03-web)"
 ```
 
-**Doğrulanmalı:** `USER` sütunundaki değerin `/etc/subuid` başlangıcı + 1000 olması (RHEL 10.3, rootless).
+**VM provası (RHEL 10.3, GCP VM, 2026-12-08):** `/etc/subuid` başlangıcı `524288` olan kullanıcıda `ps` çıktısındaki `USER` değeri `525288` (= 524288 + 1000) çıktı; Görev 1 ve 2'nin çıktıları da yukarıdakilerle aynı biçimdeydi.
 
 ---
 
@@ -111,7 +111,21 @@ Lab ipucundaki yol:
 podman images --sort size --format 'table {{.Repository}}:{{.Tag}}\t{{.Size}}'
 ```
 
-**Açıklama:** `--sort size` listeyi boyuta göre sıralar. Sıralamanın yönü (küçükten büyüğe mi, büyükten küçüğe mi) **doğrulanmalı**. Ters çıkarsa ya da kesin bir sıralama istenirse bayt cinsinden boyutla `sort -n` kullanın:
+**Açıklama:** `--sort size` listeyi boyuta göre **küçükten büyüğe** sıralar (Podman 6.1.4'te provada doğrulandı).
+
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; temizlikten önce):**
+
+```text
+REPOSITORY:TAG                                     SIZE
+registry.access.redhat.com/ubi10/ubi-micro:10.3    24.4 MB
+registry.access.redhat.com/ubi10/ubi-minimal:10.3  88 MB
+registry.access.redhat.com/ubi10/ubi:latest        220 MB
+localhost/benim-ubi:deneme                         220 MB
+registry.access.redhat.com/ubi10/ubi:10.3          220 MB
+registry.access.redhat.com/ubi10/httpd-24:10.3     286 MB
+```
+
+Kesin, bayt cinsinden bir sıralama istenirse `sort -n` kullanın:
 
 ```bash
 podman images -q | sort -u | xargs podman image inspect --format '{{.Size}} {{.RepoTags}}' | sort -n
@@ -119,16 +133,16 @@ podman images -q | sort -u | xargs podman image inspect --format '{{.Size}} {{.R
 
 **Açıklama:** `podman images -q` yalnızca IMAGE ID'leri yazar; aynı image'ın birden fazla tag'i varsa ID tekrarlanır, `sort -u` tekrarı atar. `xargs` ID'leri `podman image inspect`'e argüman olarak verir. `.Size` bayt cinsindendir; `sort -n` sayısal sıralar. `podman images`'ın `SIZE` sütunu ("24.3 MB") birim ve boşluk içerdiği için doğrudan `sort -n` ile sıralanamaz.
 
-**Örnek çıktı (ikinci komut, amd64):**
+**Gerçek çıktı (ikinci komut; RHEL 10.3, GCP VM, amd64, 2026-12-08):**
 
 ```text
-24300000 [registry.access.redhat.com/ubi10/ubi-micro:10.3]
-88000000 [registry.access.redhat.com/ubi10/ubi-minimal:10.3]
-221000000 [registry.access.redhat.com/ubi10/ubi:10.3 registry.access.redhat.com/ubi10/ubi:latest localhost/benim-ubi:deneme]
-288000000 [registry.access.redhat.com/ubi10/httpd-24:10.3]
+24371361 [registry.access.redhat.com/ubi10/ubi-micro:10.3]
+87957404 [registry.access.redhat.com/ubi10/ubi-minimal:10.3]
+220411939 [registry.access.redhat.com/ubi10/ubi:latest localhost/benim-ubi:deneme registry.access.redhat.com/ubi10/ubi:10.3]
+285702091 [registry.access.redhat.com/ubi10/httpd-24:10.3]
 ```
 
-(Sayılar yuvarlanmış örnek değerlerdir; temizlikten önce yapıldıysa `ubi` satırında üç tag görünür.)
+(Temizlikten önce yapıldığı için `ubi` satırında üç tag görünür.)
 
 ### Görev 2 — `httpd-24`'ün çalışma dizini ve ortam değişkenleri (çalıştırmadan)
 
@@ -139,14 +153,25 @@ podman image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' regist
 
 **Açıklama:** `podman image inspect` image'ın meta verisini okur; container başlatmaz. `{{range .Config.Env}}{{println .}}{{end}}` listedeki her değişkeni ayrı bir satıra yazar (tek satırlık `{{.Config.Env}}` da kabul edilir).
 
-**Örnek çıktı (kısaltılmış; değişkenlerin tam listesi doğrulanmalı):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; kısaltılmış):**
 
 ```text
 workdir=/opt/app-root/src
-PATH=...
 container=oci
+VERSION=10
+STI_SCRIPTS_URL=image:///usr/libexec/s2i
+STI_SCRIPTS_PATH=/usr/libexec/s2i
+APP_ROOT=/opt/app-root
+HOME=/opt/app-root/src
+PATH=/opt/app-root/src/bin:/opt/app-root/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+PLATFORM=el10
+HTTPD_VERSION=2.4
 ...
+HTTPD_DATA_PATH=/var/www
+HTTPD_LOG_PATH=/var/log/httpd
 ```
+
+Provada toplam 27 değişken listelendi.
 
 `workdir` değeri LAB-03-02 Adım 5'teki çıktıyla aynı olmalıdır. Öğrencinin bulduğu değişken listesi image'dan okunduğu sürece doğrudur; tek tek ezberletmeyin.
 
@@ -158,7 +183,7 @@ podman search --list-tags --limit 1000 registry.access.redhat.com/ubi10/ubi-mini
 
 **Açıklama:** Adım 2'deki komutun aynısı; `grep -c` eşleşen satırları sayar. Desen `latest`'i ve zaman damgalı tag'leri (`10.3-1794483856`) dışarıda bırakır: `$` satır sonunu ister, zaman damgalı tag'lerde `.3`'ten sonra `-` gelir.
 
-**Beklenen:** 2026-12-07 itibarıyla `ubi10/ubi` deposunda `10.0`–`10.3` bulunuyordu (README 7). `ubi-minimal` için de **4** beklenir; doğrulanmalı. Daha sonra yapılan derslerde sayı artmış olabilir; öğrencinin sayısını kendi komut çıktısıyla karşılaştırın.
+**Beklenen:** **4** (`10.0`–`10.3`; VM provası, 2026-12-08). `ubi-minimal` deposunda bu tarihte ~2400 tag vardı; sürüm tag'leri alfabetik sırada önde geldiği için `--limit 1000` yeterlidir. Daha sonra yapılan derslerde sayı artmış olabilir; öğrencinin sayısını kendi komut çıktısıyla karşılaştırın.
 
 ### Görev 4 (ileri) — `ubi-minimal:latest` ile `ubi-minimal:10.3` aynı image dizinini mi gösteriyor?
 
@@ -173,18 +198,18 @@ diff -q /tmp/m03-latest.json /tmp/m03-103.json && echo "AYNI image dizini" || ec
 rm -f /tmp/m03-latest.json /tmp/m03-103.json
 ```
 
-**Açıklama:** `podman manifest inspect` registry'deki manifesti (çok mimarili image'larda image dizinini) JSON olarak yazar. İki tag aynı dizini gösteriyorsa içerik aynıdır. Podman'ın bu komutla uzak bir adı okuyabildiği doğrulanmalı.
+**Açıklama:** `podman manifest inspect` registry'deki manifesti (çok mimarili image'larda image dizinini) JSON olarak yazar; image indirmez. İki tag aynı dizini gösteriyorsa içerik aynıdır. VM provasında (2026-12-08) uzak adı okudu: çıktı `"mediaType": "application/vnd.oci.image.index.v1+json"` ile başlayan bir image dizini ve `diff` sonucu `AYNI image dizini` oldu.
 
-**Yol B — Skopeo ile özet hesaplama (RHEL'de `container-tools` ile gelir):**
+**Yol B — Skopeo ile özet hesaplama (RHEL'de `container-tools` ile gelir; yalnızca `podman` paketi kuruluysa `sudo dnf install -y skopeo`):**
 
 ```bash
 skopeo inspect --raw docker://registry.access.redhat.com/ubi10/ubi-minimal:latest | sha256sum
 skopeo inspect --raw docker://registry.access.redhat.com/ubi10/ubi-minimal:10.3 | sha256sum
 ```
 
-**Açıklama:** `--raw` manifesti olduğu gibi yazar; manifestin baytlarının SHA-256 özeti, registry'deki digest'tir (OCI kuralı). İki satır aynıysa iki tag aynı image dizinini gösterir. Skopeo çıktının sonuna yeni satır ekliyorsa özet registry digest'iyle birebir aynı olmaz ama iki satırın karşılaştırması yine geçerlidir (doğrulanmalı). macOS'ta Skopeo kurulu değilse Yol A'yı kullanın.
+**Açıklama:** `--raw` manifesti olduğu gibi yazar; manifestin baytlarının SHA-256 özeti, registry'deki digest'tir (OCI kuralı). İki satır aynıysa iki tag aynı image dizinini gösterir. Skopeo çıktının sonuna yeni satır ekliyorsa özet registry digest'iyle birebir aynı olmaz ama iki satırın karşılaştırması yine geçerlidir (doğrulanmalı; prova VM'inde yalnızca `podman` paketi kurulu olduğu için Yol B denenmedi). macOS'ta Skopeo kurulu değilse Yol A'yı kullanın.
 
-**Beklenen:** 2026-12-07 itibarıyla `ubi10/ubi:latest` ile `ubi10/ubi:10.3` aynı digest'i gösteriyordu (README 5.3). `ubi-minimal` için de aynısı beklenir; doğrulanmalı. RHEL 10.4 yayımlandıktan sonra yapılan derslerde **farklı** çıkması beklenir; bu, `latest` tuzağını canlı göstermek için iyi bir fırsattır.
+**Beklenen:** 2026-12-07 itibarıyla `ubi10/ubi:latest` ile `ubi10/ubi:10.3` aynı digest'i gösteriyordu (README 5.3). `ubi-minimal` için de 2026-12-08 VM provasında aynıydı (Yol A: `AYNI image dizini`). RHEL 10.4 yayımlandıktan sonra yapılan derslerde **farklı** çıkması beklenir; bu, `latest` tuzağını canlı göstermek için iyi bir fırsattır.
 
 ---
 
@@ -216,7 +241,7 @@ podman rm -f -t 0 m03-local
 
 **Açıklama:** `-p IP:HOST:CONTAINER` biçiminde ilk alan, ana makinede hangi adreste dinleneceğidir. `127.0.0.1` verildiğinde port yalnızca ana makinenin kendisinden erişilebilir; aynı ağdaki başka bir makineden erişilemez.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 8000/tcp -> 127.0.0.1:8090
@@ -224,7 +249,7 @@ podman rm -f -t 0 m03-local
 m03-local
 ```
 
-**Okunacak fark:** Adım 2'de `podman port` çıktısı `0.0.0.0:8080` idi (bütün arayüzler); burada `127.0.0.1:8090`. İsteyen öğrenci `ss -tln | grep 8090` ile de görebilir (rootless'ta portu `pasta` dinler).
+**Okunacak fark:** Adım 2'de `podman port` çıktısı `0.0.0.0:8080` idi (bütün arayüzler); burada `127.0.0.1:8090`. İsteyen öğrenci `ss -tln | grep 8090` ile de görebilir (rootless'ta portu `pasta` dinler; provada `LISTEN 0 128 127.0.0.1:8090 0.0.0.0:*`). Bu durumda `curl http://localhost:8090/` da çalışır: `pasta` `::1`'de dinlemediği için `curl` IPv6 denemesi reddedilir ve IPv4'e geçer (LAB-03-03 Adım 2'deki notun tersi).
 
 **Ne zaman kullanılır:** Yerel bir veritabanını veya yönetim arayüzünü yalnızca kendi makinenize açmak istediğinizde. GCP VM'de port zaten güvenlik duvarıyla kapalıdır; ama "dışarı açmamayı" komutla da garanti etmek iyi bir alışkanlıktır.
 
@@ -238,7 +263,7 @@ podman run -d --name m03-vol -p 8080:8000 -e MESAJ="Paylasimli volume" -v m03-da
 podman run -d --name m03-writer -v m03-data:/srv/site registry.access.redhat.com/ubi10/ubi:10.3 sleep 300
 sleep 1
 podman exec m03-writer bash -c 'echo "<p>m03-writer tarafindan eklendi</p>" >> /srv/site/index.html'
-curl -s http://localhost:8080/
+curl -s http://127.0.0.1:8080/
 podman rm -f -t 0 m03-vol m03-writer
 ```
 
@@ -251,9 +276,9 @@ podman rm -f -t 0 m03-vol m03-writer
 <p>m03-writer tarafindan eklendi</p>
 ```
 
-(Volume lab temizliğinden önce duruyorsa ilk satır `Volume ilk mesaj` ve `Kalici duyuru` olur.)
+(Volume lab temizliğinden önce duruyorsa ilk satır `Volume ilk mesaj` ve `Kalici duyuru` olur; VM provasında böyleydi ve üçüncü satır olarak `m03-writer` satırı geldi.)
 
-**Not:** Adlandırılmış volume'ları iki container'ın aynı anda kullanabilmesi Podman'ın varsayılan SELinux etiketlemesine bağlıdır; RHEL'de sorunsuz olması beklenir (doğrulanmalı). Bind mount'ta aynı iş için `:z` (küçük harf, paylaşımlı) gerekir; `:Z` dizini tek bir container'a özel etiketler.
+**Not:** Adlandırılmış volume'ları iki container'ın aynı anda kullanabilmesi Podman'ın varsayılan SELinux etiketlemesine bağlıdır; RHEL 10.3'te (SELinux `Enforcing`) ek seçenek gerekmeden çalıştı (VM provası, 2026-12-08). Bind mount'ta aynı iş için `:z` (küçük harf, paylaşımlı) gerekir; `:Z` dizini tek bir container'a özel etiketler.
 
 **Pod köprüsü:** Bu düzen, LAB-03-07 Challenge 3'teki "Pod'da paylaşımlı dizin" görevinin aynısıdır.
 
@@ -273,7 +298,7 @@ unset MP
 podman unshare cat "$(podman volume inspect --format '{{.Mountpoint}}' m03-data)/index.html"
 ```
 
-**Alternatif (tar akışı):** `podman volume export m03-data | tar -tf -` volume içeriğini tar olarak dışa aktarır ve listeler; `tar -xOf - ./index.html` ile tek dosya ekrana yazılabilir. Tar içindeki dosya adının `./index.html` mi `index.html` mi olduğu doğrulanmalı.
+**Alternatif (tar akışı):** `podman volume export m03-data | tar -tf -` volume içeriğini tar olarak dışa aktarır ve listeler; `podman volume export m03-data | tar -xOf - index.html` tek dosyayı ekrana yazar. Tar içindeki ad `./` öneksizdir (`index.html`); `./index.html` yazılırsa `tar: ./index.html: Not found in archive` hatası alınır (VM provası, 2026-12-08).
 
 **macOS / Windows:** Volume Podman machine'in içindedir:
 
@@ -318,20 +343,22 @@ rm -f app.py.orig Containerfile.kotu-sira
 **Beklenen gözlem:**
 
 - İkinci build'de `COPY app.py` adımından sonra `Using cache` **yoktur**; `RUN dnf install` paketleri yeniden indirir.
-- İki build'in süresi de paket indirme süresi kadardır (dakikalar mertebesi); LAB-03-04 Adım 7'deki `v2` build'i ise saniyeler sürmüştü. Gerçek süreler ağa bağlıdır; ölçülmedi.
+- İki build de paket deposunu yeniden okur ve paketi yeniden indirir; LAB-03-04 Adım 7'deki `v2` build'i ise önbellekten gelmişti. Süre farkı ağa bağlıdır: GCP VM provasında iki `kotu-sira` build'i ~5,1 ve ~4,5 sn, önbellekli `v2` build'i ~1,7 sn sürdü (GCP'nin ağı çok hızlı olduğu için fark küçük; sınıf ağında dakikalara çıkabilir). Öğrenciye süreden çok `Using cache` satırlarını saydırın.
+- İlk `kotu-sira` image'ı, ikinci build tag'i aldığında adsız (`<none>`) kalır; temizlikte `podman image prune -f` ile silinir (lab Temizlik bölümü).
 
-**Örnek çıktı (ikinci build, kısaltılmış):**
+**Gerçek çıktı (ikinci build; RHEL 10.3, GCP VM, 2026-12-08; kısaltılmış):**
 
 ```text
 STEP 1/8: FROM registry.access.redhat.com/ubi10/ubi:10.3
 STEP 2/8: WORKDIR /app
---> Using cache 7a8b9c0d1e2f...
+--> Using cache cbf6aa9b069e4f5185b73624046563f89fb46cd7e3cb03eb6c394f58ddb3e793
 STEP 3/8: COPY app.py /app/app.py
---> 1f2e3d4c5b6a
 STEP 4/8: RUN dnf install -y procps-ng && dnf clean all
-Red Hat Universal Base Image 10 (RPMs) - BaseOS ...
+Red Hat Universal Base Image 10 (RPMs) - BaseOS 384 kB/s | 181 kB     00:00
+Red Hat Universal Base Image 10 (RPMs) - AppStr 884 kB/s | 420 kB     00:00
+Red Hat Universal Base Image 10 (RPMs) - CodeRe 388 kB/s |  27 kB     00:00
 ...
-real    1m..s
+real    0m4.462s
 ```
 
 **Değerlendirme:** Öğrenci kuralı tek cümleyle söyleyebilmeli: "Bir adım değişince o adım ve sonrası yeniden çalışır; bu yüzden sık değişen dosya sona yazılır." `app.py`'yi geri getirmeyi unutan öğrencinin `/healthz` çıktısı değişmez (yorum satırı davranışı etkilemez) ama bir sonraki `v2` build'inde önbellek bozulur; bunu fark ettirin.
@@ -364,13 +391,14 @@ podman image inspect --format '{{index .Labels "org.opencontainers.image.authors
 podman image inspect --format '{{json .Labels}}' localhost/hello-web:v2
 ```
 
-**Örnek çıktı (ilk komut):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; ilk komut ve ikincinin kısaltılmışı):**
 
 ```text
 Ad Soyad / v2
+{"architecture":"x86_64","build-date":"2026-12-07T09:19:20Z","com.redhat.component":"ubi10-container",...,"name":"ubi10/ubi","org.opencontainers.image.authors":"Ad Soyad",...,"org.opencontainers.image.version":"v2",...,"vendor":"Red Hat, Inc.","version":"10.3"}
 ```
 
-**Okunacak nokta:** İkinci komut çok daha uzun bir liste verir: image, taban image'ın (`ubi10/ubi`) etiketlerini de **devralır** (`vendor`, `version` gibi). Bu yüzden kendi etiketlerinizde standart `org.opencontainers.image.*` adlarını kullanmak, taban image'ın etiketleriyle çakışmayı önler.
+**Okunacak nokta:** İkinci komut çok daha uzun bir liste verir: image, taban image'ın (`ubi10/ubi`) etiketlerini de **devralır** (`vendor`, `version` gibi; `name` hâlâ `ubi10/ubi` yazar). Bu yüzden kendi etiketlerinizde standart `org.opencontainers.image.*` adlarını kullanmak, taban image'ın etiketleriyle çakışmayı önler.
 
 **Not:** Bu görev `v2` tag'ini yeni image'a taşır (IMAGE ID değişir). LAB-03-05 bu yeni `v2` ile sorunsuz çalışır.
 
@@ -394,13 +422,13 @@ Kanıt için ikinci bir terminalde:
 podman inspect --format '{{.Path}} {{.Args}}' m03-entry-test
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 python3 [/app/app.py python3 --version]
 ```
 
-İlk terminalde `Ctrl+C` ile durdurun. Podman `SIGINT`'i ana sürece iletir; Python bunu `KeyboardInterrupt` olarak yakalayıp çıkar ve `--rm` container'ı siler. Durmazsa ikinci terminalde `podman rm -f m03-entry-test` (davranış doğrulanmalı).
+İlk terminalde `Ctrl+C` ile durdurun. Podman `SIGINT`'i ana sürece iletir; Python bunu `KeyboardInterrupt` olarak yakalayıp çıkar (ekranda `KeyboardInterrupt` ile biten bir Python hata izi görünür, `podman run` çıkış kodu `130`) ve `--rm` container'ı siler. VM provasında böyle oldu; `podman ps -a` boştu. Durmazsa ikinci terminalde `podman rm -f m03-entry-test`.
 
 **Doğru yol:** `ENTRYPOINT`'i geçici olarak değiştirmek için `--entrypoint` kullanılır:
 
@@ -409,10 +437,10 @@ podman run --rm --entrypoint python3 localhost/hello-web:v-entry --version
 rm -f Containerfile.v-entry
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-Python 3.12.x
+Python 3.12.16
 ```
 
 **Değerlendirme:** "Argümanlar ENTRYPOINT'in sonuna eklenir" cümlesi ve `--entrypoint` çözümü beklenir. `Ctrl+C` sonrası kalan container'ı `podman ps -a` ile kontrol edip silmek de ipucunda istenmiştir.
@@ -431,13 +459,13 @@ podman push --tls-verify=false localhost:5050/hello-web:v1
 curl -s http://localhost:5050/v2/hello-web/tags/list
 ```
 
-**Örnek çıktı (son komut):**
+**Gerçek çıktı (son komut; RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 {"name":"hello-web","tags":["v1","v2"]}
 ```
 
-Tag sırası registry'ye göre değişebilir. Push sırasında `v1` ile `v2`'nin ortak katmanları için `Copying blob ... skipped: already exists` benzeri satırlar görülebilir; registry aynı katmanı ikinci kez saklamaz.
+Tag sırası registry'ye göre değişebilir. Push sırasında `v1` ile `v2`'nin ortak katmanları için etkileşimli terminalde `Copying blob ... skipped: already exists` benzeri satırlar görülebilir (provada betikle çalıştırıldığı için görülmedi); registry aynı katmanı ikinci kez saklamaz.
 
 **Temizlik:** `podman rmi localhost:5050/hello-web:v1` (yalnızca tag'i kaldırır).
 
@@ -454,7 +482,7 @@ curl -s http://localhost:5050/v2/hello-web/tags/list
 
 **Açıklama:** Registry container'ı silindi ama volume duruyor. Aynı volume'u yeni container'a bağlayınca registry, depoladığı image'ları volume'dan okur.
 
-**Örnek çıktı (son iki komut):**
+**Gerçek çıktı (son iki komut; RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 {"repositories":["hello-web"]}
@@ -484,18 +512,20 @@ rm -f ~/m03/hello-web-v2.tar
 - Image'ı gerçekten silmek için **bütün** tag'leri kaldırmak ve o image'dan oluşturulmuş container'ları silmek gerekir; aksi halde `podman rmi` yalnızca bir tag'i kaldırır veya `image used by container` hatası verir. Bu yüzden önce `m03-from-registry` silinir.
 - `podman load -i DOSYA` image'ı geri yükler; IMAGE ID değişmez.
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; kısaltılmış):**
 
 ```text
--rw-r--r--. 1 ogrenci ogrenci 228M Dec  7 12:10 /home/ogrenci/m03/hello-web-v2.tar
+-rw-r--r--. 1 kullaniciadi kullaniciadi 231M Dec  8 07:09 /home/kullaniciadi/m03/hello-web-v2.tar
 Untagged: localhost/hello-web:v2
 Untagged: localhost:5050/hello-web:v2
-Deleted: b2c3d4e5f6a7...
+Deleted: d68c8acb3521fc22383384b61687f3c690c7db4bf74326a739fbd89e18bd39e7
 v2 yerelde yok
 Getting image source signatures
-Copying blob ...
+Copying blob sha256:44ece297...
+...
+Writing manifest to image destination
 Loaded image: localhost/hello-web:v2
-b2c3d4e5f6a7 localhost/hello-web:v2
+d68c8acb3521 localhost/hello-web:v2
 ```
 
 **Cevap — Hangi durumda registry'nin yerini tutar?**
@@ -517,14 +547,14 @@ b2c3d4e5f6a7 localhost/hello-web:v2
 ```bash
 podman run -d --name m03-v3-ro --read-only -p 8082:8080 localhost/hello-web:v3
 sleep 1
-curl -s -w 'HTTP %{http_code}\n' http://localhost:8082/
-curl -s http://localhost:8082/healthz
+curl -s -w 'HTTP %{http_code}\n' http://127.0.0.1:8082/
+curl -s http://127.0.0.1:8082/healthz
 podman rm -f m03-v3-ro
 ```
 
 **Beklenen:** Ana sayfa `500` döner; `/healthz` `ok (v3)` der. Uygulama ayakta ama `/app/data/visits.txt`'ye yazamıyor.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 error: cannot write to /app/data: Read-only file system
@@ -539,27 +569,29 @@ m03-v3-ro
 podman run -d --name m03-v3-ro --read-only --tmpfs /app/data -p 8082:8080 localhost/hello-web:v3
 podman run -d --name m03-v3-ro-random --read-only --tmpfs /app/data --user 12345:0 -p 8083:8080 localhost/hello-web:v3
 sleep 1
-curl -s -w 'HTTP %{http_code}\n' http://localhost:8082/
-curl -s -w 'HTTP %{http_code}\n' http://localhost:8083/
+curl -s -w 'HTTP %{http_code}\n' http://127.0.0.1:8082/
+curl -s -w 'HTTP %{http_code}\n' http://127.0.0.1:8083/
 podman rm -f m03-v3-ro m03-v3-ro-random
 ```
 
 **Açıklama:**
 
 - `--read-only` container'ın kök dosya sistemini salt okunur bağlar; uygulama kendi dosyalarını değiştiremez (saldırı yüzeyini daraltır). Podman bu kipte `/tmp`, `/var/tmp` ve `/run`'a varsayılan olarak geçici bellek dosya sistemi (tmpfs) bağlar (`--read-only-tmpfs`, varsayılan açık).
-- `--tmpfs /app/data` yalnızca `/app/data`'ya bellekte duran, yazılabilir bir dosya sistemi bağlar. tmpfs'in varsayılan izinleri herkese yazma izni verdiği için UID 1001 de rastgele UID de yazabilir (izin modu doğrulanmalı). Veri container'la birlikte gider.
-- Kalıcı olsun isteniyorsa tmpfs yerine volume: `-v m03-ro-data:/app/data`. Yeni ve boş bir adlandırılmış volume ilk bağlandığında Podman image'daki `/app/data`'nın içeriğini ve iznini volume'a kopyalar (root grubu, `g=u`); rastgele UID yine yazabilir (doğrulanmalı). Bu yolu seçen öğrenci volume'u `podman volume rm m03-ro-data` ile silmelidir.
+- `--tmpfs /app/data` yalnızca `/app/data`'ya bellekte duran, yazılabilir bir dosya sistemi bağlar. Podman image'daki dizinin sahibini ve iznini tmpfs'e taşır: provada `/app/data` tmpfs'i `775 root root` idi. Yani tmpfs herkese açık değildir; UID 1001 de rastgele UID de **root grubunun** üyesi olduğu için yazabilir (image'daki `chgrp 0` + `g=u` düzeltmesi burada da işe yarar). Veri container'la birlikte gider.
+- Kalıcı olsun isteniyorsa tmpfs yerine volume: `-v m03-ro-data:/app/data`. Yeni ve boş bir adlandırılmış volume ilk bağlandığında Podman image'daki `/app/data`'nın içeriğini ve iznini volume'a kopyalar; provada `--user 12345:0` ile `HTTP 200` alındı ve dizin `drwxrwxr-x. 2 0 0` görüntülendi. Bu yolu seçen öğrenci volume'u `podman volume rm m03-ro-data` ile silmelidir.
 
-**Örnek çıktı (düzeltilmiş):**
+**Gerçek çıktı (düzeltilmiş; RHEL 10.3, GCP VM, 2026-12-08; kısaltılmış):**
 
 ```text
 Merhaba
 version: v3
-...
+host: 6a7de7877495
+uid: 1001 gid: 0
 visits: 1
 HTTP 200
 Merhaba
-...
+version: v3
+host: a18bf98e2963
 uid: 12345 gid: 0
 visits: 1
 HTTP 200
@@ -575,7 +607,7 @@ HTTP 200
 podman top m03-v3 pid user huser args
 ```
 
-`podman top` bilgiyi ana makineden okur; container içinde hiçbir araç gerekmez.
+`podman top` bilgiyi ana makineden okur; container içinde hiçbir araç gerekmez. Provada `USER` sütunu `ubuntu` yazdı (ana makinede UID 1001'li bir hesap vardı; LAB-03-06 Adım 6 açıklaması), `HUSER` `525288`.
 
 **Yol 2 — `/proc` ile, container içinden:**
 
@@ -583,13 +615,13 @@ podman top m03-v3 pid user huser args
 podman exec m03-v3 bash -c 'for p in /proc/[0-9]*; do echo "$(basename "$p") $(tr "\0" " " < "$p/cmdline")"; done'
 ```
 
-**Açıklama:** Her sürecin `/proc/PID/cmdline` dosyası komut satırını boş baytlarla (`\0`) ayrılmış olarak tutar; `tr` bunları boşluğa çevirir. `ubi-micro`'da `bash`, `basename` ve `tr` bulunur (`coreutils`; doğrulanmalı).
+**Açıklama:** Her sürecin `/proc/PID/cmdline` dosyası komut satırını boş baytlarla (`\0`) ayrılmış olarak tutar; `tr` bunları boşluğa çevirir. `ubi-micro`'da `bash`, `basename` ve `tr` bulunur (`coreutils-single`; provada çalıştı).
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 1 python3 /app/app.py
-14 bash -c for p in /proc/[0-9]*; do ...
+4 bash -c for p in /proc/[0-9]*; do echo "$(basename "$p") $(tr "\0" " " < "$p/cmdline")"; done
 ```
 
 **Yol 3 (ileri) — Geçici hata ayıklama container'ı:** Araçları olan başka bir image'ı, hedef container'ın PID namespace'ine katarak çalıştırın. `hello-web:v1`'de `procps-ng` kurulu olduğu için iyi bir araç kutusudur:
@@ -598,15 +630,15 @@ podman exec m03-v3 bash -c 'for p in /proc/[0-9]*; do echo "$(basename "$p") $(t
 podman run --rm --pid container:m03-v3 localhost/hello-web:v1 ps -ef
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 UID          PID    PPID  C STIME TTY          TIME CMD
-1001           1       0  0 11:10 ?        00:00:00 python3 /app/app.py
-root          12       0  0 11:25 ?        00:00:00 ps -ef
+1001           1       0  1 07:12 ?        00:00:00 python3 /app/app.py
+root          11       0 66 07:12 ?        00:00:00 ps -ef
 ```
 
-**Açıklama:** `--pid container:AD` yeni container'ı hedefin PID namespace'ine koyar; `ps` hedefin süreçlerini görür. Hedef image değişmez. Kubernetes/OpenShift'teki karşılığı geçici hata ayıklama container'ı (`oc debug`, `kubectl debug`; M09, M36). Bu yolun rootless Podman 6'da çalıştığı doğrulanmalı.
+**Açıklama:** `--pid container:AD` yeni container'ı hedefin PID namespace'ine koyar; `ps` hedefin süreçlerini görür. Hedef image değişmez. Kubernetes/OpenShift'teki karşılığı geçici hata ayıklama container'ı (`oc debug`, `kubectl debug`; M09, M36). Bu yol rootless Podman 6.1.4'te çalıştı (VM provası, 2026-12-08).
 
 **Değerlendirme:** İki yol yeterlidir. Yol 3'ü bulan öğrenciye "OpenShift'te neden image'a `ps` koymak yerine bunu tercih ederiz?" diye sorun (image küçük ve sade kalır; araçlar yalnızca gerektiğinde gelir).
 
@@ -626,12 +658,14 @@ podman image inspect --format '{{index .Labels "org.opencontainers.image.descrip
 podman image inspect --format 'user={{.Config.User}}' localhost/hello-web:v3.1
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 hello-web: runs as UID 1001 and supports arbitrary UIDs in group 0 (OpenShift restricted-v2)
 user=1001
 ```
+
+Provada `LABEL` satırından önceki bütün adımlar (`EXPOSE` dahil) `Using cache` ile geldi.
 
 **Açıklama:** `LABEL` yalnızca meta veri ekler; davranışı değiştirmez. Etiketi sona yakın eklemek önceki katmanların önbellekten gelmesini sağlar; build hızlıdır. `io.k8s.description` gibi etiketler Red Hat image'larında da kullanılır; OpenShift web konsolu bazılarını gösterir (ayrıntı doğrulanmadı, zorunlu değil).
 
@@ -652,15 +686,15 @@ sleep 9
 podman logs "$(podman ps --filter pod=m03-pod --filter name=probe --format '{{.Names}}')" | tail -n 4
 ```
 
-**Açıklama:** `sed -i.bak` dosyayı yerinde düzenler (LAB-03-04 Adım 7'deki yöntem); editörle elle değiştirmek de doğrudur. `podman kube play --replace` aynı adlı Pod varsa önce onu kaldırıp dosyadaki tanımla yeniden oluşturur (`--replace` davranışı doğrulanmalı; çalışmazsa önce `podman kube down ~/m03/m03-pod.yaml`, sonra `podman kube play`).
+**Açıklama:** `sed -i.bak` dosyayı yerinde düzenler (LAB-03-04 Adım 7'deki yöntem); editörle elle değiştirmek de doğrudur. `podman kube play --replace` aynı adlı Pod varsa önce onu kaldırıp dosyadaki tanımla yeniden oluşturur (VM provasında çalıştı; eski Pod kaldırılırken probe için 10 saniyelik `SIGTERM` uyarısı görünür. Alternatif: önce `podman kube down ~/m03/m03-pod.yaml`, sonra `podman kube play`).
 
-**Örnek çıktı (son komut):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; son komut):**
 
 ```text
-11:40:02 healthz: 200
-11:40:04 healthz: 200
-11:40:06 healthz: 200
-11:40:08 healthz: 200
+07:16:57 healthz: 200
+07:16:59 healthz: 200
+07:17:01 healthz: 200
+07:17:03 healthz: 200
 ```
 
 **Okunacak nokta:** Zaman damgaları artık 2 saniye arayla. Değişikliği komutla değil **dosyayla** yaptınız; Kubernetes'te de yapılandırma değişiklikleri YAML üzerinden yapılır (M04).
@@ -678,21 +712,20 @@ grep -nE '^(---|kind:|apiVersion:)|type:|nodePort|selector' ~/m03/m03-pod-svc.ya
 
 **Beklenen:** Dosyada `---` ile ayrılmış **iki belge** vardır: biri `kind: Pod`, diğeri `kind: Service`. Podman'ın belgesine göre Pod'da port yayımlama olduğunda Service `NodePort` türünde üretilir ve Podman rastgele bir `nodePort` atar; Service, `selector` ile `app: m03-pod` etiketli Pod'ları seçer.
 
-**Örnek çıktı (kısaltılmış; alan sırası ve değerler sürüme göre değişir):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; `grep` çıktısı):**
 
 ```text
-...
-kind: Service
-  name: m03-pod
-  - nodePort: 31234
-  selector:
-    app: m03-pod
-  type: NodePort
----
-apiVersion: v1
-kind: Pod
-...
+5:apiVersion: v1
+6:kind: Service
+15:    nodePort: 31232
+18:  selector:
+20:  type: NodePort
+21:---
+22:apiVersion: v1
+23:kind: Pod
 ```
+
+Service belgesi önce, Pod belgesi `---`'dan sonra gelir. `nodePort` değeri her üretimde rastgeledir (30000–32767 aralığı).
 
 **Cevap — Ne işe yarar?** Kubernetes'te Pod'lar gelip gider ve her yeni Pod yeni bir IP alır. `Service`, etiketle seçtiği Pod'lara **sabit bir ad ve adres** verir ve isteği o Pod'lar arasında dağıtır. `NodePort` türü ayrıca her node'un bir portunu açar. M04'te `Service` ayrıntılı işlenir; OpenShift'te dış erişim için `NodePort` yerine çoğunlukla `Route` kullanılır (M06).
 
@@ -723,17 +756,19 @@ podman exec m03-pod-web ls -ln /app/data
 - `m03-pod-probe` her turda ana sayfayı isteyerek sayacı artırır ve aynı volume'dan `visits.txt`'yi okur. `:ro` probe tarafını salt okunur bağlar; probe'un yazmasına gerek yoktur.
 - Bağlama sırası önemlidir: volume'u ilk bağlayan container'ın image'ında `/app/data` yoksa kopyalama olmaz ve izinler farklı olabilir. Bu yüzden önce web container'ı başlatılır.
 
-**Örnek çıktı (`podman logs`):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; `podman logs` ve `ls -ln`):**
 
 ```text
-11:50:01 visits: 1
-11:50:06 visits: 2
-11:50:11 visits: 3
+07:17:16 visits: 1
+07:17:21 visits: 2
+07:17:26 visits: 3
+total 4
+-rw-r--r--. 1 1001 0 1 Dec  8 07:17 visits.txt
 ```
 
-**Doğrulanmalı:** Volume'a kopyalanan izinlerin (`ls -ln` çıktısında grup `0`, `rwxrwxr-x`) rootless Podman 6'da beklendiği gibi olması ve probe container'ının (root olarak çalışır) salt okunur bağlamayı okuyabilmesi.
+Volume'daki `/app/data` dizini `drwxrwxr-x 0 0` (image'dan kopyalandı); `visits.txt` UID 1001, grup 0. Probe container'ı (root) `:ro` bağlamayı sorunsuz okudu; SELinux engeli yok (adlandırılmış volume'lar Podman tarafından otomatik etiketlenir).
 
-**Kubernetes karşılığı (M04 köprüsü):** Aynı Pod'daki container'ların ortak dizini için `emptyDir` volume'u tanımlanır ve iki container'ın `volumeMounts` alanına eklenir. Öğrenci `podman kube generate m03-pod` çalıştırırsa YAML'da `volumes:` ve `persistentVolumeClaim` (Podman adlandırılmış volume'u bu biçimde yazar) görür; doğrulanmalı.
+**Kubernetes karşılığı (M04 köprüsü):** Aynı Pod'daki container'ların ortak dizini için `emptyDir` volume'u tanımlanır ve iki container'ın `volumeMounts` alanına eklenir. Öğrenci `podman kube generate m03-pod` çalıştırırsa YAML'da `volumes:` altında `persistentVolumeClaim` ve `claimName: m03-pod-data` görür (Podman adlandırılmış volume'u bu biçimde yazar; VM provasında doğrulandı). Dikkat: provada üretilen YAML'da volume düzeyinde `readOnly: true` da vardı (probe'daki `:ro` bağlamadan geldi). Kubernetes belgesine göre bu alan o PVC'yi kullanan **bütün** bağlamaları salt okunur yapar (kümede doğrulanmadı). Podman ise bu alanı yok sayar: provada YAML olduğu gibi `kube play` edildi, web container'ının bağlaması `rw=true` kaldı ve sayaç artmaya devam etti (`visits: 2`, `3`, `4`). Öğrenciye "üretilen YAML'ı körü körüne uygulamayın, okuyun" mesajı için iyi bir örnektir.
 
 **Temizlik:** LAB-03-07 Temizlik bölümü bu görevin Pod'unu ve `m03-pod-data` volume'unu da siler.
 
@@ -749,8 +784,8 @@ Kötü `Containerfile`'da öğrencinin bulması beklenen sorunlar. **En az yedis
 |---|---|---|---|---|---|---|
 | 1 | Taban image `latest` | `FROM ...ubi:latest` | `grep -n '^FROM' Containerfile.bad` → `2:FROM registry.access.redhat.com/ubi10/ubi:latest` | `latest` başka bir sürüme kaydığında aynı dosya farklı bir işletim sistemiyle build olur; build tekrarlanamaz. | Her `FROM`'da sürüm tag'i: `:10.3` | K5 |
 | 2 | Gereksiz paketler | `RUN dnf install -y python3 procps-ng iproute net-tools iputils less nano wget git gcc` | `podman run --rm localhost/m03-challenge:bad bash -c 'command -v gcc git wget nano'` → dört yol | Derleyici, `git`, `wget` çalışma zamanında gerekmez; bir saldırgana araç kutusu verir ve boyutu büyütür. `python3` zaten `ubi` image'ında vardır. | Hiçbir araç kurmamak; Python'u yalnızca son image'a gereken kadar koymak | K3, saldırı yüzeyi |
-| 3 | `dnf clean all` ayrı satırda | `RUN dnf clean all` | `podman history --format '{{.Size}}\t{{.CreatedBy}}' localhost/m03-challenge:bad` → `dnf install` katmanı büyük, `dnf clean all` katmanı küçük | Silinen önbellek bir önceki katmanda durmaya devam eder; image küçülmez. | Kurulum ve temizlik aynı `RUN`'da (`&&`) — ya da hiç `dnf` kullanmamak | K3 |
-| 4 | Bütün bağlam kopyalanıyor, `.containerignore` yok | `COPY . /app` | `podman run --rm localhost/m03-challenge:bad ls -a /app` → `notlar-gizli.txt`, `Containerfile` | Gizli notlar, anahtarlar ve gereksiz dosyalar image'a girer; image'ı alan herkes okuyabilir. | `.containerignore` + yalnızca `COPY app.py /app/app.py` | K4 (files) |
+| 3 | `dnf clean all` ayrı satırda | `RUN dnf clean all` | `podman history --format '{{.Size}}\t{{.CreatedBy}}' localhost/m03-challenge:bad` → `260MB  /bin/sh -c dnf install ...`, `153kB  /bin/sh -c dnf clean all` | Silinen önbellek bir önceki katmanda durmaya devam eder; image küçülmez. | Kurulum ve temizlik aynı `RUN`'da (`&&`) — ya da hiç `dnf` kullanmamak | K3 |
+| 4 | Bütün bağlam kopyalanıyor, `.containerignore` yok | `COPY . /app` | `podman run --rm localhost/m03-challenge:bad ls -a /app` → `Containerfile`, `app.py`, `data`, `notlar-gizli.txt` | Gizli notlar, anahtarlar ve gereksiz dosyalar image'a girer; image'ı alan herkes okuyabilir. | `.containerignore` + yalnızca `COPY app.py /app/app.py` | K4 (files) |
 | 5 | Sır image'da | `ENV ... ADMIN_PASSWORD="..."` | `podman history --no-trunc --format '{{.CreatedBy}}' localhost/m03-challenge:bad \| grep -i password` → `ENV ... ADMIN_PASSWORD=...`; `podman image inspect --format '{{.Config.Env}}'` | Parola, image'ı çekebilen herkes tarafından `history` ve `inspect` ile okunur. | Satırı tamamen silmek; gerekirse çalışırken `podman secret` / OpenShift `Secret` | K4 (history, env) |
 | 6 | `USER` yok | (satır yok) | `podman image inspect --format 'user=[{{.Config.User}}]' localhost/m03-challenge:bad` → `user=[]` | Uygulama container içinde root çalışır; uygulamadaki bir açık container'daki her dosyayı değiştirebilir. | `USER 1001` (son aşamada, `RUN`'lardan sonra) | K1 |
 | 7 | Yazılan dizin root grubuna açık değil | `RUN mkdir -p /app/data` | `podman run --rm localhost/m03-challenge:bad ls -ld /app/data` → `drwxr-xr-x. root root`; `--user 23456:0` ile `/` → `HTTP 500` | OpenShift'in rastgele UID'si `/app/data`'ya yazamaz; uygulama `500` verir. | `chgrp -R 0 /app && chmod -R g=u /app` | K2 (ve K6) |
@@ -759,20 +794,22 @@ Kötü `Containerfile`'da öğrencinin bulması beklenen sorunlar. **En az yedis
 
 **Küçük bulgular (puan getirmez, geri bildirimde söyleyin):** `COPY . /app` satırının `ENV` ve `RUN mkdir`'den önce gelmesi her kod değişikliğinde sonraki katmanları yeniden oluşturur (önbellek sırası); `WORKDIR`'in `COPY`'den sonra gelmesi zararsızdır ama okunabilirlik için önce yazılır.
 
-**8 numara hakkında not:** Bash, `-c` ile verilen tek bir basit komutu çoğu zaman kendisi yerine doğrudan çalıştırır (`exec`); bu yüzden bu image'da `python3` pratikte PID 1 olabilir. Bu bir dağıtım ayrıntısıdır ve garanti değildir (doğrulanmalı: `podman exec m03-bad cat /proc/1/comm`). Kural değişmez: JSON biçimi.
+**8 numara hakkında not:** Bash, `-c` ile verilen tek bir basit komutu çoğu zaman kendisi yerine doğrudan çalıştırır (`exec`); bu yüzden bu image'da `python3` pratikte PID 1 olur (VM provasında `podman exec m03-bad cat /proc/1/comm` → `python3`). Bu bir kabuk ayrıntısıdır ve garanti değildir; komuta bir `;` veya ikinci bir komut eklendiği anda PID 1 kabuk olur. Kural değişmez: JSON biçimi.
 
-**Kontrol bloğunun kötü image'la örnek çıktısı** (`FIX=localhost/m03-challenge:bad`, lab İpucu):
+**Kontrol bloğunun kötü image'la çıktısı** (`FIX=localhost/m03-challenge:bad`, RHEL 10.3, GCP VM, 2026-12-08):
 
 ```text
 K1 EKSIK (User='')
 K2 EKSIK (HTTP 500)
-K3 EKSIK (... >= .../2)
+K3 EKSIK (480576407 >= 480576407/2)
 K4 EKSIK (history=1 env=1 files=1)
 K5 EKSIK
 K6 EKSIK
 ```
 
-K3 bu durumda anlamsızdır (image kendisiyle karşılaştırılır). K6, K2'nin rastgele UID'li container'ını kullandığı için ana sayfanın ilk satırı `Merhaba` değil hata metnidir; bu da `EKSIK` verir. `history` sayısı taban image'ın geçmişinde eşleşen bir satır varsa 1'den büyük olabilir (doğrulanmalı).
+K3 bu durumda anlamsızdır (image kendisiyle karşılaştırılır). K6, K2'nin rastgele UID'li container'ını kullandığı için ana sayfanın ilk satırı `Merhaba` değil hata metnidir (`error: cannot write to /app/data: Permission denied`); bu da `EKSIK` verir. Taban image'ın (`ubi:10.3`) geçmişinde K4 desenine uyan satır yoktur (provada `0`); `history=1` yalnızca `ENV ... ADMIN_PASSWORD=...` satırından gelir.
+
+> **Dikkat:** Öğrenci kontrol bloğunda `localhost` yazarsa (eski kopyalar, kendi notları) K2 `EKSIK (HTTP 000)` ve K6 `EKSIK` alır; düzeltilmiş image'da bile. Lab bloğu ve `check-image.sh` `127.0.0.1` kullanır (LAB-03-03 Adım 2'deki not).
 
 ### 8.2 Düzeltme — adım adım
 
@@ -858,22 +895,22 @@ podman run --rm localhost/m03-challenge:fixed bash -c 'command -v dnf microdnf |
 podman images --format 'table {{.Repository}}:{{.Tag}}\t{{.Size}}' | grep -E 'REPOSITORY|m03-challenge'
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-total 8
-drwxrwxr-x. 1 root root   30 Dec  7 12:30 .
-dr-xr-xr-x. 1 root root   12 Dec  7 12:31 ..
--rw-rw-r--. 1 root root 2211 Dec  7 12:05 app.py
-drwxrwxr-x. 1 root root    6 Dec  7 12:30 data
+total 4
+drwxrwxr-x. 1 root root   32 Dec  8 07:22 .
+dr-xr-xr-x. 1 root root   28 Dec  8 07:22 ..
+-rw-rw-r--. 1 root root 2233 Dec  8 07:21 app.py
+drwxrwxr-x. 2 root root    6 Dec  8 07:22 data
 user=1001 cmd=[python3 /app/app.py]
 paket yoneticisi yok
-REPOSITORY:TAG                   SIZE
-localhost/m03-challenge:fixed    1xx MB
-localhost/m03-challenge:bad      5xx MB
+REPOSITORY:TAG                                     SIZE
+localhost/m03-challenge:fixed                      123 MB
+localhost/m03-challenge:bad                        481 MB
 ```
 
-(Boyutlar ölçülmedi; düzeltilmiş image'ın kötü image'ın yarısından belirgin biçimde küçük olması beklenir. Bkz. "doğrulanmalı".)
+Düzeltilmiş image `hello-web:v3` ile neredeyse aynı boyuttadır (aynı yapı). Build provada ~21 saniye sürdü.
 
 Sonra lab Doğrulama bloğunu ya da aynı kontrolleri yapan betiği çalıştırın:
 
@@ -883,7 +920,7 @@ bash "$REPO/scripts/m03/check-image.sh" localhost/m03-challenge:fixed
 echo "cikis kodu: $?"
 ```
 
-**Örnek çıktı (betik):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; betik):**
 
 ```text
 Checking image: localhost/m03-challenge:fixed
@@ -893,7 +930,7 @@ Host port: 8080
 
 K1 PASS (User=1001)
 K2 PASS
-K3 PASS (123456789 < 567890123/2)
+K3 PASS (122666574 < 480576407/2)
 K4 PASS
 K5 PASS
 K6 PASS
@@ -903,7 +940,7 @@ Bonus items (.containerignore, JSON-form CMD, no package manager) are not checke
 cikis kodu: 0
 ```
 
-Lab bloğu aynı sonucu `K1 TAMAM (User=1001)` … `K6 TAMAM` biçiminde verir. Betik bütün ölçütler geçtiğinde 0, en az biri geçmediğinde 1 ile biter. Betik `~/m03/challenge` içinden çalıştırılmalıdır; K5 varsayılan olarak `./Containerfile`'ı okur (başka dizinden çalıştırılırsa `--containerfile` ile yol verin; dosya bulunamazsa K5 `FAIL`).
+Lab bloğu aynı sonucu `K1 TAMAM (User=1001)` … `K6 TAMAM` biçiminde verir. Betik bütün ölçütler geçtiğinde 0, en az biri geçmediğinde 1 ile biter. Betik `~/m03/challenge` içinden çalıştırılmalıdır; K5 varsayılan olarak `./Containerfile`'ı okur (başka dizinden çalıştırılırsa `--containerfile` ile yol verin; dosya bulunamazsa `K5 FAIL (Containerfile not found: ./Containerfile)`). Kötü image'la (`--bad` ile kendisi) betik `0 passed, 6 failed` yazar ve 1 ile biter; K6 satırında nedeni görünür: `healthz='ok (bozuk)' first line of /='error: cannot write to /app/data: Permission denied'`.
 
 **Bonus kontrolü:** `.containerignore` var (`ls -a`), `CMD` JSON biçiminde (`[python3 /app/app.py]`), son image'da paket yöneticisi yok. Üçü de bu çözümde karşılanır.
 
@@ -912,8 +949,8 @@ Lab bloğu aynı sonucu `K1 TAMAM (User=1001)` … `K6 TAMAM` biçiminde verir. 
 | Çözüm | K1–K6 | Bonus | Not |
 |---|---|---|---|
 | Yukarıdaki üç aşamalı `ubi-micro` | Hepsi beklenir | Hepsi | Referans çözüm |
-| **B planı:** tek aşama `FROM registry.access.redhat.com/ubi10/ubi-minimal:10.3` + `RUN microdnf install -y --nodocs --setopt=install_weak_deps=0 python3 && microdnf clean all` + aynı `WORKDIR`/`COPY`/`chgrp`/`USER`/`CMD` (repoda `applications/hello-web/Containerfile.v3-minimal`) | K3'ün geçmesi beklenir (doğrulanmalı) | "Paket yöneticisi yok" karşılanmaz (`microdnf` kalır) | LAB-03-06'daki çok aşamalı build sınıfta çalışmadıysa öğrencilerin çoğu bunu kullanır; tam puan verin, bonus eksiğini geri bildirimde söyleyin. |
-| Tek aşama `FROM ...ubi:10.3`, hiç `dnf` yok (Python zaten var), `COPY app.py`, `chgrp`, `USER` | K1, K2, K4, K5, K6 geçer | `dnf` kalır | **K3 büyük olasılıkla geçmez:** taban ~220 MB; kötü image'ın yarısından küçük olması için kötü image'ın 440 MB'ı aşması gerekir (doğrulanmalı). Geçmiyorsa öğrenciyi küçük tabana yönlendirin. |
+| **B planı:** tek aşama `FROM registry.access.redhat.com/ubi10/ubi-minimal:10.3` + `RUN microdnf install -y --nodocs --setopt=install_weak_deps=0 python3 && microdnf clean all` + aynı `WORKDIR`/`COPY`/`chgrp`/`USER`/`CMD` (repoda `applications/hello-web/Containerfile.v3-minimal`) | Hepsi geçer (provada 154 MB < 481/2 MB) | "Paket yöneticisi yok" karşılanmaz (`microdnf` kalır) | LAB-03-06'daki çok aşamalı build sınıfta çalışmadıysa öğrencilerin çoğu bunu kullanır; tam puan verin, bonus eksiğini geri bildirimde söyleyin. |
+| Tek aşama `FROM ...ubi:10.3`, hiç `dnf` yok (Python zaten var), `COPY app.py`, `chgrp`, `USER` | Hepsi geçer: provada 220 MB < 481/2 MB; K3 kıl payı geçer | `dnf` kalır | Kabul edin, ama geri bildirimde boyut ve `dnf` farkını söyleyin: üç aşamalı çözüm bunun yaklaşık yarısıdır. Kötü image daha küçük çıkarsa (farklı paket sürümleri) bu çözüm K3'te kalabilir. |
 | Sırrı silmek yerine yorum satırı yapmak (`# ENV ADMIN_PASSWORD=...`) | K4 geçer (yorumlar geçmişe girmez) | — | Kabul edin ama düzeltin: sır dosyada durursa Git'e girer. Lab metni "satırı tamamen kaldırın" der. |
 
 **Kabul edilmeyenler (puan verilmez):** `chmod 777` / `chmod -R a+rwx`; `USER root` veya `USER 0`; kontrol bloğunu ya da `check-image.sh`'ı değiştirmek; `--bad` ile daha büyük bir referans image vermek; `app.py`'yi değiştirmek (lab kuralı: uygulamanın davranışı değiştirilmez).
@@ -978,7 +1015,7 @@ FROM registry.access.redhat.com/ubi10/ubi@sha256:<ubi-digest> AS build
 FROM registry.access.redhat.com/ubi10/ubi-micro@sha256:<micro-digest>
 ```
 
-**Neden K5 `EKSIK` der:** Desen, adın sonunda `:` ve ardından **yalnızca rakam ve noktadan** oluşan bir tag ister (`:10.3`). `@sha256:7985bb...` biçiminde `:` işaretinden sonra harf içeren onaltılık bir özet gelir; desen tutmaz.
+**Neden K5 `EKSIK` der:** Desen, adın sonunda `:` ve ardından **yalnızca rakam ve noktadan** oluşan bir tag ister (`:10.3`). `@sha256:1c1666...` biçiminde `:` işaretinden sonra harf içeren onaltılık bir özet gelir; desen tutmaz.
 
 **Digest'i de kabul eden desen (öneri):**
 
@@ -986,7 +1023,7 @@ FROM registry.access.redhat.com/ubi10/ubi-micro@sha256:<micro-digest>
 ^FROM [^ @]+(:[0-9]+(\.[0-9]+)*|@sha256:[0-9a-f]{64})( [Aa][Ss] [^ ]+)?$
 ```
 
-**Açıklama:** `[^ @]+` adı `@` görmeden okur; ardından ya sürüm tag'i ya da `@sha256:` + tam 64 onaltılık karakter gelmelidir. Hem tag hem digest (`ad:10.3@sha256:...`) yazan satırları da kabul etmek için `(:[0-9]+(\.[0-9]+)*)?(@sha256:[0-9a-f]{64})?` ile "en az biri" koşulu ayrıca denetlenmelidir. Değerlendirmede deseni kâğıt üzerinde doğru kuran öğrenci tam puan alır; repodaki `check-image.sh` değiştirilmez.
+**Açıklama:** `[^ @]+` adı `@` görmeden okur; ardından ya sürüm tag'i ya da `@sha256:` + tam 64 onaltılık karakter gelmelidir. Hem tag hem digest (`ad:10.3@sha256:...`) yazan satırları da kabul etmek için `(:[0-9]+(\.[0-9]+)*)?(@sha256:[0-9a-f]{64})?` ile "en az biri" koşulu ayrıca denetlenmelidir. VM provasında bu desen üç digest'li `FROM` satırını ve mevcut `:10.3` satırlarını kabul etti, `:latest` satırını reddetti; digest'li `Containerfile` sorunsuz build oldu. Değerlendirmede deseni kâğıt üzerinde doğru kuran öğrenci tam puan alır; repodaki `check-image.sh` değiştirilmez.
 
 **Not:** `podman image inspect` ile okunan `.Digest`, Podman'ın yerelde kaydettiği digest'tir; çok mimarili image'larda bu, image dizininin digest'i veya sizin mimarinize ait image'ın digest'i olabilir (LAB-03-02 Adım 7a). İkisi de `FROM` satırında çalışır; dizin digest'i her mimaride çalışan dosyayı korur.
 
@@ -995,11 +1032,11 @@ FROM registry.access.redhat.com/ubi10/ubi-micro@sha256:<micro-digest>
 ```bash
 podman run -d --name m03-fix-ro --read-only --tmpfs /app/data --user 23456:0 -p 8080:8080 localhost/m03-challenge:fixed
 sleep 2
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/
 podman rm -f m03-fix-ro
 ```
 
-Beklenen: `200`. Açıklama LAB-03-06 Challenge 1 ile aynıdır (bölüm 6).
+Beklenen: `200` (VM provasında alındı). Açıklama LAB-03-06 Challenge 1 ile aynıdır (bölüm 6).
 
 #### Görev 3 — `ADMIN_PASSWORD`'ü `podman secret` ile vermek
 
@@ -1019,18 +1056,17 @@ podman image inspect --format '{{.Config.Env}}' localhost/m03-challenge:fixed | 
 - `read -s` parolayı ekrana ve shell geçmişine düşürmeden okur (LAB-03-05). `podman secret create AD -` sırrı standart girdiden okur ve Podman'ın sır deposuna yazar.
 - `--secret AD,type=env,target=DEĞİŞKEN` sırrı container'a ortam değişkeni olarak verir. Varsayılan tür `mount`'tur: sır `/run/secrets/AD` dosyası olarak bağlanır. Dosya biçimi daha güvenlidir (ortam değişkenleri alt süreçlere geçer); uygulama hangisini okuyorsa o seçilir.
 - `exec` satırı değeri yazdırmadan yalnızca tanımlı olduğunu kanıtlar; projeksiyonda değeri asla göstermeyin.
-- Son iki `grep -c` satırının `0` yazması beklenir: sır ne image'da ne de container yapılandırmasında açık metin olarak görünür. `type=env` sırlarının `podman inspect` çıktısında görünmediği doğrulanmalı; görünüyorsa `type=mount` örneğine geçin ve bunu `field-notes.md`'ye yazın.
+- Container satırındaki `grep -c` `1` yazar, image satırındaki `0`. Container yapılandırmasında değişkenin **adı** görünür, değeri maskelenir: `podman inspect --format '{{range .Config.Env}}{{println .}}{{end}}' m03-secret-test | grep ADMIN_PASSWORD` → `ADMIN_PASSWORD=*******`. VM provasında `podman inspect m03-secret-test` çıktısının tamamında sahte değer `0` kez geçti. Image'da ise değişken hiç yoktur.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; parola `read` yerine betikte `printf` ile verildi, kimlikler kısaltıldı):**
 
 ```text
-Deneme parolasi (sahte bir deger yazin):
-3f2a1b...
-ID                         NAME                DRIVER      CREATED         UPDATED
-3f2a1b...                  m03-admin-password  file        2 seconds ago   2 seconds ago
-9c8d7e...
+f016506037f9...
+ID                         NAME                DRIVER      CREATED                 UPDATED
+f016506037f946a5067d26563  m03-admin-password  file        Less than a second ago  Less than a second ago
+4b7377b65da6...
 ADMIN_PASSWORD container icinde tanimli
-0
+1
 0
 ```
 
@@ -1067,14 +1103,8 @@ Ders notunun 12. bölümü bir sorun giderme hikâyesidir; sınıfta S8 bölüm�
 
 ## Doğrulanmalı (bu dosyaya özgü)
 
-- `podman images --sort size` sıralamasının yönü.
-- `podman manifest inspect` ile uzak manifest okuma; `skopeo inspect --raw` çıktısının sonuna yeni satır eklenip eklenmediği.
-- `ubi10/ubi-minimal` deposundaki `10.x` tag sayısı ve `latest` = `10.3` olup olmadığı.
-- Adlandırılmış volume'u iki container'ın aynı anda kullanması (SELinux etiketi); boş volume'a image içeriğinin ve izinlerinin kopyalanması (LAB-03-06 Challenge 1, LAB-03-07 Challenge 3).
-- `podman volume export` tar içindeki dosya adı biçimi.
-- `ENTRYPOINT` denemesinde `Ctrl+C`'nin container'ı durdurması.
-- `--tmpfs` varsayılan izin modu; `--read-only` ile `/tmp`, `/var/tmp`, `/run` tmpfs'leri.
-- `--pid container:AD` ile hata ayıklama container'ının rootless Podman 6'da çalışması; `ubi-micro`'da `basename` ve `tr` bulunması.
-- `podman kube play --replace` davranışı; `podman kube generate --service` çıktısında Service türü (`NodePort`) ve belge sırası; adlandırılmış volume'un YAML'da `persistentVolumeClaim` olarak yazılması.
-- LAB-03-08: kötü ve düzeltilmiş image boyutları, K3'ün üç aşamalı ve `ubi-minimal` çözümlerinde geçmesi, tek aşamalı `ubi:10.3` çözümünün K3'te kalması; taban image geçmişinde K4 desenine uyan satır olup olmadığı; kontrol bloğunun kötü image'la `history=1 env=1 files=1` vermesi.
-- `podman secret` ile `type=env` sırlarının `podman inspect` çıktısında görünmemesi; `podman secret ls` çıktı biçimi.
+VM provasında (2026-12-08) şunlar doğrulandı ve listeden çıkarıldı: `--sort size` yönü, `podman manifest inspect`, `ubi-minimal` tag sayısı ve `latest` = `10.3` (iki manifestin SHA-256'sı aynı), volume'a içerik ve izin kopyalama, `volume export` dosya adı, `Ctrl+C`, `--tmpfs` modu ve `--read-only` ile `/tmp`, `/var/tmp`, `/run` tmpfs'leri, `--pid container:`, `kube play --replace`, `--service` çıktısı, `persistentVolumeClaim`, LAB-03-08 boyutları ve K3/K4 sonuçları, `podman secret` davranışı.
+
+- `skopeo inspect --raw` çıktısının sonuna yeni satır eklenip eklenmediği (prova VM'inde Skopeo kurulu değildi).
+- LAB-03-07 Challenge 3'ten üretilen YAML'daki volume düzeyi `readOnly: true` alanının **Kubernetes'te** etkisi (Podman `kube play` bu alanı yok saydı; web container'ı yazabildi).
+- Kontrol bloğunun ve betiklerin macOS (`bash` 3.2, Podman machine) ve Windows Git Bash'te çalışması.

@@ -694,7 +694,7 @@ Soru: İki tag aynı IMAGE ID'yi gösteriyorsa diskte kaç kopya var?
 *Container'ın kendi ağ namespace'i vardır; yayımlamadıkça dışarıdan erişilemez.*
 
 - Ana makine
-- curl localhost:8081
+- curl 127.0.0.1:8081
 - port 8081
 - -p 8081:8080
 - pasta
@@ -715,7 +715,7 @@ Soru: İki tag aynı IMAGE ID'yi gösteriyorsa diskte kaç kopya var?
 ::: notes
 Süre: 5 dk.
 Container içinde 8080'i dinleyen bir web sunucusu, siz yayımlamadıkça ana makineden erişilemez. -p ana makinedeki bir portu container'daki bir porta yönlendirir; M02'deki NAT mantığı.
-Sıra her zaman önce ana makine, sonra container: dışarıdan içeriye. curl localhost:8081 isteği ana makinenin 8081 portuna gelir ve container'ın 8080 portuna iletilir. Rootless'ta bu yönlendirmeyi varsayılan olarak pasta yapar ve istemcinin gerçek kaynak adresini korur.
+Sıra her zaman önce ana makine, sonra container: dışarıdan içeriye. curl 127.0.0.1:8081 isteği ana makinenin 8081 portuna gelir ve container'ın 8080 portuna iletilir. Rootless'ta bu yönlendirmeyi varsayılan olarak pasta yapar ve istemcinin gerçek kaynak adresini korur. Neden localhost değil de 127.0.0.1: localhost önce IPv6 adresine, ::1'e gider; pasta bu bağlantıyı kabul eder ama container içindeki Python sunucusu yalnızca IPv4 dinlediği için curl boş yanıt alır, hata 56. Apache iki protokolü de dinlediği için orada localhost da çalışır.
 Alttaki üç kart: 127.0.0.1 önekiyle yalnızca yerel erişim; EXPOSE satırı portu yayımlamaz, yalnızca bu uygulama 8080'i dinliyor diye belgeler; aynı ana makine portu aynı anda yalnızca bir container'a verilebilir ve rootless'ta 1024'ün altı kullanılamaz, bunu 5. bölümde göreceğiz.
 Soru: -p 8080:8081 yazsaydık ve uygulama 8080 dinliyorsa ne olurdu? Cevap: curl bağlanır ama yanıt gelmez; ters yazım.
 :::
@@ -1370,7 +1370,7 @@ Soru: v3 neden v1'den küçük ve bu neden güvenlik açısından da iyi?
 
 *Sıkı bağlı container'lar aynı ağ namespace'ini paylaşan bir grup olarak çalışır.*
 
-- curl localhost:8080
+- curl 127.0.0.1:8080
 - ana makine
 - -p 8080:8080
 - Pod: m03-pod · ortak ağ namespace'i · tek IP · tek localhost
@@ -1379,6 +1379,7 @@ Soru: v3 neden v1'den küçük ve bu neden güvenlik açısından da iyi?
 - web
 - httpd :8080
 - client
+- curl localhost:8080
 - localhost
 - Ağ paylaşılır
 - Aynı IP ve localhost; iki container aynı portu dinleyemez.
@@ -1655,7 +1656,7 @@ Soru: Kötü Containerfile'daki en az yedi sorundan kaçını bulabildiniz?
 - --user 23456:0 ile / isteği HTTP 200
 - K3
 - Image küçüktür
-- Kötü image'ın yarısından küçük
+- Kötü image'ın üçte birinden küçük
 - K4
 - Image'da sır yoktur
 - history --no-trunc, image inspect, /app içeriği
@@ -1674,7 +1675,7 @@ Soru: Kötü Containerfile'daki en az yedi sorundan kaçını bulabildiniz?
 ::: notes
 Süre: 3 dk.
 Challenge'ın beklenen doğru durumu: düzeltilmiş image localhost/m03-challenge:fixed adını taşır ve K1'den K6'ya her ölçütü karşılar. Uygulamanın davranışı, yani app.py değişmez; yalnızca Containerfile ve build bağlamı düzeltilir.
-K1 root olmayan kullanıcı. K2 rastgele UID, --user 23456:0 ile HTTP 200. K3 boyut: kötü image'ın yarısından küçük. K4 sır yok: history, inspect ve /app içeriği temiz; kötü image'daki parola ve anahtar sahtedir. K5 her FROM satırında sürüm tag'i. K6 uygulama çalışır. Bonus: .containerignore, JSON biçiminde CMD, son image'da paket yöneticisi yok.
+K1 root olmayan kullanıcı. K2 rastgele UID, --user 23456:0 ile HTTP 200. K3 boyut: kötü image'ın üçte birinden küçük. K4 sır yok: history, inspect ve /app içeriği temiz; kötü image'daki parola ve anahtar sahtedir. K5 her FROM satırında sürüm tag'i. K6 uygulama çalışır. Bonus: .containerignore, JSON biçiminde CMD, son image'da paket yöneticisi yok.
 Eşleştirme: K1 ve K2 ders notu 5.8; K3 ve K4 5.9; K5 5.3; JSON CMD ve .containerignore 5.7.
 Soru: K3'ü karşılamak için üç farklı yol sayabilir misiniz? Cevap: ubi-minimal, çok aşamalı build, gereksiz paketleri kaldırmak.
 :::

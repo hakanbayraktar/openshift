@@ -118,6 +118,8 @@ Labları çalıştırdıktan sonra aşağıdaki "Örnek çıktı" bloklarının 
 
 Materyalde "doğrulanmalı" diye işaretlenen ve gerçek bir çalıştırmada kolayca gözlemlenebilecek maddeler. Gözleminizi sağ sütuna yazın; materyal buna göre güncellenir.
 
+> **Not:** Bu listedeki maddelerin çoğu RHEL 10.3 GCP VM provasında (2026-12-08) gözlendi ve materyale işlendi; sonuçlar `evidence/LAB-03-01.md` … `LAB-03-08.md` dosyalarındadır. Provada **gözlenmeyenler:** 3 (OS Login; prova kullanıcısı yereldi), 6 (`container-tools` kurulu değildi, yalnızca `podman`), 9, 14 ve 26 (macOS), 11 (`host.containers.internal`), 20'nin Skopeo kısmı, 27 (quay.io), 28. Kendi gözleminizi sağ sütuna yine yazın; provayla farklıysa materyal sizin gözleminize göre güncellenir. Provada çıkan yeni bir madde: ana makineden `hello-web` ve Python sunucularına `localhost` yerine `127.0.0.1` ile bağlanmak gerekiyor (README 5.6 notu).
+
 ### Ortam ve sürüm
 
 | # | Madde | Nerede | Nasıl kontrol | Gözlemim |

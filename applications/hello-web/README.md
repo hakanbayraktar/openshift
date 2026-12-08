@@ -54,9 +54,9 @@ Başka bir terminalde `curl -s http://localhost:18080/` ve `curl -s http://local
 
 ## Doğrulama durumu
 
-| Dosya | Durum | Ne yapıldı (2026-12-07) |
+| Dosya | Durum | Ne yapıldı |
 |---|---|---|
-| `app.py` | `STATICALLY_VALIDATED` | `python3 -m py_compile` (Python 3.9.6, macOS) başarılı. Container dışında kısa bir yerel denemede `/` (HTTP 200, sayaç artıyor), `/healthz` (`ok`), bilinmeyen yol (404), yazılamayan `DATA_DIR` (500) ve `SIGTERM` ile çıkış kodu 0 gözlendi. Bu bir lab kanıtı değildir; container içinde (Python 3.12) çalıştırılmadı. |
-| `Containerfile`, `Containerfile.v3`, `Containerfile.v3-minimal`, `.containerignore` | `STATICALLY_VALIDATED` (yalnızca içerik karşılaştırması) | İçeriklerin lab metinleriyle aynı olduğu karşılaştırıldı. `Containerfile.v3`, teknik inceleme sonrası Red Hat'in UBI micro yöntemine (`COPY --from=micro / /rootfs/`) göre güncellendi ve LAB-03-06 Adım 4 ile yeniden eşitlendi; her iki `v3` dosyasının `FROM` satırları LAB-03-08'deki K5 düzenli ifadesine uyar. Podman bulunmayan bir makinede hazırlandığı için **hiçbiri build edilmedi** ve bir Containerfile linter'ı ile denetlenmedi. |
+| `app.py` | `DOCUMENTED` · VM provası: geçti (2026-12-08) | 2026-12-07: `python3 -m py_compile` (Python 3.9.6, macOS) ve container dışında kısa yerel deneme. 2026-12-08: RHEL 10.3 GCP VM'de container dışında (Python 3.12.16) yukarıdaki yerel deneme komutları çalıştı (`localhost` burada sorunsuz: uygulama ana makinede çalıştığı için IPv6 bağlantısı reddedilir ve `curl` IPv4'e geçer); LAB-03-04, 03-06, 03-07 ve 03-08'de `ubi10/ubi:10.3` ve `ubi-micro` tabanlı container'larda (Python 3.12) çalıştı. Container'a ana makineden `127.0.0.1` ile bağlanılır (M03 README 5.6 notu). |
+| `Containerfile`, `Containerfile.v3`, `Containerfile.v3-minimal`, `.containerignore` | `DOCUMENTED` · VM provası: geçti (2026-12-08) | İçerikler lab metinleriyle aynı (VM'de lab metninden oluşturulan dosyalarla karşılaştırıldı). RHEL 10.3 GCP VM'de rootless Podman 6.1.4 ile build edildi: `v1` 241 MB, `v3` (üç aşamalı) 123 MB, `v3` B planı (`Containerfile.v3-minimal`) 154 MB; `v3` ve B planı `--user 12345:0` ile `HTTP 200` verdi. Containerfile linter'ı ile denetlenmedi. |
 
 İşlevsel doğrulama (`FUNCTIONALLY_VERIFIED`) için lablar gerçek bir RHEL 10 makinesinde çalıştırılıp çıktıları `evidence/` altına kaydedilmelidir.

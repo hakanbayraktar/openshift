@@ -8,7 +8,7 @@ Bu dosya, M03'te yapılacak iki ana demonun ve isteğe bağlı bir mimari demosu
 | **Ortam** | Eğitmenin RHEL 10 makinesi (ör. GCP VM), rootless Podman, SSH ile bağlı terminal. Demo C için ayrıca macOS/Windows'ta Podman machine. |
 | **Yetki** | Normal kullanıcı; `sudo` gerekmez |
 | **Hazırlık** | Bkz. "Demodan önce" |
-| **Durum** | DOCUMENTED (prova edilmedi) |
+| **Durum** | DOCUMENTED · Demo A ve B, RHEL 10.3 GCP VM'de prova edildi (rootless Podman 6.1.4, 2026-12-08); Demo C prova edilmedi (macOS/Windows gerekir) |
 
 Demo nesnelerinin adı `m03-demo-` ile başlar. Böylece öğrenci lablarının `m03-` adlarıyla karışmaz ama `scripts/m03/cleanup.sh` ders sonunda unutulanları da listeler. Demo portları **8091–8093** ve **8095–8096**'dır; lablardaki 8080–8083 ve 5050 ile çakışmaz.
 
@@ -37,7 +37,7 @@ podman image exists localhost/hello-web:v1 && echo "hello-web:v1 hazir"
 
   `hello-web:v1` yoksa LAB-03-04 Adım 1–4'ü kendi makinenizde yapın (`~/m03/hello-web`). Demo B bu image'ı kullanır.
 
-- [ ] Demo B'nin sonunda göstermek isterseniz `localhost/hello-web:v3` de hazır olsun (LAB-03-06 Adım 4–5). Ders öncesi bu build'i yapmanız zaten gerekir: çok aşamalı yöntem doğrulanmadı; başarısızsa sınıfa doğrudan B planını vereceksiniz (`notes.md` bölüm 6).
+- [ ] Demo B'nin sonunda göstermek isterseniz `localhost/hello-web:v3` de hazır olsun (LAB-03-06 Adım 4–5). Ders öncesi bu build'i yapmanız zaten gerekir: çok aşamalı yöntem RHEL 10.3 GCP VM provasında çalıştı; sizin ortamınızda başarısızsa sınıfa doğrudan B planını vereceksiniz (`notes.md` bölüm 6).
 - [ ] İkinci bir terminal (veya `tmux` bölmesi) açık olsun; Demo A'da `podman logs -f` için isteğe bağlı.
 
 ---
@@ -73,7 +73,9 @@ curl -s http://localhost:8092/
 
 **Gösterin:** `web1: 403`, `web2: 200`, `web3: 403` ve web2'nin sayfası.
 
-**Söyleyin:** "403, Apache'nin boş belge dizininde verdiği test yanıtı; sunucu çalışıyor. Değişiklik yalnızca web2'nin yazılabilir katmanında. Image değişmedi; diğer iki container hiçbir şey görmüyor." (403 davranışı doğrulanmalı; 200 gelirse "test sayfası" deyin, önemli olan web2'nin farklı olması.)
+**Söyleyin:** "403, Apache'nin boş belge dizininde verdiği test yanıtı; sunucu çalışıyor. Değişiklik yalnızca web2'nin yazılabilir katmanında. Image değişmedi; diğer iki container hiçbir şey görmüyor." (403 davranışı VM provasında doğrulandı: `web1: 403`, `web2: 200`, `web3: 403`.)
+
+> **Not (eğitmen):** Demo A'da `localhost` kullanılabilir, çünkü Apache hem IPv4 hem IPv6 dinler. Demo B'deki `hello-web` yalnızca IPv4 dinler; orada `127.0.0.1` yazılır (`localhost` ile `curl` boş döner, çıkış kodu `56`; LAB-03-03 Adım 2'deki not).
 
 ### A3 — Durdur ve başlat: veri durur (1 dk)
 
@@ -123,7 +125,7 @@ podman volume inspect --format '{{.Mountpoint}}' m03-demo-html
 
 **Söyleyin:** "Veri artık container'ın katmanında değil, Podman'ın yönettiği volume'da. Container gelip geçiyor, volume kalıyor. OpenShift'teki karşılığı kalıcı birim talebi, yani `PersistentVolumeClaim`; M07'de göreceksiniz."
 
-**Not (eğitmen):** `httpd-24` UID 1001 ile çalışır. Boş adlandırılmış volume ilk bağlandığında Podman image'daki `/var/www/html`'in içeriğini ve iznini volume'a kopyalar; bu yüzden 1001'in yazabilmesi beklenir (doğrulanmalı). `exec` adımında `Permission denied` alırsanız yedek plan tablosuna bakın.
+**Not (eğitmen):** `httpd-24` UID 1001 ile çalışır. Boş adlandırılmış volume ilk bağlandığında Podman image'daki `/var/www/html`'in içeriğini ve iznini volume'a kopyalar; bu yüzden 1001 yazabilir (VM provasında volume içindeki dizin `drwxr-xr-x 1001 0`, `exec` adımı sorunsuz). `exec` adımında `Permission denied` alırsanız yedek plan tablosuna bakın.
 
 ### A6 — Kapanış (30 sn)
 
@@ -149,7 +151,7 @@ podman volume rm m03-demo-html
 ```bash
 podman run -d --name m03-demo-v1 -p 8095:8080 localhost/hello-web:v1
 sleep 1
-curl -s http://localhost:8095/
+curl -s http://127.0.0.1:8095/
 ```
 
 **Gösterin:** `uid: 0 gid: 0` ve `visits: 1`.
@@ -161,12 +163,12 @@ curl -s http://localhost:8095/
 ```bash
 podman run -d --name m03-demo-v1-random --user 12345:0 -p 8096:8080 localhost/hello-web:v1
 sleep 1
-curl -s -w 'HTTP %{http_code}\n' http://localhost:8096/
-curl -s http://localhost:8096/healthz
-podman logs --tail 2 m03-demo-v1-random
+curl -s -w 'HTTP %{http_code}\n' http://127.0.0.1:8096/
+curl -s http://127.0.0.1:8096/healthz
+podman logs --tail 3 m03-demo-v1-random
 ```
 
-**Gösterin:** `error: cannot write to /app/data: Permission denied`, `HTTP 500`, `/healthz` → `ok`, logdaki `PermissionError` satırı.
+**Gösterin:** `error: cannot write to /app/data: Permission denied`, `HTTP 500`, `/healthz` → `ok`, logdaki `cannot write visit counter: [Errno 13] Permission denied` satırı ve onu izleyen `"GET / HTTP/1.1" 500` satırı. (`--tail 2` yalnızca son iki erişim satırını gösterir; hata satırı üçüncü sıradadır.)
 
 **Söyleyin:** "`--user 12345:0`: UID 12345, grup 0. OpenShift de tam olarak bunu yapar: image'daki kullanıcıyı değil, projeye ayrılmış aralıktan rastgele bir UID'yi kullanır ve grubu 0 yapar. Neden 12345 de 1000680000 değil? Rootless Podman'da yalnızca alt UID aralığımdaki sayıları kullanabiliyorum; image'da tanımlı olmayan herhangi bir UID taklit için yeter."
 
@@ -199,7 +201,7 @@ podman image inspect --format 'user=[{{.Config.User}}]' registry.access.redhat.c
 podman run --rm -d --name m03-demo-v3-random --user 12345:0 -p 8096:8080 localhost/hello-web:v3 2>/dev/null || echo "8096 dolu: once B6'daki temizlik"
 ```
 
-Port doluysa önce `podman rm -f m03-demo-v1-random`, sonra komutu tekrarlayın ve `curl -s -w 'HTTP %{http_code}\n' http://localhost:8096/` ile `200` gösterin.
+Port doluysa önce `podman rm -f m03-demo-v1-random`, sonra komutu tekrarlayın ve `curl -s -w 'HTTP %{http_code}\n' http://127.0.0.1:8096/` ile `200` gösterin (VM provasında `HTTP 200`).
 
 ### B6 — Temizlik (30 sn)
 
@@ -234,7 +236,8 @@ podman rm -f -t 0 m03-demo-sleep
 | Sorun | Ne yapın |
 |---|---|
 | Demo sırasında image indirmeye başladı (uzun bekleme) | Hazırlık atlanmış. Beklerken README 5.3'teki katman diyagramını anlatın; bir dahaki derste "Demodan önce" listesini uygulayın. |
-| A2'de `curl` 403 yerine 200 veya başka bir kod döndü | Sorun değil; önemli olan web2'nin diğerlerinden farklı yanıt vermesi. Gözlemi `field-notes.md`'ye yazın (403 davranışı doğrulanmalı). |
+| A2'de `curl` 403 yerine 200 veya başka bir kod döndü | Sorun değil; önemli olan web2'nin diğerlerinden farklı yanıt vermesi. Gözlemi `field-notes.md`'ye yazın (RHEL 10.3 provasında 403 geldi). |
+| B1/B2'de `curl` hiçbir şey yazmıyor | Adres `localhost` yazılmış; `hello-web` yalnızca IPv4 dinliyor. `127.0.0.1` kullanın. |
 | A5'te `exec` adımında `Permission denied` | Volume'a kopyalanan izinler 1001'e yazma vermiyor. Demoyu `httpd-24` yerine LAB-03-03'teki gibi `ubi10/ubi:10.3` + `python3 -m http.server` ile yapın (container root çalışır): `podman run -d --name m03-demo-web2 -p 8092:8000 -v m03-demo-html:/srv/site registry.access.redhat.com/ubi10/ubi:10.3 bash -c 'test -f /srv/site/index.html \|\| echo "<h1>Volume - demo</h1>" > /srv/site/index.html; exec python3 -m http.server 8000 --directory /srv/site'`. Gözlemi `field-notes.md`'ye yazın. |
 | `address already in use` (8091–8096) | `podman ps --format '{{.Names}} {{.Ports}}'` ile kimin kullandığına bakın; demo portlarını 8191–8196 gibi başka bir aralığa kaydırın (bütün komutlarda). |
 | B2'de `500` yerine `200` geldi | `v1` yerine yanlışlıkla `v3` kullanılmış veya `--user` unutulmuş. `podman inspect --format '{{.Config.User}} {{.ImageName}}' m03-demo-v1-random` ile kontrol edin. |

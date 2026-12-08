@@ -93,9 +93,9 @@ Oturum 3'ün başında herkeste `localhost/hello-web:v1` ve `~/m03/hello-web/` o
 | LAB-03-01 Adım 2: `ubi10/ubi` + `httpd-24` ilk indirme (~80 MB + ~100 MB sıkıştırılmış) | ağa bağlı (ölçülmedi) | Image ↔ container farkı (sınıf/nesne benzetmesi); `Copying blob` satırlarının katman olduğu |
 | LAB-03-02 Adım 3: `ubi-minimal` + `ubi-micro` (~35 MB + ~8 MB) | kısa | Ad anatomisi; çok mimarili image |
 | LAB-03-04 Adım 4: build, `dnf install procps-ng` | 1–3 dk (lab tahmini) | `STEP n/8` ve `--> KİMLİK` satırları; önbellek kuralı |
-| LAB-03-05 Adım 1: registry image'ı (`ghcr.io/distribution/distribution:3.1.3`) | kısa (boyut doğrulanmalı) | Neden ghcr.io, neden Docker Hub değil (hız sınırı) |
+| LAB-03-05 Adım 1: registry image'ı (`ghcr.io/distribution/distribution:3.1.3`) | kısa (image 52.2 MB, VM provası) | Neden ghcr.io, neden Docker Hub değil (hız sınırı) |
 | LAB-03-06 Adım 5: çok aşamalı build, Python kurulumu | 1–3 dk (lab tahmini) | `Containerfile.v3`'ü satır satır; RPM veritabanı neden korunuyor |
-| LAB-03-08 Adım 1: kötü image build'i (`gcc`, `git` vb.) | birkaç dakika (ölçülmedi) | Öğrenciler `Containerfile`'ı okuyup sorun listesi çıkarsın; build bitmeden inceleme başlar |
+| LAB-03-08 Adım 1: kötü image build'i (`gcc`, `git` vb.) | GCP VM'de ~20 sn (96 paket, 84 MB indirme); yavaş ağda birkaç dakika | Öğrenciler `Containerfile`'ı okuyup sorun listesi çıkarsın; build bitmeden inceleme başlar |
 
 Süreler tahminidir; sahibin `field-notes.md` ölçümleriyle güncellenecektir.
 
@@ -203,6 +203,7 @@ Ayrıntılı, adım adım senaryo: [`demo-script.md`](demo-script.md).
 | Rastgele UID ile hâlâ `500` | `chgrp`/`chmod g=u` eksik veya `USER`'dan sonra | "`/app/data`'nın grubu ve grup izni ne?" (`ls -ld`). |
 | Çok aşamalı build'de `USER`'ın ara aşamada kalması (LAB-03-08 K1 `EKSIK`) | Aşama kavramı | "Son image hangi `FROM`'dan sonra başlıyor?" |
 | `--pod` ile birlikte container'a `-p` yazmak | Port yayımlamanın Pod düzeyinde olduğunu bilmemek | "Bu container'ın ağ namespace'i kimin?" → portu `podman pod create -p`'ye taşıyın. |
+| Ana makineden `curl http://localhost:PORT/` yazıp boş yanıt almak (`hello-web`, Python sunucusu) | `localhost` → IPv6 `::1`; uygulama yalnızca IPv4 dinliyor | "`curl -v` hangi adrese bağlanıyor?" → `127.0.0.1` (README 5.6 notu). |
 | Container içinden `localhost`'la ana makinedeki servise ulaşmaya çalışmak | Ağ namespace'i | "Container'ın `localhost`'u kim?" → `host.containers.internal` veya aynı Pod (README 11). |
 | `podman image prune -a` / `podman system prune -a` çalıştırmak | Yer açma refleksi | **Önce durdurun.** "Ne silineceğini nasıl görürsünüz?" UBI image'ları ve `hello-web` sürümleri gider; LAB-03-04'ü baştan yapmak gerekir. |
 | `linux-lab` container'ının içinde `podman` çalıştırmak | Ortam karışıklığı | "Şu an hangi makinedesiniz? `hostname`, `cat /etc/os-release`?" README 3.1 uyarısı. |
@@ -246,10 +247,9 @@ podman run --rm registry.access.redhat.com/ubi10/ubi:10.3 echo "Podman hazir"
 ### 6.2 Bir gün önce
 
 - [ ] **Bütün labları kendi makinenizde baştan sona yapın** (GCP RHEL 10.3 VM ve mümkünse bir macOS Podman machine). Örnek çıktılardan sapmaları ve "doğrulanmalı" maddelerini `field-notes.md`'ye yazın. Özellikle:
-  - **LAB-03-06 Adım 5 — üç aşamalı `ubi-micro` build'i.** Henüz gerçek bir ortamda doğrulanmadı. Çalışmazsa sınıfa doğrudan B planını (`applications/hello-web/Containerfile.v3-minimal`) verin ve LAB-03-08'de de B planı çözümünü kabul edeceğinizi duyurun. Çalışırsa son image'daki RPM veritabanının `ubi-micro` paketlerini de içerdiğini kontrol edin (`field-notes.md`, doğrulanmalı listesi).
-  - LAB-03-06 Adım 3'teki `pasta` hata metni (1024 altı port).
-  - LAB-03-08 kötü ve düzeltilmiş image boyutları (K3 eşiği) ve `scripts/m03/check-image.sh` çıktısı.
-  - LAB-03-01 Adım 4'teki `403` yanıtı ve LAB-03-07'deki infra image adı.
+  - **LAB-03-06 Adım 5 — üç aşamalı `ubi-micro` build'i.** RHEL 10.3 GCP VM provasında (2026-12-08) çalıştı: 123 MB, RPM veritabanında 53 paket (`ubi-micro`'nun 26'sı dahil). Sizin ortamınızda çalışmazsa sınıfa doğrudan B planını (`applications/hello-web/Containerfile.v3-minimal`, provada 154 MB) verin ve LAB-03-08'de de B planı çözümünü kabul edeceğinizi duyurun.
+  - **`localhost` yerine `127.0.0.1`.** Provada `hello-web` ve `python3 -m http.server`'a ana makineden `curl http://localhost:PORT/` boş döndü (çıkış kodu `56`): `pasta` IPv6 bağlantısını kabul edip container'da IPv6 dinleyen olmadığı için kapatıyor. Lablar, kontrol bloğu, `check-image.sh` ve SSH tüneli komutu (README 3.1) `127.0.0.1` kullanır. Apache (`httpd-24`) ve registry iki protokolü de dinlediği için onlarda `localhost` çalışır. Öğrenci eski bir kopyadan `localhost` yazarsa ilk bakılacak yer burası.
+  - Provada doğrulananlar (yeniden kontrol gerekmez, ama sınıf makinesi farklıysa bakın): `pasta` ve `rootlessport` hata metinleri, LAB-03-08 boyutları (kötü 481 MB, düzeltilmiş 123 MB), `check-image.sh` çıktısı, LAB-03-01'deki `403` yanıtı, LAB-03-07'de infra container'ın image'sız başlaması.
 - [ ] Demo makinenizi hazırlayın: `demo-script.md` → "Demodan önce" listesi (`hello-web:v1` ve isteğe bağlı `v3` hazır).
 - [ ] **Image'ları önceden çekin** (sınıf ağı yavaş veya kesintiliyse yedek):
 
@@ -263,7 +263,7 @@ for i in \
 do podman pull "$i"; done
 ```
 
-  **Açıklama:** M03 lablarının çektiği bütün image'lar bunlardır. `ubi10/ubi:latest` (LAB-03-02 Adım 7c) 2026-12-07 itibarıyla `10.3` ile aynı image'dır; ayrıca indirme gerektirmez. Infra container'ın `podman-pause` image'ı Podman tarafından yerelde oluşturulur, çekilmez (doğrulanmalı).
+  **Açıklama:** M03 lablarının çektiği bütün image'lar bunlardır. `ubi10/ubi:latest` (LAB-03-02 Adım 7c, LAB-03-08 kötü image) 2026-12-08 itibarıyla `10.3` ile aynı image'dır; ayrıca indirme gerektirmez. Infra container için image çekilmez ve oluşturulmaz: Podman 6.1.4 onu kendi hazırladığı bir kök dizinden başlatır (VM provası, LAB-03-07).
 
 - [ ] **Çevrimdışı image paketi (fikir ve komutlar):** Sınıfta internet yoksa veya registry'ler yavaşsa image'ları bir kez çekip dosya olarak dağıtın.
 

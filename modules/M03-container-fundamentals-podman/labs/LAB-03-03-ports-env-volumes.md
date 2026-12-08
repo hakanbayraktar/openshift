@@ -10,7 +10,7 @@ Bu labda küçük bir web sunucusu container'ını port yayımlama ile dışarı
 | **Uyumlu ortamlar** | RHEL 10 lab makinesi (ana yol: GCP VM) · kendi Linux bilgisayarınız · macOS / Windows'ta Podman machine (Adım 6'da farklar var) |
 | **Gerekli yetki** | Normal kullanıcı (rootless Podman) |
 | **Öğrenci başına ortam** | Kendi Podman'ı. Paylaşımlı Linux makinesinde 8000, 8080–8082 portları çakışır. |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 ## Amaç
 
@@ -50,7 +50,7 @@ Beklenen: `rootless=true os=linux`; ikinci ve üçüncü komut boş; `portlar bo
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 (GCP VM, yerel VM), rootless, SELinux açık | DOCUMENTED | Yok; Adım 6'daki `:Z` davranışı bu ortama göre yazıldı |
+| RHEL 10 (GCP VM, yerel VM), rootless, SELinux açık | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, Podman 6.1.4, 2026-12-08) | `curl` adresi `localhost` değil `127.0.0.1` olmalı (Adım 2'deki not); Adım 6'daki `:Z` davranışı bu ortama göre yazıldı |
 | Diğer Linux | DOCUMENTED (beklenen uyum) | Ubuntu/Debian'da SELinux yoktur; Adım 6a'daki "izin hatası" görülmez |
 | macOS (Apple Silicon) Podman machine | DOCUMENTED | Bind mount dizini ev dizininizin altında olmalı; `:Z` bazı sürümlerde `lsetxattr` hatası verir (Adım 6'daki not) |
 | Windows 11 Podman machine | DOCUMENTED (koşullu) | Bind mount yol yazımı ve `:Z` davranışı doğrulanmalı |
@@ -63,7 +63,7 @@ Sunucu olarak Python'un yerleşik web sunucusunu kullanacağız (M02'de `python3
 
 ```mermaid
 flowchart LR
-    U["curl localhost:8080"] -- "-p 8080:8000" --> C["m03-site<br/>python3 http.server :8000"]
+    U["curl 127.0.0.1:8080"] -- "-p 8080:8000" --> C["m03-site<br/>python3 http.server :8000"]
     C -- "MESAJ (ortam değişkeni)" --> P["/srv/site/index.html"]
     V[("volume m03-data")] -. "-v m03-data:/srv/site" .-> C2["m03-vol"]
     B["~/m03/site (ana makine)"] -. "-v ~/m03/site:/srv/site:Z" .-> C3["m03-bind"]
@@ -96,7 +96,7 @@ bash -c 'mkdir -p /srv/site && echo "<h1>$MESAJ</h1>" > /srv/site/index.html && 
 podman run -d --name m03-site -p 8080:8000 -e MESAJ="Merhaba M03" registry.access.redhat.com/ubi10/ubi:10.3 \
   bash -c 'mkdir -p /srv/site && echo "<h1>$MESAJ</h1>" > /srv/site/index.html && exec python3 -m http.server 8000 --directory /srv/site'
 sleep 1
-curl -s http://localhost:8080/
+curl -s http://127.0.0.1:8080/
 podman port m03-site
 ```
 
@@ -106,14 +106,17 @@ podman port m03-site
 - `-p 8080:8000`: ana makinenin **8080** portuna gelen bağlantılar container'ın **8000** portuna iletilir.
 - `-e MESAJ="Merhaba M03"` container'a bir ortam değişkeni verir.
 - `sleep 1` sunucunun açılması için kısa bir bekleme.
+- `curl` adresinde `localhost` yerine `127.0.0.1` yazıyoruz; nedeni aşağıdaki nottadır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-9a8b7c6d5e4f...
+11326de34aa4...
 <h1>Merhaba M03</h1>
 8000/tcp -> 0.0.0.0:8080
 ```
+
+> **Not — Neden `localhost` değil de `127.0.0.1`?** RHEL'de `localhost` adı hem `127.0.0.1`'e (IPv4) hem `::1`'e (IPv6) çözülür ve `curl` önce IPv6'yı dener. Rootless Podman'ın `pasta` aracı ana makinenin `::1:8080` adresine gelen bağlantıyı container'ın içindeki `::1:8000`'e iletir. Python'un `http.server`'ı bu image'da yalnızca IPv4'te (`0.0.0.0`) dinlediği için bağlantı orada reddedilir ve `curl http://localhost:8080/` hiçbir şey yazmadan `56` koduyla biter (VM provasında gözlendi; `curl` IPv4'e geri dönmez). `127.0.0.1` doğrudan IPv4'ü seçer. LAB-03-01'deki Apache iki protokolü de dinlediği için orada `localhost` sorunsuz çalışmıştı. Bu lab ve sonraki M03 lablarında Python sunucularına hep `127.0.0.1` ile istek göndereceğiz.
 
 **Doğrulama:** `curl` sayfayı döndürüyor; `podman port` çıktısı "container 8000 → ana makine 8080" diyor.
 
@@ -123,20 +126,20 @@ podman port m03-site
 podman run -d --name m03-ters -p 8000:8080 -e MESAJ="Ters" registry.access.redhat.com/ubi10/ubi:10.3 \
   bash -c 'mkdir -p /srv/site && echo "<h1>$MESAJ</h1>" > /srv/site/index.html && exec python3 -m http.server 8000 --directory /srv/site'
 sleep 1
-curl -s http://localhost:8000/ ; echo "curl cikis kodu: $?"
+curl -s http://127.0.0.1:8000/ ; echo "curl cikis kodu: $?"
 podman rm -f -t 0 m03-ters
 ```
 
 **Açıklama:** `-p 8000:8080` "ana makinenin 8000'i → container'ın 8080'i" demektir. Ama container'da 8080'i dinleyen kimse yok; sunucu 8000'dedir. Bağlantı container'a ulaşır ve orada reddedilir. `curl`'ün sıfırdan farklı çıkış kodu bunu gösterir. Son komut container'ı siler; `-t 0` durdurma beklemesini sıfır yapar (Python PID 1 olarak `SIGTERM`'i görmezden geldiği için aksi halde 10 saniye beklerdi; LAB-03-01 Adım 7a).
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 curl cikis kodu: 56
 m03-ters
 ```
 
-Çıkış kodu ortama göre `52` (boş yanıt) veya `56` (bağlantı sıfırlandı) olabilir (doğrulanmalı). Kural: **`-p DIŞARISI:İÇERİSİ`**.
+`56`, "bağlantı sıfırlandı" demektir (`curl -v` ile bakarsanız `Recv failure: Connection reset by peer` görürsünüz): `pasta` bağlantıyı kabul edip container'a iletir, container'da o portu dinleyen olmadığı için bağlantı kapanır. Kural: **`-p DIŞARISI:İÇERİSİ`**.
 
 ### Adım 3 — Ortam değişkeniyle farklı ayar
 
@@ -146,13 +149,13 @@ Aynı image'ı başka bir başlıkla, başka bir portta ikinci kez çalıştır�
 podman run -d --name m03-site-test -p 8081:8000 -e MESAJ="TEST ORTAMI - kullanmayin" registry.access.redhat.com/ubi10/ubi:10.3 \
   bash -c 'mkdir -p /srv/site && echo "<h1>$MESAJ</h1>" > /srv/site/index.html && exec python3 -m http.server 8000 --directory /srv/site'
 sleep 1
-curl -s http://localhost:8080/
-curl -s http://localhost:8081/
+curl -s http://127.0.0.1:8080/
+curl -s http://127.0.0.1:8081/
 ```
 
 **Açıklama:** İki container aynı image'dan, aynı başlangıç komutuyla başladı; tek fark ortam değişkeni ve ana makine portu. İkisinin de container içinde 8000'i dinlemesi sorun değildir: her container'ın **kendi ağ namespace'i** vardır (ders notu 5.2). Çakışma yalnızca ana makine portunda olur.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 <h1>Merhaba M03</h1>
@@ -169,7 +172,7 @@ EOF
 podman run -d --name m03-site-env -p 8082:8000 --env-file ~/m03/site.env registry.access.redhat.com/ubi10/ubi:10.3 \
   bash -c 'mkdir -p /srv/site && echo "<h1>$MESAJ</h1>" > /srv/site/index.html && exec python3 -m http.server 8000 --directory /srv/site'
 sleep 1
-curl -s http://localhost:8082/
+curl -s http://127.0.0.1:8082/
 podman exec m03-site-env env | grep -E '^(MESAJ|APP_ORTAM)='
 podman inspect --format '{{.Config.Env}}' m03-site-env
 ```
@@ -180,13 +183,13 @@ podman inspect --format '{{.Config.Env}}' m03-site-env
 - `--env-file` dosyadaki her `AD=DEĞER` satırını bir ortam değişkeni yapar. Dosyada değerin etrafına tırnak koymayın; tırnaklar değerin parçası olur.
 - `podman inspect --format '{{.Config.Env}}'` container'ın bütün ortam değişkenlerini gösterir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 <h1>Dosyadan gelen mesaj</h1>
 MESAJ=Dosyadan gelen mesaj
 APP_ORTAM=test
-[PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin container=oci MESAJ=Dosyadan gelen mesaj APP_ORTAM=test HOME=/root HOSTNAME=...]
+[PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin container=oci MESAJ=Dosyadan gelen mesaj APP_ORTAM=test HOME=/root HOSTNAME=5d2111c25e2e]
 ```
 
 > **Uyarı:** Son çıktıya bakın: ortam değişkenleri `podman inspect` ile **açıkça** okunabilir. Parola ve token'ı `-e` ile vermek yaygındır ama makineye erişen herkes görebilir. Gerçek sırlar için `podman secret` (Podman) ve `Secret` (OpenShift, M07) kullanılır.
@@ -201,23 +204,23 @@ podman rm -f -t 0 m03-site-test m03-site-env
 
 ```bash
 podman exec m03-site bash -c 'echo "<p>Sonradan eklenen duyuru</p>" >> /srv/site/index.html'
-curl -s http://localhost:8080/
+curl -s http://127.0.0.1:8080/
 podman rm -f -t 0 m03-site
 podman run -d --name m03-site -p 8080:8000 -e MESAJ="Merhaba M03" registry.access.redhat.com/ubi10/ubi:10.3 \
   bash -c 'mkdir -p /srv/site && echo "<h1>$MESAJ</h1>" > /srv/site/index.html && exec python3 -m http.server 8000 --directory /srv/site'
 sleep 1
-curl -s http://localhost:8080/
+curl -s http://127.0.0.1:8080/
 ```
 
 **Açıklama:** Önce çalışan container'ın içine bir satır ekliyoruz (`>>` dosyanın sonuna ekler). Sonra container'ı silip **aynı komutla** yeniden oluşturuyoruz.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 <h1>Merhaba M03</h1>
 <p>Sonradan eklenen duyuru</p>
 m03-site
-4d5e6f7a8b9c...
+8364303eaaa3...
 <h1>Merhaba M03</h1>
 ```
 
@@ -236,7 +239,7 @@ podman run -d --name m03-vol -p 8080:8000 -e MESAJ="Volume ilk mesaj" -v m03-dat
   bash -c 'test -f /srv/site/index.html || echo "<h1>$MESAJ</h1>" > /srv/site/index.html; exec python3 -m http.server 8000 --directory /srv/site'
 sleep 1
 podman exec m03-vol bash -c 'echo "<p>Kalici duyuru</p>" >> /srv/site/index.html'
-curl -s http://localhost:8080/
+curl -s http://127.0.0.1:8080/
 ```
 
 **Açıklama:**
@@ -245,13 +248,13 @@ curl -s http://localhost:8080/
 - `-v m03-data:/srv/site` bu volume'u container içinde `/srv/site` dizinine bağlar. Sol taraf bir **ad** olduğu için Podman bunun bir volume olduğunu anlar.
 - Başlangıç komutu değişti: `test -f DOSYA || ...` "dosya yoksa oluştur" demektir. Böylece volume'da önceden bir sayfa varsa üzerine yazılmaz. `;` önceki komutun sonucundan bağımsız olarak sunucuyu başlatır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 m03-data
 DRIVER      VOLUME NAME
 local       m03-data
-...
+518c623f35d2...
 <h1>Volume ilk mesaj</h1>
 <p>Kalici duyuru</p>
 ```
@@ -263,10 +266,10 @@ podman rm -f -t 0 m03-vol
 podman run -d --name m03-vol -p 8080:8000 -e MESAJ="Bu mesaj gorunmemeli" -v m03-data:/srv/site registry.access.redhat.com/ubi10/ubi:10.3 \
   bash -c 'test -f /srv/site/index.html || echo "<h1>$MESAJ</h1>" > /srv/site/index.html; exec python3 -m http.server 8000 --directory /srv/site'
 sleep 1
-curl -s http://localhost:8080/
+curl -s http://127.0.0.1:8080/
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 <h1>Volume ilk mesaj</h1>
@@ -284,11 +287,11 @@ podman volume rm m03-data
 
 **Açıklama:** `Mountpoint` volume'un Podman depolama alanındaki yeridir (rootless: ev dizininizin altında; macOS/Windows'ta Podman machine içinde). İkinci komut hata vermelidir: kullanımda olan bir volume silinemez.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-/home/ogrenci/.local/share/containers/storage/volumes/m03-data/_data
-Error: volume m03-data is being used by the following container(s): 7b8c9d0e...: volume is being used
+/home/kullaniciadi/.local/share/containers/storage/volumes/m03-data/_data
+Error: volume m03-data is being used by the following container(s): 046da3d61de4...: volume is being used
 ```
 
 ```bash
@@ -311,14 +314,14 @@ ls -l ~/m03/site
 podman run -d --name m03-bind -p 8080:8000 -v "$HOME/m03/site":/srv/site registry.access.redhat.com/ubi10/ubi:10.3 \
   python3 -m http.server 8000 --directory /srv/site
 sleep 1
-curl -s http://localhost:8080/ | head -n 5
+curl -s http://127.0.0.1:8080/ | head -n 5
 podman exec m03-bind ls /srv/site
 podman rm -f -t 0 m03-bind
 ```
 
 **Açıklama:** `-v "$HOME/m03/site":/srv/site` sol tarafı `/` ile başlayan bir **yol** olduğu için bind mount'tur. `$HOME` tırnak içinde yazılır ki yolda boşluk varsa bölünmesin. Bu kez sayfayı oluşturmuyoruz, doğrudan ana makinedeki dizini sunuyoruz.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 <!DOCTYPE HTML>
@@ -330,7 +333,7 @@ ls: cannot open directory '/srv/site': Permission denied
 m03-bind
 ```
 
-Dosya izinleri doğru (`ls -l` ile gördünüz) ve container içinde root'sunuz; yine de `Permission denied`. Neden **SELinux**'tur: ev dizininizdeki dosyalar `user_home_t` etiketini taşır, container süreçleri ise yalnızca container'lara ayrılmış etiketlere erişebilir. Yanıt sayfasındaki hata metni Python sürümüne göre değişebilir (doğrulanmalı).
+Dosya izinleri doğru (`ls -l` ile gördünüz) ve container içinde root'sunuz; yine de `Permission denied`. Neden **SELinux**'tur: ev dizininizdeki dosyalar `user_home_t` etiketini taşır (`ls -Z ~/m03/site` → `unconfined_u:object_r:user_home_t:s0 index.html`), container süreçleri ise yalnızca container'lara ayrılmış etiketlere erişebilir. Python 3.12'nin yanıt sayfasının devamında `Error code: 404` ve `Message: No permission to list directory.` satırları vardır.
 
 > **macOS / Windows / SELinux'suz Linux:** Bu alt adımda hata almayabilirsiniz; sayfa doğrudan görünebilir. Bu normaldir. 6b'ye geçin.
 
@@ -340,20 +343,20 @@ Dosya izinleri doğru (`ls -l` ile gördünüz) ve container içinde root'sunuz;
 podman run -d --name m03-bind -p 8080:8000 -v "$HOME/m03/site":/srv/site:Z registry.access.redhat.com/ubi10/ubi:10.3 \
   python3 -m http.server 8000 --directory /srv/site
 sleep 1
-curl -s http://localhost:8080/
+curl -s http://127.0.0.1:8080/
 ls -Z ~/m03/site
 ```
 
 **Açıklama:** `:Z` Podman'a dizini bu container'a özel bir SELinux etiketiyle yeniden etiketlemesini söyler. `ls -Z` dosyanın SELinux bağlamını gösterir (M01'deki `ls -l` çıktısında gördüğünüz `.` işaretinin ayrıntısı).
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 <h1>Ana makineden gelen sayfa</h1>
-system_u:object_r:container_file_t:s0:c123,c456 index.html
+system_u:object_r:container_file_t:s0:c28,c847 index.html
 ```
 
-Etiket `user_home_t`'den `container_file_t`'ye değişti; sondaki `c123,c456` bu container'a özel kategorilerdir.
+Etiket `user_home_t`'den `container_file_t`'ye değişti; sondaki `c28,c847` bu container'a özel kategorilerdir (sizde başka sayılar çıkar).
 
 > **Uyarı:** `:Z`'yi yalnızca bu lab için oluşturduğunuz `~/m03/site` gibi dizinlere uygulayın. Ev dizininizin tamamına veya `/etc`, `/usr` gibi sistem dizinlerine **asla** uygulamayın; etiketleri değişir ve sistem bozulabilir. SELinux'u kapatmak da bir çözüm değildir.
 
@@ -367,7 +370,7 @@ Ana makinede dosyayı değiştirin ve hemen tekrar isteyin:
 
 ```bash
 echo "<p>Ana makinede duzenlendi</p>" >> ~/m03/site/index.html
-curl -s http://localhost:8080/
+curl -s http://127.0.0.1:8080/
 podman exec m03-bind bash -c 'echo "<p>Container icinden yazildi</p>" >> /srv/site/index.html'
 cat ~/m03/site/index.html
 ls -ln ~/m03/site/index.html
@@ -375,7 +378,7 @@ ls -ln ~/m03/site/index.html
 
 **Açıklama:** Bind mount bir kopya değil, **aynı dizindir**: ana makinedeki değişiklik container'da, container'daki değişiklik ana makinede anında görünür. Container içindeki root rootless Podman'da sizin kullanıcınıza eşlendiği için container'ın yazdığı dosya ana makinede **sizin** UID'nize aittir (`ls -ln` sayısal UID gösterir).
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 <h1>Ana makineden gelen sayfa</h1>
@@ -383,8 +386,10 @@ ls -ln ~/m03/site/index.html
 <h1>Ana makineden gelen sayfa</h1>
 <p>Ana makinede duzenlendi</p>
 <p>Container icinden yazildi</p>
--rw-r--r--. 1 1000 1000 97 Dec  7 11:20 /home/ogrenci/m03/site/index.html
+-rw-r--r--. 1 1000 1005 99 Dec  8 07:03 /home/kullaniciadi/m03/site/index.html
 ```
+
+UID ve GID sizin `id -u` ve `id -g` değerlerinizdir (GCP'de kullanıcının birincil grubu genellikle 1000 değildir).
 
 > **Not — Container root değilse:** Container'daki süreç root değil de UID 1001 ise (ör. `ubi10/httpd-24`), o UID ana makinede alt kullanıcı aralığınızdan bir sayıya eşlenir ve sizin dosyanıza **yazamaz**. Bu, bind mount'ta en sık görülen izin hatasıdır. Çözümler (`--userns=keep-id`, `:U` seçeneği, `podman unshare chown`) bu modülün kapsamı dışındadır; adlandırılmış volume kullanmak çoğu durumda sorunu ortadan kaldırır.
 
@@ -413,7 +418,7 @@ Bu lab adım adım container'ları sildiği için doğrulamayı tek seferde yeni
 podman run -d --name m03-vol -p 8080:8000 -e MESAJ="Dogrulama" -v m03-data:/srv/site registry.access.redhat.com/ubi10/ubi:10.3 \
   bash -c 'test -f /srv/site/index.html || echo "<h1>$MESAJ</h1>" > /srv/site/index.html; exec python3 -m http.server 8000 --directory /srv/site'
 sleep 1
-curl -s http://localhost:8080/
+curl -s http://127.0.0.1:8080/
 podman exec m03-vol printenv MESAJ
 podman rm -f -t 0 m03-vol
 ```
@@ -428,8 +433,9 @@ podman rm -f -t 0 m03-vol
 | Belirti | Neden | Çözüm |
 |---|---|---|
 | `curl: (56) Recv failure` / `(52) Empty reply` | `-p` sırası ters veya uygulama container'da başka portta | `podman port AD` ile karşılaştırın; `-p DIŞARISI:İÇERİSİ` |
+| `curl -s http://localhost:8080/` hiçbir şey yazmıyor (`curl` çıkış kodu `56`), `127.0.0.1` ile çalışıyor | `localhost` önce `::1`'e çözülüyor; `pasta` IPv6 bağlantısını container'a iletiyor, Python sunucusu yalnızca IPv4 dinliyor | `http://127.0.0.1:PORT/` kullanın (Adım 2'deki not) |
 | `curl: (7) Failed to connect` | Container çalışmıyor veya port yayımlanmadı | `podman ps -a`; `podman logs AD` |
-| `bind: address already in use` | Ana makine portu dolu (önceki adımın container'ı silinmedi) | `podman ps --format '{{.Names}} {{.Ports}}'`; eskiyi silin |
+| `Error: pasta failed with exit code 1: Listen failed for HOST TCP port */8080: Address already in use` | Ana makine portu dolu (önceki adımın container'ı silinmedi) | `podman ps --format '{{.Names}} {{.Ports}}'`; eskiyi silin |
 | Sayfada `<h1></h1>` (boş başlık) | `$MESAJ` ana makinede açıldı (çift tırnak kullanıldı) veya `-e` unutuldu | `bash -c` içeriğini tek tırnakla yazın; `podman inspect --format '{{.Config.Env}}' AD` |
 | `--env-file` ile değer tırnaklı geliyor (`"Dosyadan..."`) | Dosyada değerin etrafına tırnak konmuş | Tırnakları kaldırın |
 | Bind mount: `Permission denied` (RHEL) | SELinux etiketi | `:Z` (yalnızca lab dizinine) |
@@ -486,12 +492,12 @@ Beklenen: İlk iki komut yalnızca başlık satırı yazar; `ls ~/m03` boş çı
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | Podman 6.1.x / 6.2.x (beklenen); `ubi10/ubi:10.3` (Python 3.12) |
-| Kanıt | — (`evidence/LAB-03-03/` henüz yok) |
-| Açık engeller | Ters port yazımında `curl` çıkış kodu; SELinux reddinde Python sunucusunun döndürdüğü sayfa; `ls -Z` etiket metni; macOS'ta `:Z` davranışı (Podman 6, libkrun); Windows/Git Bash bind mount yolu; Podman machine'de varsayılan paylaşılan dizinler — doğrulanmalı |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3 GCP PAYG VM, rootless, SELinux `Enforcing` (prova); sahibin çalıştırması bekleniyor |
+| Ürün sürümleri | `podman-6.1.4-1.el10_3`, `passt-0^20260728`; `ubi10/ubi:10.3` (Python 3.12.16) |
+| Kanıt | `evidence/LAB-03-03.md` (VM provası) |
+| Açık engeller | Provada `curl http://localhost:...` Python sunucularında boş döndü (IPv6 `::1` + `pasta`); komutlar `127.0.0.1`'e çevrildi. Ters port çıkış kodu (`56`), SELinux reddi sayfası, `ls -Z` etiketi ve challenge provada doğrulandı. macOS'ta `:Z` davranışı (Podman 6, libkrun); macOS'ta `localhost` davranışı; Windows/Git Bash bind mount yolu; Podman machine'de varsayılan paylaşılan dizinler — doğrulanmalı |
 
 ## Kaynaklar
 

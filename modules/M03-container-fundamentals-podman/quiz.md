@@ -239,7 +239,7 @@ bash -c 'test -f /srv/site/index.html || echo "<h1>$MESAJ</h1>" > /srv/site/inde
 ```bash
 podman run -d --name m03-ters -p 8000:8080 -e MESAJ="Ters" registry.access.redhat.com/ubi10/ubi:10.3 \
   bash -c 'mkdir -p /srv/site && echo "<h1>$MESAJ</h1>" > /srv/site/index.html && exec python3 -m http.server 8000 --directory /srv/site'
-curl -s http://localhost:8000/ ; echo "curl cikis kodu: $?"
+curl -s http://127.0.0.1:8000/ ; echo "curl cikis kodu: $?"
 ```
 
 Çıktı: `curl cikis kodu: 56`

@@ -10,7 +10,7 @@ Bu labda ilk container'larınızı çalıştırır, bir web sunucusu container'�
 | **Uyumlu ortamlar** | RHEL 10 lab makinesi (ana yol: GCP VM) · kendi Linux bilgisayarınız · macOS / Windows'ta Podman machine |
 | **Gerekli yetki** | Normal kullanıcı (rootless Podman); `sudo` gerekmez |
 | **Öğrenci başına ortam** | Kendi Podman'ı. Paylaşımlı Linux makinesinde 8080/8081 portları çakışır; her öğrenciye ayrı port verin. |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 ## Amaç
 
@@ -53,7 +53,7 @@ Beklenen: bir sürüm satırı; `rootless=true os=linux`; üçüncü komutta yal
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 (GCP VM, yerel VM), rootless | DOCUMENTED | Yok |
+| RHEL 10 (GCP VM, yerel VM), rootless | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, Podman 6.1.4, 2026-12-08) | Yok |
 | Diğer Linux (Fedora, Ubuntu…) | DOCUMENTED (beklenen uyum) | Ubuntu'da Podman sürümü eski olabilir; çıktı biçimi biraz farklı olabilir |
 | macOS (Apple Silicon) Podman machine | DOCUMENTED | Adım 6'daki ana makine süreç listesi Podman machine içinde görülür (`podman machine ssh`) |
 | Windows 11 Podman machine | DOCUMENTED (koşullu) | Git Bash ile çalıştırma doğrulanmalı; Adım 6 için `podman machine ssh` |
@@ -101,21 +101,24 @@ podman run --rm registry.access.redhat.com/ubi10/ubi:10.3 cat /etc/os-release
 - `cat /etc/os-release` container'ın ana süreci olur. Dosyayı yazar ve biter; ana süreç bittiği için container da biter.
 - `--rm` container bittiğinde onu otomatik siler.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; kısaltılmış):**
 
 ```text
 Trying to pull registry.access.redhat.com/ubi10/ubi:10.3...
 Getting image source signatures
 Checking if image destination supports signatures
-Copying blob 1a2b3c4d5e6f done   |
-Copying config 9f8e7d6c5b4a done   |
+Copying blob sha256:710bd3897bca3deb157ba79e1d7b345202472c5729c06ea222aa97377f152685
+Copying config sha256:4929566bf3d42cc39216e687055f83a72721729cb8cdcb75e7f17c68486ec770
 Writing manifest to image destination
 Storing signatures
 NAME="Red Hat Enterprise Linux"
-VERSION="10.3 (...)"
+VERSION="10.3 (Coughlan)"
+RELEASE_TYPE=stable
 ID="rhel"
 ...
 ```
+
+Etkileşimli bir terminalde `Copying blob` satırlarında bir ilerleme çubuğu görürsünüz; özet (digest) değerleri image güncellendikçe değişir.
 
 İkinci kez çalıştırırsanız indirme satırları görünmez; image artık yereldedir.
 
@@ -129,11 +132,11 @@ podman ps -a --filter name=m03-
 
 **Açıklama:** `--name m03-hello` container'a sabit bir ad verir. `podman ps` yalnızca **çalışan** container'ları, `-a` (all) durmuş olanları da gösterir; `--filter name=m03-` adı `m03-` içerenleri süzer.
 
-**Örnek çıktı (son komut):**
+**Gerçek çıktı (son komut; RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-CONTAINER ID  IMAGE                                       COMMAND               CREATED        STATUS                    PORTS       NAMES
-4c1d2e3f4a5b  registry.access.redhat.com/ubi10/ubi:10.3   echo Merhaba cont...  5 seconds ago  Exited (0) 5 seconds ago              m03-hello
+CONTAINER ID  IMAGE                                      COMMAND               CREATED       STATUS                   PORTS       NAMES
+293184a085c7  registry.access.redhat.com/ubi10/ubi:10.3  echo Merhaba cont...  1 second ago  Exited (0) 1 second ago              m03-hello
 ```
 
 `podman ps` boştur, çünkü `echo` bitti ve container durdu. `STATUS` sütunundaki `Exited (0)` "ana süreç 0 çıkış koduyla (başarıyla) bitti" demektir. Container silinmedi; diskte durmuş halde bekliyor.
@@ -169,18 +172,21 @@ exit
 - `echo ... > /tmp/izim.txt` container'ın yazılabilir katmanına bir dosya yazar.
 - `exit` shell'i, yani PID 1'i bitirir; container durur.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; komut satırları çıkarıldı):**
 
 ```text
 NAME="Red Hat Enterprise Linux"
-VERSION="10.3 (...)"
-6.12.0-xxx.el10.x86_64
+VERSION="10.3 (Coughlan)"
+6.12.0-264.24.1.el10_3.x86_64
 uid=0(root) gid=0(root) groups=0(root)
 bash
 1
-7
+17
+18
 exit
 ```
+
+PID listesinde `1` (bash) ile birlikte o anda çalışan `ls` ve `grep`'in PID'leri görünür; sayılar sizde farklı olabilir.
 
 Şimdi ana makinede (container dışında) çekirdek sürümüne bakın ve aynı container'ı yeniden başlatın:
 
@@ -212,11 +218,11 @@ podman ps
 - `-d` (detach) container'ı arka planda başlatır ve terminali geri verir; ekrana container'ın uzun kimliği yazılır.
 - `-p 8080:8080` ana makinenin 8080 portunu container'ın 8080 portuna yönlendirir. Sıra **önce ana makine, sonra container**dır (ders notu 5.6). Bu image root olmayan bir kullanıcıyla çalıştığı için Apache 80 değil 8080'i dinler.
 
-**Örnek çıktı (`podman ps`):**
+**Gerçek çıktı (`podman ps`; RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-CONTAINER ID  IMAGE                                           COMMAND               CREATED        STATUS        PORTS                             NAMES
-7e8f9a0b1c2d  registry.access.redhat.com/ubi10/httpd-24:10.3  /usr/bin/run-http...  3 seconds ago  Up 3 seconds  0.0.0.0:8080->8080/tcp, 8443/tcp  m03-web
+CONTAINER ID  IMAGE                                           COMMAND               CREATED                 STATUS                 PORTS                             NAMES
+4196111d72f5  registry.access.redhat.com/ubi10/httpd-24:10.3  /usr/bin/run-http...  Less than a second ago  Up Less than a second  0.0.0.0:8080->8080/tcp, 8443/tcp  m03-web
 ```
 
 `PORTS` sütununda `0.0.0.0:8080->8080/tcp` yayımlanan portu, `8443/tcp` ise image'ın belgelediği ama yayımlamadığınız portu gösterir.
@@ -229,7 +235,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/
 
 **Açıklama:** `-o /dev/null` yanıt gövdesini atar, `-w '%{http_code}\n'` yalnızca HTTP durum kodunu yazar (M02).
 
-Beklenen: `403` (doğrulanmalı). Henüz hiçbir içerik koymadığınız için Apache kendi test sayfasını "403 Forbidden" koduyla döndürür. Bu bir hata değildir: sunucu çalışıyor ve isteğinize yanıt veriyor.
+Beklenen: `403` (RHEL 10.3 VM provasında gözlendi). Henüz hiçbir içerik koymadığınız için Apache kendi test sayfasını "403 Forbidden" koduyla döndürür. Bu bir hata değildir: sunucu çalışıyor ve isteğinize yanıt veriyor.
 
 > **macOS / Windows:** Aynı `curl` komutu bilgisayarınızın terminalinde çalışır; Podman machine yayımlanan portu bilgisayarınızın `localhost`'una yönlendirir. Tarayıcıda `http://localhost:8080` da açabilirsiniz.
 
@@ -245,14 +251,14 @@ curl -s http://localhost:8080/
 
 **Açıklama:** `podman exec AD KOMUT`, **çalışan** bir container'ın içinde ek bir süreç başlatır; ana süreç etkilenmez. İlk komut Apache'nin hangi kullanıcıyla çalıştığını gösterir. İkinci komut Apache'nin belge dizinine bir sayfa yazar. `bash -c '...'` gerekli, çünkü `>` yönlendirmesinin ana makinedeki shell'inizde değil container içinde yapılması gerekir; tek tırnak bunu sağlar.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 uid=1001(default) gid=0(root) groups=0(root)
 <h1>M03 LAB-03-01 calisiyor</h1>
 ```
 
-`uid=1001` ve `gid=0(root)`: bu image, OpenShift'in beklediği gibi root olmayan bir kullanıcıyla ve root grubuyla çalışır (ders notu 5.8). Kullanıcı adının (`default`) ne yazacağı doğrulanmalı; önemli olan UID ve GID'dir.
+`uid=1001` ve `gid=0(root)`: bu image, OpenShift'in beklediği gibi root olmayan bir kullanıcıyla ve root grubuyla çalışır (ders notu 5.8). Kullanıcının image içindeki adı `default`'tur; önemli olan UID ve GID'dir.
 
 **5b. Logları okuyun:**
 
@@ -262,15 +268,17 @@ podman logs --tail 5 m03-web
 
 **Açıklama:** `podman logs`, container'ın ana sürecinin standart çıktı ve hata akışına yazdıklarını gösterir. Bu image Apache'nin erişim ve hata kayıtlarını dosyaya değil standart çıktıya yönlendirir; container'larda doğru yöntem budur, çünkü log toplayıcılar (OpenShift'te dahil) bu akışı okur. `--tail 5` son 5 satırı gösterir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; IPv6 adresi kısaltıldı):**
 
 ```text
-[Mon Dec 07 10:12:01.123456 2026] [mpm_event:notice] [pid 1:tid 1] AH00489: Apache/2.4.x (Red Hat Enterprise Linux) configured -- resuming normal operations
-10.88.0.1 - - [07/Dec/2026:10:12:20 +0000] "GET / HTTP/1.1" 403 ... "-" "curl/8.x.x"
-10.88.0.1 - - [07/Dec/2026:10:13:05 +0000] "GET / HTTP/1.1" 200 33 "-" "curl/8.x.x"
+[Tue Dec 08 06:54:11.846007 2026] [mpm_event:notice] [pid 1:tid 1] AH00489: Apache/2.4.63 (Red Hat Enterprise Linux) OpenSSL/3.5.9 configured -- resuming normal operations
+[Tue Dec 08 06:54:11.846023 2026] [core:notice] [pid 1:tid 1] AH00094: Command line: 'httpd -D FOREGROUND'
+[Tue Dec 08 06:54:13.672832 2026] [autoindex:error] [pid 77:tid 184] [client fe80::...%ens4:45530] AH01276: Cannot serve directory /var/www/html/: No matching DirectoryIndex (index.html) found, and server-generated directory index forbidden by Options directive
+fe80::...%ens4 - - [08/Dec/2026:06:54:13 +0000] "GET / HTTP/1.1" 403 5909 "-" "curl/8.12.1"
+fe80::...%ens4 - - [08/Dec/2026:06:54:13 +0000] "GET / HTTP/1.1" 200 33 "-" "curl/8.12.1"
 ```
 
-Satır başındaki istemci adresi ortamınıza göre farklı olabilir. İlk istekte 403, sayfayı yazdıktan sonraki istekte 200 olduğuna dikkat edin.
+Satır başındaki istemci adresi ortamınıza göre farklı olabilir: rootless Podman'ın `pasta` ağ aracı isteği container'a ana makinenin kendi adresinden (burada ağ kartının `fe80::` ile başlayan bağlantı-yerel IPv6 adresi) iletir. İlk istekte 403 ve onun nedenini açıklayan `AH01276` hata satırı, sayfayı yazdıktan sonraki istekte 200 olduğuna dikkat edin.
 
 Canlı izleme için **ikinci bir terminal** açın (GCP VM'de ikinci bir SSH oturumu) ve şunu çalıştırın:
 
@@ -300,18 +308,20 @@ podman top m03-web pid user huser args
 - `podman port` yayımlanan portları gösterir.
 - `podman top` container'daki süreçleri listeler: `user` container içindeki kullanıcı, `huser` ana makinedeki karşılığıdır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; kısaltılmış):**
 
 ```text
-durum=running pid=48211 kullanici=1001 image=registry.access.redhat.com/ubi10/httpd-24:10.3
+durum=running pid=10057 kullanici=1001 image=registry.access.redhat.com/ubi10/httpd-24:10.3
 8080/tcp -> 0.0.0.0:8080
 PID         USER        HUSER       COMMAND
 1           default     525288      httpd -D FOREGROUND
-8           default     525288      /usr/bin/cat
+48          default     525288      /usr/bin/coreutils --coreutils-prog-shebang=cat /usr/bin/cat
+...
+52          default     525288      httpd -D FOREGROUND
 ...
 ```
 
-`HUSER` sütunundaki büyük sayı, container içindeki UID 1001'in ana makinede eşlendiği alt kullanıcı kimliğidir (`/etc/subuid` aralığınızdan; ders notu 5.8). Değerler sizde farklı olacaktır.
+`cat` süreçleri, image'ın Apache loglarını standart çıktıya aktarmak için başlattığı yardımcılardır. RHEL 10'da `cat`, `sleep` gibi temel araçlar tek bir `coreutils` programına bağlıdır; süreç listesinde bu yüzden `/usr/bin/coreutils --coreutils-prog-shebang=...` biçiminde görünürler. `HUSER` sütunundaki büyük sayı, container içindeki UID 1001'in ana makinede eşlendiği alt kullanıcı kimliğidir (`/etc/subuid` aralığınızdan; ders notu 5.8). Değerler sizde farklı olacaktır.
 
 ### Adım 6 — Aynı süreç, iki görünüm (PID namespace'i)
 
@@ -330,17 +340,17 @@ ps -o pid,user,cmd -p "$(podman inspect --format '{{.State.Pid}}' m03-sleep)"
 - `podman inspect --format '{{.State.Pid}}'` aynı sürecin **ana makinedeki** PID'sini verir.
 - `ps -o pid,user,cmd -p PID` o PID'yi ana makinenin süreç listesinde gösterir. `$( ... )` içindeki komutun çıktısını yerine koyar (M01).
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 sleep
-a1b2c3d4e5f6
-48390
+3e83472aaac7
+10484
     PID USER     CMD
-  48390 ogrenci  sleep 600
+  10484 kullaniciadi /usr/bin/coreutils --coreutils-prog-shebang=sleep /usr/bin/sleep 600
 ```
 
-Aynı `sleep` süreci container içinde **PID 1**, ana makinede **48390**. Ana makinede bu süreç **sizin kullanıcınızla** (`ogrenci`) çalışıyor; container içindeki "root" ana makinede sizsiniz. Bu iki gözlem, PID namespace'i ve kullanıcı namespace'inin özeti.
+Aynı `sleep` süreci container içinde **PID 1**, ana makinede **10484**. Ana makinede bu süreç **sizin kullanıcınızla** (burada `kullaniciadi`) çalışıyor; container içindeki "root" ana makinede sizsiniz. Bu iki gözlem, PID namespace'i ve kullanıcı namespace'inin özeti.
 
 > **macOS / Windows:** Son komut sizin bilgisayarınızda bir şey bulmaz; süreç Podman machine'in içindedir. Şöyle bakın:
 >
@@ -369,18 +379,18 @@ podman ps -a --filter name=m03-sleep --format '{{.Names}} {{.Status}}'
 
 **Açıklama:** `podman stop` ana sürece `SIGTERM` gönderir; süreç 10 saniye içinde kapanmazsa `SIGKILL` gönderir. `time` komutun ne kadar sürdüğünü ölçer.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 WARN[0010] StopSignal SIGTERM failed to stop container m03-sleep in 10 seconds, resorting to SIGKILL
 m03-sleep
 
-real    0m10.3s
+real    0m11.599s
 ...
-m03-sleep Exited (137) 2 seconds ago
+m03-sleep Exited (137) 1 second ago
 ```
 
-Neden 10 saniye? `sleep` container içinde PID 1'dir ve kendi sinyal işleyicisi yoktur; Linux'ta PID 1 böyle bir durumda `SIGTERM`'i **görmezden gelir** (ders notu 5.5). Podman bekler ve sonunda `SIGKILL` gönderir. Çıkış kodu 137 = 128 + 9 (`SIGKILL`). Uyarı satırının tam metni sürüme göre farklı olabilir.
+Neden 10 saniye? `sleep` container içinde PID 1'dir ve kendi sinyal işleyicisi yoktur; Linux'ta PID 1 böyle bir durumda `SIGTERM`'i **görmezden gelir** (ders notu 5.5). Podman bekler ve sonunda `SIGKILL` gönderir. Çıkış kodu 137 = 128 + 9 (`SIGKILL`). Komutu bir betik içinde (terminalsiz) çalıştırırsanız aynı uyarı `time="..." level=warning msg="StopSignal SIGTERM failed ..."` biçiminde yazılır.
 
 **7b. Çalışan container'ı silmeye çalışın:**
 
@@ -389,11 +399,11 @@ podman start m03-sleep
 podman rm m03-sleep
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 m03-sleep
-Error: cannot remove container a1b2c3d4e5f6... as it is running - running or paused containers cannot be removed without force: container state improper
+Error: cannot remove container 3e83472aaac7... as it is running - running or paused containers cannot be removed without force: container state improper
 ```
 
 **Açıklama:** Podman çalışan bir container'ı sormadan silmez. İki yol vardır: önce `podman stop`, sonra `podman rm`; ya da tek adımda `podman rm -f` (önce durdurur, sonra siler):
@@ -410,19 +420,20 @@ podman rm -f -t 0 m03-sleep
 podman run -d --name m03-web -p 8081:8080 registry.access.redhat.com/ubi10/httpd-24:10.3
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-Error: creating container storage: the container name "m03-web" is already in use by 7e8f9a0b1c2d.... You have to remove that container to be able to reuse that name: that name is already in use
+Error: creating container storage: the container name "m03-web" is already in use by 4196111d72f5.... You have to remove that container to be able to reuse that name: that name is already in use, or use --replace to instruct Podman to do so.
 ```
 
-**Açıklama:** Her container adı tektir. Aynı komutu "tekrar çalıştırmak" yeni bir container oluşturmaya çalışır. Mevcut container'ı yeniden başlatmak istiyorsanız `podman start`, baştan oluşturmak istiyorsanız önce `podman rm` kullanın.
+**Açıklama:** Her container adı tektir. Aynı komutu "tekrar çalıştırmak" yeni bir container oluşturmaya çalışır. Mevcut container'ı yeniden başlatmak istiyorsanız `podman start`, baştan oluşturmak istiyorsanız önce `podman rm` kullanın. Hata metninin önerdiği `--replace` seçeneği eski container'ı sormadan siler; içindeki yazılabilir katman da gider.
 
 **7d. Yazılabilir katman ne zaman kaybolur?**
 
 ```bash
 podman stop m03-web
 podman start m03-web
+sleep 2
 curl -s http://localhost:8080/
 podman run -d --name m03-web-yeni -p 8081:8080 registry.access.redhat.com/ubi10/httpd-24:10.3
 sleep 2
@@ -430,15 +441,15 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8081/
 podman rm -f m03-web-yeni
 ```
 
-**Açıklama:** İlk üç komut `m03-web`'i durdurup başlatır; Adım 5a'da yazdığınız sayfa hâlâ oradadır. Sonra **aynı image'dan** yeni bir container (`m03-web-yeni`, ana makinede 8081 portu) başlatırız. `sleep 2` Apache'nin açılması için kısa bir bekleme verir. Yeni container'da sayfanız **yoktur**: `403` (test sayfası) dönmesi beklenir. Her container image'ın temiz halinden başlar; Adım 5a'daki değişiklik yalnızca `m03-web`'in yazılabilir katmanındaydı. Son komut yeni container'ı siler.
+**Açıklama:** İlk dört komut `m03-web`'i durdurup başlatır ve Apache'nin açılmasını bekler; Adım 5a'da yazdığınız sayfa hâlâ oradadır. (`sleep 2` olmadan `curl` hiçbir şey yazmayabilir: provada `start`'tan hemen sonraki istek bağlantı hatasıyla bitti, 2 saniye sonra yanıt geldi.) Sonra **aynı image'dan** yeni bir container (`m03-web-yeni`, ana makinede 8081 portu) başlatırız. `sleep 2` Apache'nin açılması için kısa bir bekleme verir. Yeni container'da sayfanız **yoktur**: `403` (test sayfası) dönmesi beklenir. Her container image'ın temiz halinden başlar; Adım 5a'daki değişiklik yalnızca `m03-web`'in yazılabilir katmanındaydı. Son komut yeni container'ı siler.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 m03-web
 m03-web
 <h1>M03 LAB-03-01 calisiyor</h1>
-3c4d5e6f7a8b...
+c86f79adf2f2...
 403
 m03-web-yeni
 ```
@@ -470,13 +481,13 @@ podman ps -a --filter name=m03- --format '{{.Names}} {{.Status}}'
 | Belirti | Neden | Çözüm |
 |---|---|---|
 | `Cannot connect to Podman...` (macOS/Windows) | Podman machine kapalı | `podman machine start` |
-| `Error: short-name "ubi" did not resolve...` veya Podman size registry seçtirmek istiyor | Kısa image adı yazıldı | Tam adı kullanın: `registry.access.redhat.com/ubi10/ubi:10.3` |
-| `Error: ... bind: address already in use` | 8080 başka container veya süreçte | `podman ps --format '{{.Names}} {{.Ports}}'`; diğerini durdurun veya `-p 8082:8080` |
+| `Error: short-name resolution enforced but cannot prompt without a TTY` (betikte) veya Podman `? Please select an image:` diye registry seçtirmek istiyor (terminalde) | Kısa image adı yazıldı | Tam adı kullanın: `registry.access.redhat.com/ubi10/ubi:10.3` |
+| `Error: pasta failed with exit code 1: Listen failed for HOST TCP port */8080: Address already in use` | 8080 başka container veya süreçte | `podman ps --format '{{.Names}} {{.Ports}}'`; diğerini durdurun veya `-p 8082:8080` |
 | `the container name "m03-..." is already in use` | Aynı adla bir container zaten var (durmuş olabilir) | `podman ps -a`; `podman rm AD` veya `podman start AD` |
 | `cannot remove container ... as it is running` | Çalışan container silinmeye çalışıldı | `podman stop AD && podman rm AD` veya `podman rm -f AD` |
 | `podman run -it ... bash` hemen bitiyor, shell gelmiyor | `-it` unutuldu; `bash` terminalsiz başlayıp hemen çıktı | `-it` ile tekrar deneyin |
 | `podman exec` → `can only create exec sessions on running containers` | Container durmuş | `podman start AD` |
-| `curl: (7) Failed to connect to localhost port 8080` | Container çalışmıyor veya port yayımlanmadı | `podman ps`; `PORTS` sütununda `8080->8080` var mı? |
+| `curl: (7) Failed to connect to localhost port 8080` veya `curl: (56)` | Container çalışmıyor, port yayımlanmadı ya da container az önce başladı ve Apache henüz açılmadı | 1–2 saniye bekleyip tekrar deneyin; `podman ps`; `PORTS` sütununda `8080->8080` var mı? |
 | `exec` ile sayfa yazarken `Permission denied` | Yanlış dizin; container UID 1001 yalnızca belirli dizinlere yazabilir | Yol tam olarak `/var/www/html/index.html` olmalı |
 | İlk `podman run` çok uzun sürüyor | Image indiriliyor | Bekleyin; `podman pull` ile ayrıca indirip ilerlemeyi görebilirsiniz |
 | `potentially insufficient UIDs or GIDs available in user namespace` | `/etc/subuid` girişi yok | Ders notu bölüm 11 |
@@ -530,12 +541,12 @@ Temizlikten **önce** yapın.
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | Podman 6.1.x (RHEL 10.3, beklenen) / 6.2.x (macOS); `ubi10/ubi:10.3`, `ubi10/httpd-24:10.3` |
-| Kanıt | — (`evidence/LAB-03-01/` henüz yok) |
-| Açık engeller | `httpd-24` image'ının boş belge dizininde `403` döndürmesi; `exec ... id` çıktısındaki kullanıcı adı; `podman stop` uyarı metni; Podman machine içindeki kullanıcı adı; Git Bash ile çalıştırma — doğrulanmalı |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3 GCP PAYG VM, rootless (prova); sahibin çalıştırması bekleniyor |
+| Ürün sürümleri | `podman-6.1.4-1.el10_3`, `crun-1.30.1`, `passt-0^20260728`; `ubi10/ubi:10.3`, `ubi10/httpd-24:10.3` (Apache 2.4.63); macOS 6.2.x denenmedi |
+| Kanıt | `evidence/LAB-03-01.md` (VM provası) |
+| Açık engeller | `403` yanıtı, `exec ... id` kullanıcı adı (`default`), `podman stop` uyarı metni ve challenge provada doğrulandı; Adım 7d'ye `sleep 2` eklendi. Podman machine içindeki kullanıcı adı; Git Bash ile çalıştırma — doğrulanmalı |
 
 ## Kaynaklar
 

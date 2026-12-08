@@ -10,7 +10,7 @@ Bu labda rootless Podman'ın container içindeki root'u ana makinede nasıl yetk
 | **Uyumlu ortamlar** | RHEL 10 lab makinesi (ana yol: GCP VM) · kendi Linux bilgisayarınız · macOS / Windows'ta Podman machine (Adım 1 ve 3'te farklar var) |
 | **Gerekli yetki** | Normal kullanıcı (rootless Podman) |
 | **Öğrenci başına ortam** | Kendi Podman'ı; build sırasında internet erişimi (UBI paket deposu) |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 ## Amaç
 
@@ -26,7 +26,7 @@ Bu lab sonunda:
 
 - **Seviye:** Seviye 0 · **Tür:** rehberli
 - **Hazırlık:** 2 dk · **Uygulama:** 20 dk · **Temizlik:** 3 dk + challenge (isteğe bağlı) 10 dk
-- **Uzun bekleme:** Adım 5'teki build UBI deposundan Python ve bağımlılıklarını indirir (1–3 dk).
+- **Uzun bekleme:** Adım 5'teki build UBI deposundan Python ve bağımlılıklarını indirir (27 paket, ~20 MB; GCP VM'de birkaç saniye, yavaş ağda 1–3 dk).
 - Bu lab **atlanamaz**; OpenShift'te en sık karşılaşılan image sorununun özüdür.
 - Süreler tahminidir; ölçülmemiştir.
 
@@ -52,7 +52,7 @@ Beklenen: `rootless=true os=linux`; `hello-web:v1 hazir`; `app.py Containerfile`
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 (GCP VM, yerel VM), rootless | DOCUMENTED | Yok |
+| RHEL 10 (GCP VM, yerel VM), rootless | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, Podman 6.1.4, 2026-12-08) | `curl` adresi `127.0.0.1` (LAB-03-03 Adım 2'deki not) |
 | Diğer Linux | DOCUMENTED (beklenen uyum) | — |
 | macOS (Apple Silicon) Podman machine | DOCUMENTED | Adım 1'deki `podman unshare` ve ana makine süreç listesi Podman machine içinde çalıştırılır; Adım 3'teki 1024 altı port davranışı farklı olabilir |
 | Windows 11 Podman machine | DOCUMENTED (koşullu) | macOS ile aynı farklar; Git Bash doğrulanmalı |
@@ -96,11 +96,11 @@ podman unshare cat /proc/self/uid_map
 - `/etc/subuid` satırı size ayrılan alt UID aralığını gösterir: `kullanici:BAŞLANGIÇ:SAYI`.
 - `podman unshare KOMUT`, komutu Podman'ın kullandığı **kullanıcı namespace'inin içinde** çalıştırır. `/proc/self/uid_map` bu namespace'teki eşlemeyi verir. Her satır: `İÇERİDEKİ_UID  DIŞARIDAKİ_UID  ADET`.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; grup listesi kısaltıldı):**
 
 ```text
-uid=1000(ogrenci) gid=1000(ogrenci) groups=1000(ogrenci),10(wheel)
-ogrenci:524288:65536
+uid=1000(kullaniciadi) gid=1005(kullaniciadi) groups=1005(kullaniciadi),4(adm),...,1000(google-sudoers),... context=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023
+kullaniciadi:524288:65536
          0       1000          1
          1     524288      65536
 ```
@@ -119,14 +119,14 @@ podman top m03-v1 user huser pid args
 ps -o user,pid,args -p "$(podman inspect --format '{{.State.Pid}}' m03-v1)"
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 uid=0(root) gid=0(root) groups=0(root)
 USER        HUSER       PID         COMMAND
 root        1000        1           python3 /app/app.py
 USER         PID COMMAND
-ogrenci    48877 python3 /app/app.py
+kullaniciadi 22229 python3 /app/app.py
 ```
 
 Container içinde `root`; ana makinede `1000`, yani siz. Rootless Podman **ana makineyi** korur. Ama container'ın **içinde** uygulama hâlâ root'tur: uygulamadaki bir açık container içindeki her dosyayı değiştirebilir. Bu ikinci sorunu `USER` çözer (ders notu 5.8 tablosu). macOS/Windows'ta son komutu `podman machine ssh` ile çalıştırın (LAB-03-01 Adım 6).
@@ -138,11 +138,11 @@ OpenShift container'ı image'daki kullanıcıyla değil, rastgele bir UID ve roo
 ```bash
 podman run -d --name m03-v1-random --user 12345:0 -p 8081:8080 localhost/hello-web:v1
 sleep 1
-curl -s -w 'HTTP %{http_code}\n' http://localhost:8081/
-curl -s http://localhost:8081/healthz
+curl -s -w 'HTTP %{http_code}\n' http://127.0.0.1:8081/
+curl -s http://127.0.0.1:8081/healthz
 podman exec m03-v1-random id
 podman exec m03-v1-random ls -ld /app/data
-podman logs --tail 2 m03-v1-random
+podman logs --tail 3 m03-v1-random
 ```
 
 **Açıklama:**
@@ -150,19 +150,20 @@ podman logs --tail 2 m03-v1-random
 - `--user 12345:0` container'ı UID 12345 ve GID 0 ile başlatır. 12345 image'da tanımlı olmayan bir kullanıcıdır. (OpenShift'teki UID'ler `1000680000` gibi çok daha büyüktür; rootless Podman'da yalnızca alt aralığınızdaki UID'ler kullanılabildiği için 65536'dan küçük bir sayı seçtik. Ders notu 5.8.)
 - `curl -w 'HTTP %{http_code}\n'` yanıt gövdesinin ardından durum kodunu yazar.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 error: cannot write to /app/data: Permission denied
 HTTP 500
 ok
 uid=12345(12345) gid=0(root) groups=0(root)
-drwxr-xr-x. 1 root root 22 Dec  7 10:40 /app/data
-10.88.0.1 - - [07/Dec/2026 11:02:11] cannot write visit counter: [Errno 13] Permission denied: '/app/data/visits.txt'
-10.88.0.1 - - [07/Dec/2026 11:02:11] "GET / HTTP/1.1" 500 -
+drwxr-xr-x. 2 root root 6 Dec  8 07:05 /app/data
+10.0.0.10 - - [08/Dec/2026 07:11:06] cannot write visit counter: [Errno 13] Permission denied: '/app/data/visits.txt'
+10.0.0.10 - - [08/Dec/2026 07:11:06] "GET / HTTP/1.1" 500 -
+10.0.0.10 - - [08/Dec/2026 07:11:06] "GET /healthz HTTP/1.1" 200 -
 ```
 
-Log satırlarının başındaki istemci adresi sizde farklı olacaktır: varsayılan rootless ağ kipinde (`pasta`) istemcinin gerçek kaynak adresi container'a iletilir. `id` çıktısındaki `12345(12345)`: Podman, image'da tanımlı olmayan bu UID için container başlarken `/etc/passwd`'e adı UID'nin kendisi olan bir satır ekler.
+Log satırlarının başındaki istemci adresi sizde farklı olacaktır: varsayılan rootless ağ kipinde (`pasta`) istek container'a ana makinenin ağ adresinden gelir (provada VM'in iç IP adresi). `id` çıktısındaki `12345(12345)`: Podman, image'da tanımlı olmayan bu UID için container başlarken `/etc/passwd`'e adı UID'nin kendisi olan bir satır ekler.
 
 `/healthz` yanıtı yalnızca `ok`'tur (`ok (v2)` değil), çünkü `v1` image'ı LAB-03-04 Adım 7'deki değişiklikten önce oluşturuldu.
 
@@ -184,15 +185,18 @@ podman rm -f m03-port80 2>/dev/null
 
 **Açıklama:** İlk komut, normal kullanıcıların dinleyebileceği en küçük port numarasını gösteren çekirdek ayarını okur. İkinci komut ana makinenin 80 portunu yayımlamaya çalışır. Üçüncüsü, oluşmuşsa container'ı siler.
 
-**Örnek çıktı (RHEL / Linux, varsayılan rootless ağ):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; varsayılan rootless ağ):**
 
 ```text
 1024
 Error: pasta failed with exit code 1:
-Failed to bind port 80 (Permission denied) for option '-t 80-80:8080-8080', exiting
+Listen failed for HOST TCP port */80: Permission denied
+Couldn't listen on requested ports
+
+m03-port80
 ```
 
-**Yorum:** Rootless Podman sizin yetkilerinizle çalışır; siz 80'i dinleyemiyorsanız o da dinleyemez. Varsayılan rootless ağ kipinde yayımlanan portu `pasta` aracı kendisi açmaya çalışır; hata bu yüzden `pasta`'dan gelir. Hatanın tam metni sürüme göre farklı olabilir (doğrulanmalı). Container'ı kullanıcı tanımlı bir köprü ağına (`podman network create` ile oluşturulan ağ) bağlasaydınız portu `rootlessport` açardı ve hata `Error: rootlessport cannot expose privileged port 80, you can add 'net.ipv4.ip_unprivileged_port_start=80' to /etc/sysctl.conf ...` benzeri olurdu; bu satır ayarı değiştirmeyi önerir. O ayar sistem genelinde bir güvenlik ayarıdır ve lablarda değiştirmiyoruz. Doğru yaklaşım yüksek port (`-p 8080:8080`) ve OpenShift'te `Route` (M06).
+**Yorum:** Rootless Podman sizin yetkilerinizle çalışır; siz 80'i dinleyemiyorsanız o da dinleyemez. Varsayılan rootless ağ kipinde yayımlanan portu `pasta` aracı kendisi açmaya çalışır; hata bu yüzden `pasta`'dan gelir. Container oluşturulmuş ama başlatılamamıştır; üçüncü komut onu siler (`m03-port80`). Container'ı kullanıcı tanımlı bir köprü ağına (`podman network create` ile oluşturulan ağ) bağlasaydınız portu `rootlessport` açardı ve hata şu olurdu (provada denendi): `Error: rootlessport cannot expose privileged port 80, you can add 'net.ipv4.ip_unprivileged_port_start=80' to /etc/sysctl.conf (currently 1024), or choose a larger port number (>= 1024): listen tcp :80: bind: permission denied`. Bu satır ayarı değiştirmeyi önerir. O ayar sistem genelinde bir güvenlik ayarıdır ve lablarda değiştirmiyoruz. Doğru yaklaşım yüksek port (`-p 8080:8080`) ve OpenShift'te `Route` (M06).
 
 > **macOS / Windows:** İlk komutu `podman machine ssh cat /proc/sys/net/ipv4/ip_unprivileged_port_start` ile çalıştırın. Podman machine'de port yönlendirmesi sizin bilgisayarınızdaki bir süreç tarafından yapıldığı için `-p 80:8080` başarılı olabilir veya farklı bir hata verebilir (doğrulanmalı). Sonucu not edin; her durumda üçüncü komutla container'ı silin.
 
@@ -268,30 +272,44 @@ podman build -f Containerfile.v3 -t localhost/hello-web:v3 .
 
 **Açıklama:** `-f Containerfile.v3` varsayılan `Containerfile` yerine bu dosyayı kullanır. Bağlam yine bulunduğunuz dizindir (`.`).
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; kısaltılmış):**
 
 ```text
 [1/3] STEP 1/1: FROM registry.access.redhat.com/ubi10/ubi-micro:10.3 AS micro
+--> a949e874e463
 [2/3] STEP 1/3: FROM registry.access.redhat.com/ubi10/ubi:10.3 AS build
 [2/3] STEP 2/3: COPY --from=micro / /rootfs/
---> 9a8b7c6d5e4f
-[2/3] STEP 3/3: RUN dnf install -y --installroot=/rootfs ...
+--> 488aa77991e7
+[2/3] STEP 3/3: RUN dnf install -y --installroot=/rootfs --releasever=/ ...
 ...
-Installed:
-  python3-3.12.x  python3-libs-3.12.x  ...
+Installing:
+ python3                    x86_64  3.12.16-3.el10_3                ubi-10-for-x86_64-baseos-rpms   34 k
+Installing dependencies:
+ alternatives               x86_64  1.30-2.el10                     ubi-10-for-x86_64-baseos-rpms   45 k
+...
+Transaction Summary
+========================================================================================================
+Install  27 Packages
+...
 Complete!
---> 0c1d2e3f4a5b
-[3/3] STEP 1/9: FROM registry.access.redhat.com/ubi10/ubi-micro:10.3
-[3/3] STEP 2/9: COPY --from=build /rootfs/ /
 ...
-[3/3] STEP 9/9: CMD ["python3", "/app/app.py"]
+[3/3] STEP 1/10: FROM registry.access.redhat.com/ubi10/ubi-micro:10.3
+[3/3] STEP 2/10: COPY --from=build /rootfs/ /
+...
+[3/3] STEP 10/10: CMD ["python3", "/app/app.py"]
 [3/3] COMMIT localhost/hello-web:v3
 Successfully tagged localhost/hello-web:v3
 ```
 
-Çıktıdaki `[1/3]`, `[2/3]` ve `[3/3]` önekleri üç aşamayı gösterir. `Installed:` listesinde `bash` ve `glibc` gibi paketlerin olmaması beklenir: `ubi-micro`'da zaten kurulu oldukları için `dnf` onları yeniden kurmaz.
+Çıktıdaki `[1/3]`, `[2/3]` ve `[3/3]` önekleri üç aşamayı gösterir. Kurulan 27 paketin arasında `bash` ve `glibc` **yoktur**: `ubi-micro`'da zaten kurulu oldukları için `dnf` onları yeniden kurmaz. Provada son image'ın RPM veritabanında 53 paket vardı: `ubi-micro`'nun 26 paketi (`bash`, `glibc`, `coreutils-single` dahil) ve yeni kurulan 27 paket. Veritabanını kendiniz saymak isterseniz (`ubi-micro`'da `rpm` komutu yoktur; image'ı ana makinede bağlayıp ana makinenin `rpm`'iyle okuruz):
 
-> **B planı — build `dnf` adımında hata verirse:** Bu çok aşamalı yöntem henüz gerçek bir ortamda doğrulanmadı. `dnf` `--installroot` adımında hata alırsanız (ör. depo veya GPG anahtarı hatası), hata satırını not edip eğitmeninize iletin ve aşağıdaki tek aşamalı alternatifi kullanın. `WORKDIR` satırından önceki her şeyin (üç `FROM` aşaması) yerine şunu yazın; dosyanın geri kalanı (`WORKDIR`'den itibaren) aynı kalır:
+```bash
+podman unshare bash -c 'M=$(podman image mount localhost/hello-web:v3); rpm -qa --root "$M" | wc -l; podman image umount localhost/hello-web:v3'
+```
+
+**Açıklama:** `podman image mount` image'ın dosya sistemini ana makinede bir dizine bağlar ve yolunu yazar; rootless Podman'da bunu yalnızca `podman unshare` içinde yapabilirsiniz. `rpm -qa --root DİZİN` o dizindeki RPM veritabanının paket listesini verir. Son komut bağlamayı kaldırır. Beklenen: `53` (sürüme göre biraz değişebilir; `ubi-micro` tek başına `26`).
+
+> **B planı — build `dnf` adımında hata verirse:** Bu çok aşamalı yöntem RHEL 10.3 GCP VM provasında (2026-12-08) sorunsuz çalıştı; başka bir ortamda `dnf` `--installroot` adımında hata alırsanız (ör. depo veya GPG anahtarı hatası), hata satırını not edip eğitmeninize iletin ve aşağıdaki tek aşamalı alternatifi kullanın. `WORKDIR` satırından önceki her şeyin (üç `FROM` aşaması) yerine şunu yazın; dosyanın geri kalanı (`WORKDIR`'den itibaren) aynı kalır:
 >
 > ```dockerfile
 > FROM registry.access.redhat.com/ubi10/ubi-minimal:10.3
@@ -316,31 +334,31 @@ podman run -d --name m03-v3-random --user 12345:0 -p 8081:8080 localhost/hello-w
 sleep 1
 podman exec m03-v3 id
 podman exec m03-v3-random id
-curl -s http://localhost:8080/
-curl -s -w 'HTTP %{http_code}\n' http://localhost:8081/
+curl -s http://127.0.0.1:8080/
+curl -s -w 'HTTP %{http_code}\n' http://127.0.0.1:8081/
 ```
 
 **Açıklama:** Önce `m03-v1`'i kaldırıp 8080'i boşaltırız, sonra `v3`'ten iki container başlatırız: biri image'ın kendi `USER`'ıyla (1001), diğeri OpenShift taklidiyle (`--user 12345:0`).
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-uid=1001(1001) gid=0(root) groups=0(root)
+uid=1001(ubuntu) gid=0(root) groups=0(root)
 uid=12345(12345) gid=0(root) groups=0(root)
 Merhaba
 version: v3
-host: 3f4a5b6c7d8e
+host: 894d7c93cc71
 uid: 1001 gid: 0
 visits: 1
 Merhaba
 version: v3
-host: 4a5b6c7d8e9f
+host: 4731a7eb0556
 uid: 12345 gid: 0
 visits: 1
 HTTP 200
 ```
 
-**Doğrulama:** Her iki container'da `id` root olmayan bir UID gösteriyor; rastgele UID'li container `200` döndürüyor ve sayacı yazabiliyor. `1001(1001)` biçimindeki kullanıcı adı, Podman'ın image'da tanımlı olmayan UID için `/etc/passwd`'e eklediği satırdan gelir (Adım 2).
+**Doğrulama:** Her iki container'da `id` root olmayan bir UID gösteriyor; rastgele UID'li container `200` döndürüyor ve sayacı yazabiliyor. Parantez içindeki kullanıcı adı, Podman'ın image'da tanımlı olmayan UID için container başlarken `/etc/passwd`'e eklediği satırdan gelir (Adım 2). Ana makinede **aynı UID'ye sahip bir kullanıcı varsa** Podman onun adını kullanır: prova VM'inde UID 1001'e ait `ubuntu` adlı bir hesap olduğu için `1001(ubuntu)` göründü; böyle bir hesap yoksa `1001(1001)` görürsünüz. Ad önemsizdir; önemli olan UID'nin 1001, grubun 0 olmasıdır.
 
 ### Adım 7 — Boyut ve içerik karşılaştırması
 
@@ -354,23 +372,32 @@ podman history --format '{{.Size}}\t{{.CreatedBy}}' localhost/hello-web:v3 | hea
 
 **Açıklama:** İlk komut `hello-web` deposundaki image'ların boyutlarını tablo halinde gösterir. İkincisi `v1` ve `v3`'ün tanımlı kullanıcısını karşılaştırır. Üçüncü ve dördüncü komutlar iki image'da paket yöneticisi ve `ps` olup olmadığını kontrol eder. Sonuncusu `v3`'ün katmanlarını gösterir: birinci aşamanın `dnf install` satırı burada **yoktur**.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; `history` kısaltılmış):**
 
 ```text
-REPOSITORY:TAG                 SIZE
-localhost/hello-web:v3         1xx MB
-localhost/hello-web:v2         2xx MB
-localhost/hello-web:v1         2xx MB
+REPOSITORY:TAG          SIZE
+localhost/hello-web:v3  123 MB
+localhost/hello-web:v2  241 MB
+localhost/hello-web:v1  241 MB
 [localhost/hello-web:v1] user=
 [localhost/hello-web:v3] user=1001
 /usr/bin/dnf
 /usr/bin/ps
 dnf yok
 ps yok
+0B	/bin/sh -c #(nop) CMD ["python3", "/app/ap...
+0B	/bin/sh -c #(nop) USER 1001
+0B	/bin/sh -c #(nop) EXPOSE 8080
+0B	/bin/sh -c #(nop) ENV GREETING="Merhaba"  ...
+5.12kB	/bin/sh -c mkdir -p /app/data     && chgrp...
+4.61kB	/bin/sh -c #(nop) COPY file:08d7c8f4c81f8e...
+0B	/bin/sh -c #(nop) WORKDIR /app
+98.4MB	/bin/sh -c #(nop) COPY dir:28fc3a7593982cd...
+24.3MB	/bin/sh -c #(nop) LABEL "org.opencontainer...
 ...
 ```
 
-Boyutlar burada bilerek yaklaşık verildi; gerçek değerlerinizi notlarınıza yazın. Beklenen: `v3`, `v1`'den **belirgin biçimde küçük** (taban image ~220 MB yerine ~24 MB + Python), `user=1001` ve içinde `dnf` ile `ps` yok.
+Beklenen: `v3`, `v1`'in yaklaşık yarısı (`ubi-micro` ~24 MB + Python ve bağımlılıkları ~98 MB), `user=1001` ve içinde `dnf` ile `ps` yok. `98.4MB`'lık `COPY dir:` satırı, ikinci aşamada hazırlanan `/rootfs`'in son image'a kopyalandığı katmandır. (B planındaki `ubi-minimal` tabanlı image provada 154 MB çıktı.)
 
 **Ne kazandınız?**
 
@@ -387,7 +414,7 @@ Boyutlar burada bilerek yaklaşık verildi; gerçek değerlerinizi notlarınıza
 ```bash
 podman exec m03-v3 id -u
 podman exec m03-v3-random id -u
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8081/
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8081/
 podman image inspect --format '{{.Size}}' localhost/hello-web:v1
 podman image inspect --format '{{.Size}}' localhost/hello-web:v3
 ```
@@ -403,14 +430,15 @@ podman image inspect --format '{{.Size}}' localhost/hello-web:v3
 
 | Belirti | Neden | Çözüm |
 |---|---|---|
-| `--user 1000680000` ile container başlamıyor (`setresuid ... invalid argument` benzeri) | UID, rootless kullanıcı namespace'indeki aralığın dışında | 65536'dan küçük bir UID kullanın (ör. `12345`) |
-| `v3` build'inde `dnf` `--installroot` adımı hata veriyor | Depo/GPG ayarı (yöntem doğrulanmadı) | Adım 5'teki B planı; hata metnini eğitmeninize iletin |
+| `--user 1000680000` ile container başlamıyor: `Error: OCI runtime error: crun: setresuid to `1000680000`: Invalid argument` | UID, rootless kullanıcı namespace'indeki aralığın dışında | 65536'dan küçük bir UID kullanın (ör. `12345`) |
+| `v3` build'inde `dnf` `--installroot` adımı hata veriyor | Depo/GPG ayarı (RHEL 10.3 GCP VM'de sorunsuz çalıştı; başka ortamlarda farklı olabilir) | Adım 5'teki B planı; hata metnini eğitmeninize iletin |
 | `v3` başlıyor ama `python3: not found` / `Exited (127)` | `build` aşaması Python'u `/rootfs`'e kurmadı veya `COPY --from` yolu yanlış | Build çıktısında `Installed:` listesinde `python3` var mı; `COPY --from=micro / /rootfs/` ve `COPY --from=build /rootfs/ /` satırları |
 | `v3` rastgele UID ile hâlâ `500` | `chgrp`/`chmod g=u` satırı eksik veya `USER`'dan sonra yazıldı | `RUN mkdir ... chgrp ... chmod` satırı `USER`'dan **önce** olmalı |
 | `chgrp: changing group of '/app': Operation not permitted` (build) | `USER 1001` satırı `RUN`'dan önce yazıldı | `USER`'ı sona taşıyın |
-| `pasta failed with exit code 1: Failed to bind port 80 (Permission denied)` (köprü ağında: `rootlessport cannot expose privileged port 80`) | Rootless'ta 1024 altı port | Yüksek port kullanın; beklenen davranış |
+| `pasta failed with exit code 1: Listen failed for HOST TCP port */80: Permission denied` (köprü ağında: `rootlessport cannot expose privileged port 80`) | Rootless'ta 1024 altı port | Yüksek port kullanın; beklenen davranış |
 | `podman unshare` → `cannot be used remotely` benzeri hata | macOS/Windows'ta uzak bağlantı | `podman machine ssh` ile VM içinde çalıştırın |
-| `bind: address already in use` (8080) | `m03-v1` hâlâ çalışıyor | `podman rm -f m03-v1` |
+| `pasta failed ... Listen failed for HOST TCP port */8080: Address already in use` | `m03-v1` hâlâ çalışıyor |
+| `curl http://localhost:8080/` boş yanıt (`curl` çıkış kodu `56`) | `localhost` önce IPv6 `::1`'e çözülüyor; `hello-web` yalnızca IPv4 dinliyor | `http://127.0.0.1:8080/` (LAB-03-03 Adım 2'deki not) | `podman rm -f m03-v1` |
 
 ## Temizlik
 
@@ -427,7 +455,7 @@ Challenge 3'ü yaptıysanız `v3.1` image'ını da silin (`--ignore`: image yoks
 podman rmi --ignore localhost/hello-web:v3.1
 ```
 
-**Saklananlar:** `~/m03/hello-web/Containerfile.v3` ve `localhost/hello-web:v3` mini projenin ve LAB-03-08'in başlangıç noktasıdır. Build sırasında oluşan ara image'lar (birinci aşama) `podman images` listesinde `<none>` olarak görünebilir; yer açmak için:
+**Saklananlar:** `~/m03/hello-web/Containerfile.v3` ve `localhost/hello-web:v3` mini projenin ve LAB-03-08'in başlangıç noktasıdır. Build sırasında oluşan ara image'lar (`build` aşaması) `podman images` listesinde `<none>` olarak görünebilir (provada 327 MB'lık bir `<none>` image kaldı); yer açmak için:
 
 ```bash
 podman image prune
@@ -456,7 +484,7 @@ podman image prune
 - **Demo:** Bu labdan önce plan dosyasındaki ikinci demoyu yapın: `podman run --user 12345:0` ile root varsayan bir image'ın nasıl bozulduğu. Öğrenciler Adım 2'de bunu kendileri tekrarlar.
 - **Vurgu:** "Rootless" ile "`USER`" iki ayrı katmandır (ders notu 5.8 tablosu); `chgrp 0` + `chmod g=u` kalıbı; `USER` satırının `RUN`'lardan sonra gelmesi; `chmod 777` ve `anyuid` yanlış çözümlerdir.
 - **Takılma noktaları:** OpenShift'teki gibi büyük UID ile `--user` deneyip container'ın başlamaması (aralık açıklaması); `USER`'ı başa yazıp `chgrp` hatası; çok aşamalı build'de `COPY --from` adını yanlış yazma; Adım 2 örnek çıktısındaki `/healthz` değeri (v1'de `ok`).
-- **Doğrulanmamış adım:** Adım 5'teki `--installroot` yöntemi ilk gerçek çalıştırmada kontrol edilmeli. Ders öncesi kendi makinenizde build edin; başarısızsa sınıfa doğrudan B planını verin.
+- **Adım 5 provası:** `--installroot` yöntemi RHEL 10.3 GCP VM'de (2026-12-08) çalıştı; B planı (`Containerfile.v3-minimal`) da build edilip rastgele UID ile `200` verdi. Ders öncesi yine kendi makinenizde build edin; başarısızsa sınıfa doğrudan B planını verin.
 - **Sınıf sorusu:** "Rootless Podman zaten güvenliyse neden `USER` gerekli?" ve "`ubi-micro`'da `ps` yokken bir sorunu nasıl teşhis edersiniz?" (Challenge 2.)
 - Ayrıntılı zaman planı: `instructor/notes.md`.
 
@@ -464,12 +492,12 @@ podman image prune
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | Podman 6.1.x / 6.2.x (beklenen); `ubi10/ubi:10.3`, `ubi10/ubi-micro:10.3` (micro'da `bash`, `chgrp`, `chmod` bulunduğu ve `dnf`/`python3` bulunmadığı katman dosya listesinden doğrulandı, 2026-12-07) |
-| Kanıt | — (`evidence/LAB-03-06/` henüz yok) |
-| Açık engeller | Üç aşamalı `--installroot` build'inin UBI 10'da çalışması (`COPY --from=micro`, `--releasever=/`, GPG anahtarı) ve son image'daki RPM veritabanının `ubi-micro` paketlerini de içermesi; `v3` boyutu; aralık dışı `--user` hatasının metni; 1024 altı port için `pasta` hata metninin tam hali ve Podman machine davranışı; Adım 2 log satırlarındaki istemci adresi; `podman unshare`'in uzak kullanımdaki hata metni — doğrulanmalı |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3 GCP PAYG VM, rootless (prova); sahibin çalıştırması bekleniyor |
+| Ürün sürümleri | `podman-6.1.4-1.el10_3`; `ubi10/ubi:10.3`, `ubi10/ubi-micro:10.3`; `python3-3.12.16-3.el10_3` |
+| Kanıt | `evidence/LAB-03-06.md` (VM provası) |
+| Açık engeller | Üç aşamalı `--installroot` build'i, RPM veritabanının `ubi-micro` paketlerini içermesi (53 paket), `v3` boyutu (123 MB), aralık dışı `--user` hatası, 1024 altı port hata metinleri, log istemci adresi ve challenge provada doğrulandı; Adım 2'de `--tail 3` düzeltildi; `curl` adresi `127.0.0.1`. Podman machine'de 1024 altı port davranışı ve `podman unshare`'in uzak kullanımdaki hata metni — doğrulanmalı |
 
 ## Kaynaklar
 
