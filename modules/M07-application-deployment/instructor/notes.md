@@ -45,7 +45,7 @@ Modül planı **teori 3 saat (180 dk) + lab 4 saat (240 dk)** öngörür. Lablar
 | 3:05 | 30 dk | Route TLS sonlandırma türleri | `LAB-07-03` | S3 | Sandbox izinleri doğrulanmadıysa ENV-01 öğrencileri yapar, Sandbox öğrencileri eşleşip izler. Re-encrypt kısmı demo olarak geçilebilir. |
 | 3:35 | 15 dk | Blok kapanışı, soru-cevap, `LAB-07-01..03` temizlik kontrolü (LAB-07-03 Temizlik) | — | S3 | Sandbox kotasını `LAB-07-04` için boşaltın. |
 
-### Blok 2 — Build, Rollout ve Dağıtım Stratejileri (~4 sa 10 dk, molalar dahil)
+### Blok 2 — Build, Rollout ve Dağıtım Stratejileri (~4 sa 15 dk, molalar dahil)
 
 | Saat | Süre | Bölüm | Demo / Lab | Slayt | Not |
 |---|---|---|---|---|---|
@@ -170,7 +170,7 @@ Ayrıntılı komutlar ve konuşma metni: `demo-script.md`.
 | LAB-07-05 | "Revizyon 1 neden hiç Pod üretmedi?" | `oc new-app`, tetikleyicili container'ın image alanına yer tutucu olarak tek boşluk (`" "`) yazar; Deployment denetleyicisi bu şablonla revizyon 1'i açar ama boşluklu image ile Pod oluşturulamaz. Gerçek image'ı tetikleyici yazınca revizyon 2 oluşur (`oc` `app.go`). |
 | LAB-07-06 | "Recreate kesintisini kısaltmak için ne yapabilirsiniz?" | Açılış süresini kısaltmak, image'ı node'lara önceden çekmek, hazır olma kontrolünü sıkılaştırmak; gerçekten gerekmiyorsa RollingUpdate seçmek. |
 | LAB-07-06 | "Mavi-yeşilde veritabanı şeması değişiyorsa ne olur?" | Geri dönüş zorlaşır; şema değişiklikleri geriye uyumlu (genişlet-daralt) yapılmalı. |
-| LAB-07-07 | "`v3`'ü %10 yerine %1 ile deneseydik hatayı 100 istekle görebilir miydik?" | Büyük olasılıkla hayır (beklenen ~1 hatalı istek); düşük paylarda daha uzun gözlem ve daha çok istek gerekir. |
+| LAB-07-07 | "`v3`'ü %10 yerine %1 ile deneseydiniz hatayı 100 istekle görebilir miydiniz?" | Büyük olasılıkla hayır (beklenen ~1 hatalı istek); düşük paylarda daha uzun gözlem ve daha çok istek gerekir. |
 | LAB-07-07 | "Bu süreci kim otomatikleştirebilir?" | Metrik tabanlı kademeli yayın araçları: Argo Rollouts, Service Mesh; izleme M27, CI/CD M28. |
 
 ---
@@ -263,7 +263,7 @@ oc get all,buildconfig,imagestream,route -l 'app in (hello-web,hello-app,m07-cli
 
 ### 7.2 Öğrenci tarafı — ENV-01 (OpenShift Local, GCP VM) temizliği ve gün sonu durdurma
 
-> **Uyarı (yıkıcı işlem):** `oc delete project` geri alınamaz. Silmeden önce `oc whoami` (`developer`) ve `oc whoami --show-server` (`https://api.crc.testing:6443`) komutlarını mutlaka çalıştırtın.
+> **Uyarı (yıkıcı işlem):** `oc delete project` geri alınamaz. Silmeden önce `oc whoami` (`developer`) ve `oc whoami --show-server` (`https://api.crc.testing:6443`) komutlarını mutlaka öğrencilere çalıştırtın.
 
 VM'de:
 

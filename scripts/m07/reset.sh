@@ -8,9 +8,14 @@
 #
 #   Objects (ENV-00 Developer Sandbox, or any project; default scope):
 #     - "all" objects labelled app in (hello-web, hello-app, m07-client,
-#       root-nginx, broken-web, tls-app, notes-blue, notes-green, notes-api-v3)
+#       root-nginx, root-free-web, broken-web, preview, tls-app, notes-blue,
+#       notes-green, notes-api-v3, notes-api-docker). root-free-web and
+#       preview are the LAB-07-01 challenge apps; notes-api-docker is the
+#       LAB-07-04 Challenge 1 Docker build ("oc delete all -l
+#       app=notes-api-docker"; BuildConfig, Build and ImageStream are in the
+#       OpenShift "all" category).
 #     - Deployments, Services, BuildConfigs (and their Builds), ImageStreams
-#       and Routes labelled app in (notes-api, notes-api-v2, notes-api-docker)
+#       and Routes labelled app in (notes-api, notes-api-v2)
 #     - Route "notes-api", only if it still exists and points to a
 #       notes-api, notes-api-v2 or notes-api-v3 Service
 #     - Secret "tls-app-cert", only if the service CA created it for the
@@ -49,8 +54,8 @@ DO_DELETE=0
 OC="${OC:-oc}"
 
 LAB_PROJECTS="lab07-web lab07-notes lab07-other"
-SEL_ALL="app in (hello-web,hello-app,m07-client,root-nginx,broken-web,tls-app,notes-blue,notes-green,notes-api-v3)"
-SEL_NEWAPP="app in (notes-api,notes-api-v2,notes-api-docker)"
+SEL_ALL="app in (hello-web,hello-app,m07-client,root-nginx,root-free-web,broken-web,preview,tls-app,notes-blue,notes-green,notes-api-v3,notes-api-docker)"
+SEL_NEWAPP="app in (notes-api,notes-api-v2)"
 NEWAPP_TYPES="deployment,service,buildconfig,imagestream,route"
 SEL_NETPOL="course-lab=lab-07-02"
 
@@ -79,8 +84,10 @@ Exit codes:
   2  usage error or refused (system project, no terminal for confirmation,
      confirmation not given)
 
-Scope: label selectors from instructor/notes.md section 7, the LAB-07-02
-NetworkPolicy label course-lab=lab-07-02, two ownership-checked named objects
+Scope: label selectors from instructor/notes.md section 7 (including the
+LAB-07-01 challenge apps root-free-web and preview, and the LAB-07-04
+Challenge 1 app notes-api-docker), the LAB-07-02 NetworkPolicy label
+course-lab=lab-07-02, two ownership-checked named objects
 (Route notes-api, Secret tls-app-cert) and, with --projects, the three lab07-*
 projects. Nothing else is touched.
 EOF

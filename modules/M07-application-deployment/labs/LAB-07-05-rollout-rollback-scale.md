@@ -146,7 +146,7 @@ while ($true) {
 }
 ```
 
-**Açıklama:** PowerShell'de `curl` bir takma ad olabileceği için gerçek programı `curl.exe` ile çağırıyoruz. Satırın tamamını (JSON + durum kodu) yazar.
+**Açıklama:** PowerShell'de `curl` bir takma ad olabileceği için gerçek programı `curl.exe` ile çağırırsınız. Döngü her turda yanıtın tamamını (JSON + durum kodu) yazar.
 
 **Örnek çıktı (bash):**
 
@@ -171,7 +171,7 @@ oc rollout status deployment/notes-api --timeout=180s
 - `oc set env … APP_VERSION=v2`: Pod şablonuna bir ortam değişkeni ekler. Uygulama `/api/version`'da bu değeri gösterir (`applications/notes-app/README.md` bölüm 4). Şablon değiştiği için yeni bir revizyon ve kademeli bir geçiş (rolling update) başlar.
 - `oc rollout status`: Geçiş bitene kadar ilerlemeyi yazar.
 
-> **Not:** Gerçek bir sürüm değişikliği yeni bir image ile gelir (yeni build). Burada süreyi kısaltmak için sürümü ortam değişkeniyle değiştiriyoruz; Deployment için ikisi de aynı şeydir: Pod şablonu değişir, yeni revizyon oluşur. Kodla sürüm değiştirmek LAB-07-04 Challenge 2'de.
+> **Not:** Gerçek bir sürüm değişikliği yeni bir image ile gelir (yeni build). Burada süreyi kısaltmak için sürümü ortam değişkeniyle değiştirirsiniz; Deployment için ikisi de aynı şeydir: Pod şablonu değişir, yeni revizyon oluşur. Kodla sürüm değiştirmek LAB-07-04 Challenge 2'de.
 
 **İkinci terminali izleyin:** Bir süre `v1` ve `v2` satırları karışık gelir, sonra yalnızca `v2` kalır. Hiç `200` dışında kod görmemelisiniz.
 
@@ -220,7 +220,7 @@ Revizyon numaraları LAB-07-04'te kaç build yaptığınıza göre sizde farklı
 
 ### Adım 4 — Bozuk bir sürüm yayımlayın
 
-Şimdi açılışta çöken bir sürümü yayımlayacaksınız. Uygulamadaki `FAULT_MODE=crash` ayarı, süreci açılışta bilerek kapatır (`applications/notes-app/README.md` bölüm 10). Değişikliği ve nedenini **tek bir** revizyonda toplamak için Deployment'ı önce duraklatıyoruz:
+Şimdi açılışta çöken bir sürümü yayımlayacaksınız. Uygulamadaki `FAULT_MODE=crash` ayarı, süreci açılışta bilerek kapatır (`applications/notes-app/README.md` bölüm 10). Değişikliği ve nedenini **tek bir** revizyonda toplamak için Deployment'ı önce duraklatın:
 
 ```bash
 oc rollout pause deployment/notes-api
@@ -394,7 +394,7 @@ oc project -q
 oc scale deployment/notes-api --replicas=1
 ```
 
-**Açıklama:** LAB-07-06 aynı image ile iki yeni Deployment açar; ENV-00'da kotanızı korumak için `notes-api`'yi küçültüyoruz. Probe ve `APP_VERSION=v2` kalabilir; LAB-07-07 başında sıfırlanacak.
+**Açıklama:** LAB-07-06 aynı image ile iki yeni Deployment açar; ENV-00'da kotanızı korumak için `notes-api`'yi küçültürsünüz. Probe ve `APP_VERSION=v2` kalabilir; LAB-07-07 başında sıfırlanacak.
 
 3. **M07'yi burada bitiriyorsanız:** LAB-07-04'ün Temizlik bölümünü uygulayın (`oc delete deployment,service,buildconfig,imagestream -l app=notes-api` ve `oc delete route notes-api`).
 

@@ -156,7 +156,8 @@ oc patch route tls-app-passthrough --type=merge -p '{"spec":{"path":"/hostname"}
 ```text
 spec.path: Invalid value: "/hostname": passthrough termination does not support paths
 ```
- Neden: router passthrough'da TLS'i çözmez, HTTP isteğinin yolunu göremez; yalnızca SNI'deki host adını görür.
+
+Neden: router passthrough'da TLS'i çözmez, HTTP isteğinin yolunu göremez; yalnızca SNI'deki host adını görür.
 
 ### Challenge 4 — Dış ad için doğrulama (düşünme)
 
@@ -205,7 +206,7 @@ spec:
       name: notes-api-docker:latest
 ```
 
-**Açıklama:** `dockerfilePath` `contextDir`'e göredir (`builds-strategy-dockerfile-path.adoc`). Containerfile'ın `FROM` satırı `registry.access.redhat.com/ubi9/python-312:9.9`'dur; S2I builder'ı da aynı tabandır, bu yüzden boyutların yakın çıkması beklenir. Docker stratejisi BuildConfig'te tetikleyici tanımlamadığımız için build'i elle başlattık. Sandbox'ta Docker stratejisi izni **doğrulanmalı**; reddedilirse `Forbidden` / `build strategy Docker is not allowed` benzeri bir mesaj beklenir.
+**Açıklama:** `dockerfilePath` `contextDir`'e göredir (`builds-strategy-dockerfile-path.adoc`). Containerfile'ın `FROM` satırı `registry.access.redhat.com/ubi9/python-312:9.9`'dur; S2I builder'ı da aynı tabandır, bu yüzden boyutların yakın çıkması beklenir. Docker stratejisi BuildConfig'te tetikleyici tanımlanmadığı için build'i elle başlatırsınız. Sandbox'ta Docker stratejisi izni **doğrulanmalı**; reddedilirse `Forbidden` / `build strategy Docker is not allowed` benzeri bir mesaj beklenir.
 
 **Temizlik:** `oc delete all -l app=notes-api-docker`
 
@@ -458,7 +459,7 @@ count_versions 50
 count_codes 100
 ```
 
-**Not:** Burada `notes-api-v2` birincil hedef (`spec.to`) olur; `notes-api` ağırlık 0 ile hazırda kalır. `oc set route-backends` listeyi yeniden yazdığı için `notes-api`'yi komuta yazmasaydık Route'tan çıkardı.
+**Not:** Burada `notes-api-v2` birincil hedef (`spec.to`) olur; `notes-api` ağırlık 0 ile hazırda kalır. `oc set route-backends` listeyi yeniden yazdığı için `notes-api`'yi komuta yazmasaydınız Route'tan çıkarılırdı.
 
 **Örnek çıktı (`count_codes 100`):** `91 200`, `9 500` → hata oranı ~%9 (beklenen ~%10).
 

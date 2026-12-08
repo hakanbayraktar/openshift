@@ -43,7 +43,7 @@ oc get istag python:3.12-ubi9 -n openshift
   **Açıklama:**
 
   - `m07-client`: D2 ve D3'te cluster içinden istek göndermek için `curl` içeren test Pod'u (`LAB-07-01` Adım 5).
-  - `demo-agn`: D5'in uygulaması. `agnhost netexec` `/hostname` adresinde Pod adını döndürür. `2.67.0` sürümüyle başlatıyoruz; D5'te `2.68.0`'a geçeceğiz. `--` sonrası container'ın komutudur. Önceden oluşturmak image çekme beklemesini dersten çıkarır.
+  - `demo-agn`: D5'in uygulaması. `agnhost netexec` `/hostname` adresinde Pod adını döndürür. `2.67.0` sürümüyle başlatılır; D5'te `2.68.0`'a geçersiniz. `--` sonrası container'ın komutudur. Önceden oluşturmak image çekme beklemesini dersten çıkarır.
   - Son komut D4'ün builder etiketini kontrol eder.
 
 - [ ] **D4 önbelleği (isteğe bağlı ama önerilir):** Builder image'ı önbelleğe girsin diye bir gün önce bir build yapın, sonra silin:

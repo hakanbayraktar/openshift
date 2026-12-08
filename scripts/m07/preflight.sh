@@ -15,6 +15,9 @@
 #     - the course Git repository and the notes-app/api context directory are
 #       reachable over HTTPS (LAB-07-04)
 #     - the lab images exist in their registries (anonymous manifest HEAD)
+#     - the public course image ghcr.io/hakanbayraktar/hello-web:v3
+#       (LAB-07-01 path A') can be pulled anonymously; only a WARN if not,
+#       because LAB-07-01 path B (ubi10/httpd-24) needs no course image
 #
 # Usage:
 #   preflight.sh [options]
@@ -45,6 +48,12 @@ OC="${OC:-oc}"
 CURL="${CURL:-curl}"
 CURL_TIMEOUT="${CURL_TIMEOUT:-15}"
 
+# Public course image (versions.yaml: hello_web_course_image). Checked with
+# its own anonymous ghcr.io token flow; problems are WARN, not FAIL.
+COURSE_REGISTRY="ghcr.io"
+COURSE_REPO="hakanbayraktar/hello-web"
+COURSE_TAG="v3"
+
 # Images used by the M07 labs and demos (see versions.yaml).
 DEFAULT_IMAGES="registry.access.redhat.com/ubi10/httpd-24:10.3
 registry.access.redhat.com/ubi9/python-312:9.9
@@ -53,7 +62,7 @@ registry.k8s.io/e2e-test-images/agnhost:2.67.0"
 EXTRA_IMAGES=""
 
 # App labels used by the M07 labs (same list as reset.sh).
-LAB_APPS="hello-web,hello-app,m07-client,root-nginx,broken-web,tls-app,notes-api,notes-api-v2,notes-api-v3,notes-api-docker,notes-blue,notes-green"
+LAB_APPS="hello-web,hello-app,m07-client,root-nginx,root-free-web,broken-web,preview,tls-app,notes-api,notes-api-v2,notes-api-v3,notes-api-docker,notes-blue,notes-green"
 
 PASSES=0
 WARNS=0
@@ -387,6 +396,33 @@ registry_check() {
     *) warn "registry answered HTTP ${code} for ${image}" ;;
   esac
 }
+
+# 7d. course image (LAB-07-01 path A'): anonymous ghcr.io pull token, then a
+# manifest HEAD. The token stays in a local variable and is never printed.
+course_image_check() {
+  local image="${COURSE_REGISTRY}/${COURSE_REPO}:${COURSE_TAG}" token code
+  local fallback="LAB-07-01 path B (registry.access.redhat.com/ubi10/httpd-24:10.3) works without it"
+  token="$("$CURL" -sS --max-time "$CURL_TIMEOUT" \
+    "https://${COURSE_REGISTRY}/token?scope=repository:${COURSE_REPO}:pull" 2>/dev/null || true)"
+  token="$(printf '%s\n' "$token" | sed -E -n 's/.*"(token|access_token)"[[:space:]]*:[[:space:]]*"([^"]*)".*/\2/p' | head -n 1)"
+  if [ -z "$token" ]; then
+    warn "could not get an anonymous ${COURSE_REGISTRY} pull token for ${image} (network, proxy or registry problem); ${fallback}"
+    return 0
+  fi
+  code="$("$CURL" -sS -I -o /dev/null -w '%{http_code}' --max-time "$CURL_TIMEOUT" \
+    -H "$ACCEPT_HDR" -H "Authorization: Bearer ${token}" \
+    "https://${COURSE_REGISTRY}/v2/${COURSE_REPO}/manifests/${COURSE_TAG}" 2>/dev/null || true)"
+  token=""
+  case "$code" in
+    200) pass "course image pullable anonymously: ${image}" ;;
+    401|403) warn "course image refused anonymous pull (HTTP ${code}): ${image}; ${fallback}" ;;
+    404) warn "course image tag not found (HTTP 404): ${image}; ${fallback}" ;;
+    0|000|"") warn "course image registry not reachable from this machine: ${image}; ${fallback}" ;;
+    *) warn "course image check answered HTTP ${code}: ${image}; ${fallback}" ;;
+  esac
+}
+
+course_image_check
 
 ALL_IMAGES="$DEFAULT_IMAGES"
 if [ -n "$EXTRA_IMAGES" ]; then

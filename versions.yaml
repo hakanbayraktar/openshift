@@ -472,3 +472,19 @@ hello_web_course_image:
   first_build: "GitHub Actions run 48129058027 (success, 2026-12-08)"
   verified_date: "2026-12-08"
   used_by: [M07, LAB-07-01]
+  fallback_image: "registry.access.redhat.com/ubi10/httpd-24:10.3"   # LAB-07-01 path B; see m04_lab_images.ubi10_httpd
+
+# --- not for direct deploy: S2I builder image (M07, LAB-07-01 Challenge 1 note) ---
+ubi9_nginx_s2i_builder:
+  image: "registry.access.redhat.com/ubi9/nginx-124:9.9"
+  kind: "S2I builder image"
+  direct_deploy: false
+  note: "default command is $STI_SCRIPTS_PATH/usage: it prints S2I usage and exits, so 'oc create deployment' with this image ends in CrashLoopBackOff; use it only as an S2I builder (oc new-app nginx~GIT_URL) or with an explicit command. LAB-07-01 uses ubi10/httpd-24:10.3 instead."
+  user: "1001"
+  ports: [8080, 8443]
+  arch: [amd64, arm64, s390x, ppc64le]
+  tag_check: "anonymous HEAD /v2/ubi9/nginx-124/manifests/9.9 on registry.access.redhat.com returned 200 (manifest list); amd64 image config: Entrypoint [container-entrypoint], Cmd [/bin/sh -c $STI_SCRIPTS_PATH/usage], User 1001, label io.openshift.s2i.scripts-url=image:///usr/libexec/s2i (2026-12-08)"
+  source_url:
+    - https://github.com/sclorg/nginx-container
+  verified_date: "2026-12-08"
+  used_by: [M07]

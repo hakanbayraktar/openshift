@@ -88,7 +88,7 @@ Bu modülün sonunda katılımcı:
 
 - **Bilgi:** M02'deki HTTP durum kodları, TLS el sıkışması, sertifika ve joker DNS kaydı (`*.apps…`); M03'teki image, tag, digest, registry ve rastgele UID; M04'teki Deployment, ReplicaSet, Service, `EndpointSlice`, label/selector, RollingUpdate; M06'daki `oc login`, `oc project`, `oc get/describe/logs`, `oc get all`'ın kapsamı ve Sandbox kotaları.
 - **Hesap:** Etkin bir Developer Sandbox (ENV-00) ve/veya ENV-01 kılavuzuna göre kurulmuş OpenShift Local. ENV-01 için kılavuzun Faz F–H'si ([`environments/ENV-01-openshift-local/gcp-vm-install.md`](../../environments/ENV-01-openshift-local/gcp-vm-install.md)) tamamlanmış olmalıdır.
-- **Araç:** `oc` (M06, LAB-06-02), `curl`. LAB-07-03 için `openssl` (macOS ve Linux'ta hazır; Windows'ta yerine `curl -v` veya GCP VM'deki terminal kullanılır). LAB-07-05 ve 06'daki sürekli `curl` döngüsünün PowerShell karşılığı lablarda verilir.
+- **Araç:** `oc` (M06, LAB-06-02), `curl`. LAB-07-03 için `openssl` (macOS ve Linux'ta hazır; Windows'ta yerine `curl -v` veya GCP VM'deki terminal kullanılır). LAB-07-05 ve LAB-07-06'daki sürekli `curl` döngüsünün PowerShell karşılığı lablarda verilir.
 - **Örnek uygulamalar:** LAB-07-01…03'te `applications/hello-web` (M03'te yazdığınız uygulama) veya yedek olarak hazır bir Red Hat image'ı; LAB-07-04…07'de kurs reposundaki `applications/notes-app` API bileşeni (bölüm 3.3).
 
 > **Uyarı — Maliyet:** Developer Sandbox ve OpenShift Local ücretsizdir. Kursun GCP VM'i **ücretlidir**. ENV-01 kullanıyorsanız her oturumun sonunda `crc stop` ve VM durdurma (ENV-01 kılavuzu, Faz H.2) zorunludur. Bu ders notu fiyat vermez.
@@ -153,7 +153,7 @@ LAB-07-01 bu seçimi `APP_IMAGE` değişkeniyle yapar; sonraki adımlar üç yol
 | `STARTUP_DELAY_SECONDS` | Açılıştan sonra `/readyz`'nin bu süre boyunca 503 dönmesi (Recreate kesintisini görünür kılmak için) |
 | `FAULT_MODE` | `none` (varsayılan), `readiness` (`/readyz` hep 503), `errors` (API istekleri 500), `crash` (açılışta çıkar → `CrashLoopBackOff`) |
 
-Veritabanı ayarlanmadığında notlar bellekte tutulur ve her kopyada ayrıdır; bu modülde yalnızca `/api/version` ile sürüm gözlediğimiz için sorun değildir (PostgreSQL bağlantısı M08'de). Build kaynağı: herkese açık `https://github.com/hakanbayraktar/openshift.git` deposu, `--context-dir=applications/notes-app/api`.
+Veritabanı ayarlanmadığında notlar bellekte tutulur ve her kopyada ayrıdır; bu modülde yalnızca `/api/version` ile sürümü izlediğiniz için sorun değildir (PostgreSQL bağlantısı M08'de). Build kaynağı: herkese açık `https://github.com/hakanbayraktar/openshift.git` deposu, `--context-dir=applications/notes-app/api`.
 
 ## 4. Terimler
 
@@ -162,7 +162,7 @@ Bu tablodaki yeni terimler `docs/glossary.md` sözlüğüne de eklenmiştir.
 | Terim | Açıklama |
 |---|---|
 | iş yükü (workload) | Cluster'da çalışan uygulama parçası ve onu yöneten nesne: `Deployment`, `StatefulSet`, `DaemonSet`, `Job`. |
-| `DeploymentConfig` | OpenShift'in eski dağıtım nesnesi. 4.14'ten beri kullanımdan kaldırılacak (deprecated) durumdadır; yeni uygulamalarda `Deployment` kullanılır. |
+| `DeploymentConfig` | OpenShift'in eski dağıtım nesnesi. 4.14'ten beri kullanımdan kaldırılmış (deprecated) durumdadır; yeni uygulamalarda `Deployment` kullanılır. |
 | revizyon (revision) | Bir Deployment'ın Pod şablonundaki her değişiklikle oluşan numaralı sürümü; her revizyonun bir ReplicaSet'i vardır. |
 | router (Ingress Controller) | Cluster dışından gelen HTTP/HTTPS isteklerini Route'lara göre Service'lerin arkasındaki Pod'lara ileten, HAProxy tabanlı bileşen. Ingress Operator yönetir. |
 | joker DNS (wildcard DNS) | `*.apps.<cluster-alan-adı>` biçiminde, bütün alt adları router'a yönlendiren DNS kaydı. Route adresleri bu sayede DNS'e tek tek eklenmeden çalışır. |
@@ -238,7 +238,7 @@ oc new-app registry.access.redhat.com/ubi10/httpd-24:10.3 --name=hello-app
 
 Eski OpenShift belgelerinde, kitaplarda ve forumlarda `DeploymentConfig` (kısaca `dc`, API grubu `apps.openshift.io/v1`) adlı bir nesne görürsünüz. Kubernetes `Deployment`'ı olgunlaşmadan önce OpenShift'in kendi dağıtım nesnesiydi; yaşam döngüsü kancaları ve image tetikleyicileri gibi özellikler sunuyordu.
 
-OpenShift 4.14'ten beri **`DeploymentConfig` kullanımdan kaldırılacak (deprecated)** durumdadır: hâlâ desteklenir ama yeni kurulumlarda önerilmez ve yalnızca güvenlik ve kritik hatalar düzeltilir. 4.22 ve 5.0'da mevcuttur. `oc new-app` varsayılan olarak `Deployment` üretir; `DeploymentConfig` yalnızca açıkça `--as-deployment-config` bayrağı verilirse oluşur. Bu kursta `DeploymentConfig` kullanılmaz. Eski bir belgede `oc rollout latest dc/…` veya `oc rollout undo dc/…` görürseniz, aynı işin Deployment karşılığı bu modülün 5.9 bölümündedir.
+OpenShift 4.14'ten beri **`DeploymentConfig` kullanımdan kaldırılmış (deprecated)** durumdadır: hâlâ desteklenir ama yeni kurulumlarda önerilmez ve yalnızca güvenlik ve kritik hatalar düzeltilir. 4.22 ve 5.0'da mevcuttur. `oc new-app` varsayılan olarak `Deployment` üretir; `DeploymentConfig` yalnızca açıkça `--as-deployment-config` bayrağı verilirse oluşur. Bu kursta `DeploymentConfig` kullanılmaz. Eski bir belgede `oc rollout latest dc/…` veya `oc rollout undo dc/…` görürseniz, aynı işin Deployment karşılığı bu modülün 5.9 bölümündedir.
 
 ### 5.2 OpenShift'te image'lar ve güvenlik varsayılanı
 
@@ -573,7 +573,7 @@ OpenShift, kaynak koddan image üretmeyi cluster'ın içinde yapabilir. Bunun ta
 |---|---|---|
 | **Source (S2I)** | Kaynak kod + builder image | Kodunuz için hazır bir builder varsa (Python, Node.js, Java, Go, PHP, Ruby, .NET, httpd). Containerfile yazmanız gerekmez |
 | **Docker** | Kaynak koddaki bir Containerfile/Dockerfile | Image'ın nasıl kurulacağını kendiniz tam denetlemek istiyorsanız |
-| **Custom** | Kendi build image'ınız | Özel ihtiyaçlar; nadiren, çoğu zaman yöneticiye kısıtlıdır |
+| **Custom** | Kendi build image'ınız | Özel ihtiyaçlar; nadiren kullanılır, çoğu zaman yalnızca yöneticiye açıktır |
 
 Pipeline stratejisi (Jenkins) kullanımdan kaldırılmıştır; modern CI/CD için OpenShift Pipelines (Tekton) kullanılır (M28).
 
@@ -1107,7 +1107,7 @@ Aynı akışın otomatik karşılığı ileride şöyle kurulur: Git'e her push'
 Bir e-ticaret şirketinin sipariş API'si OpenShift'te üç kopyayla çalışıyor. Cuma akşamı 19:00'da bir geliştirici yeni sürümü build edip yayımladı. 19:10'da müşteri hizmetleri "bazı kullanıcılar sipariş verirken hata alıyor" diyor. Nöbetçi sizsiniz. Bu modülde öğrendiklerinizle:
 
 1. **Durumu görün (1 dk):** `oc rollout status deployment/orders --timeout=10s` — rollout bitti mi, takıldı mı? `oc get pods -l deployment=orders` — kaç Pod hangi ReplicaSet'ten, hazır mı, yeniden başlıyor mu?
-2. **Önce kanamayı durdurun (2 dk):** `oc rollout history deployment/orders` ile son iyi revizyonu bulun ve `oc rollout undo deployment/orders` (gerekirse `--to-revision=N`). Yeni Pod'lar hazır oldukça eskiler kapanır; RollingUpdate + readiness probe sayesinde kullanıcı kesinti görmez. İmage tetikleyicisi varsa önce onu duraklatın (5.8.4), yoksa tetikleyici hatalı image'ı geri yazabilir.
+2. **Önce kanamayı durdurun (2 dk):** `oc rollout history deployment/orders` ile son iyi revizyonu bulun ve `oc rollout undo deployment/orders` (gerekirse `--to-revision=N`). Yeni Pod'lar hazır oldukça eskiler kapanır; RollingUpdate + readiness probe sayesinde kullanıcı kesinti görmez. Image tetikleyicisi varsa önce onu duraklatın (5.8.4), yoksa tetikleyici hatalı image'ı geri yazabilir.
 3. **Geri döndüğünüzü kanıtlayın:** Bir terminalde `curl` döngüsüyle sürüm uç noktasını izleyin; bütün yanıtların eski sürümü gösterdiğini görün. `oc get endpointslices -l kubernetes.io/service-name=orders` ile endpoint sayısının kopya sayısıyla eşleştiğini doğrulayın.
 4. **Nedeni bulun (sakin kafayla):** Hatalı revizyonun Pod şablonuna bakın: `oc rollout history deployment/orders --revision=N`. Hangi image, hangi ortam değişkeni değişti? Hatalı Pod'lardan kalan varsa `oc logs --previous`; build'in kendisinde sorun varsa `oc logs build/orders-N`. Değişikliği yapan commit'i `oc describe build orders-N` çıktısındaki commit numarasından bulun.
 5. **Bir dahaki sefere:** Yeni sürümü doğrudan değil, Route ağırlıklarıyla **kanarya** olarak yayımlayın: önce %10, hata oranı normalse %50, sonra %100. Böylece hatalı sürüm yalnızca kullanıcıların %10'unu ve birkaç dakikayı etkiler; geri dönüş tek komuttur: `oc set route-backends orders orders-stable=100 orders-canary=0`.
@@ -1223,7 +1223,7 @@ Doğrulama tarihi: **2026-12-08**. docs.redhat.com otomatik erişimde HTTP 403 d
 - [x] `hello-web:v3` için herkese açık kurs image adresi belirlendi: `ghcr.io/hakanbayraktar/hello-web:v3` (anonim manifest isteği `200`, 2026-12-08); Sandbox ve OpenShift Local'dan çekilmesi canlı provada doğrulanacak
 - [ ] "Doğrulanmalı" maddeleri (`instructor/field-notes.md` listesi) kapatıldı
 - [ ] Slayt taslağı, quiz ve hızlı not sayfası üretildi
-- [ ] Teknik inceleme ve dil incelemesi yapıldı
+- [x] Teknik inceleme ve dil incelemesi yapıldı (2026-12-08)
 - **Durum:** `DOCUMENTED`
 
 ## 17. Resmî Doküman Eşlemesi

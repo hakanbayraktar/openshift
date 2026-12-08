@@ -60,7 +60,7 @@ python:3.12-ubi9   registry.redhat.io/ubi9/python-312@sha256:6b1a...            
 
 ## Senaryo
 
-Ekibiniz `notes-api` adında küçük bir not servisi geliştiriyor. Geliştiriciler Containerfile bakımıyla uğraşmak istemiyor; "kodu Git'e koyalım, OpenShift image'ı kendisi üretsin" diyorlar. Bu labda bu akışı kurar, ilk sürüme `v1` etiketi verir ve "kod değişince ne olur?" sorusunu yeniden build ile yanıtlarsınız. Bu uygulama LAB-07-05, 06 ve 07'de kullanılacak.
+Ekibiniz `notes-api` adında küçük bir not servisi geliştiriyor. Geliştiriciler Containerfile bakımıyla uğraşmak istemiyor; "kodu Git'e koyalım, OpenShift image'ı kendisi üretsin" diyorlar. Bu labda bu akışı kurar, ilk sürüme `v1` etiketi verir ve "kod değişince ne olur?" sorusunu yeniden build ile yanıtlarsınız. Bu uygulamayı LAB-07-05, LAB-07-06 ve LAB-07-07'de de kullanacaksınız.
 
 ```mermaid
 flowchart LR
@@ -230,7 +230,7 @@ oc describe bc notes-api
 - İlk komut `oc new-app`'in oluşturduğu dört nesneyi etiketle listeler.
 - `oc describe bc notes-api`: BuildConfig'in özeti: kaynak (`URL`, `ContextDir`), strateji (`Strategy: Source`, `From Image: ImageStreamTag openshift/python:3.12-ubi9`), çıktı (`Output to: ImageStreamTag notes-api:latest`), tetikleyiciler ve build geçmişi. Webhook adreslerinde gizli değer yerine `<secret>` yazar.
 
-> **Uyarı — YAML'daki sırlar:** `oc get bc notes-api -o yaml` çıktısında webhook gizli değerleri açık yazılıdır (ders notu 5.7.4). Bu labda BuildConfig'i `-o yaml` ile **göstermiyoruz**. Ekran paylaşırken, not alırken veya `evidence/`'a çıktı koyarken bu komutu kullanmayın.
+> **Uyarı — YAML'daki sırlar:** `oc get bc notes-api -o yaml` çıktısında webhook gizli değerleri açık yazılıdır (ders notu 5.7.4). Bu labda BuildConfig'i `-o yaml` ile **göstermeyin**. Ekran paylaşırken, not alırken veya `evidence/`'a çıktı koyarken bu komutu kullanmayın.
 
 Belirli alanları `jsonpath` ile okuyun:
 

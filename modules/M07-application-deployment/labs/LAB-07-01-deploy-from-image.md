@@ -55,7 +55,7 @@ oc project -q
 
 ## Senaryo
 
-Bir ekip arkadaşınız uygulamasını container image'ı olarak bir registry'ye koydu ve sizden "bunu OpenShift'te çalıştır, ekibin diğer servisleri de cluster içinden erişebilsin" istedi. Henüz dışarıya açmanız istenmedi (bu, LAB-07-02'nin işi). Önce en sade yolla (yalnızca Deployment + Service) kuracak, sonra OpenShift'in hızlı yolu `oc new-app`'in ne farklı yaptığını göreceksiniz.
+Bir ekip arkadaşınız uygulamasını container image'ı olarak bir registry'ye koydu ve sizden "bunu OpenShift'te çalıştır, ekibin diğer servisleri de ona cluster içinden erişebilsin" istedi. Henüz dışarıya açmanız istenmedi (bu, LAB-07-02'nin işi). Önce en sade yolla (yalnızca Deployment + Service) kuracak, sonra OpenShift'in hızlı yolu `oc new-app`'in neyi farklı yaptığını göreceksiniz.
 
 ```mermaid
 flowchart LR

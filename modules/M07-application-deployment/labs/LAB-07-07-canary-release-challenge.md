@@ -31,7 +31,7 @@ Bu lab sonunda:
 ## Ön Koşullar
 
 - [ ] Ders notunun 5.10.3, 11 ve 12. bölümlerini okudunuz.
-- [ ] LAB-07-04, 05 ve 06 tamamlandı. `notes-api` Deployment'ı, `notes-api` edge Route'u ve `notes-api` ImageStream'i var; LAB-07-06'nın nesneleri silindi.
+- [ ] LAB-07-04, LAB-07-05 ve LAB-07-06 tamamlandı. `notes-api` Deployment'ı, `notes-api` edge Route'u ve `notes-api` ImageStream'i var; LAB-07-06'nın nesneleri silindi.
 - [ ] Ön kontrol:
 
 ```bash
@@ -86,7 +86,7 @@ count_codes() { for i in $(seq 1 "${1:-50}"); do curl "${CURL_OPTS[@]}" -s -o /d
 
 ENV-01'de ilk satırı `CURL_OPTS=(-k --connect-to ::127.0.0.1:)` olarak yazın.
 
-**Açıklama:** İki küçük kabuk fonksiyonu tanımlıyoruz. `count_versions N`, Route'a N istek (varsayılan 50) gönderip `/api/version` yanıtlarındaki sürümleri sayar (LAB-07-06 Adım 6). `count_codes N`, `/api/notes` adresine N istek gönderip HTTP durum kodlarını sayar. `${1:-50}` "ilk argüman verilmediyse 50" demektir. Fonksiyonlar yalnızca bu terminalde yaşar.
+**Açıklama:** Bu komutlar iki küçük kabuk fonksiyonu tanımlar. `count_versions N`, Route'a N istek (varsayılan 50) gönderip `/api/version` yanıtlarındaki sürümleri sayar (LAB-07-06 Adım 6). `count_codes N`, `/api/notes` adresine N istek gönderip HTTP durum kodlarını sayar. `${1:-50}` "ilk argüman verilmediyse 50" demektir. Fonksiyonlar yalnızca bu terminalde yaşar.
 
 ### Görev 1 — Başlangıç durumunu `v1`'e sabitleyin
 
@@ -300,7 +300,7 @@ ENV-00'da projenizi silmeyin; `oc get all` ile boş olduğunu kontrol edin.
 - **Build süresini yönetmek:** Sınıfta build'ler uzun sürerse Görev 2'yi bir önceki dersin sonunda başlatın veya Yol B'yi zorunlu kılın. Sandbox şablonunda eşzamanlı build **sayısı** sınırı yoktur, ama build Pod'ları `compute-build` kotasını (istek toplamı 3 CPU / 14Gi, `ns_dev.yaml`) paylaşır; bir öğrencinin iki build'i aynı anda bu kotaya sığmazsa ikincisi bekler. Sınıfta build'ler kuyrukta kalırsa öğrencilerden Görev 2'yi tek tek başlatmalarını isteyin.
 - **En çok takılınan yer:** `oc set route-backends`'in listeyi yeniden yazması (Görev 5'te `v1`'in kaybolması) ve `count_*` fonksiyonlarını ikinci bir terminalde tanımlamamak.
 - **Vurgulanacak noktalar:** (1) Kanarya, hatalı sürümün etkisini trafiğin küçük bir payıyla sınırlar. (2) Sağlık kontrolleri "süreç ayakta mı, hazır mı" sorusunu yanıtlar; "kullanıcı doğru sonuç alıyor mu" sorusunu yanıtlamaz; bunu metrikler yanıtlar. (3) Geri dönüş tek komut olmalı ve önceden yazılmalı. (4) Kararlar ölçümle verilir ve kayda geçer.
-- **Sınıfa sorular:** "Görev 5'te `v3`'ü %10 yerine %1 ile deneseydik hatayı 100 istekle görebilir miydik?" "Bu süreci kim otomatikleştirebilir?" Yanıtlar: `instructor/notes.md` bölüm 4.
+- **Sınıfa sorular:** "Görev 5'te `v3`'ü %10 yerine %1 ile deneseydiniz hatayı 100 istekle görebilir miydiniz?" "Bu süreci kim otomatikleştirebilir?" Yanıtlar: `instructor/notes.md` bölüm 4.
 - Ayrıntılı zaman planı: `instructor/notes.md`.
 
 ## Doğrulama Durumu

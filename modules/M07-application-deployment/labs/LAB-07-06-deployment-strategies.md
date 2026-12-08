@@ -64,7 +64,7 @@ flowchart LR
 
 Oluşturulacaklar: `notes-blue` ve `notes-green` Deployment'ları ve Service'leri, `notes` Route'u. Hepsi `app=notes-blue` veya `app=notes-green` etiketini taşır ve temizlikte silinir. `notes-api`'ye dokunulmaz.
 
-> **Not — Adlar:** `applications/notes-app/README.md` v2 için `notes-api-v2` adını önerir; o ad LAB-07-07'de kullanılır. Bu labda iki sürüm aynı image'dan ortam değişkeniyle ayrıldığı ve stratejiler deneneceği için ders notu 5.10.3'teki `notes-blue` / `notes-green` adlarını kullanıyoruz.
+> **Not — Adlar:** `applications/notes-app/README.md` v2 için `notes-api-v2` adını önerir; o ad LAB-07-07'de kullanılır. Bu labda iki sürüm aynı image'dan ortam değişkeniyle ayrıldığı ve stratejiler deneneceği için ders notu 5.10.3'teki `notes-blue` / `notes-green` adlarını kullanırsınız.
 
 ---
 

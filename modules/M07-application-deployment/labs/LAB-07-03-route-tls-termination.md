@@ -109,7 +109,7 @@ TLS_CONNECT=127.0.0.1:443
 **Açıklama:**
 
 - `--connect-to ::127.0.0.1:`: `curl`'e "hangi ad ve port istenirse istensin, bağlantıyı `127.0.0.1`'in aynı portuna aç" der. Boş bırakılan alanlar "her ad" ve "her port" anlamına gelir. TLS'te gönderilen ad (SNI) ve `Host` başlığı değişmez; router hangi Route'a gideceğini yine adresteki addan anlar. LAB-07-02'deki `--resolve AD:PORT:IP`'nin bütün adlar için geçerli biçimidir.
-- `-k`: Sertifika doğrulamasını atlar. Bu labda sertifikayı ayrıca `openssl` ile **bilerek** inceleyeceğiz.
+- `-k`: Sertifika doğrulamasını atlar. Bu labda sertifikayı ayrıca `openssl` ile **bilerek** inceleyeceksiniz.
 - `TLS_CONNECT`: Aşağıdaki `show_cert` yardımcısının bağlanacağı adres. ENV-01'de router `127.0.0.1:443`'tedir; ENV-00'da değişken tanımlı olmadığında Route adının kendisi kullanılır.
 
 Şimdi sertifika okuma yardımcısını tanımlayın (iki ortamda aynı):
@@ -170,7 +170,7 @@ spec:
 
 **Açıklama:**
 
-- Service'i YAML dosyasıyla oluşturuyoruz çünkü portuna bir **ad** (`https`) vermek istiyoruz; Route'lar bu adla porta işaret edecek (`--port=https`). `cat` dosyayı uygulamadan önce okumanızı sağlar (`M07_FILES` bir web adresiyse `cat` yerine `curl -s`).
+- Service'i YAML dosyasıyla oluşturursunuz, çünkü portuna bir **ad** (`https`) vermeniz gerekir; Route'lar bu adla porta işaret edecek (`--port=https`). `cat` dosyayı uygulamadan önce okumanızı sağlar (`M07_FILES` bir web adresiyse `cat` yerine `curl -s`).
 - `oc annotate service … serving-cert-secret-name=tls-app-cert`: OpenShift'in `service-ca` denetleyicisinden bu Service için bir sertifika ister. Denetleyici birkaç saniye içinde aynı projede `tls-app-cert` adlı bir Secret oluşturur (ders notu 5.5.5).
 - `oc get secret tls-app-cert`: Secret'ın oluştuğunu gösterir. `TYPE` sütununda `kubernetes.io/tls`, `DATA` sütununda `2` (`tls.crt` ve `tls.key`) beklenir.
 
@@ -185,7 +185,7 @@ tls-app-cert   kubernetes.io/tls   2      3s
 
 Secret hemen görünmezse birkaç saniye bekleyip son komutu tekrarlayın. `Forbidden` hatası alırsanız (ENV-00) bkz. Sık Karşılaşılan Hatalar.
 
-Şimdi sertifikanın **kime** verildiğini okuyun. Yalnızca sertifikayı (`tls.crt`) açıyoruz; özel anahtarı (`tls.key`) asla ekrana yazdırmayın:
+Şimdi sertifikanın **kime** verildiğini okuyun. Yalnızca sertifikayı (`tls.crt`) açın; özel anahtarı (`tls.key`) asla ekrana yazdırmayın:
 
 ```bash
 oc get secret tls-app-cert -o jsonpath='{.data.tls\.crt}' | base64 -d \
@@ -294,7 +294,7 @@ show_cert "$PT_HOST"
 **Açıklama:**
 
 - `oc create route passthrough AD --service=tls-app --port=https`: Router'ın TLS'i çözmeden bağlantıyı Pod'a geçirdiği bir Route oluşturur. Route'a sertifika verilmez. `--port=https` Service'in `https` adlı portunu seçer.
-- `curl … -sk`: Bu adımda `-k`'yı her iki ortamda da açıkça ekliyoruz, çünkü sunulan sertifika Pod'unkidir ve dış ad için geçerli değildir.
+- `curl … -sk`: Bu adımda `-k` seçeneğini her iki ortamda da açıkça eklersiniz, çünkü sunulan sertifika Pod'unkidir ve dış ad için geçerli değildir.
 - `show_cert`: Bu kez gördüğünüz sertifika router'ın joker sertifikası **değil**, Adım 2'de okuduğunuz Pod sertifikasıdır.
 
 **Örnek çıktı:**
