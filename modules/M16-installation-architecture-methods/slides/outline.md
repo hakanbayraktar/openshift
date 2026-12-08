@@ -10,7 +10,7 @@ M16 destesinin (`M16-installation-architecture-methods.pptx`) slayt metinleri ve
 - MODÜL 16 · SEVİYE 2 — ORTA / YÖNETİCİ
 - Bir cluster nasıl doğar? IPI, UPI, Agent-based ve Assisted yöntemleri, topolojiler, DNS ve yük dengeleyici; ardından OpenShift Local'ın içi.
 - Süre
-- Teori 240 dk + lab 320 dk
+- Teori 175 dk + lab 320 dk
 - Ön koşul
 - M04 · M05 · önerilen M01, M02
 - Ortam

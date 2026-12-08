@@ -2,7 +2,7 @@
 
 Bu ders notu, bir OpenShift cluster'ının nasıl doğduğunu anlatır: kurulum programının hangi dosyaları hangi sırayla ürettiğini, geçici bootstrap makinesinin ne işe yaradığını, IPI, UPI, Agent-based ve Assisted yöntemlerinin altyapı sorumluluğunu nasıl paylaştırdığını, topolojileri ve her cluster'ın ihtiyaç duyduğu DNS adlarıyla yük dengeleyiciyi. İkinci yarıda bu bilgiyi elinizdeki tek cluster'a, OpenShift Local'a uygular; onu kurar, yapılandırır, içini açar ve neyi yapamadığını kanıtla gösterirsiniz.
 
-> **Seviye:** Seviye 2 — Orta / Yönetici · **Süre:** ~9,5 saat (teori 240 dk + lab 320 dk) · **Durum:** DOCUMENTED
+> **Seviye:** Seviye 2 — Orta / Yönetici · **Süre:** ~8,25 saat (teori 175 dk + lab 320 dk) · **Durum:** DOCUMENTED
 > **Uyumlu ortamlar:** Kâğıt / tarayıcı · Linux iş istasyonu (kursta `crc-host`) · `ENV-01 (GCP VM)` OpenShift Local (kursun ana prova ortamı: GCP'deki RHEL 10.3 VM; **deneysel — desteklenmiyor**) · `ENV-01 (yerel)` (donanımı yeten öğrenci)
 > **Gerekli yetki:** Host'ta `sudo` yetkili normal kullanıcı; OpenShift Local'da `kubeadmin` (cluster-admin). Developer Sandbox'ta (`ENV-00`) cluster-admin olmadığı için Blok B lablarının hiçbiri Sandbox'ta yapılamaz.
 > **Ön koşul modüller:** M04 (Kubernetes temelleri), M05 (Red Hat ekosistemi, pull secret); önerilen M01 (systemd, SELinux), M02 (DNS, port, `dig`, `curl`). M09 henüz yazılmadığı için gereken asgari bilgi bölüm 3.1'dedir.
