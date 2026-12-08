@@ -69,7 +69,7 @@ kube:admin
 
 ## Senaryo
 
-Nöbet el kitabının ikinci sayfasını yazıyorsunuz: "Bir ClusterOperator kırmızıya dönerse ilk beş dakikada ne yaparım?" Bunun için önce sağlıklı bir cluster'da her bilginin nerede durduğunu öğreneceksiniz: sürüm nerede yazar, platformu kim kurdu, bir Operator'ın operand'ı nerede, bir bileşen hiç kurulmamışsa bunu nereden anlarım? Bulgularınızı `~/m09/lab-09-03/notes.md` dosyasına yazacaksınız.
+Nöbet el kitabının ikinci sayfasını yazıyorsunuz: "Bir ClusterOperator kırmızıya dönerse ilk beş dakikada ne yaparım?" Bunun için önce sağlıklı bir cluster'da her bilginin nerede durduğunu öğreneceksiniz: sürüm nerede yazılı, platformu kim kurdu, bir Operator'ın operand'ı nerede, bir bileşen hiç kurulmamışsa bunu nereden anlarım? Bulgularınızı `~/m09/lab-09-03/notes.md` dosyasına yazacaksınız.
 
 ```mermaid
 flowchart LR
@@ -244,7 +244,7 @@ oc get events -n openshift-kube-apiserver --sort-by=.lastTimestamp | tail -5
 
 **Açıklama:** Sağlıksız bir Operator'da ikinci bakış yeri burasıdır: operand Pod'ları çalışıyor mu, son olaylar ne söylüyor? Operator Pod'unun log'u üçüncü bakış yeridir (`oc logs deployment/kube-apiserver-operator -n openshift-kube-apiserver-operator --tail=20`).
 
-**Doğrulama:** `notes.md`'ye "İlk beş dakika" listesini kendi sözlerinizle yazın: (1) koşul mesajı, (2) `relatedObjects`, (3) operand Pod'ları ve olaylar, (4) Operator log'u, (5) kanıtı paketle (Adım 7). README 5.9'daki koşul matrisini kullanarak şunu da yanıtlayın: `Available=True, Degraded=True` gören biri ne düşünmeli?
+**Doğrulama:** `notes.md`'ye "İlk beş dakika" listesini kendi sözlerinizle yazın: (1) koşul mesajı, (2) `relatedObjects`, (3) operand Pod'ları ve olaylar, (4) Operator log'u, (5) kanıtı paketleyin (Adım 7). README 5.9'daki koşul matrisini kullanarak şunu da yanıtlayın: `Available=True, Degraded=True` gören biri ne düşünmeli?
 
 ### Adım 5 — Capability: bu ClusterOperator neden var, şu neden yok?
 

@@ -36,7 +36,7 @@ Plan teori 180 dk (S1–S9) ve lab 170 dk (LAB-09-01..05) öngörür; net 350 dk
 | 1:35 | 10 dk | Mola | | |
 | 1:45 | 25 dk | 5.5 API yapısı (kısa), 5.6 bir isteğin yolculuğu + **Demo D3** | S4 | **Atlanamaz:** istek yolu sıra şeması (D6) ve "teşhis haritası" fikri. D3'te `-v=6` kullanın, `-v=8/9` kullanmayın (token). |
 | 2:10 | 15 dk | 5.7 admission zinciri; mutating ↔ validating; iki farklı 403 | S5 | Aggregated API kısmı (5.5'in ikinci yarısı) zaman daralırsa README'ye bırakılır. |
-| 2:25 | 45 dk | `LAB-09-02` | S4–S5 | **Atlanamaz:** Adım 5 (admission izleri), Adım 7 ve 9 (iki 403 farkı). Adım 11 (audit) isteğe bağlıdır; sınıfta yapmayın (K-M09-5). |
+| 2:25 | 45 dk | `LAB-09-02` | S4–S5 | **Atlanamaz:** Adım 5 (admission izleri), Adım 7 ve 9 (iki 403 farkı). Adım 11 (denetim günlüğü) isteğe bağlıdır; sınıfta yapmayın (K-M09-5). |
 | 3:10 | 5 dk | Kapanış: 2. gün hazırlığı ("instance'ı ders başlamadan 20 dk önce başlatın"), `field-notes.md` hatırlatması | | `m09-*` projesinin silindiğini kontrol ettirin (LAB-09-02 Temizlik). |
 
 Dağılım: teori + demo 100 dk, lab 75 dk, mola 10 dk, açılış/kapanış 10 dk (toplam 195 dk).
@@ -73,7 +73,7 @@ Her oturumdan önce `crc start` (~10–25 dk; ölçülmedi) ve D1'in dört komut
 ### Zaman daralırsa
 
 - **Atlanamaz:** S4 + LAB-09-02 (istek yolu, admission izleri, iki 403); S6 + LAB-09-03 (CVO, ClusterOperator koşulları, CVO ↔ OLM).
-- **Kısaltılabilir:** 5.5'in aggregated API kısmı ve LAB-09-01 Adım 7; LAB-09-04 Adım 6 (Ignition izi); LAB-09-02 Adım 11 (audit log; zaten isteğe bağlı).
+- **Kısaltılabilir:** 5.5'in aggregated API kısmı ve LAB-09-01 Adım 7; LAB-09-04 Adım 6 (Ignition izi); LAB-09-02 Adım 11 (denetim günlüğü; zaten isteğe bağlı).
 - **Ödeve kaydırılabilir:** LAB-09-05; bütün challenge'lar; mini proje.
 
 ### Uzun bekleme noktaları (anlatım yerleştirilebilir)
@@ -118,7 +118,7 @@ Ayrıntılı adımlar ve söylenecekler `demo-script.md` dosyasındadır.
 | S4 | "Scheduler çökerse çalışan Pod'lara ne olur?" | Hiçbir şey; yalnızca yeni Pod'lar `Pending` kalır ve event'leri olmaz. |
 | S5 | "İki 403 aldınız. Hangisi yetki, hangisi kural?" | "cannot get resource" → RBAC (authz); "forbidden: maximum … usage" → admission. |
 | S6 | "CVO durursa cluster durur mu?" | Hayır; çalışan bileşenler çalışır. Ama sürüm güncellemesi ve platform nesnelerinin uzlaştırılması durur; elle değişiklikler geri alınmaz. |
-| S6 | "`Degraded=True` ama `Available=True`. Çalışıyor mu?" | Evet, hizmet veriyor ama istenen durumda değil (ör. bir replika eksik). Önce `message`'a bakılır. |
+| S6 | "`Degraded=True` ama `Available=True`. Çalışıyor mu?" | Evet, hizmet veriyor ama istenen durumda değil (ör. bir kopya eksik). Önce `message`'a bakılır. |
 | S7 | "`crictl pods` 30, `oc get pods -A --field-selector spec.nodeName=crc` 30 diyor. `crictl ps` neden daha fazla?" | Bir Pod birden çok container içerebilir; `crictl ps` container, `crictl pods` sandbox sayar. |
 | S8 | "Node'daki bir dosyayı elle düzeltirsem MCD ne yapar?" | Yapılandırma kayması (configuration drift) olarak algılar, node `Degraded` olur; dosyayı geri yazmaz, insan müdahalesi ister. |
 | S9 | "Konsol açılmıyor ama `oc` çalışıyor. İlk komutunuz?" | `oc get co console authentication ingress` |

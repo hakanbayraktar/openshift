@@ -186,7 +186,7 @@ oc debug node/"$NODE" -- chroot /host sh -c 'ls -dv /etc/kubernetes/static-pod-r
   - `latestAvailableRevision`: Operator'ın ürettiği en son revizyon.
   - `nodeStatuses[*]`: Her node'un hangi revizyonda olduğu (`currentRevision`) ve hangisine geçeceği (`targetRevision`). Kararlı bir cluster'da ikisi eşittir.
 - `-l apiserver=true`: kube-apiserver Pod'larını etiketle seçer; `{.metadata.labels.revision}` Pod'un hangi revizyondan geldiğini gösterir. İki etiket de Operator'ın Pod şablonunda tanımlıdır (`cluster-kube-apiserver-operator` kaynak kodu). Boş dönerse etiketleri `oc get pods -n openshift-kube-apiserver --show-labels` ile görün.
-- `oc debug node/"$NODE" -- chroot /host sh -c '…'`: Node'da geçici bir hata ayıklama Pod'u açıp komutu node'un kendi dosya sisteminde çalıştırır (README 5.11). `ls -dv …/kube-apiserver-pod-*` installer Pod'larının yazdığı numaralı revizyon dizinlerini listeler. `-d` dizinin içini değil kendisini yazar; `-v` sayıları **sayısal** sıralar (yoksa `pod-10`, `pod-9`'dan önce gelir ve revizyon 10'u geçince son üç yanlış çıkar). `tail -3` son üçünü gösterir.
+- `oc debug node/"$NODE" -- chroot /host sh -c '…'`: Node'da geçici bir teşhis Pod'u (debug Pod'u) açıp komutu node'un kendi dosya sisteminde çalıştırır (README 5.11). `ls -dv …/kube-apiserver-pod-*` installer Pod'larının yazdığı numaralı revizyon dizinlerini listeler. `-d` dizinin içini değil kendisini yazar; `-v` sayıları **sayısal** sıralar (yoksa `pod-10`, `pod-9`'dan önce gelir ve revizyon 10'u geçince son üç yanlış çıkar). `tail -3` son üçünü gösterir.
 
 **Örnek çıktı:**
 

@@ -90,7 +90,7 @@ oc debug node/"$NODE" -- chroot /host sh -c 'grep -E "^(NAME|VERSION|RHEL_VERSIO
 
 **Açıklama:**
 
-- `oc debug node/"$NODE" -- chroot /host sh -c '…'`: Node'da geçici bir hata ayıklama Pod'u açar, node'un dosya sistemine geçer (`chroot /host`) ve tırnak içindeki komutları **bir kez** çalıştırıp Pod'u siler. Birden çok komutu tek çağrıda çalıştırmak için `sh -c` kullanılır; her `oc debug` yeni bir Pod demektir.
+- `oc debug node/"$NODE" -- chroot /host sh -c '…'`: Node'da geçici bir teşhis Pod'u (debug Pod'u) açar, node'un dosya sistemine geçer (`chroot /host`) ve tırnak içindeki komutları **bir kez** çalıştırıp Pod'u siler. Birden çok komutu tek çağrıda çalıştırmak için `sh -c` kullanılır; her `oc debug` yeni bir Pod demektir.
 - `/etc/os-release`: RHCOS sürümü ve taban RHEL sürümü (`RHEL_VERSION`). 5.0.0 cluster'ında RHEL 10.2, 4.22.14 cluster'ında RHEL 9.8 tabanı beklenir (README 3.2). LAB-16-05 aynı dosyaya "OpenShift Local'ın tabanı ne?" diye bakmıştı; burada soru "işletim sistemi nasıl güncellenir?"dir.
 - `rpm-ostree status`: İşletim sisteminin **dağıtımlarını** (deployment) listeler. `●` işaretli satır şu an açık olan dağıtımdır; önceki dağıtım varsa altında durur ve tek adımda geri dönülebilir. Paketler tek tek değil, bütün bir image olarak gelir.
 - `findmnt -T /usr -no TARGET,FSTYPE,OPTIONS`: `/usr`'yi **içeren** dosya sistemini bulur ve bağlama noktasını, dosya sistemi türünü ve bağlama seçeneklerini yazar. `-T` (`--target`) sayesinde `/usr` ayrı bir bağlama noktası olsa da olmasa da komut bir satır döndürür; `-n` başlığı kaldırır, `-o` sütunları seçer. Seçeneklerde `ro` (read-only) görmek, `/usr`'nin salt okunur bağlandığını gösterir.
@@ -170,7 +170,7 @@ Log satırları örnektir. kubelet log satırlarındaki süreç adı `kubenswrap
 
 ### Adım 3 — Bir Pod'un node'daki karşılığı: sandbox, container, conmon
 
-Bir platform Pod'u seçin: Web Console Pod'u. (Kendi Pod'unuzu LAB-09-02 Bölüm C'de gördünüz; burada sandbox'ın içine daha yakından bakıyoruz.)
+Bir platform Pod'u seçin: Web Console Pod'u. (Kendi Pod'unuzu LAB-09-02 Bölüm C'de gördünüz; burada sandbox'ın içine daha yakından bakarsınız.)
 
 ```bash
 CPOD=$(oc get pods -n openshift-console -l app=console -o jsonpath='{.items[0].metadata.name}')
@@ -290,7 +290,7 @@ machine-config-operator-…                    2/2     Running   0          30d 
 machine-config-server-…                      1/1     Running   0          30d   192.168.126.11   crc
 ```
 
-Bütün değerler örnektir. Tek node'un `master` havuzunda olması ve `worker` havuzunun `MACHINECOUNT=0` göstermesi beklenir; OpenShift Local'daki MCP durumu **doğrulanmalı**. OpenShift Local'da `GENERATEDBYCONTROLLER` sütunu boş olan, bundle'a özgü `MachineConfig`'ler de görebilirsiniz (olabilir): `99-enable-transient-ro`, `99-openshift-machineconfig-master-console`, `99-openshift-machineconfig-master-dummy-networks`, `99_master-chronyd-mask` (`crc-org/snc` deposu). Bunlar gerçek bir cluster'da bulunmaz.
+Bütün değerler örnektir. Tek node'un `master` havuzunda olması ve `worker` havuzunun `MACHINECOUNT=0` göstermesi beklenir; OpenShift Local'daki MCP durumu **doğrulanmalı**. OpenShift Local'da `GENERATEDBYCONTROLLER` sütunu boş olan, bundle'a özgü `MachineConfig`'ler de görebilirsiniz: `99-enable-transient-ro`, `99-openshift-machineconfig-master-console`, `99-openshift-machineconfig-master-dummy-networks`, `99_master-chronyd-mask` (`crc-org/snc` deposu). Bunlar gerçek bir cluster'da bulunmaz.
 
 **Doğrulama:** `notes.md`'ye yazın: node'un `currentConfig`'i havuzun rendered config'iyle aynı mı? `state` ne? Bir yönetici `99-` ile başlayan yeni bir `MachineConfig` ekleseydi bu üç değer ne sırayla değişirdi (README 5.12)? **Bu labda `MachineConfig` oluşturmayın**; uygulama M45'tedir.
 
@@ -316,7 +316,7 @@ oc debug node/"$NODE" -- chroot /host sh -c 'ls -l /etc/.ignition-result.json 2>
 
 **Doğrulama:** `notes.md`'ye dosyanın var olup olmadığını yazın. Var ya da yok, şu soruyu yanıtlayın: Ignition bir node'u ikinci kez yapılandırmaya çalışmaz; o halde yeni bir node'a Ignition yapılandırmasını kim sunar (README 5.12)?
 
-> **Not — `toolbox`:** Node'da `crictl` ve `rpm-ostree` dışında bir teşhis aracı (ör. `tcpdump`, `sosreport`) gerekseydi node'a paket kurmazdınız; `toolbox` (5.0'da Toolbx) aracı bir container içinde çalıştırır. Image çekimi uzun sürdüğü için bu labda çalıştırmıyoruz (README 5.11).
+> **Not — `toolbox`:** Node'da `crictl` ve `rpm-ostree` dışında bir teşhis aracı (ör. `tcpdump`, `sosreport`) gerekseydi node'a paket kurmazdınız; `toolbox` (5.0'da Toolbx) aracı bir container içinde çalıştırır. Image çekimi uzun sürdüğü için bu labda çalıştırmazsınız (README 5.11).
 
 ## Sonuç Doğrulaması
 

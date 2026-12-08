@@ -28,7 +28,7 @@ Bu lab sonunda:
 ## Seviye & Süre
 
 - **Seviye:** Seviye 2 · **Tür:** rehberli
-- **Dağılım:** Ön kontrol ~3 dk · Bölüm A (Adım 1–6) ~20 dk · Bölüm B (Adım 7–9) ~12 dk · Bölüm C (Adım 10) ~6 dk · kanıt tablosu ~4 dk · isteğe bağlı Adım 11 (audit log) ~5 dk
+- **Dağılım:** Ön kontrol ~3 dk · Bölüm A (Adım 1–6) ~20 dk · Bölüm B (Adım 7–9) ~12 dk · Bölüm C (Adım 10) ~6 dk · kanıt tablosu ~4 dk · isteğe bağlı Adım 11 (denetim günlüğü) ~5 dk
 - **Bekleme:** İlk image çekimi (Adım 2) ve ilk `oc debug node` (Adım 10) ölçülmedi.
 - Süreler tahminidir.
 
@@ -164,7 +164,7 @@ oc get events -n "$PROJECT" --field-selector involvedObject.name="$POD" --sort-b
 
 **Açıklama:**
 
-- `-l app=journey`: `oc create deployment` her nesneye `app=journey` etiketini koyar; üç türü tek komutla listeleriz.
+- `-l app=journey`: `oc create deployment` her nesneye `app=journey` etiketini koyar; üç türü tek komutla listelersiniz.
 - `POD=$(…)`: İlk Pod'un adını değişkene alır.
 - `{.metadata.ownerReferences[0]…}`: Pod'un sahibi bir ReplicaSet'tir; ReplicaSet'in sahibi de Deployment'tır. Bu zinciri kube-controller-manager kurdu (5. durak). `{.spec.nodeName}`: scheduler'ın yazdığı node (6. durak).
 - `oc get events --field-selector involvedObject.name="$POD"`: Yalnızca bu Pod'un olaylarını gösterir. `FROM` sütunu olayı hangi bileşenin yazdığını söyler: `Scheduled` → scheduler; `Pulling`, `Pulled`, `Created`, `Started` → kubelet. `AddedInterface` gibi ağ olayları da görebilirsiniz.
@@ -205,7 +205,7 @@ oc get deployment journey -n "$PROJECT" -o jsonpath='{.spec.template.spec.contai
 
 - İlk komut Pod'dan beş alanı okur:
   - `openshift.io/scc`: SCC admission eklentisinin Pod için seçtiği SCC. `hostUsers: false` yazmayan bu Pod `restricted-v2` alır; `restricted-v3` yalnızca `hostUsers: false` isteyen Pod'lara uygulanır (README 5.7 notu, kaynak koddan doğrulandı).
-  - `kubernetes.io/limit-ranger`: Projede bir `LimitRange` varsa `LimitRanger` eklentisinin hangi değerleri eklediği. `ENV-01`'de şimdilik boş olması beklenir (projede `LimitRange` yok); Bölüm B'de dolduracağız. `ENV-00`'da dolu gelir.
+  - `kubernetes.io/limit-ranger`: Projede bir `LimitRange` varsa `LimitRanger` eklentisinin hangi değerleri eklediği. `ENV-01`'de şimdilik boş olması beklenir (projede `LimitRange` yok); Bölüm B'de dolduracaksınız. `ENV-00`'da dolu gelir.
   - `runAsUser`: SCC eklentisinin projenin UID aralığından atadığı kullanıcı kimliği. Adım 1'deki aralıkla karşılaştırın.
   - `resources`: Container'ın kaynak istekleri ve sınırları.
   - `serviceAccountName`: `ServiceAccount` eklentisinin eklediği servis hesabı (`default`).
@@ -291,7 +291,7 @@ Error from server (Forbidden): secrets is forbidden: User "developer" cannot lis
 
 #### Adım 8 — Admission kuralı değişince Pod değişir (mutating)
 
-Projenize bir `LimitRange` ekleyeceksiniz. Bu tür proje kurallarını cluster yöneticisi koyar: belgeye göre proje `admin`'i projedeki her kaynağı değiştirebilir ama kotayı değiştiremez (`rbac-overview.adoc`). `LimitRange` için de durum aynıdır: Kubernetes'in varsayılan rolleri `limitranges` ve `resourcequotas`'ı proje rollerine yalnızca okuma izniyle verir, OpenShift'in ek rolleri de yazma izni eklemez (Kubernetes `release-1.35` ve `openshift-apiserver` `release-4.22` bootstrap politikası). Bu yüzden `kubeadmin` kullanıyoruz. `LimitRange`'in ayrıntıları M10-A'dadır; burada yalnızca admission'daki etkisini görürsünüz.
+Projenize bir `LimitRange` ekleyeceksiniz. Bu tür proje kurallarını cluster yöneticisi koyar: belgeye göre proje `admin`'i projedeki her kaynağı değiştirebilir ama kotayı değiştiremez (`rbac-overview.adoc`). `LimitRange` için de durum aynıdır: Kubernetes'in varsayılan rolleri `limitranges` ve `resourcequotas`'ı proje rollerine yalnızca okuma izniyle verir, OpenShift'in ek rolleri de yazma izni eklemez (Kubernetes `release-1.35` ve `openshift-apiserver` `release-4.22` bootstrap politikası). Bu yüzden `kubeadmin` kullanırsınız. `LimitRange`'in ayrıntıları M10-A'dadır; burada yalnızca admission'daki etkisini görürsünüz.
 
 ```bash
 oc apply -n "$PROJECT" -f - <<'EOF'
@@ -326,7 +326,7 @@ oc get deployment journey -n "$PROJECT" -o jsonpath='{"template resources="}{.sp
   - `defaultRequest` / `default`: Kaynak yazmayan container'lara **eklenecek** istek ve sınır (mutating evre).
   - `max`: Container'ın sınırı bundan büyük olamaz (validating evre; Adım 9).
 - `oc rollout restart`: Deployment'ın Pod'larını yeniden oluşturur. **Deployment'ı değiştirmedik**; yalnızca yeni Pod'lar admission'dan yeniden geçecek.
-- `--sort-by=.metadata.creationTimestamp` ve `{.items[-1:].metadata.name}`: Pod'ları oluşturulma zamanına göre sıralar ve **en yenisini** (listenin son elemanını) seçer. Eski Pod kapanırken (`Terminating`) listede birkaç saniye daha görünebilir ve konteynerleri durana kadar `status.phase` değeri hâlâ `Running`'dir; bu yüzden `--field-selector=status.phase=Running` eski Pod'u dışlamaz ve `limit-ranger` alanı boş görünebilir.
+- `--sort-by=.metadata.creationTimestamp` ve `{.items[-1:].metadata.name}`: Pod'ları oluşturulma zamanına göre sıralar ve **en yenisini** (listenin son elemanını) seçer. Eski Pod kapanırken (`Terminating`) listede birkaç saniye daha görünebilir ve container'ları durana kadar `status.phase` değeri hâlâ `Running`'dir; bu yüzden `--field-selector=status.phase=Running` eski Pod'u dışlamaz ve `limit-ranger` alanı boş görünebilir.
 - Son iki komut yeni Pod'daki ve Deployment şablonundaki `resources` alanlarını karşılaştırır.
 
 **Örnek çıktı:**
@@ -344,7 +344,7 @@ template resources={}
 
 #### Adım 9 — Admission reddi (validating)
 
-`max` sınırını aşan bir Pod oluşturmayı deneyin. İsteği `developer` **adına** gönderiyoruz; nedenini aşağıdaki nota bakın.
+`max` sınırını aşan bir Pod oluşturmayı deneyin. İsteği `developer` **adına** gönderirsiniz; nedeni için aşağıdaki açıklamaya bakın.
 
 ```bash
 oc apply -n "$PROJECT" --as=developer -f - <<'EOF'
@@ -368,7 +368,7 @@ oc get pod too-big -n "$PROJECT"
 **Açıklama:**
 
 - İstek yetkilendirmeden geçer (`developer` projesinin `admin`'idir; Adım 7'deki `yes`) ama admission'ın validating evresinde `LimitRanger` reddeder. Nesne etcd'ye **yazılmaz**; ikinci komut `NotFound` döner.
-- `--as=developer`: SCC eklentisi Pod'u isteği yapan kullanıcıya göre değerlendirir. Belgeye göre cluster-admin'in SCC kümesinde `anyuid` önceliklidir; `kubeadmin` ile doğrudan oluşturulan ve `runAsUser` vermeyen bir Pod bu yüzden `anyuid` alır ve "gerçek hayattaki" gibi davranmaz (README 5.7 notu; provada gözlenecek). Bu adımda ret `LimitRanger`'dan geldiği için sonuç değişmez, ama alışkanlık olarak doğrudan Pod denemelerini gerçek kullanıcı adına yapın.
+- `--as=developer`: SCC eklentisi Pod'u isteği yapan kullanıcıya göre değerlendirir. Belgeye göre cluster-admin'in SCC kümesinde `anyuid` önceliklidir; `kubeadmin` ile doğrudan oluşturulan ve `runAsUser` vermeyen bir Pod bu yüzden `anyuid` alır ve sıradan bir kullanıcının Pod'u gibi davranmaz (README 5.7 notu; provada gözlenecek). Bu adımda ret `LimitRanger`'dan geldiği için sonuç değişmez, ama alışkanlık olarak doğrudan Pod denemelerini gerçek kullanıcı adına yapın.
 
 **Örnek çıktı:**
 

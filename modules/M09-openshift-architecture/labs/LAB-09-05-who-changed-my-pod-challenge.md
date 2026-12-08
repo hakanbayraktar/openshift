@@ -59,7 +59,7 @@ PROJECT="m09-lab05-${USER}"
 oc project "$PROJECT"
 ```
 
-**Açıklama:** Teşhisi, gerçek hayattaki gibi, yalnızca kendi projesinin yöneticisi olan bir geliştirici olarak yaparsınız. Proje adı betiğin yazdığından farklıysa onu kullanın.
+**Açıklama:** Teşhisi, gerçek bir ekipte olduğu gibi, yalnızca kendi projesinin yöneticisi olan bir geliştirici olarak yaparsınız. Proje adı betiğin yazdığından farklıysa onu kullanın.
 
 ## Uyumlu Ortamlar
 
@@ -97,7 +97,7 @@ Bu bir challenge'dır: adımlar komut komut değil, görev olarak verilir.
 
 2. **Düzeltme:** Geliştirici yetkisiyle düzeltilebilecek vakaları düzeltin. Düzeltme, iş yükünün **kendi** tanımını değiştirmektir; projenin kurallarını değil.
 3. **Gerekçeli yanıt:** Düzeltmenin bir yönetici kararı (ör. güvenlik istisnası, kota artışı) gerektirdiği vakada, geliştiriciye neden öyle olduğunu ve hangi seçeneklerin bulunduğunu iki üç cümleyle yazın.
-4. **Ek gözlem (yetkilendirme):** Geliştirici olarak projenin kurallarından birini değiştirmeyi deneyin (ör. kotayı artırmak). Aldığınız iletiyi tabloya altıncı satır olarak ekleyin: bu hangi aşamada reddedildi?
+4. **Ek gözlem (yetkilendirme):** Geliştirici olarak projenin kurallarından birini değiştirmeyi deneyin (ör. kotayı artırmak). Aldığınız iletiyi tabloya beşinci satır olarak ekleyin: bu hangi aşamada reddedildi?
 
 **İzin verilen araçlar:** `oc get`, `oc describe`, `oc get … -o yaml` / `-o jsonpath`, `oc get events`, `oc logs` (`--previous` dahil), `oc explain`, `oc auth can-i`, `oc edit` / `oc patch` / `oc set` (yalnızca iş yüklerinizde). `kubeadmin`'e yalnızca kurulum ve sıfırlama için dönün.
 

@@ -134,20 +134,20 @@ Yeni terimler `docs/glossary.md` sözlüğüne eklendi. Daha önce geçen teriml
 | API grubu (API group) | Kaynakların sürümle birlikte gruplandığı ad alanı: çekirdek grup `/api/v1`, adlandırılmış gruplar `/apis/<grup>/<sürüm>` (ör. `apps/v1`, `route.openshift.io/v1`). |
 | toplanmış API (aggregated API, `APIService`) | kube-apiserver'ın kendisi değil, arkasındaki başka bir API sunucusu (ör. openshift-apiserver) tarafından sunulan API grubu. `oc get apiservices` ile görülür. |
 | özel kaynak tanımı (CustomResourceDefinition, CRD) | API'ye yeni bir kaynak türü ekleyen tanım; kaynakları kube-apiserver'ın kendisi saklar. OpenShift'in `config.openshift.io` kaynaklarının çoğu böyle gelir. |
-| kimlik doğrulama / yetkilendirme (authentication / authorization) | "Kimsin?" (sertifika, token, OAuth) / "Bunu yapmaya iznin var mı?" (RBAC). İkisi de admission'dan **önce** gelir. |
+| kimlik doğrulama / yetkilendirme (authentication / authorization) | "Kimsiniz?" (sertifika, token, OAuth) / "Bunu yapmaya izniniz var mı?" (RBAC). İkisi de admission'dan **önce** gelir. |
 | değiştiren / doğrulayan admission (mutating / validating admission) | Kabul denetiminin iki evresi: önce nesneyi değiştirebilen eklentiler, şema doğrulamasından sonra yalnızca kabul eden veya reddeden eklentiler çalışır. |
 | `ValidatingAdmissionPolicy` | Webhook sunucusu gerektirmeden, CEL ifadeleriyle yazılan doğrulama kuralı (Kubernetes 1.30'dan beri GA). Ayrıntı M33-A. |
 | lider seçimi (leader election) | Aynı bileşenin birden çok kopyasından yalnızca birinin etkin olmasını sağlayan mekanizma; `Lease` nesneleriyle yürür. |
 | `Lease` | Bir bileşenin "ben buradayım, liderlik bende" kaydını ve node'ların kalp atışını tutan küçük API nesnesi (`coordination.k8s.io/v1`). |
 | sürüm imajı (release image, payload) | Bir OpenShift sürümünün bütün bileşen image'larını ve CVO'nun uygulayacağı manifest'leri taşıyan image (M16). |
-| geçersiz kılma (override, CVO) | `ClusterVersion` nesnesinde bir bileşeni CVO yönetiminden çıkaran kayıt. Üretimde desteklenmez; OpenShift Local kullanır (LAB-16-05). |
+| CVO istisnası (override) | `ClusterVersion` nesnesinde bir bileşeni CVO yönetiminden çıkaran kayıt. Üretimde desteklenmez; OpenShift Local kullanır (LAB-16-05). |
 | `ClusterVersion` | CVO'nun cluster kapsamlı tek nesnesi (`version`): hedef sürüm, geçmiş, capability'ler, koşullar. |
 | `relatedObjects` | Bir `ClusterOperator`'ın "benimle ilgili nesneler" listesi; operand'a ve tanılama verisine giden yol. |
 | CRI-O | OpenShift'in tek container motoru; kubelet ile Container Runtime Interface (CRI) üzerinden konuşur. |
 | `crictl` | CRI uyumlu container motorlarını (CRI-O) node üzerinde sorgulayan komut satırı aracı. Teşhis içindir; container yönetmek için değil. |
 | Pod sandbox | CRI'da bir Pod'un paylaşılan ortamı (ağ namespace'i, cgroup üst düzeyi). `crictl pods` sandbox'ları, `crictl ps` container'ları listeler. |
 | conmon | CRI-O'nun her container için başlattığı küçük izleyici süreç: container'ın çıkış kodunu ve loglarını toplar. |
-| hata ayıklama Pod'u (debug pod) | `oc debug node/<ad>` ile node'da başlatılan ayrıcalıklı geçici Pod; node'un kök dosya sistemi `/host` altına bağlanır. SSH'nin desteklenen, denetlenebilir alternatifidir. |
+| teşhis Pod'u (debug pod) | `oc debug node/<ad>` ile node'da başlatılan ayrıcalıklı geçici Pod; node'un kök dosya sistemi `/host` altına bağlanır. SSH'nin desteklenen, denetlenebilir alternatifidir. |
 | Toolbx (`toolbox`) | Değişmez RHCOS'ta teşhis araçlarını bir container içinde çalıştırmaya yarayan araç. 5.0'da `rhcos-toolbox` betiğinin yerini upstream Toolbx aldı. |
 | `MachineConfig` / rendered config | Node yapılandırmasının bir parçası (dosya, systemd birimi, çekirdek argümanı) / bir havuzdaki bütün `MachineConfig`'lerin birleştirilmiş hali (`rendered-master-…`). |
 | `MachineConfigPool` (MCP) | Aynı yapılandırmayı paylaşan node grubu; varsayılanlar `master` ve `worker`. |
@@ -232,7 +232,7 @@ Platforma göre bir de **cloud-controller-manager** vardır: bulut sağlayıcıy
 
 Statik Pod sütunundaki dört bileşen belgede adıyla geçer (installer ve revision-pruner Pod'larının çalıştığı dört namespace, `architecture-machine-roles.adoc`). Deployment sütunu LAB-09-01'de Pod'ların sahibine (`ownerReferences`) bakarak doğrulanır.
 
-> **İpucu — Operator mı, operand mı?** `openshift-kube-apiserver-operator` namespace'indeki Pod Operator'ın kendisidir; API isteklerinize **o yanıt vermez**. İsteklerinize yanıt veren Pod `openshift-kube-apiserver` namespace'indedir. Bu iki namespace'i karıştırmak, öğrencilerin en sık yaptığı hatadır.
+> **İpucu — Operator mı, operand mı?** `openshift-kube-apiserver-operator` namespace'indeki Pod Operator'ın kendisidir; API isteklerinize **o yanıt vermez**. İsteklerinize yanıt veren Pod `openshift-kube-apiserver` namespace'indedir. Bu iki namespace'i karıştırmak en sık yapılan hatadır.
 
 **Neden kubelet ve CRI-O Pod değil?** Belge açıkça söyler: CRI-O ve kubelet doğrudan host üzerinde **systemd servisi** olarak çalışmalıdır, çünkü başka container'lar çalışmadan önce onların çalışıyor olması gerekir. Pod'ları başlatan bileşen kendisi bir Pod olamaz. `oc get pods -A | grep kubelet` boş döner; kubelet'i node'da `systemctl status kubelet` ile bulursunuz (LAB-09-04).
 
@@ -269,7 +269,7 @@ API'de ayna Pod güncellenir; revision-pruner eski revizyonları temizler
 
 Revizyon numarasını Operator'ın kendi nesnesinden okuyabilirsiniz; örneğin kube-apiserver için `oc get kubeapiserver cluster -o jsonpath='{.status.latestAvailableRevision}'` (LAB-09-01).
 
-> **Uyarı — "Elle düzeltme yapmayın, Operator geri alır" ilkesi:** `/etc/kubernetes/manifests/` altındaki bir dosyayı elle değiştirirseniz ya control plane'i doğrudan bozarsınız ya da Operator bir sonraki revizyonda değişikliğinizi siler. Aynısı Operator'ın yönettiği Deployment'lar için de geçerlidir: `openshift-console` namespace'indeki Deployment'ın replika sayısını elle değiştirirseniz Operator onu geri alır. OpenShift'te bir bileşeni değiştirmenin yolu, **o bileşenin Operator'ının sunduğu API'yi** değiştirmektir (ör. `oc edit console.operator.openshift.io cluster`). Belge bunu şöyle özetler: her bileşeni global bir yapılandırma dosyasını değil, Operator'ın sunduğu API'yi değiştirerek yapılandırırsınız (`operators-overview.adoc`).
+> **Uyarı — "Elle düzeltme yapmayın, Operator geri alır" ilkesi:** `/etc/kubernetes/manifests/` altındaki bir dosyayı elle değiştirirseniz ya control plane'i doğrudan bozarsınız ya da Operator bir sonraki revizyonda değişikliğinizi siler. Aynısı Operator'ın yönettiği Deployment'lar için de geçerlidir: `openshift-console` namespace'indeki Deployment'ın kopya sayısını elle değiştirirseniz Operator onu geri alır. OpenShift'te bir bileşeni değiştirmenin yolu, **o bileşenin Operator'ının sunduğu API'yi** değiştirmektir (ör. `oc edit console.operator.openshift.io cluster`). Belge bunu şöyle özetler: her bileşeni global bir yapılandırma dosyasını değiştirerek değil, Operator'ın sunduğu API'yi değiştirerek yapılandırırsınız (`operators-overview.adoc`).
 
 **Neden bazıları statik Pod, bazıları Deployment?** Statik Pod'lar API sunucusuna ihtiyaç duymadan başlayabilmesi gereken bileşenlerdir: etcd, API sunucusunun kendisi ve API sunucusu kesintisinde de yerinde kalması gereken scheduler ile controller manager. openshift-apiserver ve OAuth bileşenleri ise kube-apiserver ayağa kalktıktan sonra gelir; normal Deployment olarak çalışmaları yeterlidir ve böylece Kubernetes'in olağan yuvarlanan güncelleme mekanizmasından yararlanırlar.
 
@@ -289,7 +289,7 @@ Revizyon numarasını Operator'ın kendi nesnesinden okuyabilirsiniz; örneğin 
 | 4 | 3 | 1 |
 | 5 | 3 | 2 |
 
-Çift sayı dayanıklılığı artırmaz: 2 üye 1'den, 4 üye 3'ten daha dayanıklı değildir; yalnızca çoğunluk için gereken üye sayısını yükseltir. OpenShift belgesi bunu açıkça yazar: üretimde tam olarak **üç** control plane node'u kullanılır; bare metal'de 4 veya 5'e ölçeklenebilir ama 4 node'lu control plane 3 node'la aynı toleransa sahiptir ve yalnızca 5 node iki eşzamanlı arızayı tolere eder; dördüncü node eklenince etcd iki yerine üç sağlıklı üye ister ve dördüncü node sağlıklı olana kadar özgün üyelerden birini kaybetmek çoğunluğu bozar (`architecture-machine-roles.adoc`).
+Çift sayı dayanıklılığı artırmaz: 2 üye 1'den, 4 üye 3'ten daha dayanıklı değildir; yalnızca çoğunluk için gereken üye sayısını yükseltir. OpenShift belgesi bunu açıkça yazar: üretimde tam olarak **üç** control plane node'u kullanılır. Bare metal'de 4 veya 5'e ölçeklenebilir, ancak 4 node'lu control plane 3 node'la aynı toleransa sahiptir; iki eşzamanlı arızayı yalnızca 5 node tolere eder. Dördüncü node eklenince etcd iki yerine üç sağlıklı üye ister; dördüncü node sağlıklı olana kadar özgün üyelerden birini kaybetmek çoğunluğu bozar (`architecture-machine-roles.adoc`).
 
 **Disk gecikmesine duyarlılık:** etcd sürekli küçük yazmalar yapar; belge bu yüzden etcd üyesinin hızlı, düşük gecikmeli bir diskle desteklenmesi gerektiğini söyler. Yavaş disk, kurulumun geçip cluster'ın sonra kararsız çalışmasının en sinsi nedenidir (M16 5.5'teki fsync ölçütü; ölçüm ve ayar M19, M41).
 
@@ -350,7 +350,7 @@ CRD'lerle API genişletmenin uygulaması M10-B'dedir.
 
 ### 5.6 Bir isteğin yolculuğu
 
-Bu bölüm modülün omurgasıdır. Aşağıdaki komutu çalıştırdığınızda cluster'ın içinde neler olduğunu durak durak izleyeceğiz:
+Bu bölüm modülün omurgasıdır. Aşağıdaki komutu çalıştırdığınızda cluster'ın içinde neler olduğunu durak durak izlersiniz:
 
 ```bash
 oc create deployment journey --image=registry.access.redhat.com/ubi10/httpd-24:10.3 --port=8080
@@ -385,8 +385,8 @@ Durak durak:
 
 1. **İstemci.** `oc` hangi sunucuya, hangi kimlikle gideceğini kubeconfig'ten okur (M04, M06). Bağlantı TLS'tir; istemci API sunucusunun sertifikasını kubeconfig'teki CA ile doğrular.
 2. **API uç noktası.** İstek `api.<cluster>.<alan>:6443` adresine, oradan yük dengeleyiciyle control plane node'larından birindeki kube-apiserver'a gider. Cluster içindeki bileşenler `api-int` adını kullanır (M16 5.6). OpenShift Local'da yük dengeleyici yoktur; ad doğrudan tek node'a çözülür.
-3. **Kimlik doğrulama (authentication).** "Kimsin?" İstemci sertifikası, servis hesabı token'ı veya OAuth sunucusunun verdiği `sha256~` token'ı (M06). Başarısızsa **401 Unauthorized**.
-4. **Yetkilendirme (authorization).** "Bunu yapmaya iznin var mı?" RBAC: kullanıcının rolleri bu namespace'te `deployments` için `create` fiiline izin veriyor mu? Başarısızsa **403 Forbidden** ve mesajda `User "…" cannot create resource "…"` ifadesi geçer.
+3. **Kimlik doğrulama (authentication).** "Kimsiniz?" İstemci sertifikası, servis hesabı token'ı veya OAuth sunucusunun verdiği `sha256~` token'ı (M06). Başarısızsa **401 Unauthorized**.
+4. **Yetkilendirme (authorization).** "Bunu yapmaya izniniz var mı?" RBAC: kullanıcının rolleri bu namespace'te `deployments` için `create` fiiline izin veriyor mu? Başarısızsa **403 Forbidden** ve mesajda `User "…" cannot create resource "…"` ifadesi geçer.
 5. **Admission.** Önce değiştiren (mutating) eklentiler, sonra şema doğrulaması, sonra doğrulayan (validating) eklentiler (5.7). Reddedilirse yine **403 Forbidden** ama mesaj RBAC'tan farklıdır: kota, `LimitRange` veya SCC'nin gerekçesini yazar.
 6. **etcd'ye yazma.** Nesne etcd'ye yazılır; istemci `201 Created` alır. **İstemcinin işi burada biter.** `oc create` döndüğünde henüz hiçbir container çalışmıyordur; yalnızca "istenen durum" kaydedilmiştir.
 7. **Denetleyiciler (controller).** kube-controller-manager'daki Deployment denetleyicisi yeni Deployment'ı görür ve bir ReplicaSet oluşturur; ReplicaSet denetleyicisi de Pod oluşturur. Bu Pod'lar da API sunucusundan, dolayısıyla admission'dan geçer: SCC eklentisi Pod'a güvenlik bağlamını burada ekler. Pod'un `spec.nodeName` alanı boştur.
@@ -426,7 +426,7 @@ kimlik doğrulama → yetkilendirme → MUTATING (değiştiren) → şema doğru
 
 Bazı eklentiler (`LimitRanger`, SCC, `PodNodeSelector`…) **iki evrede de** yer alır: mutating evrede varsayılan değer ekler, validating evrede sınırı denetler. OpenShift belgesi varsayılan olarak açık mutating ve validating eklentilerin listesini verir (`admission-plug-ins-default.adoc`). Bu liste her şeyi kapsamaz: `PodSecurity` ve `ValidatingAdmissionPolicy` listede yoktur ama etkindir. OpenShift'e özgü olanlar `security.openshift.io/…`, `quota.openshift.io/…`, `route.openshift.io/IngressAdmission`, `config.openshift.io/Validate…` gibi önekler taşır.
 
-> **Not — Pod Security Admission ve SCC birlikte çalışır:** OpenShift'te Pod Security Admission global olarak `enforce: privileged`, `warn` ve `audit` için `restricted` düzeyiyle çalışır; namespace etiketleri SCC izinlerine göre otomatik senkronlanır (`security-context-constraints-psa-about.adoc`, `…-psa-synchronization.adoc`, 4.22 = 5.0). OpenShift, Deployment gibi iş yükü şablonlarını PSA'ya SCC'nin değiştirdiği haliyle değerlendirtir (`openshift/kubernetes` `release-4.22` kaynak kodu); bu yüzden `oc create deployment` sıradan bir iş yükünde PSA uyarısı vermez. Asıl ret kararını SCC verir. Ayrıntı M10-A.
+> **Not — Pod Security Admission ve SCC birlikte çalışır:** OpenShift'te Pod Security Admission global olarak `enforce: privileged`, `warn` ve `audit` için `restricted` düzeyiyle çalışır; namespace etiketleri SCC izinlerine göre otomatik eşitlenir (`security-context-constraints-psa-about.adoc`, `…-psa-synchronization.adoc`, 4.22 = 5.0). OpenShift, Deployment gibi iş yükü şablonlarını PSA'ya SCC'nin değiştirdiği haliyle değerlendirtir (`openshift/kubernetes` `release-4.22` kaynak kodu); bu yüzden `oc create deployment` sıradan bir iş yükünde PSA uyarısı vermez. Asıl ret kararını SCC verir. Ayrıntı M10-A.
 
 **Değişikliğin izleri Pod YAML'ındadır.** Siz yalnızca image ve port yazdınız; Pod'a bakınca şunları görürsünüz:
 
@@ -449,7 +449,7 @@ spec:
 
 Yukarıdaki parça **örnektir**: container adı, değerler ve UID ortama göre değişir. `kubernetes.io/limit-ranger` annotation'ının adı ve "LimitRanger plugin set:" ön eki Kubernetes kaynak kodundan doğrulandı; annotation yalnızca projede bir `LimitRange` varsa eklenir. UID, namespace'in `openshift.io/sa.scc.uid-range` annotation'ındaki aralıktan gelir (M05, M10-A).
 
-> **Not — Kim oluşturduysa SCC'si odur:** SCC eklentisi Pod'u **isteği yapan kullanıcı** ve Pod'un **servis hesabı** için izin verilen SCC'ler arasından seçer. Bir Deployment'ın Pod'larını ReplicaSet denetleyicisi oluşturduğu için onlar projenin varsayılan servis hesabıyla değerlendirilir ve genellikle `restricted-v2` alır. `kubeadmin` ile doğrudan `oc run` veya `oc apply -f pod.yaml` yaparsanız SCC seçimi cluster-admin'in SCC kümesinden yapılır. Belgeye göre cluster yöneticilerine verilen `anyuid` SCC'si bu kümede önceliklidir ("By default, the `anyuid` SCC granted to cluster administrators is given priority in their SCC set"; `security-context-constraints-about.adoc`, 4.22 = 5.0). `runAsUser` vermeyen bir Pod bu yüzden `anyuid` alır ve "gerçek hayattaki" gibi davranmaz. LAB-09-02'de doğrudan Pod oluşturan adımlarda bu yüzden `--as=developer` kullanılır. Davranış belgeye dayanır; OpenShift Local'da provada gözlenecek. SCC seçiminin ayrıntısı M10-A'dadır.
+> **Not — Kim oluşturduysa SCC'si odur:** SCC eklentisi Pod'u **isteği yapan kullanıcı** ve Pod'un **servis hesabı** için izin verilen SCC'ler arasından seçer. Bir Deployment'ın Pod'larını ReplicaSet denetleyicisi oluşturduğu için onlar projenin varsayılan servis hesabıyla değerlendirilir ve genellikle `restricted-v2` alır. `kubeadmin` ile doğrudan `oc run` veya `oc apply -f pod.yaml` yaparsanız SCC seçimi cluster-admin'in SCC kümesinden yapılır. Belgeye göre cluster yöneticilerine verilen `anyuid` SCC'si bu kümede önceliklidir ("By default, the `anyuid` SCC granted to cluster administrators is given priority in their SCC set"; `security-context-constraints-about.adoc`, 4.22 = 5.0). `runAsUser` vermeyen bir Pod bu yüzden `anyuid` alır ve sıradan bir kullanıcının Pod'u gibi davranmaz. LAB-09-02'de doğrudan Pod oluşturan adımlarda bu yüzden `--as=developer` kullanılır. Davranış belgeye dayanır; OpenShift Local'da provada gözlenecek. SCC seçiminin ayrıntısı M10-A'dadır.
 
 > **Not — `restricted-v2` mi, `restricted-v3` mü?** 4.22 ve 5.0 belgeleri (SCC tablosu, iki dalda aynı metin) yeni kurulumlarda `restricted-v3` adlı ek bir SCC tanımlar: `restricted-v2` gibidir, ek olarak Pod'un Linux kullanıcı ad alanında (user namespace, `hostUsers: false`) çalışmasını zorunlu kılar. Belge `restricted-v2` için "used by default for authenticated users", `restricted-v3` için "the most restrictive SCC provided by a new installation and will be used by default for authenticated users" der (`security-context-constraints-about.adoc`). İkisi de `system:authenticated` grubuna bağlıdır ve OpenShift Local'da da bulunur. Kaynak kod sonucu netleştirir: SCC eşleştiricisi, `restricted-v3`'ü `hostUsers` alanı **boş veya `true`** olan Pod'a uygulamaz (varsayılan değer de atamaz). Bu yüzden `hostUsers: false` belirtmeyen sıradan bir Pod `restricted-v2` alır; `restricted-v3` yalnızca `hostUsers: false` isteyen Pod'lara uygulanır (`openshift/apiserver-library-go` `release-4.22` ve `release-5.0`, `pkg/securitycontextconstraints/sccmatching/provider.go`). Gözlem yine provada kaydedilir. Ayrıntı M10-A.
 
@@ -492,7 +492,7 @@ Tek node'da her `Lease`'in tek bir adayı vardır; lider değişimi gözlenemez 
 
 **Sorun:** OpenShift onlarca platform bileşeninden oluşur. Bunların hepsini doğru sürümde, doğru yapılandırmada ve uyumlu tutmak kimin işidir?
 
-**Cevap: iki katmanlı Operator modeli.** Belge OpenShift'teki Operator'ları amaçlarına göre iki sistemle yönetildiklerini söyleyerek ayırır (`operators-overview.adoc`):
+**Cevap: iki katmanlı Operator modeli.** Belge, OpenShift'teki Operator'ları amaçlarına göre ikiye ayırır ve her grubun ayrı bir sistemle yönetildiğini söyler (`operators-overview.adoc`):
 
 | | **Cluster Operator'ları (platform)** | **Eklenti Operator'ları (add-on)** |
 |---|---|---|
@@ -528,7 +528,7 @@ version   5.0.0     True        False         35m     Cluster version is 5.0.0
 
 `PROGRESSING=True` bir güncellemenin veya ilk kurulumun sürdüğünü gösterir; arıza değildir.
 
-**`ClusterOperator` koşulları.** Her ClusterOperator dört temel koşul taşır. Anlamları `openshift/api` kaynak kodundaki tanımlardan:
+**`ClusterOperator` koşulları.** Her ClusterOperator dört temel koşul taşır. Anlamları `openshift/api` kaynak kodundaki tanımlara dayanır:
 
 | Koşul | Anlamı | Dikkat |
 |---|---|---|
@@ -619,7 +619,7 @@ oc adm node-logs <node> -u crio --tail=20
 - **RHEL tabanlı:** RPM paketlerinden oluşur, RHEL çekirdeği ve systemd ile açılır.
 - **Denetimli değişmezlik (controlled immutability):** Yerel olarak yalnızca birkaç ayar değiştirilebilir; yönetim cluster'dan uzaktan yapılır. Bu sayede OpenShift her node'un son durumunu bilir ve yeni node'u aynı yapılandırmayla üretebilir.
 - **CRI-O:** Tek container motoru.
-- **Container araçları:** `podman`, `skopeo`, `crictl` vardır; belge bunların doğrudan kullanımını önermez, yalnızca hata ayıklama için uygundur.
+- **Container araçları:** `podman`, `skopeo`, `crictl` vardır; belge bunların doğrudan kullanımını önermez, yalnızca teşhis için uygundur.
 - **`rpm-ostree` güncellemeleri:** İşletim sistemi paket paket değil, **bütün olarak** (atomik) güncellenir. Güncellemeler container image'ı olarak gelir, diske yazılır, önyükleyici yeni sürüme yönlendirilir ve node yeniden başlatılır. Bir sorun olursa tek bir geri alma ve yeniden başlatma önceki duruma döndürür.
 - **MCO ile güncellenir:** İşletim sistemi yükseltmesi cluster güncellemesinin parçasıdır.
 
@@ -645,10 +645,10 @@ oc debug node/<node> -- chroot /host rpm-ostree status
 
 **Açıklama:**
 
-- `oc debug node/<node>`: Node'da ayrıcalıklı, geçici bir hata ayıklama Pod'u başlatır ve komut bitince siler. Node'un kök dosya sistemi Pod'da `/host` altına bağlanır. Etkin projenizde Pod Security `enforce=privileged` etiketi yoksa (sıradan projelerde yoktur) `oc` Pod'u `openshift-debug-` ile başlayan **geçici bir namespace** içinde açar ve iş bitince o namespace'i de siler; bunu `Temporary namespace openshift-debug-… is created for debugging node...` ve `Temporary namespace … was removed.` satırlarıyla bildirir.
+- `oc debug node/<node>`: Node'da ayrıcalıklı, geçici bir teşhis Pod'u (debug Pod'u) başlatır ve komut bitince siler. Node'un kök dosya sistemi Pod'da `/host` altına bağlanır. Etkin projenizde Pod Security `enforce=privileged` etiketi yoksa (sıradan projelerde yoktur) `oc` Pod'u `openshift-debug-` ile başlayan **geçici bir namespace** içinde açar ve iş bitince o namespace'i de siler; bunu `Temporary namespace openshift-debug-… is created for debugging node...` ve `Temporary namespace … was removed.` satırlarıyla bildirir.
 - `chroot /host`: Komutu node'un kendi dosya sisteminde çalıştırır; node'un programlarını (`rpm-ostree`, `crictl`, `systemctl`, `journalctl`) böyle kullanırsınız. Belgedeki CRI-O denetim yordamı da bu iki adımı kullanır (`verifying-crio-status.adoc`).
 - `-- <komut>` ile verilen komut tek seferlik çalışır. Node debug'ında `oc`, komut verseniz de vermeseniz de standart hataya (stderr) "To use host binaries, run `chroot /host`. Instead, if you need to access host namespaces, run `nsenter -a -t 1`." ipucunu yazar (`openshift/oc` `release-4.22`, `pkg/cli/debug/debug.go`).
-- Neden SSH'den iyi? Her `oc debug` çağrısı API sunucusundan geçer: kim, ne zaman açtı, kayıt altındadır (audit log). SSH anahtarı paylaşmak gerekmez.
+- Neden SSH'den iyi? Her `oc debug` çağrısı API sunucusundan geçer: kim, ne zaman açtı, denetim günlüğünde (audit log) kayıtlıdır. SSH anahtarı paylaşmak gerekmez.
 
 **4.22 ↔ 5.0:** 4.22'nin RHCOS'u RHEL 9.8, 5.0'ınki RHEL 10.2 paketlerini kullanır; 5.0'da yeni kurulumlar RHCOS 10.2 ile açılır. 4.22'de RHCOS 10.2 Teknoloji Önizlemesi (Technology Preview) olarak seçilebilir (4.22 sürüm notları); üretimde desteklenmez. 4.x'ten 5.0'a güncellenen bir cluster'ın node'ları RHCOS 10.2'ye ayrıca geçirilebilir; bunu yaparsanız bütün node'ları geçirmeniz gerekir, karışık 9.x/10.2 node'lu cluster desteklenmez ve 10.2'den 9.x'e geri dönüş desteklenmez (5.0 sürüm notları).
 
