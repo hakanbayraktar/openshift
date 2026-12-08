@@ -24,7 +24,9 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | Developer Subscription for Individuals | Bireyler için Developer Subscription | Developer Subscription | M01 |
 | distribution | dağıtım | dağıtım | M01 |
 | drop-in (systemd) | systemd ek dosyası (bir birimin tanımını özgün dosyasına dokunmadan genişleten veya değiştiren küçük yapılandırma dosyası) | ek dosyası (drop-in) | M18 |
+| dump | döküm (verinin metin olarak dışa aktarılmış hali, ör. `pg_dump` çıktısı; yedekten (backup) farklı olarak tek başına geri yükleme planı değildir) | döküm (dump) | M08 |
 | environment variable | ortam değişkeni | ortam değişkeni | M01 |
+| exit code | çıkış kodu (bir sürecin bitince döndürdüğü sayı; `0` başarı, `137` SIGKILL/`OOMKilled`, `1` uygulama hatası) | çıkış kodu | M08 |
 | fencing | sağlıksız node'u (genellikle BMC üzerinden) güvenle kapatma | fencing | M16 |
 | file system | dosya sistemi | dosya sistemi | M01 |
 | google-sudoers (grup) | google-sudoers | `google-sudoers` grubu | M01 |
@@ -63,13 +65,16 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | shebang | shebang | shebang | M01 |
 | shell | kabuk | shell | M01 |
 | signal | sinyal | sinyal | M01 |
+| stack trace / traceback | yığın izi (bir programın hata anında hangi fonksiyon çağrılarının içinde olduğunu gösteren döküm) | yığın izi (stack trace) | M08 |
 | standard streams (stdin, stdout, stderr) | standart girdi, standart çıktı, standart hata | stdin, stdout, stderr | M01 |
 | state (Terraform) | durum dosyası (Terraform'un yönettiği kaynakların kayıtlı durumunu tutan dosya; sırdır, repoya girmez) | durum dosyası (state) | M17 |
 | sticky bit | yapışkan bit | sticky bit | M01 |
 | subscription-manager | subscription-manager | `subscription-manager` | M01 |
 | symbolic link | sembolik bağ | sembolik bağ | M01 |
+| symptom / root cause | belirti / kök neden (`CrashLoopBackOff` gibi durumlar belirtidir; teşhis kök nedeni arar) | belirti, kök neden | M08 |
 | systemd unit | systemd birimi (depolama `volume` = birim ile karıştırmayın) | birim, `unit` | M01 |
 | terminal | terminal | terminal | M00 |
+| ticket | destek talebi (bir arızanın veya isteğin kayıt altına alındığı iş kaydı) | destek talebi (ticket) | M08 |
 | user | kullanıcı | kullanıcı | M01 |
 | version control | sürüm kontrolü | sürüm kontrolü | M00 |
 
@@ -201,8 +206,8 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | `ConfigMap` | yapılandırma nesnesi (gizli olmayan yapılandırmayı anahtar–değer olarak tutan nesne; Pod'a ortam değişkeni veya dosya olarak bağlanır; çevrilmez) | `ConfigMap` | M04 |
 | `configMapGenerator` | ConfigMap üreteci (Kustomize'ın ConfigMap'i değerlerden veya dosyalardan, adına içerik özeti ekleyerek üretmesi; içerik değişince ad ve dolayısıyla rollout değişir) | `configMapGenerator` | M08 |
 | context | bağlam (kubeconfig'te cluster + kullanıcı + varsayılan namespace üçlüsü) | context | M04 |
-| control plane | kontrol düzlemi | control plane | M04 |
 | controller | denetleyici | denetleyici | M04 |
+| control plane | kontrol düzlemi | control plane | M04 |
 | CPU throttling | CPU kısılması (CPU limiti aşılınca container'ın yavaşlatılması; öldürülmez) | CPU throttling | M04 |
 | `CrashLoopBackOff` | `CrashLoopBackOff` (sürekli çöken container'ın artan bekleme süreleriyle yeniden başlatılma durumu; çevrilmez) | `CrashLoopBackOff` | M04 |
 | `CreateContainerConfigError` | `CreateContainerConfigError` (Pod'un başvurduğu ConfigMap/Secret veya anahtarı bulunamadığında görülen durum; çevrilmez) | `CreateContainerConfigError` | M04 |
@@ -215,18 +220,19 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | `envFrom` / `valueFrom` | `envFrom` (bir ConfigMap veya Secret'ın bütün anahtarlarını ortam değişkeni yapar) / `valueFrom` (tek bir ortam değişkenini tek bir anahtardan alır: `configMapKeyRef`, `secretKeyRef`) | `envFrom`, `valueFrom` | M04 |
 | `ErrImagePull` | `ErrImagePull` (image çekme denemesinin başarısız olduğu ilk durum; yeniden denemeler arasında `ImagePullBackOff`'a geçer; çevrilmez) | `ErrImagePull` | M04 |
 | etcd | etcd (cluster durumunu saklayan anahtar–değer veritabanı) | etcd | M04 |
+| event | olay kaydı (bir nesnede olan şeyi kısa süreliğine kaydeden `Event` nesnesi; `oc get events`, `oc describe` sonundaki `Events:` bölümü) | olay kaydı (event), event | M08 |
 | `ExternalName` | `ExternalName` (cluster dışındaki bir DNS adına takma ad veren Service türü) | `ExternalName` | M04 |
 | `Forbidden` (HTTP 403) / `Unauthorized` (HTTP 401) | `Forbidden` (kimlik doğrulandı ama işlem için yetki veya kota yok, HTTP 403) / `Unauthorized` (kimlik doğrulanamadı veya token süresi doldu, HTTP 401) | `Forbidden` (403), `Unauthorized` (401) | M06 |
 | Gateway API | Gateway API (Ingress'in halefi olan yeni nesil trafik yönlendirme API'si; çevrilmez) | Gateway API | M04 |
 | Helm | Helm (Kubernetes için paket yöneticisi; manifest'leri şablon olarak paketler ve kurulumları revizyonlarla yönetir; çevrilmez) | Helm | M08 |
 | Helm release | Helm kurulumu (bir chart'ın bir projeye adlandırılmış kurulumu; her `install`, `upgrade` ve `rollback` revizyonu artırır; OpenShift'in "release image" kavramıyla karıştırmayın) | release | M08 |
 | `HorizontalPodAutoscaler` (HPA) | yatay Pod otomatik ölçekleyici (CPU, bellek gibi metriklere göre bir iş yükünün kopya sayısını değiştiren nesne) | `HorizontalPodAutoscaler` (HPA) | M08 |
-| image pull secret | image çekme secret'ı (özel bir registry'nin kimliğini tutan `kubernetes.io/dockerconfigjson` türünde Secret; servis hesabına `oc secrets link … --for=pull` ile bağlanır) | image çekme secret'ı, pull secret | M08 |
 | `ImagePullBackOff` | `ImagePullBackOff` (image çekilemediği için yeniden denemeler arasında beklenen durum; çevrilmez) | `ImagePullBackOff` | M04 |
+| image pull secret | image çekme secret'ı (özel bir registry'nin kimliğini tutan `kubernetes.io/dockerconfigjson` türünde Secret; servis hesabına `oc secrets link … --for=pull` ile bağlanır) | image çekme secret'ı, pull secret | M08 |
 | immutable ConfigMap / Secret | değişmez ConfigMap / Secret (`immutable: true`; verisi değiştirilemez, ancak silinip yeniden oluşturulur) | değişmez ConfigMap | M08 |
 | imperative | buyurgan | buyurgan (imperative) | M04 |
-| Ingress controller | Ingress denetleyicisi (`Ingress` nesnelerini okuyup trafiği taşıyan yazılım) | Ingress denetleyicisi | M04 |
 | `IngressClass` | Ingress sınıfı (Ingress'i hangi denetleyicinin işleyeceğini belirler) | `IngressClass` | M04 |
+| Ingress controller | Ingress denetleyicisi (`Ingress` nesnelerini okuyup trafiği taşıyan yazılım) | Ingress denetleyicisi | M04 |
 | `Job` / `CronJob` | `Job` (bitip giden, tek seferlik iş) / `CronJob` (zamanlanmış olarak tekrar eden iş) | `Job`, `CronJob` | M04 |
 | kind node image | düğüm image'ı (`kind`'ın node container'ını oluşturduğu `kindest/node` image'ı) | düğüm image'ı | M04 |
 | kube-proxy | kube-proxy (node üzerinde Service kurallarını kuran bileşen; `iptables` kipi veya `nftables` kipi ile çalışır) | kube-proxy | M04 |
@@ -237,8 +243,8 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | leader election (`Lease`) | lider seçimi (aynı denetleyicinin birden çok kopyasından yalnızca birinin çalışması için `Lease` nesnesini tutma ve süresi içinde yenileme; node kalp atışları da `kube-node-lease` namespace'indeki `Lease`'lerdir) | lider seçimi, `Lease` | M09 |
 | `LimitRange` | `LimitRange` (bir projede container başına varsayılan CPU/bellek isteği ve sınırı ile en küçük/en büyük sınırları belirleyen nesne; çevrilmez) | `LimitRange` | M06 |
 | liveness probe | canlılık sağlık kontrolü (başarısız olursa container yeniden başlatılır) | liveness probe | M04 |
-| load balancing algorithm | yük dengeleme algoritması (router'ın istekleri hedefler arasında dağıtma yöntemi: `random`, `roundrobin`, `source`, `leastconn`) | yük dengeleme algoritması | M07 |
 | `LoadBalancer` | `LoadBalancer` (harici yük dengeleyici isteyen Service türü) | `LoadBalancer` | M04 |
+| load balancing algorithm | yük dengeleme algoritması (router'ın istekleri hedefler arasında dağıtma yöntemi: `random`, `roundrobin`, `source`, `leastconn`) | yük dengeleme algoritması | M07 |
 | manifest | bildirim dosyası | manifest | M04 |
 | `maxSurge` / `maxUnavailable` | RollingUpdate ayarları: geçişte istenen kopya sayısının üstünde açılabilecek en fazla Pod (`maxSurge`, yukarı yuvarlanır) ve altına düşülebilecek en fazla Pod (`maxUnavailable`, aşağı yuvarlanır); varsayılan ikisi de %25 | `maxSurge`, `maxUnavailable` | M07 |
 | metrics API | metrik API'si (`metrics.k8s.io`; Pod ve node'ların anlık CPU ve bellek kullanımını sağlar; `oc adm top` ve HPA kullanır) | metrik API'si | M08 |
@@ -256,6 +262,7 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | PersistentVolume (PV) | kalıcı birim | `PersistentVolume` (PV) | M04 |
 | PersistentVolumeClaim (PVC) | kalıcı birim talebi | `PersistentVolumeClaim` (PVC) | M04 |
 | placeholder | yer tutucu (gerçek değer gelene kadar alana yazılan geçici değer; ör. `oc new-app`'in tetikleyicili Deployment'ta image alanına yazdığı `" "`) | yer tutucu | M07 |
+| Pod template | Pod şablonu (Deployment gibi iş yükü nesnelerinin `spec.template` alanı; değişince yeni rollout başlar) | Pod şablonu | M08 |
 | port-forward | port tüneli (`kubectl port-forward`; ağdaki "port yönlendirme (DNAT)" ile karıştırmayın) | `port-forward` | M04 |
 | probe | sağlık kontrolü | probe | M04 |
 | project (OpenShift) | proje | project | M06 |
@@ -267,11 +274,11 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | Recreate strategy | yeniden oluşturma stratejisi (önce bütün eski Pod'ları kapatıp sonra yenilerini açan Deployment stratejisi; arada kesinti olur) | Recreate | M07 |
 | `ReplicaSet` | `ReplicaSet` (belirli sayıda özdeş Pod'u ayakta tutan denetleyici nesnesi) | `ReplicaSet` | M04 |
 | resource limit | kaynak sınırı | limit | M04 |
-| resource request | kaynak isteği | request | M04 |
 | `ResourceQuota` | kaynak kotası (bir projedeki toplam CPU, bellek, depolama veya nesne sayısına konan üst sınır) | `ResourceQuota`, kota | M06 |
+| resource request | kaynak isteği | request | M04 |
 | revision | revizyon (Deployment'ın Pod şablonundaki her değişiklikte oluşan, bir ReplicaSet'e karşılık gelen numaralı sürüm; kopya sayısını değiştirmek revizyon oluşturmaz) | revizyon | M07 |
-| `Role` / `RoleBinding` | rol (bir proje içindeki izin listesi) / rol bağlaması (bir rolü kullanıcıya, gruba veya servis hesabına bağlayan nesne) | `Role`, `RoleBinding` | M06 |
 | Role-Based Access Control (RBAC) | rol tabanlı erişim denetimi (kimlerin hangi kaynaklarda hangi işlemleri yapabileceğini roller ve rol bağlamalarıyla belirleyen yetkilendirme modeli) | RBAC | M06 |
+| `Role` / `RoleBinding` | rol (bir proje içindeki izin listesi) / rol bağlaması (bir rolü kullanıcıya, gruba veya servis hesabına bağlayan nesne) | `Role`, `RoleBinding` | M06 |
 | rollback | geri dönüş (bir Deployment'ı önceki revizyonuna döndürme; `oc rollout undo`) | geri dönüş | M07 |
 | rolling update | yuvarlanan güncelleme (Pod'ların yeni sürümle kademeli değiştirilmesi) | yuvarlanan güncelleme | M04 |
 | rollout | yeni sürümün kademeli devreye alınması | rollout | M07 |
@@ -281,8 +288,8 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | selector | seçici | selector | M04 |
 | self-healing | kendini onarma (çöken veya silinen Pod'un yerine otomatik yenisinin konması) | kendini onarma | M04 |
 | server-side dry run | sunucu tarafı deneme çalıştırması (`--dry-run=server`: nesne API sunucusunda doğrulanır ama kaydedilmez; `--dry-run=client` yalnızca istemci tarafında üretir) | `--dry-run=server` | M04 |
-| service discovery | servis keşfi (uygulamaların birbirini IP yerine adla bulması, cluster içi DNS) | servis keşfi | M04 |
 | `ServiceAccount` | servis hesabı (Pod'ların API'ye ve registry'ye kimlikle erişmesi için kullanılan proje içi hesap; her projede `default` hesabı vardır) | `ServiceAccount`, servis hesabı | M08 |
+| service discovery | servis keşfi (uygulamaların birbirini IP yerine adla bulması, cluster içi DNS) | servis keşfi | M04 |
 | Source-to-Image (S2I) | kaynaktan imaja | S2I | M07 |
 | stabilization window | dengeleme penceresi (HPA'nın kopya sayısını değiştirmeden önce geriye dönük baktığı süre; ölçek küçültmede varsayılan 5 dakika) | dengeleme penceresi | M08 |
 | startup probe | başlangıç sağlık kontrolü (yavaş açılan uygulamalarda diğer probe'ları açılış bitene kadar bekletir) | startup probe | M04 |
