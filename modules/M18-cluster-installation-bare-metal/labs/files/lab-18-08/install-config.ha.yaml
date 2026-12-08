@@ -1,0 +1,52 @@
+# install-config.ha.yaml - 3 control plane + 2 worker cluster "ocp" for the
+# Agent-based Installer, MAIN VARIANT V2: user-managed load balancer
+# (HAProxy on the RHEL 10 helper, lab-18-04/haproxy.cfg). LAB-18-08.
+#
+# Why platform "none": with "none" the cluster runs no keepalived VIPs, so
+# api, api-int and *.apps must reach an external load balancer and DNS
+# that you provide (the helper). Agent-based Installer supports platform
+# none for multi-node clusters; external DNS and load balancer are then
+# mandatory (openshift-docs agent-install-load-balancing-none.adoc).
+# The VIP variant is install-config.ha-vip.yaml (V1).
+#
+# Copy into an EMPTY install directory OUTSIDE the git repository:
+#   mkdir -p ~/ocp-install/ocp
+#   cp install-config.ha.yaml ~/ocp-install/ocp/install-config.yaml
+#   cp agent-config.ha.yaml   ~/ocp-install/ocp/agent-config.yaml
+#   # replace the placeholders, keep a backup of both files
+#   openshift-install agent create image --dir ~/ocp-install/ocp
+#
+# Placeholders that MUST be replaced (never commit the real values):
+#   <PULL_SECRET_JSON>  content of your pull secret file, on one line
+#   <SSH_PUBLIC_KEY>    content of ~/.ssh/<key>.pub (public key only)
+apiVersion: v1
+baseDomain: lab.example.com
+metadata:
+  name: ocp
+compute:
+  - name: worker
+    architecture: amd64
+    hyperthreading: Enabled
+    # Number of workers the installer waits for; boot exactly 2 workers.
+    replicas: 2
+controlPlane:
+  name: master
+  architecture: amd64
+  hyperthreading: Enabled
+  # etcd member count; must equal the control plane machines you boot.
+  replicas: 3
+networking:
+  networkType: OVNKubernetes
+  clusterNetwork:
+    - cidr: 10.128.0.0/14
+      hostPrefix: 23
+  serviceNetwork:
+    - 172.30.0.0/16
+  # Node network; must not overlap clusterNetwork, serviceNetwork or the
+  # Podman default 10.88.0.0/16.
+  machineNetwork:
+    - cidr: 192.168.100.0/24
+platform:
+  none: {}
+pullSecret: '<PULL_SECRET_JSON>'
+sshKey: '<SSH_PUBLIC_KEY>'

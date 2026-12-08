@@ -1,0 +1,43 @@
+; reverse.zone - reverse zone "100.168.192.in-addr.arpa" for the M18 helper.
+; Install as /var/named/100.168.192.in-addr.arpa.zone (see named.conf header).
+;
+; PTR records matter: RHCOS sets the node hostname from reverse DNS unless
+; DHCP or agent-config.yaml provides it, and the names end up in the node
+; certificate signing requests (CSR). Required PTRs: api, api-int, bootstrap
+; (UPI), every control plane and every compute node.
+; Source: openshift-docs modules/installation-dns-user-infra.adoc (enterprise-5.0).
+;
+; Increase the serial on every change, then:
+;   sudo named-checkzone 100.168.192.in-addr.arpa /var/named/100.168.192.in-addr.arpa.zone
+;   sudo rndc reload 100.168.192.in-addr.arpa
+$TTL 1H
+@       IN  SOA ns1.lab.example.com. hostmaster.lab.example.com. (
+                2026120801  ; serial
+                3H          ; refresh
+                30M         ; retry
+                2W          ; expire
+                1H )        ; negative caching TTL
+        IN  NS  ns1.lab.example.com.
+
+; ---- Cluster "ocp" API endpoints (V2: HAProxy on the helper) ----------------
+; The helper address carries the api and api-int PTRs, exactly like the
+; load balancer address in the official example.
+10      IN  PTR api.ocp.lab.example.com.
+10      IN  PTR api-int.ocp.lab.example.com.
+
+; V1 variant: move the two PTRs above from 10 to the API VIP.
+;5      IN  PTR api.ocp.lab.example.com.
+;5      IN  PTR api-int.ocp.lab.example.com.
+
+; ---- Cluster "ocp" nodes ----------------------------------------------------
+19      IN  PTR bootstrap.ocp.lab.example.com.
+11      IN  PTR master0.ocp.lab.example.com.
+12      IN  PTR master1.ocp.lab.example.com.
+13      IN  PTR master2.ocp.lab.example.com.
+21      IN  PTR worker0.ocp.lab.example.com.
+22      IN  PTR worker1.ocp.lab.example.com.
+
+; ---- Cluster "sno" ----------------------------------------------------------
+; Only the node name: a second PTR (api.sno) on the same address could be
+; picked as the node hostname.
+30      IN  PTR sno0.sno.lab.example.com.

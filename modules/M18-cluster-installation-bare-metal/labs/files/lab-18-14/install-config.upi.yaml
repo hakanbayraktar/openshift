@@ -1,0 +1,56 @@
+# install-config.upi.yaml - user-provisioned infrastructure (UPI) bare
+# metal reference for cluster "ocp" (LAB-18-14, plan-level tour).
+#
+# UPI flow (openshift-docs, enterprise-5.0):
+#   1. openshift-install create manifests --dir <dir>
+#      remove the control plane Machine and compute MachineSet manifests
+#      under openshift/, and check mastersSchedulable in
+#      manifests/cluster-scheduler-02-config.yml
+#   2. openshift-install create ignition-configs --dir <dir>
+#      -> bootstrap.ign, master.ign, worker.ign, auth/ (all SECRET)
+#   3. Serve the .ign files from the helper httpd (lab-18-03); check them
+#      with scripts/m18/preflight-baremetal.sh --ignition <dir>/*.ign
+#   4. Boot each machine from the RHCOS live ISO and run
+#      sudo coreos-installer install --ignition-url=http://<helper>:8080/ocp/<role>.ign <device>
+#   5. openshift-install wait-for bootstrap-complete --dir <dir>
+#      then remove the bootstrap lines from HAProxy and DNS
+#   6. oc get csr; approve the pending client CSRs, then the serving CSRs
+#   7. openshift-install wait-for install-complete --dir <dir>
+# Ignition certificates expire after 24 hours: finish the installation
+# within 24 hours of step 2, or generate the files again.
+#
+# Differences from the Agent-based files:
+#   - a temporary bootstrap machine (bootstrap.ocp, 192.168.100.19) exists
+#     and sits in the HAProxy 6443/22623 pools as "backup"
+#   - compute.replicas is 0: in UPI you create the workers yourself; the
+#     installer does not wait for a number of workers
+#   - there is no agent-config.yaml
+#
+# Placeholders that MUST be replaced (never commit the real values):
+#   <PULL_SECRET_JSON>, <SSH_PUBLIC_KEY>
+# Never commit the generated .ign files or the auth/ directory.
+apiVersion: v1
+baseDomain: lab.example.com
+metadata:
+  name: ocp
+compute:
+  - name: worker
+    hyperthreading: Enabled
+    replicas: 0
+controlPlane:
+  name: master
+  hyperthreading: Enabled
+  replicas: 3
+networking:
+  networkType: OVNKubernetes
+  clusterNetwork:
+    - cidr: 10.128.0.0/14
+      hostPrefix: 23
+  serviceNetwork:
+    - 172.30.0.0/16
+  machineNetwork:
+    - cidr: 192.168.100.0/24
+platform:
+  none: {}
+pullSecret: '<PULL_SECRET_JSON>'
+sshKey: '<SSH_PUBLIC_KEY>'

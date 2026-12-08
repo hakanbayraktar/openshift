@@ -1,0 +1,74 @@
+# install-config.aws-existing-vpc.yaml - AWS IPI into an EXISTING VPC
+# (comparison material for LAB-17-10; not part of the core path).
+#
+# Differences from install-config.aws-default.yaml:
+#   - platform.aws.vpc.subnets lists the subnets the installer must use
+#     instead of creating a VPC. For a public (External) cluster give one
+#     public and one private subnet per availability zone.
+#   - machineNetwork must contain the CIDRs of those subnets (here the VPC
+#     CIDR placeholder).
+#   - The VPC, subnets, route tables, internet/NAT gateways are yours: the
+#     installer does not create them and "destroy cluster" does not delete
+#     them. Subnets get a "shared" cluster tag during installation.
+#
+# Roles are optional. If you set a role on any subnet, every subnet needs
+# one, and ClusterNode, IngressControllerLB, ControlPlaneExternalLB,
+# BootstrapNode and ControlPlaneInternalLB must each appear at least once.
+# This example leaves roles out and lets the installer decide.
+# Source: openshift-docs installation-configuration-parameters.adoc (AWS,
+# platform.aws.vpc.subnets), enterprise-5.0.
+#
+# COST WARNING: billable like the default variant.
+#
+# Placeholders that MUST be replaced (never commit the real values):
+#   <BASE_DOMAIN>, <CLUSTER_NAME>, <AWS_REGION>, <VPC_CIDR>,
+#   <PUBLIC_SUBNET_ID_AZ1..3>, <PRIVATE_SUBNET_ID_AZ1..3> (subnet-...),
+#   <OWNER_TAG>, <EXPIRY_DATE>, <PULL_SECRET_JSON>, <SSH_PUBLIC_KEY>
+apiVersion: v1
+baseDomain: <BASE_DOMAIN>
+metadata:
+  name: <CLUSTER_NAME>
+controlPlane:
+  name: master
+  architecture: amd64
+  hyperthreading: Enabled
+  replicas: 3
+  platform:
+    aws:
+      type: m6i.xlarge
+compute:
+  - name: worker
+    architecture: amd64
+    hyperthreading: Enabled
+    replicas: 3
+    platform:
+      aws:
+        type: m6i.xlarge
+networking:
+  networkType: OVNKubernetes
+  clusterNetwork:
+    - cidr: 10.128.0.0/14
+      hostPrefix: 23
+  serviceNetwork:
+    - 172.30.0.0/16
+  machineNetwork:
+    - cidr: <VPC_CIDR>
+platform:
+  aws:
+    region: <AWS_REGION>
+    vpc:
+      subnets:
+        - id: <PUBLIC_SUBNET_ID_AZ1>
+        - id: <PUBLIC_SUBNET_ID_AZ2>
+        - id: <PUBLIC_SUBNET_ID_AZ3>
+        - id: <PRIVATE_SUBNET_ID_AZ1>
+        - id: <PRIVATE_SUBNET_ID_AZ2>
+        - id: <PRIVATE_SUBNET_ID_AZ3>
+    userTags:
+      course: openshift-m17
+      owner: <OWNER_TAG>
+      expires: <EXPIRY_DATE>
+    propagateUserTags: true
+publish: External
+pullSecret: '<PULL_SECRET_JSON>'
+sshKey: '<SSH_PUBLIC_KEY>'

@@ -1,0 +1,53 @@
+# agent-config.sno.yaml - Agent-based Installer host settings for the
+# single-node cluster "sno" (LAB-18-07). Pair with install-config.sno.yaml.
+#
+# apiVersion v1beta1 matches the installer's AgentConfig version; some
+# documentation examples still show v1alpha1.
+#
+# Values to adapt to your guest (example plan in common/cluster.env.example):
+#   macAddress  the MAC of the guest NIC (virsh domiflist <guest>)
+#   name        the NIC name as RHCOS sees it; verify: libvirt virtio NICs
+#               usually appear as enp1s0 on a q35 machine type
+#   deviceName  installation disk; /dev/vda for a virtio disk
+apiVersion: v1beta1
+kind: AgentConfig
+metadata:
+  # Must match metadata.name in install-config.yaml.
+  name: sno
+# The only node is also the rendezvous host.
+rendezvousIP: 192.168.100.30
+# Added to the chrony configuration of every host.
+additionalNTPSources:
+  - 192.168.100.10
+hosts:
+  - hostname: sno0
+    role: master
+    interfaces:
+      - name: enp1s0
+        macAddress: "52:54:00:00:64:30"
+    rootDeviceHints:
+      deviceName: /dev/vda
+    networkConfig:
+      interfaces:
+        - name: enp1s0
+          type: ethernet
+          state: up
+          mac-address: "52:54:00:00:64:30"
+          ipv4:
+            enabled: true
+            dhcp: false
+            address:
+              - ip: 192.168.100.30
+                prefix-length: 24
+          ipv6:
+            enabled: false
+      dns-resolver:
+        config:
+          server:
+            - 192.168.100.10
+      routes:
+        config:
+          - destination: 0.0.0.0/0
+            next-hop-address: 192.168.100.1
+            next-hop-interface: enp1s0
+            table-id: 254

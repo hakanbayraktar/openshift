@@ -1,0 +1,67 @@
+# install-config.aws-private.yaml - PRIVATE AWS IPI cluster (comparison
+# material for LAB-17-10; not part of the core path).
+#
+# Differences from install-config.aws-existing-vpc.yaml:
+#   - publish: Internal -> API and routes are not exposed to the internet;
+#     no public DNS records, internal load balancers only.
+#   - Only PRIVATE subnets are listed (one per availability zone).
+#   - Run openshift-install from a host that can reach the VPC (bastion in
+#     the VPC, VPN or Direct Connect); the installer must reach the private
+#     API endpoint to finish.
+#   - Outbound internet for the nodes (NAT gateway, proxy or a mirror
+#     registry) is your responsibility in the existing VPC.
+# verify: that a private AWS cluster requires an existing VPC on 4.22 and
+# 5.0 (installing-aws-private.adoc) and which DNS zone it uses.
+#
+# COST WARNING: billable like the default variant, plus whatever the VPC
+# connectivity (bastion, VPN, NAT) costs.
+#
+# Placeholders that MUST be replaced (never commit the real values):
+#   <BASE_DOMAIN>, <CLUSTER_NAME>, <AWS_REGION>, <VPC_CIDR>,
+#   <PRIVATE_SUBNET_ID_AZ1..3>, <OWNER_TAG>, <EXPIRY_DATE>,
+#   <PULL_SECRET_JSON>, <SSH_PUBLIC_KEY>
+apiVersion: v1
+baseDomain: <BASE_DOMAIN>
+metadata:
+  name: <CLUSTER_NAME>
+controlPlane:
+  name: master
+  architecture: amd64
+  hyperthreading: Enabled
+  replicas: 3
+  platform:
+    aws:
+      type: m6i.xlarge
+compute:
+  - name: worker
+    architecture: amd64
+    hyperthreading: Enabled
+    replicas: 3
+    platform:
+      aws:
+        type: m6i.xlarge
+networking:
+  networkType: OVNKubernetes
+  clusterNetwork:
+    - cidr: 10.128.0.0/14
+      hostPrefix: 23
+  serviceNetwork:
+    - 172.30.0.0/16
+  machineNetwork:
+    - cidr: <VPC_CIDR>
+platform:
+  aws:
+    region: <AWS_REGION>
+    vpc:
+      subnets:
+        - id: <PRIVATE_SUBNET_ID_AZ1>
+        - id: <PRIVATE_SUBNET_ID_AZ2>
+        - id: <PRIVATE_SUBNET_ID_AZ3>
+    userTags:
+      course: openshift-m17
+      owner: <OWNER_TAG>
+      expires: <EXPIRY_DATE>
+    propagateUserTags: true
+publish: Internal
+pullSecret: '<PULL_SECRET_JSON>'
+sshKey: '<SSH_PUBLIC_KEY>'

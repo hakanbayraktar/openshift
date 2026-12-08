@@ -1,0 +1,84 @@
+# install-config.aws-default.yaml - installer-provisioned infrastructure
+# (IPI) on AWS, default high-availability topology (LAB-17-05, LAB-17-06).
+#
+# COST WARNING: creating a cluster from this file starts billable AWS
+# resources (EC2, EBS, NAT gateways, Elastic IPs / public IPv4, load
+# balancers, S3, Route 53). Run "openshift-install create cluster" only with
+# an approved budget, and destroy the cluster (LAB-17-08) when done.
+#
+# Topology: 3 control plane + 3 compute machines (plus 1 temporary bootstrap
+# machine that the installer deletes). Instance types are written out
+# explicitly on purpose: the documentation table and the installer source
+# disagree on the default compute type, so the course never relies on the
+# default. m6i.xlarge = 4 vCPU / 16 GiB, the documented control plane
+# minimum. verify: availability of m6i.xlarge in your region with
+#   aws ec2 describe-instance-type-offerings --location-type region \
+#     --filters Name=instance-type,Values=m6i.xlarge --region <AWS_REGION>
+#
+# Copy into an EMPTY install directory OUTSIDE the git repository:
+#   mkdir -p ~/ocp-install/aws
+#   cp install-config.aws-default.yaml ~/ocp-install/aws/install-config.yaml
+#   # replace the placeholders, then keep a backup: the installer consumes it
+#   cp ~/ocp-install/aws/install-config.yaml ~/ocp-install/aws-install-config.backup.yaml
+#   openshift-install create manifests --dir ~/ocp-install/aws    # optional review
+#   openshift-install create cluster --dir ~/ocp-install/aws --log-level=info
+#
+# Placeholders that MUST be replaced (never commit the real values):
+#   <BASE_DOMAIN>       a domain with a PUBLIC Route 53 hosted zone in this
+#                       account, e.g. a delegated sub-domain
+#   <CLUSTER_NAME>      short name; DNS becomes api.<CLUSTER_NAME>.<BASE_DOMAIN>
+#   <AWS_REGION>        e.g. eu-central-1 (check quotas first: scripts/m17/aws-preflight.sh)
+#   <OWNER_TAG>         who is responsible for the cluster (for the orphan scan)
+#   <EXPIRY_DATE>       YYYY-MM-DD after which the cluster must be gone
+#   <PULL_SECRET_JSON>  content of your pull secret file, on one line
+#   <SSH_PUBLIC_KEY>    content of ~/.ssh/<key>.pub (public key only)
+apiVersion: v1
+baseDomain: <BASE_DOMAIN>
+metadata:
+  name: <CLUSTER_NAME>
+controlPlane:
+  name: master
+  architecture: amd64
+  hyperthreading: Enabled
+  replicas: 3
+  platform:
+    aws:
+      type: m6i.xlarge
+compute:
+  - name: worker
+    architecture: amd64
+    hyperthreading: Enabled
+    replicas: 3
+    platform:
+      aws:
+        type: m6i.xlarge
+networking:
+  networkType: OVNKubernetes
+  clusterNetwork:
+    - cidr: 10.128.0.0/14
+      hostPrefix: 23
+  serviceNetwork:
+    - 172.30.0.0/16
+  # CIDR of the VPC the installer creates.
+  machineNetwork:
+    - cidr: 10.0.0.0/16
+platform:
+  aws:
+    region: <AWS_REGION>
+    # Added to every resource the installer creates (max 25 user tags).
+    # The installer also adds kubernetes.io/cluster/<infraID>: owned, which
+    # scripts/m17/aws-orphan-scan.sh uses after "destroy cluster".
+    userTags:
+      course: openshift-m17
+      owner: <OWNER_TAG>
+      expires: <EXPIRY_DATE>
+    # Also tag resources created later by in-cluster operators (volumes,
+    # load balancers of Services).
+    propagateUserTags: true
+# External: API and routes reachable from the internet (default for AWS).
+publish: External
+# credentialsMode is left unset: the Cloud Credential Operator detects the
+# capabilities of the installer credentials and prefers mint mode. See
+# install-config.aws-sts.yaml for manual mode with short-term credentials.
+pullSecret: '<PULL_SECRET_JSON>'
+sshKey: '<SSH_PUBLIC_KEY>'

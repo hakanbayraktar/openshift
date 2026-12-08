@@ -1,0 +1,185 @@
+# agent-config.ha.yaml - Agent-based Installer host settings for cluster "ocp"
+# (3 control plane + 2 worker, LAB-18-08). Used by BOTH install-config.ha.yaml
+# (V2, HAProxy) and install-config.ha-vip.yaml (V1, VIPs).
+#
+# apiVersion v1beta1 matches the installer's AgentConfig version; some
+# documentation examples still show v1alpha1.
+#
+# Values to adapt (example plan in common/cluster.env.example):
+#   macAddress  MAC of each machine's NIC (virsh domiflist <guest>, or the
+#               server's BMC / NIC label on ENV-08); used to match the
+#               machine to its host entry
+#   name        NIC name as RHCOS sees it; verify: libvirt virtio NICs
+#               usually appear as enp1s0 on a q35 machine type
+#   deviceName  installation disk; /dev/vda for a virtio disk. On physical
+#               servers prefer a stable path such as /dev/disk/by-path/...
+#               (rootDeviceHints)
+#
+# The rendezvous host (master0) runs the temporary Assisted Service: every
+# host must reach it on TCP 8090 during discovery and bootstrap. It reboots
+# last and then joins the control plane; there is no separate bootstrap VM.
+apiVersion: v1beta1
+kind: AgentConfig
+metadata:
+  # Must match metadata.name in install-config.yaml.
+  name: ocp
+rendezvousIP: 192.168.100.11
+# Added to the chrony configuration of every host (helper NTP server).
+additionalNTPSources:
+  - 192.168.100.10
+hosts:
+  - hostname: master0
+    role: master
+    interfaces:
+      - name: enp1s0
+        macAddress: "52:54:00:00:64:11"
+    rootDeviceHints:
+      deviceName: /dev/vda
+    networkConfig:
+      interfaces:
+        - name: enp1s0
+          type: ethernet
+          state: up
+          mac-address: "52:54:00:00:64:11"
+          ipv4:
+            enabled: true
+            dhcp: false
+            address:
+              - ip: 192.168.100.11
+                prefix-length: 24
+          ipv6:
+            enabled: false
+      dns-resolver:
+        config:
+          server:
+            - 192.168.100.10
+      routes:
+        config:
+          - destination: 0.0.0.0/0
+            next-hop-address: 192.168.100.1
+            next-hop-interface: enp1s0
+            table-id: 254
+  - hostname: master1
+    role: master
+    interfaces:
+      - name: enp1s0
+        macAddress: "52:54:00:00:64:12"
+    rootDeviceHints:
+      deviceName: /dev/vda
+    networkConfig:
+      interfaces:
+        - name: enp1s0
+          type: ethernet
+          state: up
+          mac-address: "52:54:00:00:64:12"
+          ipv4:
+            enabled: true
+            dhcp: false
+            address:
+              - ip: 192.168.100.12
+                prefix-length: 24
+          ipv6:
+            enabled: false
+      dns-resolver:
+        config:
+          server:
+            - 192.168.100.10
+      routes:
+        config:
+          - destination: 0.0.0.0/0
+            next-hop-address: 192.168.100.1
+            next-hop-interface: enp1s0
+            table-id: 254
+  - hostname: master2
+    role: master
+    interfaces:
+      - name: enp1s0
+        macAddress: "52:54:00:00:64:13"
+    rootDeviceHints:
+      deviceName: /dev/vda
+    networkConfig:
+      interfaces:
+        - name: enp1s0
+          type: ethernet
+          state: up
+          mac-address: "52:54:00:00:64:13"
+          ipv4:
+            enabled: true
+            dhcp: false
+            address:
+              - ip: 192.168.100.13
+                prefix-length: 24
+          ipv6:
+            enabled: false
+      dns-resolver:
+        config:
+          server:
+            - 192.168.100.10
+      routes:
+        config:
+          - destination: 0.0.0.0/0
+            next-hop-address: 192.168.100.1
+            next-hop-interface: enp1s0
+            table-id: 254
+  - hostname: worker0
+    role: worker
+    interfaces:
+      - name: enp1s0
+        macAddress: "52:54:00:00:64:21"
+    rootDeviceHints:
+      deviceName: /dev/vda
+    networkConfig:
+      interfaces:
+        - name: enp1s0
+          type: ethernet
+          state: up
+          mac-address: "52:54:00:00:64:21"
+          ipv4:
+            enabled: true
+            dhcp: false
+            address:
+              - ip: 192.168.100.21
+                prefix-length: 24
+          ipv6:
+            enabled: false
+      dns-resolver:
+        config:
+          server:
+            - 192.168.100.10
+      routes:
+        config:
+          - destination: 0.0.0.0/0
+            next-hop-address: 192.168.100.1
+            next-hop-interface: enp1s0
+            table-id: 254
+  - hostname: worker1
+    role: worker
+    interfaces:
+      - name: enp1s0
+        macAddress: "52:54:00:00:64:22"
+    rootDeviceHints:
+      deviceName: /dev/vda
+    networkConfig:
+      interfaces:
+        - name: enp1s0
+          type: ethernet
+          state: up
+          mac-address: "52:54:00:00:64:22"
+          ipv4:
+            enabled: true
+            dhcp: false
+            address:
+              - ip: 192.168.100.22
+                prefix-length: 24
+          ipv6:
+            enabled: false
+      dns-resolver:
+        config:
+          server:
+            - 192.168.100.10
+      routes:
+        config:
+          - destination: 0.0.0.0/0
+            next-hop-address: 192.168.100.1
+            next-hop-interface: enp1s0
+            table-id: 254

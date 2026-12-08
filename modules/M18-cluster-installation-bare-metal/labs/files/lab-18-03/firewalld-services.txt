@@ -1,0 +1,51 @@
+# firewalld-services.txt - firewall and SELinux settings for the M18 helper.
+#
+# This is a command list, not a script: run the commands one by one and read
+# the output of each. Every rule is added with --permanent and activated with
+# --reload, so the state survives a reboot.
+#
+# Default zone is assumed to be "public"; check first:
+#   sudo firewall-cmd --get-default-zone
+#   sudo firewall-cmd --get-active-zones
+#
+# Port matrix of the helper (V2 main variant, HAProxy on the helper):
+#   53/udp+tcp  DNS (named or dnsmasq)       service: dns
+#   123/udp     NTP (chronyd server)         service: ntp
+#   8080/tcp    httpd (Ignition / PXE files) port
+#   6443/tcp    HAProxy -> Kubernetes API    port
+#   22623/tcp   HAProxy -> Machine Config Server (nodes only) port
+#   80/tcp      HAProxy -> ingress HTTP      service: http
+#   443/tcp     HAProxy -> ingress HTTPS     service: https
+# Port 8090/tcp (Assisted Service API) must be reachable between all nodes
+# and the rendezvous host during discovery and bootstrap. That traffic does
+# not pass through the helper, so the helper does not open 8090.
+
+# ---- DNS, NTP, HTTP file server --------------------------------------------
+sudo firewall-cmd --permanent --add-service=dns
+sudo firewall-cmd --permanent --add-service=ntp
+sudo firewall-cmd --permanent --add-port=8080/tcp
+
+# ---- HAProxy (API, Machine Config Server, ingress) -------------------------
+sudo firewall-cmd --permanent --add-port=6443/tcp
+sudo firewall-cmd --permanent --add-port=22623/tcp
+sudo firewall-cmd --permanent --add-service=http
+sudo firewall-cmd --permanent --add-service=https
+
+# Optional hardening: 22623 serves Ignition configs and must only be
+# reachable from the machine network. Instead of opening it in "public",
+# add the machine network as a source of the "internal" zone:
+#   sudo firewall-cmd --permanent --zone=internal --add-source=192.168.100.0/24
+#   sudo firewall-cmd --permanent --zone=internal --add-port=22623/tcp
+#   sudo firewall-cmd --permanent --remove-port=22623/tcp
+
+# ---- Activate and check ----------------------------------------------------
+sudo firewall-cmd --reload
+sudo firewall-cmd --list-all
+
+# ---- SELinux (stays enforcing) ---------------------------------------------
+# HAProxy must connect to and bind arbitrary ports (6443, 22623). The
+# documented fix is a boolean, never disabling SELinux:
+getenforce
+sudo setsebool -P haproxy_connect_any=1
+getsebool haproxy_connect_any
+# Source: openshift-docs modules/installation-load-balancing-user-infra-example.adoc

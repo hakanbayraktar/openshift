@@ -1,0 +1,46 @@
+# install-config.compact.yaml - compact 3-node variant of cluster "ocp"
+# for the Agent-based Installer (LAB-18-09), V2 load balancer (HAProxy).
+#
+# Difference from lab-18-08/install-config.ha.yaml:
+#   compute[0].replicas: 2  ->  0
+# With zero compute machines the control plane nodes are schedulable and
+# run the router pods, so HAProxy ingress 443/80 must target master0-2
+# (commented "Compact 3-node" servers in lab-18-04/haproxy.cfg).
+# Do not boot any worker with the agent ISO for this variant. One compute
+# machine is not a supported topology; use 0 or at least 2.
+#
+# Copy into an EMPTY install directory OUTSIDE the git repository:
+#   mkdir -p ~/ocp-install/compact
+#   cp install-config.compact.yaml ~/ocp-install/compact/install-config.yaml
+#   cp agent-config.compact.yaml   ~/ocp-install/compact/agent-config.yaml
+#   openshift-install agent create image --dir ~/ocp-install/compact
+#
+# Placeholders that MUST be replaced (never commit the real values):
+#   <PULL_SECRET_JSON>, <SSH_PUBLIC_KEY>
+apiVersion: v1
+baseDomain: lab.example.com
+metadata:
+  name: ocp
+compute:
+  - name: worker
+    architecture: amd64
+    hyperthreading: Enabled
+    replicas: 0
+controlPlane:
+  name: master
+  architecture: amd64
+  hyperthreading: Enabled
+  replicas: 3
+networking:
+  networkType: OVNKubernetes
+  clusterNetwork:
+    - cidr: 10.128.0.0/14
+      hostPrefix: 23
+  serviceNetwork:
+    - 172.30.0.0/16
+  machineNetwork:
+    - cidr: 192.168.100.0/24
+platform:
+  none: {}
+pullSecret: '<PULL_SECRET_JSON>'
+sshKey: '<SSH_PUBLIC_KEY>'

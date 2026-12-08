@@ -1,0 +1,55 @@
+# install-config.ha-vip.yaml - VARIANT V1 of install-config.ha.yaml:
+# platform "baremetal" with API and ingress virtual IPs (VIPs). LAB-18-08.
+#
+# Difference from V2 (install-config.ha.yaml), and nothing else changes:
+#   platform:                       platform:
+#     none: {}           ->           baremetal:
+#                                       apiVIPs:     [192.168.100.5]
+#                                       ingressVIPs: [192.168.100.7]
+#
+# What changes around it:
+#   - The cluster runs keepalived/HAProxy on the nodes and moves the VIPs
+#     itself; the helper HAProxy is NOT in the data path (do not start it).
+#   - DNS: api and api-int -> 192.168.100.5, *.apps -> 192.168.100.7
+#     (commented V1 blocks in lab-18-02 forward.zone / reverse.zone).
+#   - Both VIPs must be free addresses inside machineNetwork, on the same
+#     L2 segment as the nodes.
+#   - Use the plural keys apiVIPs/ingressVIPs; the singular apiVIP/ingressVIP
+#     are deprecated.
+#   - agent-config.ha.yaml is used unchanged. No BMC details are given here.
+#     verify: that BMC (platform.baremetal.hosts) is optional with the
+#     Agent-based Installer on 4.22 and 5.0.
+#
+# Placeholders that MUST be replaced (never commit the real values):
+#   <PULL_SECRET_JSON>, <SSH_PUBLIC_KEY>
+apiVersion: v1
+baseDomain: lab.example.com
+metadata:
+  name: ocp
+compute:
+  - name: worker
+    architecture: amd64
+    hyperthreading: Enabled
+    replicas: 2
+controlPlane:
+  name: master
+  architecture: amd64
+  hyperthreading: Enabled
+  replicas: 3
+networking:
+  networkType: OVNKubernetes
+  clusterNetwork:
+    - cidr: 10.128.0.0/14
+      hostPrefix: 23
+  serviceNetwork:
+    - 172.30.0.0/16
+  machineNetwork:
+    - cidr: 192.168.100.0/24
+platform:
+  baremetal:
+    apiVIPs:
+      - 192.168.100.5
+    ingressVIPs:
+      - 192.168.100.7
+pullSecret: '<PULL_SECRET_JSON>'
+sshKey: '<SSH_PUBLIC_KEY>'

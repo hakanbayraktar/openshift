@@ -1,0 +1,48 @@
+# install-config.sno.yaml - single-node OpenShift for the Agent-based
+# Installer (LAB-18-07, bridge lab on a libvirt guest).
+#
+# Copy into an EMPTY install directory OUTSIDE the git repository and name
+# it install-config.yaml; the installer consumes (deletes) it:
+#   mkdir -p ~/ocp-install/sno
+#   cp install-config.sno.yaml ~/ocp-install/sno/install-config.yaml
+#   cp agent-config.sno.yaml   ~/ocp-install/sno/agent-config.yaml
+#   # replace the two placeholders, keep a backup of both files
+#   openshift-install agent create image --dir ~/ocp-install/sno
+#
+# Placeholders that MUST be replaced (never commit the real values):
+#   <PULL_SECRET_JSON>  content of your pull secret file, on one line
+#   <SSH_PUBLIC_KEY>    content of ~/.ssh/<key>.pub (public key only)
+#
+# Single-node rules (openshift-docs installation-bare-metal-agent-installer-config-yaml.adoc):
+#   - platform must be "none" for single-node
+#   - controlPlane.replicas: 1, compute.replicas: 0
+#   - no load balancer: api, api-int and *.apps resolve to the node IP
+apiVersion: v1
+baseDomain: lab.example.com
+metadata:
+  name: sno
+compute:
+  - name: worker
+    architecture: amd64
+    hyperthreading: Enabled
+    replicas: 0
+controlPlane:
+  name: master
+  architecture: amd64
+  hyperthreading: Enabled
+  replicas: 1
+networking:
+  networkType: OVNKubernetes
+  clusterNetwork:
+    - cidr: 10.128.0.0/14
+      hostPrefix: 23
+  serviceNetwork:
+    - 172.30.0.0/16
+  # Must contain the node IP and must not overlap 10.88.0.0/16 (Podman
+  # default network used during the agent installation).
+  machineNetwork:
+    - cidr: 192.168.100.0/24
+platform:
+  none: {}
+pullSecret: '<PULL_SECRET_JSON>'
+sshKey: '<SSH_PUBLIC_KEY>'

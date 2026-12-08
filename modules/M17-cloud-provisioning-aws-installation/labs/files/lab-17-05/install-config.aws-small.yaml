@@ -1,0 +1,65 @@
+# install-config.aws-small.yaml - smallest course variant of AWS IPI
+# (LAB-17-05/06). Same as install-config.aws-default.yaml except:
+#
+#   compute.replicas      3 -> 2   (two routers still get separate nodes)
+#   compute type          m6i.xlarge -> m6i.large (2 vCPU / 8 GiB, the
+#                         documented compute minimum)
+#   zones                 one availability zone for every pool, so the
+#                         installer needs one NAT gateway and one Elastic IP
+#                         instead of one per zone
+#
+# Trade-off: a single zone has NO zone redundancy. This is a cost choice for
+# a short-lived training cluster, not a production layout.
+# verify: that the installer creates subnets/NAT gateways only for the zones
+# listed in the machine pools (check the VPC after installation, LAB-17-07).
+#
+# COST WARNING: still billable (EC2, EBS, NAT gateway, public IPv4, load
+# balancers, S3, Route 53). Destroy the cluster when done (LAB-17-08).
+#
+# Placeholders that MUST be replaced (never commit the real values):
+#   <BASE_DOMAIN>, <CLUSTER_NAME>, <AWS_REGION>, <AWS_ZONE> (e.g. <AWS_REGION>a),
+#   <OWNER_TAG>, <EXPIRY_DATE>, <PULL_SECRET_JSON>, <SSH_PUBLIC_KEY>
+apiVersion: v1
+baseDomain: <BASE_DOMAIN>
+metadata:
+  name: <CLUSTER_NAME>
+controlPlane:
+  name: master
+  architecture: amd64
+  hyperthreading: Enabled
+  replicas: 3
+  platform:
+    aws:
+      type: m6i.xlarge
+      zones:
+        - <AWS_ZONE>
+compute:
+  - name: worker
+    architecture: amd64
+    hyperthreading: Enabled
+    replicas: 2
+    platform:
+      aws:
+        type: m6i.large
+        zones:
+          - <AWS_ZONE>
+networking:
+  networkType: OVNKubernetes
+  clusterNetwork:
+    - cidr: 10.128.0.0/14
+      hostPrefix: 23
+  serviceNetwork:
+    - 172.30.0.0/16
+  machineNetwork:
+    - cidr: 10.0.0.0/16
+platform:
+  aws:
+    region: <AWS_REGION>
+    userTags:
+      course: openshift-m17
+      owner: <OWNER_TAG>
+      expires: <EXPIRY_DATE>
+    propagateUserTags: true
+publish: External
+pullSecret: '<PULL_SECRET_JSON>'
+sshKey: '<SSH_PUBLIC_KEY>'

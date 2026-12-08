@@ -36,6 +36,25 @@ agent-config.yaml
 metadata.json
 **/install-dir*/
 **/cluster-*/auth/
+# Installer output directory (kubeconfig, kubeadmin-password)
+auth/
+# Install directories created by the M16-M18 labs (keep them outside the repo)
+**/ocp-install*/
+# Agent-based Installer outputs (cluster-manifests hold the pull secret)
+**/cluster-manifests/
+boot-artifacts/
+rendezvousIP
+.agentbuildinfo
+# Cluster API based installer state and legacy Terraform variable files
+.clusterapi_output/
+terraform.tfstate*
+*.tfvars.json
+# ccoctl output (service account signing private key)
+*.private
+serviceaccount-signer.*
+**/ccoctl-output/
+# Per-user cluster plan for the M18 scripts (cluster.env.example stays tracked)
+cluster.env
 
 # ---- Terraform ----
 .terraform/

@@ -1,0 +1,79 @@
+# install-config.aws-sts.yaml - OPTIONAL variant: Cloud Credential Operator
+# (CCO) in manual mode with AWS Security Token Service (STS) short-term
+# credentials (LAB-17-05 reading, LAB-17-10 comparison).
+#
+# Only difference from install-config.aws-default.yaml:
+#   credentialsMode: Manual
+#
+# CCO modes (cco-mode-about.adoc): Mint (default preference, the CCO creates
+# one IAM user per component from the admin credentials), Passthrough (the
+# installer credentials are reused), Manual (you create the credentials),
+# Manual + STS (components assume IAM roles with short-lived tokens; no
+# long-lived keys stored in the cluster).
+#
+# Manual + STS outline. verify: every flag below against the ccoctl
+# documentation of the exact release you install (cco-ccoctl-*.adoc):
+#   1. RELEASE_IMAGE=$(openshift-install version | awk '/release image/ {print $3}')
+#   2. oc adm release extract --credentials-requests --included \
+#        --install-config=<dir>/install-config.yaml --to=credrequests "$RELEASE_IMAGE"
+#   3. ccoctl aws create-all --name=<CCOCTL_NAME> --region=<AWS_REGION> \
+#        --credentials-requests-dir=credrequests --output-dir=ccoctl-output
+#      (creates an OIDC provider, an S3 bucket for the OIDC documents and one
+#       IAM role per component - billable/persistent AWS resources)
+#   4. openshift-install create manifests --dir <dir>
+#      cp ccoctl-output/manifests/* <dir>/manifests/
+#      cp -a ccoctl-output/tls <dir>/
+#   5. openshift-install create cluster --dir <dir>
+#   6. Cleanup: openshift-install destroy cluster --dir <dir>
+#      THEN   ccoctl aws delete --name=<CCOCTL_NAME> --region=<AWS_REGION>
+#      ("destroy cluster" alone leaves the OIDC provider, bucket and roles.)
+#
+# SECRET: ccoctl-output/ contains the service account signing PRIVATE key.
+# Keep it outside any git repository and delete it with the cluster.
+#
+# COST WARNING: billable like the default variant.
+#
+# Placeholders that MUST be replaced (never commit the real values):
+#   <BASE_DOMAIN>, <CLUSTER_NAME>, <AWS_REGION>, <OWNER_TAG>, <EXPIRY_DATE>,
+#   <PULL_SECRET_JSON>, <SSH_PUBLIC_KEY>
+apiVersion: v1
+baseDomain: <BASE_DOMAIN>
+metadata:
+  name: <CLUSTER_NAME>
+controlPlane:
+  name: master
+  architecture: amd64
+  hyperthreading: Enabled
+  replicas: 3
+  platform:
+    aws:
+      type: m6i.xlarge
+compute:
+  - name: worker
+    architecture: amd64
+    hyperthreading: Enabled
+    replicas: 3
+    platform:
+      aws:
+        type: m6i.xlarge
+networking:
+  networkType: OVNKubernetes
+  clusterNetwork:
+    - cidr: 10.128.0.0/14
+      hostPrefix: 23
+  serviceNetwork:
+    - 172.30.0.0/16
+  machineNetwork:
+    - cidr: 10.0.0.0/16
+platform:
+  aws:
+    region: <AWS_REGION>
+    userTags:
+      course: openshift-m17
+      owner: <OWNER_TAG>
+      expires: <EXPIRY_DATE>
+    propagateUserTags: true
+publish: External
+credentialsMode: Manual
+pullSecret: '<PULL_SECRET_JSON>'
+sshKey: '<SSH_PUBLIC_KEY>'

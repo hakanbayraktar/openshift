@@ -1,0 +1,61 @@
+; forward.zone - forward zone "lab.example.com" for the M18 helper.
+; Install as /var/named/lab.example.com.zone (see named.conf header).
+;
+; Record layout follows the user-provisioned DNS requirements:
+;   api.<cluster>.<base>      -> API load balancer   (clients + nodes)
+;   api-int.<cluster>.<base>  -> API load balancer   (nodes only)
+;   *.apps.<cluster>.<base>   -> ingress load balancer
+;   <node>.<cluster>.<base>   -> every node (A + PTR in reverse.zone)
+; etcd SRV records are not needed (not required since OpenShift 4.4).
+; Source: openshift-docs modules/installation-dns-user-infra.adoc and
+;         modules/installation-dns-user-infra-example.adoc (enterprise-5.0).
+;
+; Main variant V2: HAProxy on the helper (192.168.100.10) fronts api,
+; api-int and *.apps. For V1 (platform: baremetal with VIPs) see the
+; commented block at the end of the "ocp" section.
+;
+; Increase the serial (YYYYMMDDnn) on every change, then:
+;   sudo named-checkzone lab.example.com /var/named/lab.example.com.zone
+;   sudo rndc reload lab.example.com
+$TTL 1H
+@               IN  SOA ns1.lab.example.com. hostmaster.lab.example.com. (
+                        2026120801  ; serial
+                        3H          ; refresh
+                        30M         ; retry
+                        2W          ; expire
+                        1H )        ; negative caching TTL
+                IN  NS  ns1.lab.example.com.
+
+; ---- Helper / bastion -------------------------------------------------------
+ns1             IN  A   192.168.100.10
+helper          IN  A   192.168.100.10
+
+; ---- Cluster "ocp" (HA 3 control plane + 2 worker; compact uses master0-2) --
+api.ocp         IN  A   192.168.100.10
+api-int.ocp     IN  A   192.168.100.10
+*.apps.ocp      IN  A   192.168.100.10
+
+; UPI reference only (LAB-18-14). Remove after bootstrap completes.
+bootstrap.ocp   IN  A   192.168.100.19
+
+master0.ocp     IN  A   192.168.100.11
+master1.ocp     IN  A   192.168.100.12
+master2.ocp     IN  A   192.168.100.13
+
+; Not used by the compact 3-node variant (LAB-18-09).
+worker0.ocp     IN  A   192.168.100.21
+worker1.ocp     IN  A   192.168.100.22
+
+; V1 variant (install-config.ha-vip.yaml): replace the three endpoint
+; records above with the VIPs, and move the api/api-int PTR to .5:
+;api.ocp        IN  A   192.168.100.5
+;api-int.ocp    IN  A   192.168.100.5
+;*.apps.ocp     IN  A   192.168.100.7
+
+; ---- Cluster "sno" (single-node bridge lab LAB-18-07) -----------------------
+; Single-node with platform none: no load balancer, every name points at
+; the node itself.
+api.sno         IN  A   192.168.100.30
+api-int.sno     IN  A   192.168.100.30
+*.apps.sno      IN  A   192.168.100.30
+sno0.sno        IN  A   192.168.100.30
