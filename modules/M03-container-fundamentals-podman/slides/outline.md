@@ -564,7 +564,7 @@ Soru: localhost/hello-web:v1 adındaki localhost bir sunucu mu? Cevap: hayır, y
 - podman pull ubi
 - kısa ad
 - registries.conf
-- unqualified-search-registries birden fazla aday
+- arama listesinde birden fazla aday
 - enforcing
 - terminal varsa sorar; betik, CI: hata verir
 - permissive
@@ -919,7 +919,7 @@ Soru: EXPOSE 8080 portu yayımlar mı? Cevap: hayır, yalnızca belgeler.
 - Katmanlar
 - FROM · RUN · COPY
 - Image
-- localhost/hello-web:v1
+- hello-web:v1
 - Container
 - podman run
 - COPY bağlamla sınırlı

@@ -16,7 +16,7 @@ M00 destesinin (`M00-course-intro-setup.pptx`) slayt metinleri ve konuşmacı no
 - Çıktı
 - "Hazırım" kontrol listesi (START_HERE.md)
 - Hesaplar
-- GitHub · Red Hat · Developer Sandbox
+- GitHub · Red Hat · Sandbox
 - Container
 - Podman · linux-lab
 - Sürüm kontrolü
@@ -287,7 +287,7 @@ Soru sorarken beş bilgiyi birlikte verin: ne yapmak istediniz, hangi komutu ça
 - örnek: LAB-00-03
 - ENV-NN
 - ortam profili
-- örnek: ENV-00: Sandbox
+- örnek: ENV-00
 - VM-NN
 - sanal makine labı
 - örnek: VM-01

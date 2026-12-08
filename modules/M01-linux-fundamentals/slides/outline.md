@@ -895,8 +895,8 @@ Beşinci bölüm: servisler ve loglar. Sınavda ve sahada en çok kullanılan ik
 - Şimdi çalışır; yeniden açılışta gelmez.
 - sudo systemctl enable --now
 - Hem şimdi hem her açılışta. Hedef durum.
-- sudo systemctl stop / disable
-- Durmuş ve açılışta başlamaz.
+- sudo systemctl disable --now
+- Durur ve açılışta başlamaz.
 - sudo systemctl enable
 - Açılışta başlar ama şimdi başlatmaz!
 - systemctl is-active httpd     systemctl is-enabled httpd     systemctl --failed

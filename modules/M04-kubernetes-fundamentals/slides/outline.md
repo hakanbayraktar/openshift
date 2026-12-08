@@ -110,7 +110,7 @@ Soru: Bu sekiz karttan hangisi size en yabancı geliyor? Cevapları not alın; o
 - LAB-04-04
 - Config, probe, limit
 - LAB-04-05, 06
-- Job, depolama, challenge
+- Job, PVC, challenge
 - LAB-04-07, 08, 09
 - İki ders günü önerisi
 - Gün 1

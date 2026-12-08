@@ -874,7 +874,7 @@ Soru: www.ornek.com bir CNAME ise dig bize hangi türde kayıtlar gösterir? Cev
 <!-- type: diagram -->
 
 - example.com.   300   IN   A   203.0.113.10
-- TTL = önbellekte kalma süresi (sn)
+- TTL = önbellek süresi (sn)
 - 300 sn: yanıt yeni alındı
 - 0 sn: yeniden sorulur
 - bu sürede çözümleyici yetkili sunucuya sormaz
@@ -977,7 +977,7 @@ Soru: status: NXDOMAIN gördüğünüzde hangi katmanın sorunlu olduğunu düş
 - *.apps.<cluster>.<alan>
 - Yeni bir Route için DNS'e dokunmak gerekmez.
 - Service adı
-- <service>.<namespace>.svc.cluster.local
+- <ad>.<ns>.svc.cluster.local
 - Her Service adı küme içinde otomatik alır.
 - Bir Route adı nasıl çözülür?
 - app.apps.<küme>.<alan>

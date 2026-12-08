@@ -259,7 +259,7 @@ Soru: Sizce challenge labı neden rehberli labdan sonra geliyor, önce değil?
 <!-- type: cards -->
 
 - Ders notu
-- README.md: eğitmen olmadan tek başına okunabilen tam Türkçe metin.
+- README.md: eğitmensiz okunabilen tam Türkçe metin.
 - Lablar
 - Her labda doğrulama, temizlik, sık hatalar, challenge ve eğitmen notu.
 - Slaytlar
@@ -351,7 +351,7 @@ Soru: Sizce kurulum labları neden en pahalı basamakta?
 - Korumalar
 - Bütçe alarmı
 - krediler hariç
-- Otomatik durdurma
+- Gece durdurma
 - her gün 23:00
 - En çok 8 saat
 - sonra VM durur
@@ -568,7 +568,7 @@ Soru: Bir dokümandaki komutun gerçekten çalıştırılıp çalıştırılmad�
 - gcloud compute resource-policies
 - 2 · Otomatik durdurma
 - Instance schedule her akşam 23:00'te VM'i durdurur.
-- --max-run-duration=8h
+- --max-run-duration 8h
 - 3 · Çalışma sınırı
 - 8 saat dolunca VM kendiliğinden durur.
 - gcloud compute instances stop
