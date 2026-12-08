@@ -5,7 +5,7 @@ Bu ders notu, bir OpenShift cluster'ının nasıl doğduğunu anlatır: kurulum 
 > **Seviye:** Seviye 2 — Orta / Yönetici · **Süre:** ~8,25 saat (teori 175 dk + lab 320 dk) · **Durum:** DOCUMENTED
 > **Uyumlu ortamlar:** Kâğıt / tarayıcı · Linux iş istasyonu (kursta `crc-host`) · `ENV-01 (GCP VM)` OpenShift Local (kursun ana prova ortamı: GCP'deki RHEL 10.3 VM; **deneysel — desteklenmiyor**) · `ENV-01 (yerel)` (donanımı yeten öğrenci)
 > **Gerekli yetki:** Host'ta `sudo` yetkili normal kullanıcı; OpenShift Local'da `kubeadmin` (cluster-admin). Developer Sandbox'ta (`ENV-00`) cluster-admin olmadığı için Blok B lablarının hiçbiri Sandbox'ta yapılamaz.
-> **Ön koşul modüller:** M04 (Kubernetes temelleri), M05 (Red Hat ekosistemi, pull secret); önerilen M01 (systemd, SELinux), M02 (DNS, port, `dig`, `curl`). M09 henüz yazılmadığı için gereken asgari bilgi bölüm 3.1'dedir.
+> **Ön koşul modüller:** M04 (Kubernetes temelleri), M05 (Red Hat ekosistemi, pull secret), M09 (OpenShift mimarisi; bu modülden önce işlenir); önerilen M01 (systemd, SELinux), M02 (DNS, port, `dig`, `curl`). Bu modülün ihtiyaç duyduğu mimari bilginin kısa özeti bölüm 3.1'de, ayrıntısı M09'dadır.
 
 > **Not — Doğrulama ve bakım:** Sürüm, kaynak, yöntem ve komut bilgileri OpenShift 4.22 ve 5.0 belgelerinin kaynak deposundan (`openshift/openshift-docs`, `enterprise-4.22` ve `enterprise-5.0` dalları), `openshift/installer` ve `crc-org/crc` kaynak kodundan ve `mirror.openshift.com`'dan **2026-12-08** tarihinde doğrulandı. docs.redhat.com otomatik erişime kapalı olduğu için yayımlanmış sayfaların kaynak dosyaları kullanıldı (bölüm 15). Doğrulanamayan maddeler **"doğrulanmalı"** diye işaretlidir. Bu modül hiçbir fiyat vermez.
 
@@ -72,7 +72,7 @@ Bu modülün sonunda katılımcı:
 
 ## 3. Ön Koşullar
 
-- **Bilgi:** M04'teki Pod, Deployment, Service, Namespace, control plane ve node kavramları; M05'teki RHCOS, Ignition, CVO, pull secret ve OpenShift Local tanımları; M02'deki DNS kaydı türleri (A, PTR, joker kayıt), port ve `dig`. Bölüm 3.1 M09'un yerini geçici olarak tutar.
+- **Bilgi:** M04'teki Pod, Deployment, Service, Namespace, control plane ve node kavramları; M05'teki RHCOS, Ignition, CVO, pull secret ve OpenShift Local tanımları; M02'deki DNS kaydı türleri (A, PTR, joker kayıt), port ve `dig`. Bölüm 3.1, M09'daki mimari bilginin bu modül için gereken kısa özetidir; ayrıntısı M09'dadır.
 - **Hesap:** Ücretsiz Red Hat hesabı ve pull secret (M05 5.6.7). Bu modül **ücretli bir OpenShift aboneliği veya değerlendirme (trial) başlatmanızı istemez**; 60 günlük değerlendirmeyi gerçekten cluster kuracağınız modüle (M17 veya M18) saklayın (M05 5.6.4).
 - **Ortam (Blok B):** `ENV-01 (GCP VM)` kılavuzunun Faz A–E'si tamamlanmış olmalı: GCP'de `crc-host` adlı RHEL 10.3 VM (n2-standard-8, iç içe sanallaştırma açık), iki OpenShift Local sürümü (2.65.0 → OpenShift 5.0.0, 2.64.0 → OpenShift 4.22.14) kurulu ve `crc setup` tamam: [`environments/ENV-01-openshift-local/gcp-vm-install.md`](../../environments/ENV-01-openshift-local/gcp-vm-install.md). Kendi bilgisayarınızda çalışıyorsanız en az 4 fiziksel çekirdek, 10,5 GB boş bellek ve 35 GB boş disk (OpenShift Local'ın resmî asgarisi); kursun önerisi 6 vCPU ve 24 GiB'tır.
 - **Araçlar:** `curl`, `tar`, `sha256sum`, `jq` (yoksa `sudo dnf -y install jq`; kurulum sahibin onayıyla yapılır), `dig` (`bind-utils`, M02).
@@ -81,13 +81,15 @@ Bu modülün sonunda katılımcı:
 
 ### 3.1 Asgari ön bilgi: control plane, worker, etcd, ClusterOperator
 
-M09 (OpenShift mimarisi) yazılana kadar bu modülün ihtiyaç duyduğu özet:
+Bu modülün ihtiyaç duyduğu özet (ayrıntısı ve kanıt labları M09'dadır):
 
 - **Control plane node'u** (OpenShift belgelerinde ve kurulum dosyalarında hâlâ `master` adıyla da geçer) cluster'ın beynini taşır: API sunucusu (`kube-apiserver`), denetleyiciler (`kube-controller-manager`), zamanlayıcı (`kube-scheduler`) ve **etcd**. Bu bileşenler OpenShift'te node'un diskindeki manifest dosyalarından kubelet'in doğrudan başlattığı **statik Pod**'lar (static pod) olarak çalışır; API sunucusu çökse bile kubelet onları yeniden başlatabilir.
 - **Compute node'u** (worker) uygulama Pod'larını çalıştırır. Compact cluster'da worker yoktur; control plane node'ları iş yükü de çalıştırır.
 - **etcd**, cluster'ın bütün durumunu tutan anahtar–değer veritabanıdır (M04). Üç üyeli etcd, yazma için üyelerin **çoğunluğunun** (quorum) ayakta olmasını ister: 3 üyede 2. Bu yüzden 3 control plane bir node kaybını tolere eder, tek node'lu cluster hiçbirini tolere etmez. Çift sayı (2 veya 4 üye) dayanıklılığı artırmaz; iki node'lu topolojilerin ayrıca bir **arbiter** veya **fencing** mekanizması istemesinin nedeni budur (5.5).
 - **ClusterOperator**: OpenShift'in her platform bileşeni (ağ, Ingress, Console, kimlik doğrulama, image registry, etcd…) kendi Operator'ı tarafından yönetilir. Her biri `oc get clusteroperators` (kısaca `oc get co`) listesinde bir satırdır ve üç durum taşır: `AVAILABLE`, `PROGRESSING`, `DEGRADED`. Sağlıklı cluster'da hepsi `True / False / False`'tur.
 - **Cluster Version Operator (CVO)** bu Operator'ların hepsinin üstündedir: release image'daki manifest'leri uygular ve cluster'ı o sürümde tutar. `oc get clusterversion` CVO'nun gözünden cluster'ın sürümünü gösterir.
+
+> **Not — Ayrıntısı M09'da:** Bu özetin tam hali M09'dadır (OpenShift Mimarisi; M16'dan önce işlenir): control plane bileşenleri ve namespace'leri [M09 README 5.2](../M09-openshift-architecture/README.md#52-control-plane-bileşenleri), statik Pod ↔ Operator ↔ revizyon ilişkisi [5.3](../M09-openshift-architecture/README.md#53-statik-pod-operator-operand-revizyon), etcd çoğunluğu ve lider [5.4](../M09-openshift-architecture/README.md#54-etcd), CVO ve `ClusterOperator` koşulları [5.9](../M09-openshift-architecture/README.md#59-operator-modeli-cvo-ve-clusteroperator). Uygulaması [LAB-09-01](../M09-openshift-architecture/labs/LAB-09-01-control-plane-component-discovery.md) ve [LAB-09-03](../M09-openshift-architecture/labs/LAB-09-03-clusterversion-clusteroperators.md)'tedir. M09 aynı nesnelere "ne iş yapar, kim başlatır?" sorusuyla bakar; LAB-16-05 ise "OpenShift Local'da gerçek bir cluster'dan ne farklı?" sorusunu sorar.
 
 ## 4. Terimler
 

@@ -120,7 +120,7 @@ oc get pods -n openshift-etcd -o wide
 
 **Açıklama:**
 
-- `oc debug node/"$NODE" -- chroot /host …`: Node üzerinde ayrıcalıklı, geçici bir hata ayıklama Pod'u başlatır; node'un kök dosya sistemi Pod'da `/host` altına bağlanır. `chroot /host` komutu node'un kendi dosya sisteminde çalıştırır. Komut bitince Pod ve geçici namespace silinir. Bu yol, node'a SSH ile girmenin desteklenen ve denetlenebilir alternatifidir.
+- `oc debug node/"$NODE" -- chroot /host …`: Node üzerinde ayrıcalıklı, geçici bir hata ayıklama Pod'u başlatır; node'un kök dosya sistemi Pod'da `/host` altına bağlanır. `chroot /host` komutu node'un kendi dosya sisteminde çalıştırır. Komut bitince Pod silinir; `oc` geçici bir `openshift-debug-…` namespace'i açtıysa onu da siler. Bu yol, node'a SSH ile girmenin desteklenen ve denetlenebilir alternatifidir.
 - `ls -l /etc/kubernetes/manifests`: kubelet'in **doğrudan** başlattığı statik Pod manifest'leri. Control plane bileşenlerinin (etcd, kube-apiserver, kube-controller-manager, kube-scheduler) dosyalarını görmelisiniz.
 - `oc get pods -n openshift-kube-apiserver`: Aynı statik Pod'ların API'deki "ayna" (mirror) kayıtları. Adları node adıyla biter (`kube-apiserver-crc`). Bu Pod'ları `oc delete` ile silmek onları durdurmaz; kubelet manifest dosyasına bakar.
 - `oc get pods -n openshift-etcd`: etcd Pod'u ve yardımcıları.
@@ -129,6 +129,7 @@ oc get pods -n openshift-etcd -o wide
 
 ```text
 Starting pod/crc-debug-xxxxx, command was: chroot /host ls -l /etc/kubernetes/manifests
+To use host binaries, run `chroot /host`. Instead, if you need to access host namespaces, run `nsenter -a -t 1`.
 total 40
 -rw-r--r--. 1 root root  …  etcd-pod.yaml
 -rw-r--r--. 1 root root  …  kube-apiserver-pod.yaml
@@ -143,7 +144,7 @@ etcd-crc                            4/4     Running     0          30d   192.168
 …
 ```
 
-Dosya adları, container sayıları ve diğer satırlar **örnektir**. İlk satırın biçimi `oc` kaynak kodundandır: komutla çalıştırılan `oc debug`, `Starting pod/…, command was: …` yazar; "To use host binaries, run `chroot /host`" ipucu yalnızca etkileşimli (komutsuz) `oc debug node/…` oturumunda görünür. `oc debug` başlangıçta bir uyarı da yazabilir; normaldir.
+Dosya adları, container sayıları ve diğer satırlar **örnektir**. İlk satırın biçimi `oc` kaynak kodundandır: komutla çalıştırılan `oc debug`, `Starting pod/…, command was: …` yazar. Node debug'ında `oc` bunun hemen ardından, komut verilmiş olsa da, "To use host binaries, run `chroot /host`. Instead, if you need to access host namespaces, run `nsenter -a -t 1`." ipucunu yazar; etkin projede Pod Security `enforce=privileged` etiketi yoksa önce `Temporary namespace openshift-debug-… is created for debugging node...`, sonda da `Temporary namespace … was removed.` satırı görünür (`openshift/oc` `release-4.22`, `pkg/cli/debug/debug.go`). Bu satırlar standart hataya (stderr) gider ve normaldir.
 
 > **Uyarı — Salt okunur kalın:** `oc debug node` ile node'un içinde **yalnızca bakın**. `/etc/kubernetes/manifests` altındaki bir dosyayı değiştirmek veya silmek control plane'i doğrudan bozar; değişiklik bir sonraki güncellemede de kaybolabilir. Node yapılandırması `MachineConfig` ile yapılır (M19).
 
