@@ -25,6 +25,8 @@ Materyal hem **kendi kendine çalışma** hem de **eğitmen eşliğinde sınıf 
 
 ## Modül listesi
 
+Tablo modülleri kimlik sırasıyla listeler; öğretim sırası farklıdır. Öğretim sırası, süreler, ön koşullar ve lab ortamları için [Kurs Programı](docs/program.md) sayfasına bakın.
+
 | ID | Modül | Seviye |
 |---|---|---|
 | M00 | Kursa Giriş ve Çalışma Ortamının Hazırlanması | 0 |
@@ -43,9 +45,9 @@ Materyal hem **kendi kendine çalışma** hem de **eğitmen eşliğinde sınıf 
 | M13 | Depolama Temelleri | 2 |
 | M14 | İleri OpenShift Ağı | 2 |
 | M15 | Kalıcı Depolama | 2 |
-| M16 | Kurulum Yöntemleri | 2 |
-| M17 | Bulut ve Altyapı Sağlama | 2 |
-| M18 | Sıfırdan Cluster Kurulumu | 2 |
+| M16 | Kurulum Mimarisi, Yöntemleri ve Yerel Kurulum | 2 |
+| M17 | Bulut Altyapısı Sağlama ve AWS Üzerinde Kurulum | 2 |
+| M18 | Sıfırdan Cluster Kurulumu: Bare Metal ve Çok Node | 2 |
 | M19 | Cluster Yaşam Döngüsü | 2 |
 | M20 | KVM, QEMU ve Libvirt | 3 |
 | M21 | KubeVirt Mimarisi | 3 |
@@ -65,6 +67,14 @@ Materyal hem **kendi kendine çalışma** hem de **eğitmen eşliğinde sınıf 
 | M35 | Backup ve Disaster Recovery | 4 |
 | M36 | İleri Sorun Giderme | 4 |
 | M37 | Final Capstone Projesi | 4 |
+| M38 | Hosted Control Planes | 3 |
+| M39 | Çoklu Cluster Yönetimi: multicluster engine ve RHACM | 4 |
+| M40 | Uygulama Platformu Hizmetleri: Service Mesh ve Serverless | 3 |
+| M41 | Performans Mühendisliği ve Düşük Gecikme | 4 |
+| M42 | Edge ve Tek Node Yaşam Döngüsü | 4 |
+| M43 | Tedarik Zinciri ve Çalışma Zamanı Güvenliği: RHACS ve Quay | 4 |
+| M44 | Özel İş Yükleri | 4 |
+| M45 | Machine Config Operator ve RHCOS Yönetimi | 2 |
 
 Planlanan ek içerik: 30 sanal makine labı (`VM-01`–`VM-30`), seviye sonu capstone projeleri ve 53 sorun giderme runbook'u.
 
