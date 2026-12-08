@@ -256,7 +256,7 @@ Bu tabloyu ve soruları kendi notlarınıza kopyalayıp doldurun. Eğitmenli der
 | `oc set route-backends` sonrası `v1` Route'tan kayboldu | Liste yeniden yazıldı; `notes-api` komutta yoktu | Gerekiyorsa `notes-api=0` ile yeniden ekleyin |
 | `count_codes` hep `200`, Görev 5'te `500` yok | `FAULT_MODE=errors` ayarlanmadı veya `v3`'ün ağırlığı 0 | `oc set env deployment/notes-api-v3 --list`; `oc set route-backends notes-api` |
 | `v3` Pod'u `CrashLoopBackOff` | `FAULT_MODE=crash` yazıldı | `oc set env deployment/notes-api-v3 FAULT_MODE=errors` |
-| `error: … must be at most 3 alternate backends` benzeri hata | 4'ten fazla Service verildi | Route en çok 1 birincil + 3 ek hedef alır |
+| `… spec.alternateBackends: Required value: cannot specify more than 3 alternate backends` | 4'ten fazla Service verildi | Route en çok 1 birincil + 3 ek hedef alır |
 | Build `Pending` (ENV-00) | Build kotası | `oc describe build`; eski build Pod'larını silin (`oc delete pod -l openshift.io/build.name`) |
 
 ## Temizlik
@@ -297,7 +297,7 @@ ENV-00'da projenizi silmeyin; `oc get all` ile boş olduğunu kontrol edin.
 
 - **Süre dağılımı:** Görev 0–1 ~5 dk, Görev 2 ~5 dk + build (bekleme sırasında raporun başlangıç satırını yazdırın), Görev 3–4 ~7 dk, Görev 5 ~6 dk, Görev 6 ~3 dk, rapor ~5 dk, temizlik ~3 dk.
 - **Değerlendirme:** `instructor/rubric.md` (LAB-07-07 bölümü). Model çözüm ve beklenen rapor: `instructor/challenge-solutions.md`.
-- **Build süresini yönetmek:** Sınıfta build'ler uzun sürerse Görev 2'yi bir önceki dersin sonunda başlatın veya Yol B'yi zorunlu kılın. Sandbox'ta eşzamanlı build sınırı varsa (doğrulanmalı) öğrencileri iki gruba ayırın.
+- **Build süresini yönetmek:** Sınıfta build'ler uzun sürerse Görev 2'yi bir önceki dersin sonunda başlatın veya Yol B'yi zorunlu kılın. Sandbox şablonunda eşzamanlı build **sayısı** sınırı yoktur, ama build Pod'ları `compute-build` kotasını (istek toplamı 3 CPU / 14Gi, `ns_dev.yaml`) paylaşır; bir öğrencinin iki build'i aynı anda bu kotaya sığmazsa ikincisi bekler. Sınıfta build'ler kuyrukta kalırsa öğrencilerden Görev 2'yi tek tek başlatmalarını isteyin.
 - **En çok takılınan yer:** `oc set route-backends`'in listeyi yeniden yazması (Görev 5'te `v1`'in kaybolması) ve `count_*` fonksiyonlarını ikinci bir terminalde tanımlamamak.
 - **Vurgulanacak noktalar:** (1) Kanarya, hatalı sürümün etkisini trafiğin küçük bir payıyla sınırlar. (2) Sağlık kontrolleri "süreç ayakta mı, hazır mı" sorusunu yanıtlar; "kullanıcı doğru sonuç alıyor mu" sorusunu yanıtlamaz; bunu metrikler yanıtlar. (3) Geri dönüş tek komut olmalı ve önceden yazılmalı. (4) Kararlar ölçümle verilir ve kayda geçer.
 - **Sınıfa sorular:** "Görev 5'te `v3`'ü %10 yerine %1 ile deneseydik hatayı 100 istekle görebilir miydik?" "Bu süreci kim otomatikleştirebilir?" Yanıtlar: `instructor/notes.md` bölüm 4.
@@ -313,7 +313,7 @@ ENV-00'da projenizi silmeyin; `oc get all` ile boş olduğunu kontrol edin.
 | Ürün sürümleri | `route.openshift.io/v1` (`alternateBackends`), `apps/v1`, `build.openshift.io/v1`; `notes-api` |
 | Kanıt | — (`evidence/LAB-07-07/` henüz yok) |
 | Statik kontrol | `oc set route-backends`'in bayraksız kullanımda listeyi yeniden yazması, `--adjust` davranışı ve tablo biçimi `openshift/oc` `release-4.22` kaynağından; en çok 3 ek hedef ve ağırlık aralığı Route API belgesinden; `FAULT_MODE=errors` yalnızca `/api/notes*` uç noktalarını etkilediği uygulama kaynağından doğrulandı |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: Python builder image'ında `curl` bulunması; build'lerde `buildconfig=` etiketi; 4'ten fazla hedefte `oc`/API hata metni; Sandbox'ta iki build'in kotaya sığması |
+| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: Python builder image'ında `curl` bulunması; Sandbox'ta iki build'in `compute-build` kotasına aynı anda sığması. Kaynakla kapandı: build'lerde `buildconfig=<bc>` ve `openshift.io/build-config.name=<bc>` etiketleri (`openshift-apiserver` `release-4.22`, `buildgenerator/generator.go`); 4'ten fazla hedefte API hata metni (`library-go` `release-4.22`, `pkg/route/validation/validation.go`) |
 
 ## Kaynaklar
 

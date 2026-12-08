@@ -49,7 +49,7 @@ ls "$M07_FILES/lab-07-03"
 **Hızlı kurulum (LAB-07-02'yi yapmadıysanız):**
 
 ```bash
-APP_IMAGE=registry.access.redhat.com/ubi10/httpd-24:10.3
+APP_IMAGE=ghcr.io/hakanbayraktar/hello-web:v3
 oc create deployment hello-web --image="$APP_IMAGE" --port=8080
 oc expose deployment hello-web --port=8080
 oc create route edge hello-web-secure --service=hello-web --insecure-policy=Redirect
@@ -57,7 +57,7 @@ oc run m07-client --image=registry.k8s.io/e2e-test-images/agnhost:2.68.0 --label
 oc rollout status deployment/hello-web --timeout=180s
 ```
 
-**Açıklama:** LAB-07-01 ve LAB-07-02'nin bu labda gereken kısmıdır. ENV-01'de önce `oc new-project lab07-web` (veya `oc project lab07-web`) çalıştırın.
+**Açıklama:** LAB-07-01 ve LAB-07-02'nin bu labda gereken kısmıdır (Yol A' kurs image'ıyla; `ghcr.io`'ya erişilemiyorsa ilk satırı `APP_IMAGE=registry.access.redhat.com/ubi10/httpd-24:10.3` yapın, Yol B). ENV-01'de önce `oc new-project lab07-web` (veya `oc project lab07-web`) çalıştırın.
 
 ## Uyumlu Ortamlar
 
@@ -279,7 +279,7 @@ tls-app-6d9f7c8b5-k2x7q
 tls-app-6d9f7c8b5-k2x7q
 ```
 
-**Doğrulama:** İki komut da Pod adını yazar. İkincisi başarılıysa uygulama, service CA'nın imzaladığı geçerli bir sertifika sunuyor demektir. (`service-ca.crt` dosyasının bu yolda bulunması belgelerdeki davranıştır; ortamınızda doğrulanmalı.)
+**Doğrulama:** İki komut da Pod adını yazar. İkincisi başarılıysa uygulama, service CA'nın imzaladığı geçerli bir sertifika sunuyor demektir. (`service-ca.crt` dosyası, OpenShift'in her Pod'a bağladığı service account birimine (projected volume) `openshift-service-ca.crt` ConfigMap'inden eklenir; kaynak: `openshift/kubernetes` `release-4.22`, `plugin/pkg/admission/serviceaccount/admission.go`.)
 
 ### Adım 4 — Passthrough Route
 
@@ -476,7 +476,7 @@ unset CURL_OPTS TLS_CONNECT SECURE_HOST PT_HOST RE_HOST M07_FILES
 | Ürün sürümleri | `route.openshift.io/v1`, `apps/v1`, `v1`, `agnhost:2.68.0` |
 | Kanıt | — (`evidence/LAB-07-03/` henüz yok) |
 | Statik kontrol | `oc create route passthrough/reencrypt` bayrakları ve `--dest-ca-cert` varsayılanı `openshift/oc` `release-4.22` kaynağından; serving certificate annotation'ı, Secret anahtarları ve geçerli ad `customize-certificates-add-service-serving.adoc`'tan; `agnhost netexec` TLS bayrakları ve `/hostname` kaynak koddan; `curl --connect-to` boş alan davranışı `curl` kılavuzundan doğrulandı. Manifestler `labs/files/lab-07-03/` altında; YAML ayrıştırıcısıyla okundu (2026-12-08), `oc apply --dry-run` ve kubeconform çalıştırılmadı (araçlar inceleme makinesinde kurulu değil) |
-| Açık engeller | Bütün çıktılar örnektir (sertifika adları, imzalayan adındaki sayılar uydurma örnek değerlerdir ve sizinkinden farklı olacaktır). Doğrulanmalı: Sandbox'ta annotation, passthrough ve re-encrypt izinleri; Sandbox router sertifikasının güvenilirliği; Pod'larda `service-ca.crt` yolu; `-k`'sız passthrough isteğinde `curl` çıkış kodu; Challenge 1–3'ün tam yanıtları |
+| Açık engeller | Bütün çıktılar örnektir (sertifika adları, imzalayan adındaki sayılar uydurma örnek değerlerdir ve sizinkinden farklı olacaktır). Doğrulanmalı: Sandbox'ta annotation, passthrough ve re-encrypt izinleri; Sandbox router sertifikasının güvenilirliği; `-k`'sız passthrough isteğinde `curl` çıkış kodu; Challenge 1–2'nin router yanıt kodları. Kaynakla kapandı: Pod'larda `service-ca.crt` yolu (`openshift/kubernetes` admission); Challenge 3'ün hata metni (`library-go` route validation) |
 
 ## Kaynaklar
 

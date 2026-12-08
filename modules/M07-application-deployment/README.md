@@ -127,16 +127,18 @@ Bu modülün sonunda katılımcı:
 | Developer Sandbox | OpenShift sürümü **doğrulanmadı** | Console **?** → **About** ile bakın |
 | Python S2I builder | `openshift/python:3.12-ubi9` ImageStreamTag | 4.22 ve 5.0 örnek ImageStream'lerinde bulunur (bölüm 15) |
 | Test image'ı | `registry.k8s.io/e2e-test-images/agnhost:2.68.0` | M04'ten tanıdığınız istemci ve TLS sunucusu |
+| Kurs image'ı (`hello-web`) | `ghcr.io/hakanbayraktar/hello-web:v3` | Herkese açık; anonim manifest isteği `200` (2026-12-08) |
+| Yedek web image'ı | `registry.access.redhat.com/ubi10/httpd-24:10.3` | `versions.yaml`; `User 1001`, 8080 ve 8443 |
 
 ### 3.3 Örnek uygulamalar
 
 **`hello-web` (LAB-07-01…03).** M03'te yazdığınız küçük Python web uygulamasıdır (`applications/hello-web`). `/` adresinde selamlama, sürüm, makine adı ve **UID/GID** gösterir; `/healthz` adresinde `ok` döndürür; 8080 portunu dinler. `v3` image'ı (`Containerfile.v3`) rastgele UID ile çalışmaya hazırdır. OpenShift'in bu image'ı çekebilmesi için image'ın **erişilebilir bir registry'de** olması gerekir:
 
-- **Yol A:** M03 (LAB-03-05 isteğe bağlı bölüm) veya CAP-00'da quay.io hesabınıza gönderdiğiniz `quay.io/<KULLANICI>/hello-web:v3`. quay.io yeni depoları varsayılan olarak **özel (private)** açar; deponun ayarlarından **public** yapmanız gerekir (özel registry için pull secret M08/M10).
-- **Yol A' (sınıfta):** Herkese açık bir `hello-web:v3` kurs image'ı. **Henüz yayımlanmadı — sahip onayı gerekir.** Yayımlanana kadar bu yol yoktur; kendi image'ınız yoksa Yol B'yi kullanın.
-- **Yol B (çalışan varsayılan yol, herkes için):** `registry.access.redhat.com/ubi10/httpd-24:10.3` — M04 ve M06'dan tanıdığınız, OpenShift'e hazır Apache image'ı. Aynı 8080 portunu dinler; yanıt bir HTML sayfasıdır.
+- **Yol A' (önerilen; sınıfta herkes için):** Herkese açık kurs image'ı `ghcr.io/hakanbayraktar/hello-web:v3`. Kurs reposundaki `applications/hello-web/Containerfile.v3` dosyasından build edilip GitHub Container Registry'ye gönderilmiştir (`linux/amd64` ve `linux/arm64`); hesap veya giriş gerektirmez. Image `USER 1001` ile tanımlıdır ve 8080 portunu dinler. Yalnızca `v3` etiketi vardır; adı tag'iyle birlikte yazın.
+- **Yol A (kendi image'ınız):** M03 (LAB-03-05 isteğe bağlı bölüm) veya CAP-00'da quay.io hesabınıza gönderdiğiniz `quay.io/<KULLANICI>/hello-web:v3`. quay.io yeni depoları varsayılan olarak **özel (private)** açar; deponun ayarlarından **public** yapmanız gerekir (özel registry için pull secret M08/M10).
+- **Yol B (yedek; kurs image'ı gerektirmez):** `registry.access.redhat.com/ubi10/httpd-24:10.3` — M04 ve M06'dan tanıdığınız, OpenShift'e hazır Apache image'ı. Aynı 8080 portunu dinler; yanıt bir HTML sayfasıdır. Cluster'ınız `ghcr.io`'ya erişemiyorsa bu yolu kullanın.
 
-LAB-07-01 bu seçimi `APP_IMAGE` değişkeniyle yapar; sonraki adımlar iki yolda da aynıdır.
+LAB-07-01 bu seçimi `APP_IMAGE` değişkeniyle yapar; sonraki adımlar üç yolda da aynıdır.
 
 **`notes-app` API (LAB-07-04…07).** Kurs reposundaki `applications/notes-app/api` dizini, küçük bir not uygulamasının API bileşenidir (Python, gunicorn). Bu modülde kullanılan özellikleri:
 
@@ -226,7 +228,7 @@ oc new-app registry.access.redhat.com/ubi10/httpd-24:10.3 --name=hello-app
     Run 'oc status' to view your app.
 ```
 
-Hangi nesnelerin oluştuğu ve adları sürüme göre değişebilir; gerçek çıktıyı LAB-07-01'de kendiniz göreceksiniz (doğrulanmalı).
+`oc new-app` bir harici image için ImageStream, Deployment ve Service oluşturur (`oc` `release-4.22`, `app.go`). Deployment'ın Pod seçicisine `deployment=<ad>` etiketi konur ve image alanı önce yer tutucu bir boşlukla (`" "`) yazılır; gerçek image'ı tetikleyici yazar. Bu yüzden `oc get rs` çıktısında genellikle biri `0` kopyalı iki ReplicaSet görürsünüz (5.9.1 Not). Gerçek çıktıyı LAB-07-01'de kendiniz göreceksiniz.
 
 **Hangisi ne zaman?** `oc create deployment` ne istediğinizi tam bilen ve tek nesne isteyen kişi içindir; M04'teki bilginizle birebir örtüşür. `oc new-app` hızlı başlangıç içindir: bir image'dan veya Git deposundan dakikalar içinde çalışan bir uygulama kurar. Gerçek projelerde her iki yolun sonunda da YAML dosyaları Git'te tutulur (M29).
 
@@ -253,7 +255,7 @@ M03'te (LAB-03-06) image'ınızı root olmadan, rastgele bir UID ile çalışaca
 2. Yazması gereken dizinler **root grubuna** aittir ve grup yazabilir (`chgrp -R 0 DİZİN && chmod -R g=u DİZİN`). Böylece hangi UID verilirse verilsin, grup `0` olduğu için yazabilir.
 3. Kullanıcı adının `/etc/passwd`'de olmasına güvenmez.
 
-Red Hat'in UBI tabanlı image'ları (`ubi10/httpd-24`, `ubi9/python-312` ve S2I builder'ları) ve sizin `hello-web:v3` image'ınız bu koşulları sağlar.
+Red Hat'in UBI tabanlı image'ları (`ubi10/httpd-24`, `ubi9/python-312` ve S2I builder'ları) ve `hello-web:v3` image'ı (kurs image'ı veya sizin build ettiğiniz) bu koşulları sağlar.
 
 **Hata belirtisi.** Docker Hub'daki birçok popüler image root varsayar. Örneğin resmî `nginx` image'ı 80 portunu dinler ve açılışta `/var/cache/nginx` altına dizin oluşturmaya çalışır. OpenShift'te bu Pod genellikle `CrashLoopBackOff` durumuna düşer ve logda şuna benzer bir satır görürsünüz:
 
@@ -426,7 +428,29 @@ oc auth can-i create networkpolicies
 
 - `oc get networkpolicy`: Projedeki politikaları listeler. `POD-SELECTOR` sütunu boşsa (`<none>`) politika projedeki **bütün** Pod'ları seçer.
 - `oc describe networkpolicy AD`: "Allowing ingress traffic: From: NamespaceSelector: …" bölümü kimin bağlanabileceğini gösterir. Router politikası, router'ın projesindeki bir namespace etiketini seçer (`network.openshift.io/policy-group: ingress` veya OVN-Kubernetes için önerilen `policy-group.network.openshift.io/ingress: ""`).
-- `oc auth can-i create networkpolicies`: Politika oluşturma yetkinizi sorar. OpenShift'te proje `admin`'leri politika oluşturup silebilir; Sandbox'taki `edit` + `rbac-edit` rolüyle sonucun ne olduğu **doğrulanmalı**.
+- `oc auth can-i create networkpolicies`: Politika oluşturma yetkinizi sorar. OpenShift'te proje `admin`'leri ve `edit` rolündekiler politika oluşturup silebilir (Kubernetes `edit` rolü `networking.k8s.io/networkpolicies` yazma iznini içerir). Sandbox kullanıcısı `edit` + `rbac-edit` rolündedir; bu yüzden RBAC'a göre sonuç `yes` olmalıdır. Sandbox'a özgü ek bir engel olup olmadığı **doğrulanmalı**.
+
+**Router host ağında çalışıyorsa tek seçici yetmez.** Router'ın Pod'larınıza bağlantısının hangi namespace'ten geliyormuş gibi görüneceği, router'ın nasıl yayınlandığına bağlıdır:
+
+| Router yayınlama stratejisi | Tipik ortam | Trafik hangi namespace'ten geliyormuş gibi görünür? |
+|---|---|---|
+| `LoadBalancerService` / `NodePortService` | Bulut sağlayıcıdaki cluster'lar (AWS, GCP, Azure); Developer Sandbox | Router'ın projesi `openshift-ingress` (`policy-group.network.openshift.io/ingress` etiketi) |
+| `HostNetwork` | Platformu `None` olan kurulumlar (bare metal, **OpenShift Local**) | Node'un kendi ağı; OVN-Kubernetes bunu `openshift-host-network` projesi olarak değerlendirir (`policy-group.network.openshift.io/host-network` etiketi) |
+
+Belgelerdeki `allow-from-openshift-ingress` örneği yalnızca `ingress` etiketini seçer. Router HostNetwork ile çalışan bir cluster'da bu politika uygulanırsa router'ın istekleri reddedilir ve Route **503 veya zaman aşımı** verir. Ingress Operator da kendi canary politikasında bu yüzden iki seçiciyi birlikte kullanır. **Genel öneri:** Kendi yazdığınız `allow-from-openshift-ingress` politikasında iki `namespaceSelector` maddesini birlikte kullanın; `from` altındaki maddeler "veya" ile bağlandığı için iki router biçimini de kapsar:
+
+```yaml
+ingress:
+- from:
+  - namespaceSelector:
+      matchLabels:
+        policy-group.network.openshift.io/ingress: ""
+  - namespaceSelector:
+      matchLabels:
+        policy-group.network.openshift.io/host-network: ""
+```
+
+**Açıklama:** Birinci madde router projesini, ikinci madde host ağını seçer. OpenShift Local `platform: none` ile kurulduğu için router varsayılan olarak HostNetwork kipindedir; LAB-07-02 Ek-2'deki politika dosyası bu iki maddeli biçimdedir.
 
 > **Uyarı:** Sandbox'ta hazır gelen politikaları silmeyin veya değiştirmeyin; Route'unuz veya Console'daki bazı görünümler çalışmaz hale gelebilir. OpenShift 4.22 kendi sistem projelerine de varsayılan politikalar ekler; onlara da dokunulmaz.
 
@@ -469,7 +493,7 @@ Edge Route'ta TLS router'da sonlanır; Pod düz HTTP konuşur. Uygulamanızda hi
 oc create route edge hello-web-secure --service=hello-web --insecure-policy=Redirect
 ```
 
-**Açıklama:** `oc create route edge AD` edge TLS'li bir Route oluşturur. `--service` hedef Service'tir. `--cert`, `--key`, `--ca-cert` verilmezse router cluster'ın **varsayılan joker sertifikasını** sunar. `--insecure-policy=Redirect`, `insecureEdgeTerminationPolicy: Redirect` yazar: aynı adrese düz HTTP ile gelen istek HTTPS'e yönlendirilir. Bu ayar verilmezse varsayılan `None`'dır ve HTTP istekleri yanıtsız kalır (router kendi hata sayfasını döndürür).
+**Açıklama:** `oc create route edge AD` edge TLS'li bir Route oluşturur. `--service` hedef Service'tir. `--cert`, `--key`, `--ca-cert` verilmezse router cluster'ın **varsayılan joker sertifikasını** sunar. `--insecure-policy=Redirect`, `insecureEdgeTerminationPolicy: Redirect` yazar: aynı adrese düz HTTP ile gelen istek HTTPS'e yönlendirilir. Bu ayar verilmezse varsayılan `None`'dır: aynı host'a düz HTTP ile gelen istek bu Route'a hiç eşlenmez ve router'ın "Application is not available" hata sayfasını (`503`) alır; uygulamaya ulaşmaz. Durum kodu canlı provada doğrulanmalı.
 
 **Kural:** Kullanıcıların tarayıcıya yazdığı adreslerde HTTP'yi **Redirect** ile HTTPS'e çevirin. `Allow` yalnızca bilinçli, geçici durumlar içindir.
 
@@ -632,7 +656,7 @@ spec:
 | `spec.output.to` | Sonuç nereye: genellikle bir `ImageStreamTag` |
 | `spec.triggers` | Ne zaman kendiliğinden build başlar: `ConfigChange` (BuildConfig ilk oluşturulduğunda), `ImageChange` (builder image güncellenince), `GitHub`/`Generic` webhook'ları (Git'e push olunca) |
 
-> **Uyarı — YAML'daki sırlar:** `oc new-app`, webhook gizli değerlerini (`secret:`) BuildConfig'in içine yazar. Bu değeri bilen biri build'inizi tetikleyebilir. `oc get bc -o yaml` çıktısını sohbete, issue'ya veya bir Git deposuna yapıştırmayın; `oc describe bc` webhook adresini gizli değer yerine `<secret>` ile gösterir.
+> **Uyarı — YAML'daki sırlar:** `oc new-app`, webhook gizli değerlerini (`secret:`) BuildConfig'in içine yazar. Bu değeri bilen biri build'inizi tetikleyebilir. `oc get bc -o yaml` çıktısını sohbete, issue'ya veya bir Git deposuna yapıştırmayın; `oc describe bc` webhook adresini gizli değer yerine `<secret>` ile gösterir. Değer yine de sızarsa eski tetikleyiciyi kaldırıp yenisini ekleyin: `oc set triggers bc/AD --from-github --remove`, ardından `oc set triggers bc/AD --from-github` (Generic için `--from-webhook`). Yalnızca `--from-github` çalıştırmak **ek** bir tetikleyici ekler; sızan değer geçerli kalır.
 
 #### 5.7.5 Build, build Pod'u ve yeniden build
 
@@ -652,7 +676,13 @@ oc cancel-build notes-api-2
 
 Her build bir **build Pod'u** (`notes-api-1-build`) ile yürür. Build bitince Pod `Completed` durumunda kalır, böylece logunu sonradan okuyabilirsiniz. Sandbox'ta build Pod'ları `compute-build` kotasını kullanır (M06 5.8.2).
 
-**Webhook tetikleyicisi (değinme).** Gerçek projelerde Git'e her push'ta build'in kendiliğinden başlaması istenir. `oc describe bc notes-api` çıktısındaki "Webhook GitHub" adresi GitHub deposunun **Settings → Webhooks** sayfasına eklenir. Bunun için GitHub'ın cluster'ın API adresine erişebilmesi gerekir: Sandbox'ta mümkün olabilir, OpenShift Local'da (dışarıya kapalı) mümkün değildir. Bu modülde build'leri `oc start-build` ile elle başlatırsınız; otomatik CI/CD M28'dedir.
+**Webhook tetikleyicisi (değinme).** Gerçek projelerde Git'e her push'ta build'in kendiliğinden başlaması istenir. `oc describe bc notes-api` çıktısındaki "Webhook GitHub" adresi GitHub deposunun **Settings → Webhooks** sayfasına (**Payload URL** alanına) eklenir. 4.22 belgesine göre (`builds-using-github-webhooks.adoc`) bunun üç koşulu vardır:
+
+1. **Erişim:** GitHub'ın cluster'ın API adresine erişebilmesi gerekir. Sandbox'ta API sunucusu internetten erişilebilir; OpenShift Local'da (dışarıya kapalı) erişilemez, webhook çalışmaz.
+2. **Kimliksiz çağrı izni:** GitHub isteği kimlik bilgisi olmadan gönderir. Belge ön koşul olarak `system:unauthenticated` grubunun ilgili projede `system:webhook` rolüne (veya aynı adlı cluster rolüne) erişimi olmasını ister. Proje düzeyinde bu bir RoleBinding'dir, ör. `oc policy add-role-to-group system:webhook system:unauthenticated`. Bu bağlamadan sonra adresteki gizli değer build'i tetiklemeye karşı **tek korumadır**; adresi bilen herkes build başlatabilir. Sandbox kullanıcısının bu bağlamayı oluşturup oluşturamayacağı **doğrulanmalı**.
+3. **İçerik türü:** GitHub formunda **Content type** varsayılan `application/x-www-form-urlencoded`'dan `application/json`'a çevrilmelidir.
+
+Bu modülde build'leri `oc start-build` ile elle başlatırsınız; otomatik CI/CD M28'dedir.
 
 #### 5.7.6 Docker stratejisi (kısa)
 
@@ -762,7 +792,7 @@ oc set triggers deployment/notes-api
 
 > **Uyarı — İki tuzak:**
 >
-> 1. Tetikleyicisi olan bir Deployment'ta `oc set image` ile image'ı elle değiştirirseniz, tetikleyici bunu ImageStreamTag'in gösterdiği image ile geri yazabilir; aynı durum `oc rollout undo` ile **farklı image'lı** bir revizyona döndüğünüzde de yaşanabilir (doğrulanmalı; LAB-07-05 Challenge bunu inceler). Böyle bir değişiklikten önce yalnızca image tetikleyicisini duraklatın: `oc set triggers deployment/AD --from-image=AD:latest -c AD --manual` (geri açmak için aynı komut `--auto` ile).
+> 1. Tetikleyicisi olan bir Deployment'ta `oc set image` ile image'ı elle değiştirirseniz, tetikleyici bunu ImageStreamTag'in gösterdiği image ile geri yazar; aynı durum `oc rollout undo` ile **farklı image'lı** bir revizyona döndüğünüzde de yaşanır (belge: "OpenShift attempts to update the object by using the image currently associated with the image stream tag"; LAB-07-05 Challenge 1 bunu inceler). Böyle bir değişiklikten önce yalnızca image tetikleyicisini duraklatın: `oc set triggers deployment/AD --from-image=AD:latest -c AD --manual` (geri açmak için aynı komut `--auto` ile).
 > 2. `oc set triggers deployment/AD --manual` komutunu `--from-image` **olmadan** çalıştırırsanız `oc` "bütün tetikleyicileri" el kipine alır ve bunun bir parçası olarak Deployment'ın `spec.paused` alanını `true` yapar: Deployment duraklar, hiçbir değişiklik rollout başlatmaz. Çıkış yolu `oc rollout resume deployment/AD`.
 
 ### 5.9 Rollout, rollback ve ölçekleme
@@ -777,7 +807,9 @@ oc rollout history deployment/notes-api
 oc rollout history deployment/notes-api --revision=2
 ```
 
-**Açıklama:** `oc get rs` ReplicaSet'leri ve kopya sayılarını gösterir; güncel olan dışındakilerin `DESIRED` değeri 0'dır. `deployment=AD` etiketini OpenShift'in `oc new-app` ile oluşan Pod'lara koyduğu beklenir (doğrulanmalı; yoksa `-l app=AD` kullanın). `oc rollout history` revizyonları ve `CHANGE-CAUSE` sütununu listeler; `--revision=N` o revizyonun Pod şablonunu ayrıntılı gösterir.
+**Açıklama:** `oc get rs` ReplicaSet'leri ve kopya sayılarını gösterir; güncel olan dışındakilerin `DESIRED` değeri 0'dır. `oc new-app`, oluşturduğu Deployment'ın Pod seçicisine ve Pod şablonuna `deployment=AD` etiketini koyar (`openshift/oc` `release-4.22`, `app.go`); Deployment'ı başka bir yolla oluşturduysanız `-l app=AD` kullanın. `oc rollout history` revizyonları ve `CHANGE-CAUSE` sütununu listeler; `--revision=N` o revizyonun Pod şablonunu ayrıntılı gösterir.
+
+> **Not — `oc new-app` ve revizyon 1:** `oc new-app`, image tetikleyicisi olan container'ların image alanına geçici olarak tek bir boşluk (`" "`) yazar; tetikleyici gerçek image'ı yazınca alan dolar. Deployment denetleyicisi bu arada yer tutucu şablonla revizyon 1'i ve Pod üretemeyen bir ReplicaSet açar (boşluklu image ile Pod oluşturulamaz; bu ReplicaSet ilk gerçek rollout'tan sonra 0 kopyada kalır). Bu yüzden `oc new-app` ile oluşan bir Deployment'ta ilk gerçek image genellikle **revizyon 2**'dedir. Revizyon numarasını ezberlemeyin; geri dönmeden önce `--revision=N` ile o revizyonun image'ını okuyun (LAB-07-04 Adım 7).
 
 > **İpucu — Değişiklik nedenini yazın:** `CHANGE-CAUSE` sütunu, Deployment'taki `kubernetes.io/change-cause` annotation'ından gelir. Her değişiklikten sonra `oc annotate deployment/notes-api kubernetes.io/change-cause="APP_VERSION=v2" --overwrite` yazarsanız geçmiş okunabilir hale gelir (M04).
 
@@ -873,7 +905,16 @@ oc set route-backends notes --equal
 - `--adjust SERVİS=+40%`: Tek bir Service'in ağırlığını görece değiştirir.
 - `--equal`: Bütün ağırlıkları 100 yapar (eşit dağılım); `--zero` hepsini 0 yapar (bütün istekler 503).
 
-**Yük dengeleme ve çerezler.** Router, TLS passthrough dışındaki Route'larda varsayılan olarak `random` algoritmasıyla bir arka uç seçer ve tarayıcıyı aynı Pod'a götürmek için bir **çerez** (cookie) bırakır (oturum yapışkanlığı, M05). `curl` çerez saklamadığı için her istekte yeniden seçim yapılır ve ağırlıklara yakın bir dağılım görürsünüz; tarayıcı ise çerez yüzünden hep aynı sürümde kalabilir. Belgeler, ağırlıklı dağılımı daha düzenli görmek için `oc annotate route/AD haproxy.router.openshift.io/balance=roundrobin` önerir; çerezleri kapatmak için `haproxy.router.openshift.io/disable_cookies=true` annotation'ı vardır.
+**Yük dengeleme ve çerezler.** Router'ın bir isteği hangi Pod'a göndereceğini seçme yöntemine **yük dengeleme algoritması** (load balancing algorithm) denir ve Route'a `haproxy.router.openshift.io/balance` annotation'ıyla açıkça verilebilir. Annotation yoksa:
+
+| Route'un durumu | Varsayılan algoritma |
+|---|---|
+| Tek hedefli Route (yalnızca `spec.to`) veya yalnızca biri etkin olan ağırlıklı Route | `random` (passthrough'ta `source`); cluster yöneticisi router genelinde başka bir varsayılan ayarlamış olabilir |
+| **Birden çok etkin hedefli** Route (ağırlığı 0'dan büyük **ve** hazır uç noktası olan en az iki Service) | `roundrobin` (passthrough dahil) |
+
+Belgeler (`nw-route-specific-annotations.adoc`) passthrough dışı Route'lar için varsayılanı yalnızca `random` olarak verir; ancak 4.22 router'ının yapılandırma şablonu (`openshift/router` `release-4.22`, `haproxy-config.template`), annotation yoksa ve Route'un birden çok etkin hedefi varsa `roundrobin` yazar. Yani `oc set route-backends` ile iki sürüme trafik böldüğünüzde router zaten **ağırlıklı roundrobin** kullanır; belgelerin ağırlıklı dağılım için önerdiği `balance=roundrobin` annotation'ı bu durumda dağılımı değiştirmez.
+
+Router ayrıca tarayıcıyı aynı Pod'a götürmek için bir **çerez** (cookie) bırakır (oturum yapışkanlığı, M05). `curl` çerez saklamadığı için her istekte yeniden seçim yapılır ve ağırlıklara yakın bir dağılım görürsünüz; tarayıcı ise çerez yüzünden hep aynı sürümde kalabilir. Çerezleri kapatmak için `haproxy.router.openshift.io/disable_cookies=true` annotation'ı vardır. `balance=source` ise aynı istemci IP'sini hep aynı arka uca götürür; tek makineden çalışan bir `curl` döngüsü bu durumda hep aynı sürümü görür.
 
 > **Not:** `oc set route-backends` Deployment'ları ölçeklemez. Trafiğin %90'ını alacak sürümün yeterli kopyası olduğundan emin olun.
 
@@ -950,14 +991,15 @@ flowchart LR
 
 | Konu | Beklenen | Durum |
 |---|---|---|
-| S2I build | Çalışır; `compute-build` kotası (istek 3 CPU / 14 GiB, şablona göre) | Doğrulanmalı (kota değerleri ve eşzamanlı build sınırı) |
+| S2I build | Çalışır; `compute-build` kotası (istek 3 CPU / 14 GiB, limit 20 CPU / 14 GiB; şablonda eşzamanlı build **sayısı** sınırı yok, kota kaynak bazlı) | Şablondan (`ns_dev.yaml`); canlı kota değerleri doğrulanmalı |
 | Docker stratejili build | Bilinmiyor | Doğrulanmalı |
 | `openshift/python:3.12-ubi9` builder ImageStreamTag | Bulunması beklenir | Doğrulanmalı (`oc get istag python:3.12-ubi9 -n openshift`) |
 | Route sayısı | En fazla 30 (şablondaki nesne kotası) | M06 5.8.2 |
 | Özel host adı (`--hostname`) | Kısıtlanmış olabilir | Doğrulanmalı |
 | Passthrough ve re-encrypt Route | İzinli olması beklenir | Doğrulanmalı |
 | Service serving certificate annotation'ı | Çalışması beklenir | Doğrulanmalı |
-| NetworkPolicy oluşturma (`edit` + `rbac-edit`) | Bilinmiyor | Doğrulanmalı (`oc auth can-i create networkpolicies`) |
+| NetworkPolicy oluşturma (`edit` + `rbac-edit`) | RBAC'a göre izinli (`edit` rolü NetworkPolicy yazma iznini içerir) | Sandbox'a özgü ek engel doğrulanmalı (`oc auth can-i create networkpolicies`) |
+| GitHub webhook | API sunucusu internetten erişilebilir; ama `system:unauthenticated` → `system:webhook` bağlaması gerekir (5.7.5) | Bağlamanın Sandbox'ta oluşturulabilmesi doğrulanmalı |
 | Route'un erişilebilirliği | **İnternetten herkes erişebilir** | Bölüm 9 uyarısı |
 | 12 saatlik boşta bekletme | Pod'lar durdurulur; Deployment `0/0` görünür | M06 |
 
@@ -1011,8 +1053,8 @@ Bu modüldeki lablar iki sürümde de aynı adımlarla yapılır. Kullanılan AP
 - **TLS varsayılan olsun:** Kullanıcıya açık her Route en az `edge` + `Redirect` olmalıdır. Güvensiz (HTTP) Route yalnızca denemelik.
 - **Root olmayan image:** Image'ı OpenShift'in güvenlik varsayılanına göre hazırlayın (5.2); SCC gevşetmeyi çözüm olarak kullanmayın.
 - **Build loglarında sır yok:** Build loglarını herkes okuyabilir (projede `view` yetkisi olan herkes). `--build-env` ile parola vermeyin; S2I build'lerine gereken sırlar için build Secret'ları kullanılır (M08). Uygulamanın kendisi de açılışta yapılandırmasını loglarken parolaları gizlemelidir (`notes-api` veritabanı adresini parolasız yazar).
-- **BuildConfig'teki webhook sırları:** `oc new-app`'in oluşturduğu BuildConfig webhook gizli değerlerini içerir (5.7.4); YAML'ı paylaşmayın.
-- **NetworkPolicy:** Projenize başka projelerden erişilmesini istemiyorsanız `allow-same-namespace` + `allow-from-openshift-ingress` düzenini kullanın (5.4.7); ayrıntılı tasarım M14.
+- **BuildConfig'teki webhook sırları:** `oc new-app`'in oluşturduğu BuildConfig webhook gizli değerlerini içerir (5.7.4); YAML'ı paylaşmayın. Sızarsa `--remove` ile kaldırıp yeniden ekleyin (5.7.4 Uyarı). Kalıcı düzende gizli değeri bir Secret'ta (`WebHookSecretKey` anahtarı) tutup BuildConfig'te `secretReference` ile başvurun (`builds-webhook-triggers.adoc`).
+- **NetworkPolicy:** Projenize başka projelerden erişilmesini istemiyorsanız `allow-same-namespace` + `allow-from-openshift-ingress` düzenini kullanın (5.4.7). `allow-from-openshift-ingress`'te router projesi (`policy-group.network.openshift.io/ingress`) **ve** host ağı (`policy-group.network.openshift.io/host-network`) seçicilerini birlikte yazın: router HostNetwork ile çalışıyorsa (OpenShift Local, bare metal) yalnızca birincisi Route'u bozar (LAB-07-02 Ek-2). Ayrıntılı tasarım M14.
 
 ### Performans
 
@@ -1046,7 +1088,8 @@ Aynı akışın otomatik karşılığı ileride şöyle kurulur: Git'e her push'
 | Pod `CrashLoopBackOff`, logda `Permission denied` | Image root varsayıyor (port <1024 veya root'a ait dizine yazma) | `oc logs --previous POD` | OpenShift'e hazır image kullanın (5.2); SCC gevşetmeyin |
 | Route "Application is not available" sayfası (503) | Hazır Pod yok; Service seçicisi eşleşmiyor; Route yanlış Service'e gidiyor | `oc get pods`; `oc get endpointslices -l kubernetes.io/service-name=AD`; `oc describe route AD` | Pod'u ayağa kaldırın; seçici/etiket ve Route hedefini düzeltin |
 | Pod `Running` ama Route 503 veya 502 | Service `targetPort` container portuyla uyuşmuyor; uygulama yanlış portu dinliyor; readiness başarısız | `oc get svc AD -o yaml`; `oc exec m07-client -- curl -s http://AD:PORT/` | Portu düzeltin; readiness probe yolunu kontrol edin |
-| Edge Route'ta HTTP isteği yanıtsız | `insecureEdgeTerminationPolicy` `None` | `oc get route AD -o jsonpath='{.spec.tls}'` | `https://` kullanın veya `Redirect` ayarlayın |
+| Edge Route'ta HTTP isteği 503 "Application is not available" | `insecureEdgeTerminationPolicy` `None`: HTTP isteği Route'a eşlenmez | `oc get route AD -o jsonpath='{.spec.tls}'` | `https://` kullanın veya `Redirect` ayarlayın |
+| NetworkPolicy ekledikten sonra Route 503/zaman aşımı | Router HostNetwork ile çalışıyor; politika yalnızca `ingress` etiketini seçiyor | `oc get networkpolicy -o yaml`; `oc get ingresscontroller default -n openshift-ingress-operator -o jsonpath='{.status.endpointPublishingStrategy.type}'` (yönetici) | `policy-group.network.openshift.io/host-network` seçicisini ekleyin (5.4.7) |
 | Edge Route'u TLS konuşan Pod'a açınca 502/503 | Pod HTTPS bekliyor, router HTTP gönderiyor | `oc describe route`; Service portu | Re-encrypt veya passthrough kullanın |
 | Passthrough'da tarayıcı sertifika uyarısı | Pod sertifikası Route host adı için değil | `openssl s_client … \| openssl x509 -noout -subject` | Beklenen (lab); gerçekte Route adına sertifika |
 | `oc rollout status` bitmiyor ("Waiting for deployment … rollout to finish: 1 old replicas are pending termination") | Yeni Pod'lar hazır olmuyor (`CrashLoopBackOff`, readiness, `ImagePullBackOff`, kota) | `oc get pods`; `oc describe pod`; `oc logs --previous` | Nedeni düzeltin veya `oc rollout undo deployment/AD` |
@@ -1119,7 +1162,8 @@ Doğrulama tarihi: **2026-12-08**. docs.redhat.com otomatik erişimde HTTP 403 d
 - Rolling ve Recreate stratejileri (`maxSurge`/`maxUnavailable` varsayılanları %25, ne zaman Recreate): `modules/deployments-rolling-strategy.adoc`, `modules/deployments-recreate-strategy.adoc`
 - Geri dönüş: `modules/deployments-rolling-back.adoc`; ölçekleme: `modules/deployments-scaling-manually.adoc`
 - Mavi-yeşil, kanarya, A/B: `modules/deployments-blue-green.adoc`, `modules/deployments-canary-deployments.adoc`, `modules/deployments-ab-testing-lb.adoc`
-- `oc set route-backends` (ağırlıklar, `--adjust`, `--equal`, `--zero`, `roundrobin` önerisi, varsayılan `random`/`source`): `modules/deployments-ab-testing-lb-cli.adoc` (5.0 ile aynı)
+- `oc set route-backends` (ağırlıklar, `--adjust`, `--equal`, `--zero`, `roundrobin` önerisi, belgelenen varsayılan `random`/`source`): `modules/deployments-ab-testing-lb-cli.adoc` (5.0 ile aynı)
+- Birden çok etkin hedefli Route'ta annotation yoksa `roundrobin` yazılması: <https://github.com/openshift/router/blob/release-4.22/images/router/haproxy/conf/haproxy-config.template> (`balance` satırı, `ActiveServiceUnits`); etkin hedef hesabı (yalnızca uç noktası olan ve ağırlığı 0'dan büyük Service'ler): <https://github.com/openshift/router/blob/release-4.22/pkg/router/template/router.go> (`calculateServiceWeights`)
 - `oc rollout` alt komutları: <https://github.com/openshift/oc/blob/release-4.22/pkg/cli/rollout/rollout.go>
 - `oc set probe` bayrakları: <https://github.com/openshift/oc/blob/release-4.22/pkg/cli/set/probe.go> (5.0 ile aynı)
 
@@ -1143,6 +1187,7 @@ Doğrulama tarihi: **2026-12-08**. docs.redhat.com otomatik erişimde HTTP 403 d
 - Politika toplanabilirliği, `allow-from-router` örneği, `policy-group.network.openshift.io/ingress` etiketi, 4.22'de sistem projelerindeki varsayılan politikalar: `modules/nw-networkpolicy-about.adoc`
 - Çok kiracılı düzen (`allow-from-openshift-ingress`, `allow-same-namespace`, `allow-from-openshift-monitoring`): `modules/nw-networkpolicy-multitenant-isolation.adoc`; görüntüleme: `modules/nw-networkpolicy-view-cli.adoc`
 - Host ağı trafiği için `openshift-host-network` namespace'i ve `policy-group.network.openshift.io/host-network` etiketi: <https://github.com/openshift/cluster-network-operator/blob/release-4.22/bindata/network/ovn-kubernetes/common/openshift-host-network-ns.yaml>
+- Platform `None`'da router'ın varsayılan yayınlama stratejisinin HostNetwork olması: <https://github.com/openshift/cluster-ingress-operator/blob/release-4.22/pkg/operator/controller/ingress/controller.go> (`computeEffectivePublishingStrategy`); Ingress Operator canary politikasının iki seçicisi: <https://github.com/openshift/cluster-ingress-operator/blob/release-4.22/pkg/manifests/assets/canary/networkpolicy-allow.yaml>; OpenShift Local kurulumunun `platform: none` olması: <https://github.com/crc-org/snc/blob/master/install-config.yaml>
 - Sandbox projesindeki hazır politikalar: <https://github.com/codeready-toolchain/host-operator/blob/master/deploy/templates/nstemplatetiers/base1ns/ns_dev.yaml>
 
 **Build ve ImageStream**
@@ -1152,7 +1197,7 @@ Doğrulama tarihi: **2026-12-08**. docs.redhat.com otomatik erişimde HTTP 403 d
 - `Route`, `BuildConfig`, `Build` ve `ImageStream`'in `all` kategorisinde olması (`oc get/delete all` kapsamı): <https://github.com/openshift/openshift-apiserver/blob/release-4.22/pkg/route/apiserver/registry/route/etcd/etcd.go> ve `pkg/build/…`, `pkg/image/…` altındaki aynı adlı dosyalar
 - Docker stratejisinde `dockerfilePath`: `modules/builds-strategy-dockerfile-path.adoc`
 - `oc new-build --strategy=docker`'ın yalnızca `Dockerfile` adını tanıması: <https://github.com/openshift/oc/blob/release-4.22/pkg/helpers/newapp/dockerfile/finder.go>, `pkg/helpers/newapp/cmd/resolve.go` ("No Dockerfile was found" hatası)
-- S2I ve build stratejileri: `modules/builds-source-to-image.adoc`, `modules/builds-strategy-s2i-build.adoc`; build başlatma: `modules/builds-basic-start-build.adoc`; webhook: `modules/builds-webhook-triggers.adoc`
+- S2I ve build stratejileri: `modules/builds-source-to-image.adoc`, `modules/builds-strategy-s2i-build.adoc`; build başlatma: `modules/builds-basic-start-build.adoc`; webhook: `modules/builds-webhook-triggers.adoc`, GitHub webhook ön koşulları (`system:unauthenticated` → `system:webhook`, `application/json`): `modules/builds-using-github-webhooks.adoc`; `oc set triggers --from-github`'ın mevcut tetikleyiciye ekleme yapması, `--remove` ile kaldırması: <https://github.com/openshift/oc/blob/release-4.22/pkg/cli/set/triggers.go>
 - `oc start-build` bayrakları (`--follow`, `--wait`, `--commit`): <https://github.com/openshift/oc/blob/release-4.22/pkg/cli/startbuild/startbuild.go>
 - Deployment'ta image tetikleyicisi (annotation biçimi, `oc set triggers`): `modules/images-triggering-updates-imagestream-changes-kubernetes-about.adoc`, `modules/images-triggering-updates-imagestream-changes-kubernetes-cli.adoc` (5.0 ile aynı); `--manual`'ın `spec.paused`'u değiştirmesi: <https://github.com/openshift/oc/blob/release-4.22/pkg/cli/set/triggers.go>
 - ImageStream kullanımı, etiketleme, içe aktarma: `modules/images-imagestream-use.adoc`, `modules/images-tag.adoc`, `modules/images-imagestream-import.adoc`; `oc tag` ve `oc import-image` örnekleri: <https://github.com/openshift/oc/blob/release-4.22/pkg/cli/tag/tag.go>, <https://github.com/openshift/oc/blob/release-4.22/pkg/cli/importimage/importimage.go>
@@ -1161,7 +1206,7 @@ Doğrulama tarihi: **2026-12-08**. docs.redhat.com otomatik erişimde HTTP 403 d
 **Test image'ı ve örnek uygulamalar**
 
 - `agnhost netexec` (`--http-port`, `--tls-cert-file`, `--tls-private-key-file`, `/hostname`), sürüm 2.68.0: <https://github.com/kubernetes/kubernetes/blob/master/test/images/agnhost/netexec/netexec.go>, `test/images/agnhost/VERSION`
-- `applications/hello-web/README.md`, `applications/notes-app/api/` (bu repo)
+- `applications/hello-web/README.md`, `applications/notes-app/api/` (bu repo); kurs image'ı `ghcr.io/hakanbayraktar/hello-web:v3`, `applications/hello-web/Containerfile.v3`'ten `.github/workflows/publish-hello-web.yml` ile build edilir (`linux/amd64`, `linux/arm64`)
 - `curl --connect-to` (boş alanların "her ad / her port" anlamı): <https://curl.se/docs/manpage.html#--connect-to>
 - `oc set route-backends`'in bayraksız kullanımda hedef listesini yeniden yazması ve `--adjust` hesabı: <https://github.com/openshift/oc/blob/release-4.22/pkg/cli/set/routebackends.go>
 - BuildConfig build geçmişi varsayılanları (son 5 başarılı / 5 başarısız): <https://github.com/openshift/api/blob/release-4.22/build/v1/types.go>
@@ -1175,7 +1220,7 @@ Doğrulama tarihi: **2026-12-08**. docs.redhat.com otomatik erişimde HTTP 403 d
 
 - [ ] LAB-07-01…07, ENV-01'de (GCP RHEL 10.3 VM, OpenShift Local 2.64.0 / OpenShift 4.22.14 veya 2.65.0 / 5.0.0) sahibi tarafından çalıştırıldı; gerçek çıktılar temizlenerek `evidence/` altına kaydedildi
 - [ ] Aynı lablar ENV-00'da denendi; Sandbox'ta build, passthrough/re-encrypt, service serving certificate, özel host adı ve NetworkPolicy yetkisi sonuçları `field-notes.md`'ye yazıldı
-- [ ] `hello-web:v3` için herkese açık bir kurs image adresi belirlendi (veya Yol B kalıcı yol olarak kabul edildi)
+- [x] `hello-web:v3` için herkese açık kurs image adresi belirlendi: `ghcr.io/hakanbayraktar/hello-web:v3` (anonim manifest isteği `200`, 2026-12-08); Sandbox ve OpenShift Local'dan çekilmesi canlı provada doğrulanacak
 - [ ] "Doğrulanmalı" maddeleri (`instructor/field-notes.md` listesi) kapatıldı
 - [ ] Slayt taslağı, quiz ve hızlı not sayfası üretildi
 - [ ] Teknik inceleme ve dil incelemesi yapıldı

@@ -461,3 +461,14 @@ notes_app:
   verified_date: "2026-12-08"
   status: "STATICALLY_VALIDATED (unit tests; not built or deployed on a cluster)"
   used_by: [M07, M08, CAP-01]
+
+# --- course image: hello-web v3 (published by .github/workflows/publish-hello-web.yml) ---
+hello_web_course_image:
+  image: "ghcr.io/hakanbayraktar/hello-web:v3"
+  source: "applications/hello-web/Containerfile.v3"
+  arch: [amd64, arm64]
+  public: true
+  tag_check: "anonymous token + HEAD /v2/hakanbayraktar/hello-web/manifests/v3 on ghcr.io returned 200; index lists linux/amd64 and linux/arm64 (2026-12-08)"
+  first_build: "GitHub Actions run 48129058027 (success, 2026-12-08)"
+  verified_date: "2026-12-08"
+  used_by: [M07, LAB-07-01]

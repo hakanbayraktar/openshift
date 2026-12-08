@@ -34,7 +34,7 @@ Modül planı **teori 3 saat (180 dk) + lab 4 saat (240 dk)** öngörür. Lablar
 | 0:00 | 10 dk | Açılış: kaynak → build → image → Deployment → Service → Route zinciri; ENV-00/ENV-01 farkı (README 1, 3) | — | S1 | "M06'da katalogdan bir uygulama açtınız; bugün her halkayı kendiniz kuracaksınız." |
 | 0:10 | 22 dk | Workload'lar, Deployment'a OpenShift gözüyle bakmak, `DeploymentConfig` notu, rastgele UID ve `restricted-v2`, Service, hazır image'dan dağıtım (5.1, 5.2, 5.3, 5.6) | — | S1 | **Atlanamaz:** "Image'ı düzeltin, yetki yükseltmeyin." |
 | 0:32 | 8 dk | **Demo D1** — `oc create deployment` ↔ `oc new-app`; root isteyen nginx'in `CrashLoopBackOff`'u; UID kanıtı | `D1` | S1 | Root image hatasını bilerek yaşatın. |
-| 0:40 | 35 dk | Hazır image'dan dağıtım ve Service | `LAB-07-01` | S1 | Yol A/A'/B seçimini başta netleştirin (bölüm 6.1). |
+| 0:40 | 35 dk | Hazır image'dan dağıtım ve Service | `LAB-07-01` | S1 | Sınıfı Yol A' (kurs image'ı `ghcr.io/hakanbayraktar/hello-web:v3`) ile başlatın; Yol B yedektir (bölüm 6.1). |
 | 1:15 | 10 dk | Mola | — | — | — |
 | 1:25 | 24 dk | Router, host adı ve joker DNS, Route oluşturma ve YAML alanları, Ingress ilişkisi, istek yolu, NetworkPolicy okuma (5.4) | — | S2 | **Atlanamaz:** Route bir Service'e işaret eder; 503 router'ındır. |
 | 1:49 | 6 dk | **Demo D2** — Route, istek yolu ve 503 | `D2` | S2 | — |
@@ -166,7 +166,8 @@ Ayrıntılı komutlar ve konuşma metni: `demo-script.md`.
 | LAB-07-03 | "Passthrough'da router hangi bilgiyle doğru Pod'u buluyor?" | TLS el sıkışmasındaki SNI alanındaki host adıyla. |
 | LAB-07-04 | "`v1` etiketi `latest`'ten farklı olarak neden değişmedi?" | `oc tag` o anki digest'i kopyalar; `v1` build çıktısı değildir, yalnızca `latest` güncellenir. |
 | LAB-07-05 | "Kopya sayısı 1 olsaydı Adım 4'te kullanıcılar etkilenir miydi?" | Hayır: `maxUnavailable` = floor(0,25) = 0, `maxSurge` = ceil(0,25) = 1; eski Pod yeni Pod hazır olana kadar kalır. Probe yoksa sorunsuz yayında bile kısa hatalar görülebilirdi. |
-| LAB-07-05 | "Undo sonrası revizyon numarası neden 4 değil de 6?" | Geri dönüş yeni bir revizyondur; dönülen eski revizyon en yüksek numaraya taşınır. |
+| LAB-07-05 | "Undo sonrası `v2` neden eski numarasında kalmadı da yeni bir numara aldı?" | Geri dönüş yeni bir revizyondur; dönülen eski revizyon en yüksek numaraya taşınır ve eski numarası listeden kalkar. Sabit numara beklemeyin: `oc new-app`'in yer tutucu revizyonu (revizyon 1) ve LAB-07-04'teki build sayısı numaraları kaydırır. |
+| LAB-07-05 | "Revizyon 1 neden hiç Pod üretmedi?" | `oc new-app`, tetikleyicili container'ın image alanına yer tutucu olarak tek boşluk (`" "`) yazar; Deployment denetleyicisi bu şablonla revizyon 1'i açar ama boşluklu image ile Pod oluşturulamaz. Gerçek image'ı tetikleyici yazınca revizyon 2 oluşur (`oc` `app.go`). |
 | LAB-07-06 | "Recreate kesintisini kısaltmak için ne yapabilirsiniz?" | Açılış süresini kısaltmak, image'ı node'lara önceden çekmek, hazır olma kontrolünü sıkılaştırmak; gerçekten gerekmiyorsa RollingUpdate seçmek. |
 | LAB-07-06 | "Mavi-yeşilde veritabanı şeması değişiyorsa ne olur?" | Geri dönüş zorlaşır; şema değişiklikleri geriye uyumlu (genişlet-daralt) yapılmalı. |
 | LAB-07-07 | "`v3`'ü %10 yerine %1 ile deneseydik hatayı 100 istekle görebilir miydik?" | Büyük olasılıkla hayır (beklenen ~1 hatalı istek); düşük paylarda daha uzun gözlem ve daha çok istek gerekir. |
@@ -187,7 +188,7 @@ Ayrıntılı komutlar ve konuşma metni: `demo-script.md`.
 | Build bitmeden Route'u denemek / `oc tag` çalıştırmak | 503; `oc tag` → `not found` | `oc get builds` → `Complete` kontrolü. |
 | `rollout undo`'nun tag'i değil şablonu geri aldığını kaçırmak | Undo sonrası "image neden değişmedi / neden geri değişti" | 5.9.2 ve `LAB-07-05` Challenge 1. |
 | Kotaya takılan build veya ölçekleme (ENV-00) | Build `Pending`, `exceeded quota` | `oc describe quota`; önceki labların temizliği; build Pod'larını silmek. |
-| `oc get bc -o yaml` çıktısını sohbete/rapora yapıştırmak | Webhook sırrı açığa çıkar | Hemen uyarın; sır sızdıysa BuildConfig'i silip yeniden oluşturun veya `oc set triggers bc/AD --from-github` ile yeni sır üretin (doğrulanmalı). |
+| `oc get bc -o yaml` çıktısını sohbete/rapora yapıştırmak | Webhook sırrı açığa çıkar | Hemen uyarın. Sır sızdıysa eski tetikleyiciyi **kaldırıp** yenisini ekleyin: önce `oc set triggers bc/AD --from-github --remove`, sonra `oc set triggers bc/AD --from-github`. Yalnızca `--from-github` çalıştırmak mevcut tetikleyicinin yanına **ek** bir tetikleyici ekler ve sızan sır geçerli kalır (`oc` `release-4.22`, `pkg/cli/set/triggers.go`). Generic webhook sırrı da sızdıysa aynısını `--from-webhook` ile yapın. Kalıcı çözüm: sırrı bir Secret'ta (`WebHookSecretKey` anahtarı) tutup BuildConfig'te `secretReference` ile başvurmak; sızınca yalnızca Secret'ı değiştirirsiniz (`builds-webhook-triggers.adoc`). |
 | `oc set triggers deployment/AD --manual` (`--from-image` olmadan) | Deployment duraklar, değişiklikler uygulanmaz | `oc rollout resume deployment/AD`; 5.8.4 Uyarı 2. |
 | ENV-01'de yeni Route host'u için `CURL_OPTS`'u güncellememek (`LAB-07-02`) | `Could not resolve host` | `LAB-07-03`'ten itibaren `--connect-to ::127.0.0.1:` kullanılıyor; `LAB-07-02`'de Adım 4'teki yeniden tanımlamayı gösterin. |
 | İkinci terminalde değişkenleri tanımlamamak | Döngüde boş adres veya `000` | Döngü bloklarının ilk satırları. |
@@ -200,10 +201,10 @@ Ayrıntılı komutlar ve konuşma metni: `demo-script.md`.
 
 ### 6.1 Bir hafta önce
 
-- [ ] **`hello-web` image'ı:** `LAB-07-01` Yol A, öğrencinin kendi registry hesabına push ettiği `hello-web:v3` image'ını kullanır (M03). Yol A' (herkese açık kurs image'ı) **henüz yayımlanmadı — sahip onayı gerekir**: kurs adına bir registry'ye image göndermek dış servise yazma işlemidir ve ancak sahibin açık onayıyla yapılır. Bu yüzden çalışan varsayılan yol Yol B'dir (`registry.access.redhat.com/ubi10/httpd-24:10.3`); sınıfa baştan Yol B'yi söyleyin. Bir kurs adresi ileride yayımlanırsa ders öncesi `podman pull` ile anonim çekilebildiğini kontrol edin.
+- [ ] **`hello-web` image'ı:** Sınıfta önerilen yol **Yol A'**: herkese açık kurs image'ı `ghcr.io/hakanbayraktar/hello-web:v3` (`APP_IMAGE=ghcr.io/hakanbayraktar/hello-web:v3`). Image, kurs reposundaki `applications/hello-web/Containerfile.v3`'ten `.github/workflows/publish-hello-web.yml` ile `linux/amd64` ve `linux/arm64` için build edilir; yalnızca `v3` etiketi vardır; anonim manifest isteği 2026-12-08'de `200` döndü. Ders öncesi kendi makinenizde `podman pull ghcr.io/hakanbayraktar/hello-web:v3` ile anonim çekilebildiğini, Sandbox'ta ve ENV-01'de bir kez `oc create deployment` ile çalıştığını kontrol edin. Yol A (öğrencinin kendi quay.io deposu) evde çalışanlar içindir. Sınıf ağı veya cluster `ghcr.io`'ya erişemiyorsa herkesi **Yol B**'ye alın (`registry.access.redhat.com/ubi10/httpd-24:10.3`; kurs image'ı gerektirmez).
 - [ ] **Ön kontrol betiği:** `bash scripts/m07/preflight.sh` (kurs reposunun kökünden; salt okunur) oturumu, proje oluşturma yetkisini, `python:3.12-ubi9` builder etiketini, Git deposuna erişimi ve lab image'larının registry'de bulunduğunu tek seferde denetler. Sandbox ve ENV-01 için ayrı ayrı çalıştırıp sonucu `field-notes.md`'ye yazın.
 - [ ] **Builder etiketi:** Sandbox'ta ve ENV-01'de `oc get istag python:3.12-ubi9 -n openshift`. Yoksa öğrencilere yedek builder komutunu (`registry.access.redhat.com/ubi9/python-312:9.9~…`) baştan verin.
-- [ ] **Git erişimi:** `https://github.com/hakanbayraktar/openshift` herkese açık mı ve `applications/notes-app/api` dizini güncel mi? Kurs dalında son commit'in build edildiğini bir kez görün.
+- [ ] **Git erişimi:** `https://github.com/hakanbayraktar/openshift` herkese açık mı ve `applications/notes-app/api` dizini güncel mi? Kurs dalında son commit'in build edildiğini bir kez görün. Repoyu klonlayamayan öğrenciler lab dosyalarını `M07_FILES=https://raw.githubusercontent.com/hakanbayraktar/openshift/main/modules/M07-application-deployment/labs/files` adresinden okur; bu adres yalnızca dosyalar `main` dalına gönderildikten sonra çalışır: `curl -sI "$M07_FILES/lab-07-02/allow-from-openshift-ingress.yaml" | head -n 1` → `HTTP/2 200`.
 - [ ] **Sandbox provası:** `LAB-07-03`'ü (serving certificate annotation'ı, passthrough, re-encrypt) ve `LAB-07-02` Ek-1'deki `oc auth can-i create networkpolicies`'i Sandbox'ta deneyin; sonucu `field-notes.md`'ye ve gerekirse sınıf duyurusuna yazın.
 - [ ] **Build süresi:** `LAB-07-04`'ü bir kez baştan sona yapın; ilk ve ikinci build sürelerini not edin. Sandbox'ta iki build'in aynı anda kotaya sığıp sığmadığını kontrol edin (`LAB-07-07`).
 - [ ] **ENV-01 öğrencileri:** GCP VM kılavuzunu tamamlamış olmalı; `crc start` çalışıyor, SOCKS tüneli (G.5) kurulu.
@@ -212,7 +213,7 @@ Ayrıntılı komutlar ve konuşma metni: `demo-script.md`.
 
 - [ ] Demo ortamınızda (ENV-01 önerilir) `m07-demo` projesini açın ve D4 için `notes-api`'yi bir kez build edin (builder image'ı önbelleğe girer). Demo günü projeyi silip D4'te yeniden oluşturabilir veya hazır build'i gösterebilirsiniz (`demo-script.md`, "Demodan önce").
 - [ ] `agnhost:2.67.0` ve `2.68.0` image'larını demo cluster'ında bir kez çekin (D5).
-- [ ] D2 için `LAB-07-02` Ek-2 politikalarını demo ortamında deneyin; router'ın politikalarla çalıştığını doğrulayın (host network kipi doğrulanmadı).
+- [ ] D2 için `LAB-07-02` Ek-2 politikalarını demo ortamında deneyin; Route'un politikalarla `200` verdiğini doğrulayın. OpenShift Local `platform: none` ile kurulduğu için router HostNetwork kipindedir; bu yüzden `allow-from-openshift-ingress` politikasında `policy-group.network.openshift.io/host-network` seçicisi de bulunmalıdır (README 5.4.7). Yalnızca `ingress` seçicili politika bu ortamda Route'u bozar.
 - [ ] Sandbox hesabınızda eski M06 uygulamalarını silin (kota).
 
 ### 6.3 Ders günü, başlamadan önce (15–20 dk önce)
@@ -244,7 +245,7 @@ Bu modülde paylaşımlı cluster yoktur; her öğrenci kendi Sandbox'ında ve/v
 ```bash
 oc whoami
 oc project -q
-oc delete all -l 'app in (hello-web,hello-app,m07-client,root-nginx,broken-web,tls-app,notes-blue,notes-green,notes-api-v3)'
+oc delete all -l 'app in (hello-web,hello-app,m07-client,root-nginx,root-free-web,broken-web,preview,tls-app,notes-blue,notes-green,notes-api-v3)'
 oc delete deployment,service,buildconfig,imagestream -l 'app in (notes-api,notes-api-v2,notes-api-docker)'
 oc delete route notes-api --ignore-not-found
 oc delete secret tls-app-cert --ignore-not-found

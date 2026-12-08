@@ -94,7 +94,7 @@ oc get pods -l deployment=notes-api -o wide
 - `oc scale --replicas=2`: Kopya sayısını 2 yapar. Yayın sırasında en az bir kopyanın çalışmaya devam etmesi için gereklidir.
 - `oc set probe … --readiness --get-url=http://:8080/readyz`: Pod şablonuna bir hazır olma kontrolü (readiness probe) ekler. Kubelet her 2 saniyede bir (`--period-seconds=2`) Pod'un kendi IP'sinde `8080/readyz` adresini ister; `200` dönene kadar Pod "hazır" sayılmaz ve Service'e eklenmez. Bu, kesintisiz yayının ön koşuludur (ders notu 5.10.1; probe'lar M08'de ayrıntılı).
 - `oc annotate … kubernetes.io/change-cause=…`: Bu değişikliğin nedenini kaydeder; `oc rollout history`'nin `CHANGE-CAUSE` sütununda görünür.
-- `-l deployment=notes-api`: `oc new-app`'in Pod'lara koyduğu etiket (doğrulanmalı). Pod listesi boş gelirse bu labın her yerinde `-l app=notes-api` kullanın.
+- `-l deployment=notes-api`: `oc new-app`, Deployment'ın Pod seçicisine ve Pod şablonuna `deployment=<ad>` etiketini koyar (`openshift/oc` `release-4.22`, `pkg/helpers/newapp/app/app.go`); bu etiket yalnızca bu Deployment'ın Pod'larını seçer. Deployment'ı başka bir yolla oluşturduysanız ve liste boş gelirse bu labın her yerinde `-l app=notes-api` kullanın.
 
 **Örnek çıktı (`oc get pods`):**
 
@@ -201,16 +201,18 @@ deployment.apps/notes-api
 REVISION  CHANGE-CAUSE
 1         <none>
 2         <none>
-3         readiness probe /readyz
-4         APP_VERSION=v2
+3         <none>
+4         readiness probe /readyz
+5         APP_VERSION=v2
 NAME                   DESIRED   CURRENT   READY   AGE
 notes-api-5d7c8f9b6c   2         2         2       1m
+notes-api-5f6b7c8d9    0         0         0       35m
 notes-api-6f8b9c7d4b   0         0         0       6m
-notes-api-7c9d5b8f6d   0         0         0       20m
+notes-api-7c9d5b8f6d   0         0         0       32m
 notes-api-84c6d9f7b5   0         0         0       14m
 ```
 
-Revizyon numaraları LAB-07-04'te kaç build yaptığınıza göre sizde farklı olabilir.
+Revizyon numaraları LAB-07-04'te kaç build yaptığınıza göre sizde farklı olabilir. Örnekte revizyon 1, `oc new-app`'in yer tutucu image'lı (`" "`) şablonudur ve hiç Pod üretmemiştir (LAB-07-04 Adım 7); 2 ve 3 iki build'in image'larıdır. Hızlı kurulumu kullandıysanız (tek build) numaralar bir eksik olur.
 
 **Doğrulama:** İkinci terminalde yalnızca `v2` ve `200`; geçmişte `APP_VERSION=v2` satırı.
 
@@ -280,13 +282,13 @@ oc describe pod <POD_ADI> | grep -A4 'Last State'
 **Örnek çıktı:**
 
 ```text
-FAULT_MODE=crash: exiting on purpose to simulate a broken release
+2026-12-08 10:46:31,402 ERROR notes_api: FAULT_MODE=crash: exiting on purpose to simulate a broken release
     Last State:     Terminated
       Reason:       Error
       Exit Code:    3
 ```
 
-Log satırının öncesinde gunicorn'un açılış satırları da görünebilir.
+Uygulama loglarını `ZAMAN DÜZEY KAYDEDİCİ: MESAJ` biçiminde yazar (`applications/notes-app/api/notes_api/app.py`, `configure_logging`); zaman damgası sizde farklıdır, önemli olan `ERROR notes_api:` önekinden sonraki metindir. Bu satırın öncesinde gunicorn'un açılış satırları da görünebilir.
 
 **Doğrulama:** Yeni Pod `CrashLoopBackOff`; logda neden yazıyor; ikinci terminalde kesinti yok.
 
@@ -315,12 +317,15 @@ deployment.apps/notes-api
 REVISION  CHANGE-CAUSE
 1         <none>
 2         <none>
-3         readiness probe /readyz
-5         APP_VERSION=v3 FAULT_MODE=crash
-6         APP_VERSION=v2
+3         <none>
+4         readiness probe /readyz
+6         APP_VERSION=v3 FAULT_MODE=crash
+7         APP_VERSION=v2
 ```
 
-`CHANGE-CAUSE` sütununda son satırda hangi metni gördüğünüzü not edin.
+Örnekte `v2` revizyonu 5 iken undo ile 7 numarayı aldı; 5 listeden kalktı. `oc rollout undo`, döndüğü ReplicaSet'in annotation'larını (`kubernetes.io/change-cause` dahil) Deployment'a kopyaladığı için son satırda `APP_VERSION=v2` yazar (kubectl `rollback.go`).
+
+`CHANGE-CAUSE` sütununda son satırda hangi metni gördüğünüzü not edin; beklenen `APP_VERSION=v2`'dir.
 
 **Doğrulama:** İki Pod `1/1 Running`; değişkenler `v2`'nin değerleri; ikinci terminalde baştan sona `200`.
 
@@ -362,14 +367,14 @@ oc scale deployment/notes-api --replicas=2
 | Ortam değişkenleri | `oc set env deployment/notes-api --list` | `APP_VERSION=v2`, `FAULT_MODE` yok |
 | Geçmiş | `oc rollout history deployment/notes-api` | `v2`, bozuk sürüm ve geri dönüş satırları |
 | Kesintisizlik | İkinci terminal | Yayın, bozuk sürüm ve geri dönüş boyunca yalnızca `200` |
-| Neden bulma | `oc logs <POD> --previous` (Adım 4) | `FAULT_MODE=crash: exiting on purpose …` |
+| Neden bulma | `oc logs <POD> --previous` (Adım 4) | `… ERROR notes_api: FAULT_MODE=crash: exiting on purpose …` |
 | Notlar | Defteriniz | Adım 3'teki "Düşünün" sorusunun yanıtı |
 
 ## Sık Karşılaşılan Hatalar
 
 | Belirti | Neden | Çözüm |
 |---|---|---|
-| `oc get pods -l deployment=notes-api` boş | Pod'larda bu etiket yok | `-l app=notes-api` kullanın; durumu `field-notes.md`'ye yazın |
+| `oc get pods -l deployment=notes-api` boş | Deployment `oc new-app` ile oluşturulmadı (Pod'larda bu etiket yok) veya yanlış projedesiniz | `oc project -q`; `-l app=notes-api` kullanın |
 | İkinci terminalde `curl: (6) Could not resolve host` veya boş `NOTES_HOST` | Değişkenler ikinci terminalde tanımlı değil veya yanlış projedesiniz | Adım 2'deki ilk iki satırı çalıştırın; `oc project -q` |
 | İkinci terminalde `000` | ENV-01'de `CURL_OPTS` eksik veya istek 2 saniyeyi aştı | ENV-01 `CURL_OPTS`'unu kullanın; Pod'ların durumuna bakın |
 | `v2` yayınında birkaç `503`/`000` | Readiness probe yok veya yanlış (Adım 1 atlandı) | `oc describe deployment notes-api \| grep -i readiness` |
@@ -397,12 +402,12 @@ oc scale deployment/notes-api --replicas=1
 
 ## Challenge
 
-1. **Farklı image'lı revizyona dönmek.** `oc rollout history deployment/notes-api` ile LAB-07-04'teki **ilk** build'in revizyonunu bulun (`--revision=N` ile şablona bakın: image digest'i şimdikinden farklı). `oc rollout undo deployment/notes-api --to-revision=N` yapın ve birkaç dakika boyunca `oc get deployment notes-api -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'` ile image alanını izleyin. Image eski digest'te kalıyor mu, yoksa tetikleyici onu `notes-api:latest`'e geri mi yazıyor? Kalıcı olarak eski image'da kalmak için ne yapmanız gerekir? Probe'a ve `APP_VERSION`'a ne oldu?
+1. **Farklı image'lı revizyona dönmek.** `oc rollout history deployment/notes-api` ile LAB-07-04'teki **ilk** build'in revizyonunu bulun. Numarayı tahmin etmeyin: her revizyonun image'ını `--revision=N` ile okuyun; aradığınız revizyonun image'ı bir digest'tir ve şimdikinden farklıdır. Revizyon 1'in image'ı boştur (`oc new-app`'in yer tutucusu, LAB-07-04 Adım 7); ona dönmek Pod üretmez. `oc rollout undo deployment/notes-api --to-revision=N` yapın ve birkaç dakika boyunca `oc get deployment notes-api -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'` ile image alanını izleyin. Image eski digest'te kalıyor mu, yoksa tetikleyici onu `notes-api:latest`'e geri mi yazıyor? Kalıcı olarak eski image'da kalmak için ne yapmanız gerekir? Probe'a ve `APP_VERSION`'a ne oldu?
 2. **Hesap.** `replicas: 10` ve varsayılan ayarlarla bir geçişte aynı anda en çok kaç Pod olur, en az kaçı hazır kalır? `maxSurge: 0, maxUnavailable: 0` neden geçersizdir?
 3. **Hazır olmayan sürüm.** Bu kez `FAULT_MODE=readiness` ile bir sürüm yayımlayın. Pod'lar hangi durumda (`STATUS`, `READY`)? `CrashLoopBackOff`'tan farkı nedir? Kullanıcılar etkilendi mi? Geri dönün.
 4. **Yeniden başlatma.** `oc rollout restart deployment/notes-api` ile bütün Pod'ları yeniden başlatın. Yeni revizyon oluştu mu? Şablonda ne değişti?
 
-**İpucu 1:** Ders notu 5.8.4 Uyarı; `oc set triggers deployment/notes-api --from-image=notes-api:latest -c notes-api --manual`. **İpucu 2:** Yuvarlama yönlerine dikkat. **İpucu 3:** `oc get pods` ve `oc describe pod` olayları; `oc get endpointslices`. **İpucu 4:** `oc rollout history --revision=N` ile son iki şablonu karşılaştırın; `kubectl.kubernetes.io/restartedAt`.
+**İpucu 1:** `for r in 1 2 3; do echo "rev $r"; oc rollout history deployment/notes-api --revision=$r | grep -i image; done`. Ders notu 5.8.4 Uyarı; `oc set triggers deployment/notes-api --from-image=notes-api:latest -c notes-api --manual`. **İpucu 2:** Yuvarlama yönlerine dikkat. **İpucu 3:** `oc get pods` ve `oc describe pod` olayları; `oc get endpointslices`. **İpucu 4:** `oc rollout history --revision=N` ile son iki şablonu karşılaştırın; `kubectl.kubernetes.io/restartedAt`.
 
 (Çözüm: `instructor/challenge-solutions.md`)
 
@@ -412,7 +417,7 @@ oc scale deployment/notes-api --replicas=1
 - **İki terminal düzeni:** Sınıfta ekranı ikiye bölün (sol: komutlar, sağ: döngü). Öğrencilerin de aynısını yapmasını isteyin; labın değeri döngüde "hiç kesinti olmadığını" görmektir.
 - **En çok takılınan yer:** İkinci terminalde değişkenleri tanımlamamak; Adım 4'te `oc rollout status`'un hata vermesini "lab bozuldu" sanmak. Önceden söyleyin: "Bu hata beklenen sonuçtur."
 - **Vurgulanacak noktalar:** (1) Ölçekleme revizyon değildir. (2) Readiness probe olmadan "kesintisiz" geçiş yoktur. (3) Deployment bozuk sürümde kendiliğinden geri dönmez; durur ve bekler. (4) Undo tüm şablonu geri alır. (5) Değişiklik nedenini (`change-cause`) yazma alışkanlığı.
-- **Sınıfa sorular:** "Kopya sayısı 1 olsaydı Adım 4'te kullanıcılar etkilenir miydi?" "Undo sonrası revizyon numarası neden 4 değil de 6?" Yanıtlar: `instructor/notes.md` bölüm 4 ve `instructor/challenge-solutions.md`.
+- **Sınıfa sorular:** "Kopya sayısı 1 olsaydı Adım 4'te kullanıcılar etkilenir miydi?" "Undo sonrası `v2` neden eski numarasında kalmadı da yeni bir numara aldı?" "Revizyon 1 neden hiç Pod üretmedi?" Yanıtlar: `instructor/notes.md` bölüm 4 ve `instructor/challenge-solutions.md`.
 - **Kapsam notu:** Probe türleri ve `CrashLoopBackOff` sorun giderme ayrıntısı M08'de; burada yalnızca gözlem.
 - Ayrıntılı zaman planı ve demo (D5): `instructor/notes.md`, `instructor/demo-script.md`.
 
@@ -426,7 +431,7 @@ oc scale deployment/notes-api --replicas=1
 | Ürün sürümleri | `apps/v1` Deployment; `notes-api` (`applications/notes-app/api`, `DEFAULT_APP_VERSION` `v1`) |
 | Kanıt | — (`evidence/LAB-07-05/` henüz yok) |
 | Statik kontrol | `oc set probe` bayrakları `openshift/oc` `release-4.22` kaynağından; `maxSurge`/`maxUnavailable` varsayılanları ve yuvarlama belgeden; `FAULT_MODE=crash` davranışı (çıkış kodu 3 ve log satırı) uygulama kaynağından doğrulandı |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: Pod'lardaki `deployment=notes-api` etiketi; undo sonrası `CHANGE-CAUSE` metni; Challenge 1'de tetikleyicinin eski image'ı geri yazıp yazmadığı; Sandbox kotasının 3 kopyaya yetmesi |
+| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: revizyon numaralarının canlı ortamdaki sırası (yer tutucu revizyon 1 dahil); Challenge 1'de tetikleyicinin eski image'ı geri yazma süresi; Sandbox kotasının 3 kopyaya yetmesi. Kaynakla kapandı: `deployment=notes-api` etiketi (`oc` `app.go`); undo sonrası `CHANGE-CAUSE`'un `APP_VERSION=v2` olması (kubectl `rollback.go`); tetikleyicinin farklı image'ı geri yazması (`openshift-controller-manager` image trigger; belge `images-triggering-updates-imagestream-changes-kubernetes-about.adoc`) |
 
 ## Kaynaklar
 
@@ -434,4 +439,7 @@ oc scale deployment/notes-api --replicas=1
 - Geri dönüş ve ölçekleme: `modules/deployments-rolling-back.adoc`, `modules/deployments-scaling-manually.adoc` — 2026-12-08
 - `oc rollout`, `oc set probe`: <https://github.com/openshift/oc/blob/release-4.22/pkg/cli/rollout/rollout.go>, <https://github.com/openshift/oc/blob/release-4.22/pkg/cli/set/probe.go> — 2026-12-08
 - Deployment ilerleme süresi (`progressDeadlineSeconds`): <https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#progress-deadline-seconds> — 2026-12-08
-- Uygulama: [`applications/notes-app/README.md`](../../../applications/notes-app/README.md), bölüm 4 ve 10
+- `oc new-app`'in `deployment=<ad>` seçicisi ve yer tutucu image'ı (`" "`): <https://github.com/openshift/oc/blob/release-4.22/pkg/helpers/newapp/app/app.go> — 2026-12-08
+- `rollout undo`'nun hedef ReplicaSet annotation'larını kopyalaması: <https://github.com/kubernetes/kubectl/blob/master/pkg/polymorphichelpers/rollback.go> — 2026-12-08
+- Image tetikleyicisinin container image'ı değişince ImageStreamTag'in image'ını geri yazması: <https://github.com/openshift/openshift-controller-manager/blob/release-4.22/pkg/image/trigger/annotations/annotations.go>; `modules/images-triggering-updates-imagestream-changes-kubernetes-about.adoc` — 2026-12-08
+- Uygulama: [`applications/notes-app/README.md`](../../../applications/notes-app/README.md), bölüm 4 ve 10; log biçimi `applications/notes-app/api/notes_api/app.py` (`configure_logging`)

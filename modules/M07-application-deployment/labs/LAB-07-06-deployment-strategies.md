@@ -267,7 +267,7 @@ oc set route-backends notes
 **Örnek çıktı:**
 
 ```text
-routes/notes updated
+route.route.openshift.io/notes backends updated
 NAME          KIND     TO            WEIGHT
 routes/notes  Service  notes-blue    50 (50%)
 routes/notes  Service  notes-green   50 (50%)
@@ -279,7 +279,7 @@ Birinci terminalde 20 istek gönderip sürümleri sayın:
 for i in $(seq 1 20); do curl "${CURL_OPTS[@]}" -s "https://$NOTES_ROUTE/api/version" | grep -o '"version": *"[^"]*"'; done | sort | uniq -c
 ```
 
-**Açıklama:** Döngü 20 istek gönderir ve her yanıttan sürüm alanını çıkarır; `sort | uniq -c` aynı satırları sayar. `curl` çerez saklamadığı için router her istekte ağırlıklara göre yeniden seçim yapar.
+**Açıklama:** Döngü 20 istek gönderir ve her yanıttan sürüm alanını çıkarır; `sort | uniq -c` aynı satırları sayar. `curl` çerez saklamadığı için router her istekte ağırlıklara göre yeniden seçim yapar. Route'un artık iki etkin hedefi olduğu için router, annotation verilmemişse **ağırlıklı roundrobin** algoritmasını kullanır (ders notu 5.10.3).
 
 **Örnek çıktı:**
 
@@ -302,7 +302,7 @@ for i in $(seq 1 50); do curl "${CURL_OPTS[@]}" -s "https://$NOTES_ROUTE/api/ver
       4 "version": "v2"
 ```
 
-Dağılım rastgele seçime dayandığı için tam `45 / 5` çıkmaz; yakın olması yeterlidir.
+Sonuç `45 / 5`'e çok yakın çıkar ama birebir olmayabilir: router birden çok kopya veya iş parçacığı (thread) ile çalışabilir ve her biri sırasını ayrı tutar; ayrıca Pod sayısı iki Service'te farklıysa ağırlık Pod'lara bölünür. Yakın olması yeterlidir.
 
 > **İpucu (tarayıcı):** Route adresini tarayıcıda açıp sayfayı yenilerseniz hep aynı sürümü görebilirsiniz: router tarayıcıya bir çerez bırakır ve onu aynı Pod'a götürür (ders notu 5.10.3).
 
@@ -357,12 +357,12 @@ oc scale deployment/notes-api --replicas=1
 
 ## Challenge
 
-1. **Roundrobin.** `notes` Route'una `haproxy.router.openshift.io/balance=roundrobin` annotation'ını ekleyip 90/10 sayımını tekrarlayın. Dağılım değişti mi?
+1. **Yük dengeleme algoritması.** 90/10 ağırlıkla şu üç durumda 50'lik sayımı **ikişer kez** yapın ve sonuçları bir tabloya yazın: (a) annotation yokken, (b) `haproxy.router.openshift.io/balance=random` annotation'ı ile, (c) `haproxy.router.openshift.io/balance=source` annotation'ı ile. Hangi durumda sonuç ağırlığa en yakın ve en kararlı çıktı, hangisinde tekrarlar arasında fark büyüdü, hangisinde hep tek sürüm geldi? Neden?
 2. **Recreate'in gerçek nedeni.** Recreate'i bu labda kesinti üretmek için kullandınız. Gerçek hayatta hangi iki durumda RollingUpdate yerine Recreate seçmek **zorunda** kalırsınız? Biri M08'deki depolama ile ilgili.
 3. **Hızlı Rolling.** `notes-blue` için `maxSurge: 100%` ve `maxUnavailable: 0` ayarlayıp yeniden başlatın. Geçiş süresi ve aynı anda çalışan Pod sayısı nasıl değişti? Bunun mavi-yeşille benzerliği ve farkı nedir?
 4. **Ağırlık 0.** `oc set route-backends notes notes-blue=0 notes-green=0` (veya `--zero`) ne yapar? Bunu hangi durumda isteyebilirsiniz?
 
-**İpucu 1:** `oc annotate route/notes …`. **İpucu 2:** Ders notu 5.10.2. **İpucu 3:** `oc patch … '{"spec":{"strategy":{"rollingUpdate":{"maxSurge":"100%","maxUnavailable":0}}}}'`. **İpucu 4:** İkinci terminali açıp deneyin; sonra ağırlıkları geri verin.
+**İpucu 1:** `oc annotate route/notes haproxy.router.openshift.io/balance=random --overwrite`; annotation'ı kaldırmak için adın sonuna `-` koyun (`oc annotate route/notes haproxy.router.openshift.io/balance-`). Annotation yokken router'ın hangi algoritmayı kullandığını ders notu 5.10.3'teki tablodan bulun. **İpucu 2:** Ders notu 5.10.2. **İpucu 3:** `oc patch … '{"spec":{"strategy":{"rollingUpdate":{"maxSurge":"100%","maxUnavailable":0}}}}'`. **İpucu 4:** İkinci terminali açıp deneyin; sonra ağırlıkları geri verin.
 
 (Çözüm: `instructor/challenge-solutions.md`)
 
@@ -370,7 +370,7 @@ oc scale deployment/notes-api --replicas=1
 
 - **Süre dağılımı:** Adım 1 ~5 dk, Adım 2 ~3 dk, Adım 3 ~3 dk, Adım 4 ~5 dk, Adım 5 ~4 dk, Adım 6 ~5 dk, temizlik ~2 dk.
 - **En çok takılınan yer:** Recreate patch'inde `rollingUpdate: null`'ı unutmak; birinci terminalde `NOTES_ROUTE` ve `CURL_OPTS`'u tanımlamamak.
-- **Vurgulanacak noktalar:** (1) Strateji tek Deployment'ın Pod'larını değiştirir; mavi-yeşil ve kanarya iki Deployment ve Route ile yapılır. (2) Recreate kesintisi ısınma süresiyle uzar. (3) Mavi-yeşilde geri dönüş bir `oc patch` kadar hızlıdır ama iki kat kaynak ister. (4) Ağırlık dağılımı istatistikseldir; az istekle tam oran beklenmez.
+- **Vurgulanacak noktalar:** (1) Strateji tek Deployment'ın Pod'larını değiştirir; mavi-yeşil ve kanarya iki Deployment ve Route ile yapılır. (2) Recreate kesintisi ısınma süresiyle uzar. (3) Mavi-yeşilde geri dönüş bir `oc patch` kadar hızlıdır ama iki kat kaynak ister. (4) İki etkin hedefte router varsayılan olarak ağırlıklı roundrobin kullanır (belgeler `random` der; router şablonu `roundrobin` yazar, ders notu 5.10.3); yine de birden çok router kopyası yüzünden az istekle birebir oran beklenmez.
 - **Sınıfa sorular:** "Recreate kesintisini kısaltmak için ne yapabilirsiniz?" "Mavi-yeşilde veritabanı şeması değişiyorsa ne olur?" Yanıtlar: `instructor/notes.md` bölüm 4.
 - **Sınıf ortamı:** Paylaşımlı bir cluster'da sayım farklılıkları normaldir; sonuçları tahtaya yazıp ortalamayı alın.
 - Ayrıntılı zaman planı ve demo (D6): `instructor/notes.md`, `instructor/demo-script.md`.
@@ -384,8 +384,8 @@ oc scale deployment/notes-api --replicas=1
 | Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 ve ENV-01, OpenShift Local 2.64.0 / OpenShift 4.22.14) |
 | Ürün sürümleri | `apps/v1`, `route.openshift.io/v1`; `notes-api` image'ı (LAB-07-04) |
 | Kanıt | — (`evidence/LAB-07-06/` henüz yok) |
-| Statik kontrol | `oc set route-backends` sözdizimi ve tablo biçimi `openshift/oc` `release-4.22` kaynağından; Recreate patch'i için `rollingUpdate` kısıtı ve varsayılan değerler belgeden; `STARTUP_DELAY_SECONDS` davranışı uygulama kaynağından doğrulandı |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: Recreate kesintisinin süresi; Route değişikliğinin router'a yansıma süresi; `oc create deployment`'ın dahili registry digest'li image ile sorunsuz çekmesi; strateji geri alındığında varsayılanların yeniden doldurulması |
+| Statik kontrol | `oc set route-backends` sözdizimi, güncelleme satırı (`backends updated`) ve tablo biçimi `openshift/oc` `release-4.22` kaynağından; iki etkin hedefte varsayılan `roundrobin` `openshift/router` `release-4.22` şablonundan; Recreate patch'i için `rollingUpdate` kısıtı ve varsayılan değerler belgeden; `STARTUP_DELAY_SECONDS` davranışı uygulama kaynağından doğrulandı |
+| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: Recreate kesintisinin süresi; Route değişikliğinin router'a yansıma süresi; `oc create deployment`'ın dahili registry digest'li image ile sorunsuz çekmesi; strateji geri alındığında varsayılanların yeniden doldurulması; Challenge 1'deki `random`/`source` gözlemleri (özellikle Sandbox'ta router önündeki yük dengeleyicinin istemci IP'sini değiştirip değiştirmediği) |
 
 ## Kaynaklar
 
@@ -393,5 +393,6 @@ oc scale deployment/notes-api --replicas=1
 - Mavi-yeşil ve ağırlıklar: `modules/deployments-blue-green.adoc`, `modules/deployments-ab-testing-lb.adoc`, `modules/deployments-ab-testing-lb-cli.adoc` — 2026-12-08
 - `oc set route-backends`: <https://github.com/openshift/oc/blob/release-4.22/pkg/cli/set/routebackends.go> — 2026-12-08
 - Route annotation'ları (`balance`): `modules/nw-route-specific-annotations.adoc` — 2026-12-08
+- Router yapılandırma şablonu (`balance` varsayılanı, birden çok etkin hedefte `roundrobin`): <https://github.com/openshift/router/blob/release-4.22/images/router/haproxy/conf/haproxy-config.template> — 2026-12-08
 - Kubernetes Deployment stratejisi alanları: <https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy> — 2026-12-08
 - Uygulama: [`applications/notes-app/README.md`](../../../applications/notes-app/README.md), bölüm 4 ve 10

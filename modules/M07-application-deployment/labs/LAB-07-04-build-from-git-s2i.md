@@ -255,7 +255,7 @@ ConfigChange
 ImageChange
 ```
 
-Builder'ı doğrudan verdiyseniz (yedek komut) strateji satırında `DockerImage` türünde bir kaynak görürsünüz ve `ImageChange` tetikleyicisi olmayabilir.
+Builder'ı doğrudan verdiyseniz (yedek komut), `oc new-app` uzak registry'de bulduğu builder image'ı için projenizde ayrı bir `python-312` ImageStream'i oluşturur. Bu durumda strateji satırı `Source  <proje>/python-312:9.9` biçiminde olur (kaynak türü yine `ImageStreamTag`) ve tetikleyici listesinde yine `ImageChange` bulunur (`openshift/oc` `release-4.22`, `pkg/helpers/newapp/app/imagestreamlookup.go`). Bu ek ImageStream de `app=notes-api` etiketini taşır; `oc get is` listesinde `notes-api`'nin yanında görürsünüz.
 
 Şimdi Deployment'ın image'ı nereden aldığına bakın:
 
@@ -355,14 +355,44 @@ echo "$V1_DIGEST"
 
 ### Adım 7 — Yeniden build edin ve otomatik rollout'u izleyin
 
+Önce şu anki revizyonlara ve ReplicaSet'lere bakın:
+
 ```bash
 oc rollout history deployment/notes-api
+oc get rs -l deployment=notes-api
+oc rollout history deployment/notes-api --revision=1 | grep -i image
+```
+
+**Açıklama:**
+
+- `oc rollout history`: Deployment'ın revizyonlarını listeler. Henüz tek bir build yapmış olsanız da genellikle **iki** revizyon görürsünüz.
+- `oc get rs -l deployment=notes-api`: Deployment'ın ReplicaSet'lerini listeler. Biri `DESIRED 1` (çalışan uygulama), diğeri `DESIRED 0`'dır.
+- `oc rollout history … --revision=1`: Birinci revizyonun Pod şablonunu yazar; `grep -i image` yalnızca image satırını bırakır. Image alanı **boştur** (tek bir boşluk karakteri).
+
+**Neden iki revizyon var?** `oc new-app`, image tetikleyicisi olan container'ların image alanına geçici olarak tek bir boşluk (`" "`) yazar; amaç, tetikleyici gerçek image'ı yazdığında iki kez rollout olmamasıdır (`openshift/oc` `release-4.22`, `pkg/helpers/newapp/app/app.go`). Ancak Deployment denetleyicisi Deployment oluşur oluşmaz bu yer tutucu (placeholder) şablonla revizyon 1'i ve bir ReplicaSet açar. Boşluklu image ile Pod oluşturulamadığı için bu ReplicaSet hiç Pod üretmez (olaylarında `FailedCreate` görebilirsiniz). İlk build bitip tetikleyici gerçek image'ı yazınca revizyon 2 oluşur. Bu yüzden revizyon numaralarına ezbere güvenmeyin; hangi revizyonun hangi image'ı taşıdığını her zaman `--revision=N` ile okuyun.
+
+**Örnek çıktı:**
+
+```text
+deployment.apps/notes-api
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+
+NAME                   DESIRED   CURRENT   READY   AGE
+notes-api-5f6b7c8d9    0         0         0       9m
+notes-api-7c9d5b8f6d   1         1         1       6m
+    Image:	 
+```
+
+Şimdi yeniden build edin:
+
+```bash
 oc start-build notes-api --follow
 ```
 
 **Açıklama:**
 
-- `oc rollout history`: Deployment'ın revizyonlarını listeler; şu an `1` var.
 - `oc start-build notes-api --follow`: BuildConfig'ten yeni bir build (`notes-api-2`) başlatır ve logunu izler. Kod değişmedi ama build yeniden yapılır; gerçek hayatta bunu Git'e yeni bir commit gönderdikten sonra yaparsınız (webhook ile otomatik de olabilir, ders notu 5.7.5). İkinci build, bağımlılık katmanları önbellekte olmadığı için ilki kadar sürebilir.
 
 Build bittikten sonra:
@@ -380,7 +410,7 @@ curl "${CURL_OPTS[@]}" -s "https://$NOTES_HOST/api/version"; echo
 
 - `oc describe is`: `latest` etiketinin altında artık iki satır var: `*` işaretli yeni digest ve altında öncekisi. Yeniden build edilen image, içindeki dosya zaman damgaları farklı olduğu için genellikle yeni bir digest alır (doğrulanmalı).
 - `oc get istag`: `latest` yeni digest'i, `v1` hâlâ eskisini gösterir.
-- `oc rollout history`: `2` numaralı revizyon oluştu. Siz Deployment'a dokunmadınız: image tetikleyicisi `latest`'in değiştiğini gördü ve Deployment'ın image alanını güncelledi.
+- `oc rollout history`: Yeni bir revizyon (yukarıdaki örnekte `3`) oluştu. Siz Deployment'a dokunmadınız: image tetikleyicisi `latest`'in değiştiğini gördü ve Deployment'ın image alanını güncelledi.
 - `/api/version` yanıtındaki `hostname` yeni Pod'un adıdır; sürüm hâlâ `v1`'dir çünkü kod değişmedi.
 
 **Örnek çıktı (`oc rollout history`):**
@@ -390,6 +420,7 @@ deployment.apps/notes-api
 REVISION  CHANGE-CAUSE
 1         <none>
 2         <none>
+3         <none>
 ```
 
 Karşılaştırın:
@@ -399,7 +430,7 @@ oc get istag notes-api:latest -o jsonpath='{.image.metadata.name}{"\n"}'
 echo "$V1_DIGEST"
 ```
 
-**Doğrulama:** İki digest farklı; Deployment'ın revizyon sayısı 2; uygulama çalışıyor. Notlarınıza yazın: "Yeni build → ImageStreamTag değişti → tetikleyici → rollout."
+**Doğrulama:** İki digest farklı; Deployment'ın revizyon sayısı bir arttı (örnekte 3); uygulama çalışıyor. Notlarınıza yazın: "Yeni build → ImageStreamTag değişti → tetikleyici → rollout."
 
 > **Not:** Adım 5'te eklediğiniz not artık yok: yeni Pod'un belleği boş. Bellek içi deponun neden üretim için uygun olmadığını kendi gözünüzle gördünüz.
 
@@ -413,7 +444,7 @@ echo "$V1_DIGEST"
 | BuildConfig | `oc get bc notes-api -o jsonpath='{.spec.strategy.type}{"\n"}'` | `Source` |
 | ImageStream etiketleri | `oc get istag` | `notes-api:latest` ve `notes-api:v1`; farklı digest'ler |
 | Tetikleyici | `oc set triggers deployment/notes-api` | `notes-api:latest` image tetikleyicisi |
-| Rollout geçmişi | `oc rollout history deployment/notes-api` | En az 2 revizyon |
+| Rollout geçmişi | `oc rollout history deployment/notes-api` | En az 3 revizyon (yer tutucu + iki build) |
 | Uygulama | `curl "${CURL_OPTS[@]}" -s "https://$NOTES_HOST/api/version"` | `"version": "v1"` |
 
 ## Sık Karşılaşılan Hatalar
@@ -445,7 +476,16 @@ oc delete route notes-api --ignore-not-found
 oc get all,buildconfig,imagestream,route -l app=notes-api
 ```
 
-**Açıklama:** `applications/notes-app/README.md` bölüm 11 ile aynı komutlar. BuildConfig silinince ona bağlı `Build`'ler ve build Pod'ları da silinir; ImageStream silinince dahili registry'deki image'lar zamanla budanır (pruning, yönetici işi, M12). Son komut `No resources found` döndürmelidir.
+**Açıklama:** `applications/notes-app/README.md` bölüm 11 ile aynı komutlar. BuildConfig silinince ona bağlı `Build`'ler ve build Pod'ları da silinir; ImageStream silinince dahili registry'deki image'lar zamanla budanır (pruning, yönetici işi, M12). Yedek builder komutunu kullandıysanız projede oluşan `python-312` ImageStream'i de `app=notes-api` etiketli olduğu için aynı komutla silinir (doğrulanmalı). Son komut `No resources found` döndürmelidir.
+
+**Challenge 1'i yaptıysanız** `notes-api-docker` nesnelerini de silin (bu nesneler LAB-07-05'te kullanılmaz; LAB-07-05'e devam edecek olsanız da silebilirsiniz):
+
+```bash
+oc delete all -l app=notes-api-docker
+oc get all -l app=notes-api-docker
+```
+
+**Açıklama:** `BuildConfig`, `Build` ve `ImageStream` OpenShift'te `all` kategorisindedir (ders notu 15, kaynaklar); bu yüzden `oc delete all -l app=notes-api-docker` ImageStream'i, BuildConfig'i, build'leri ve build Pod'larını siler. İkinci komut `No resources found` döndürmelidir.
 
 **Bütün M07 notes lablarını bitirdiyseniz ve ENV-01'deyseniz** projeyi silebilirsiniz:
 
@@ -470,9 +510,9 @@ ENV-00'da projenizi silmeyin.
 ## Eğitmen Notu
 
 - **Süre dağılımı:** Adım 0–1 ~5 dk, Adım 2 ~3 dk, Adım 3 ~8 dk (build beklemesi; bu sürede 5.8'i birlikte okuyun veya D4 demosundaki logu yorumlayın), Adım 4 ~7 dk, Adım 5 ~5 dk, Adım 6 ~4 dk, Adım 7 ~8 dk (ikinci build), temizlik — (LAB-07-05'e devam).
-- **Ders öncesi:** Kendi ortamınızda `oc get istag python:3.12-ubi9 -n openshift`'i çalıştırın ve bir build'i baştan sona yapın; ilk build süresini not edin. Sandbox'ta build kotasının eşzamanlı build sayısını sınırlayabileceğini (doğrulanmalı) hesaba katın.
+- **Ders öncesi:** Kendi ortamınızda `oc get istag python:3.12-ubi9 -n openshift`'i çalıştırın ve bir build'i baştan sona yapın; ilk build süresini not edin. Sandbox'ta build Pod'ları `compute-build` kotasını kullanır (istek toplamı 3 CPU / 14Gi; Sandbox şablonu `ns_dev.yaml`). Şablonda eşzamanlı build **sayısı** için ayrı bir sınır yoktur; kota kaynak bazlıdır, kota dolunca yeni build Pod'u kota açılana kadar oluşturulamaz.
 - **En çok takılınan yer:** `--context-dir`'in yanlış yazılması ve build'in bitmesini beklemeden `oc tag` çalıştırmak. İkincisi için Adım 3'teki `oc get builds` → `Complete` kontrolünü vurgulayın.
-- **Vurgulanacak noktalar:** (1) BuildConfig tarif, Build tek bir çalıştırma. (2) ImageStream registry değildir; işaretçi ve geçmiştir. (3) Yeni build → etiket değişir → tetikleyici → rollout zinciri. (4) `oc get bc -o yaml` gizli değer içerir.
+- **Vurgulanacak noktalar:** (1) BuildConfig tarif, Build tek bir çalıştırma. (2) ImageStream registry değildir; işaretçi ve geçmiştir. (3) Yeni build → etiket değişir → tetikleyici → rollout zinciri. (4) `oc get bc -o yaml` gizli değer içerir. (5) Revizyon 1, `oc new-app`'in yer tutucu image'ı (`" "`) ile oluşur ve Pod üretmez; revizyon numarasına değil, `--revision=N` içeriğine bakılır (LAB-07-05 Challenge 1'de önemli).
 - **Sınıfa sorular:** "Build Pod'u neden `Completed` olarak kalıyor?" "`v1` etiketi `latest`'ten farklı olarak neden değişmedi?"
 - **Hızlı yol:** Build'ler sınıfta çok yavaşsa öğrencilerin bir kısmı Adım 7'yi atlayabilir; tetikleyici zincirini eğitmen D4 demosunda gösterir.
 - Ayrıntılı zaman planı ve demo (D4): `instructor/notes.md`, `instructor/demo-script.md`.
@@ -487,7 +527,7 @@ ENV-00'da projenizi silmeyin.
 | Ürün sürümleri | `build.openshift.io/v1`, `image.openshift.io/v1`, `apps/v1`, `route.openshift.io/v1`; builder `openshift/python:3.12-ubi9` (yedek `registry.access.redhat.com/ubi9/python-312:9.9`) |
 | Kanıt | — (`evidence/LAB-07-04/` henüz yok) |
 | Statik kontrol | `oc new-app` davranışı ve tetikleyici annotation'ı, `oc start-build` bayrakları, `oc new-build --strategy=docker`'ın yalnızca `Dockerfile` adını tanıması `openshift/oc` `release-4.22` kaynağından; `python:3.12-ubi9` etiketi `cluster-samples-operator` `release-4.22` ve `release-5.0`'dan; `dockerfilePath` belgeden (Challenge 1'in hazır çözüm dosyası `labs/files/lab-07-04/notes-api-docker.yaml`, YAML ayrıştırıcısıyla okundu; `oc apply --dry-run` çalıştırılmadı); uygulama uç noktaları ve komutlar `applications/notes-app/README.md` ile hizalı |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: Sandbox'ta builder etiketi ve build kotası; build log satırlarının tam metni; yeniden build'in yeni digest üretmesi; yedek builder ile BuildConfig'in `ImageChange` tetikleyicisi; Sandbox'ta Docker stratejisi izni |
+| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: Sandbox'ta builder etiketinin varlığı; build log satırlarının tam metni; yeniden build'in yeni digest üretmesi; yer tutucu revizyon 1'in canlı ortamda görünmesi ve ReplicaSet olay metni; yedek builder ile oluşan `python-312` ImageStream'inin `app=notes-api` etiketini alması; Sandbox'ta Docker stratejisi izni. Kaynakla kapandı: yer tutucu image (`" "`) davranışı, yedek builder'da `ImageChange` tetikleyicisinin varlığı, Sandbox `compute-build` kotasının kaynak bazlı olması |
 
 ## Kaynaklar
 

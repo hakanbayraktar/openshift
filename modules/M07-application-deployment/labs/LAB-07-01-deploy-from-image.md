@@ -32,7 +32,7 @@ Bu lab sonunda:
 
 - [ ] Ders notunun 5.1, 5.2, 5.3 ve 5.6 bölümlerini okudunuz.
 - [ ] M06 tamamlandı: `oc` kurulu, giriş yapabiliyorsunuz (LAB-06-02).
-- [ ] (Yol A için) `hello-web:v3` image'ınız herkese açık bir registry'de. Yoksa Yol B'yi kullanın (çalışan varsayılan yol). Herkese açık bir kurs image'ı (Yol A') **henüz yayımlanmadı — sahip onayı gerekir**; eğitmeniniz kendi adresini vermedikçe beklemeyin.
+- [ ] Hangi image'ı kullanacağınızı seçin (Adım 1): önerilen yol, herkese açık kurs image'ı `ghcr.io/hakanbayraktar/hello-web:v3`'tür (Yol A'; hesap veya giriş gerekmez). Kendi `hello-web:v3` image'ınızı kullanmak isterseniz (Yol A) herkese açık bir registry'de olmalıdır. Kurs image'ına erişilemiyorsa Yol B'yi kullanın.
 - [ ] Ön kontrol:
 
 ```bash
@@ -94,15 +94,19 @@ oc new-project lab07-web --display-name="M07 web labs"
 
 Bu lab, kullanacağınız image'ı `APP_IMAGE` değişkenine koyar. **Birini** çalıştırın.
 
-**Yol A — `hello-web:v3` image'ınız (kendi quay.io deponuz):**
+**Yol A' — kurs image'ı (önerilen, sınıfta herkes için):**
 
-> **Not — Yol A' (kurs image'ı):** Sınıfta herkesin kullanacağı herkese açık bir `hello-web:v3` kurs image'ı **henüz yayımlanmadı — sahip onayı gerekir**. Böyle bir adres yayımlanana kadar kendi image'ınız yoksa Yol B'yi kullanın; Yol B bu labın çalışan varsayılan yoludur.
+```bash
+APP_IMAGE=ghcr.io/hakanbayraktar/hello-web:v3
+```
+
+**Yol A — kendi `hello-web:v3` image'ınız (kendi quay.io deponuz):**
 
 ```bash
 APP_IMAGE=quay.io/KULLANICI/hello-web:v3
 ```
 
-**Yol B — hazır yedek image (herkes için):**
+**Yol B — yedek image (kurs image'ına erişilemezse):**
 
 ```bash
 APP_IMAGE=registry.access.redhat.com/ubi10/httpd-24:10.3
@@ -114,7 +118,13 @@ Ardından:
 echo "$APP_IMAGE"
 ```
 
-**Açıklama:** Yol A'da `KULLANICI` yerine quay.io kullanıcı adınızı yazın. quay.io yeni depoları **özel (private)** açar; deponun **Settings** sayfasından **public** yapmadıysanız OpenShift image'ı çekemez (`ImagePullBackOff`). Yol B, M04 ve M06'dan tanıdığınız, OpenShift'e hazır Apache image'ıdır. İki image da 8080 portunu dinler; bu yüzden sonraki adımlar aynıdır. Değişken yalnızca bu terminal oturumunda yaşar; yeni bir terminal açarsanız yeniden tanımlayın.
+**Açıklama:**
+
+- **Yol A'**: M03'te yazdığınız `hello-web` uygulamasının `v3` image'ı, kurs reposundaki `applications/hello-web/Containerfile.v3` dosyasından build edilip GitHub Container Registry'ye (`ghcr.io`) herkese açık olarak gönderilmiştir. `linux/amd64` ve `linux/arm64` için vardır; giriş yapmadan çekilir. Image `USER 1001` ile tanımlıdır ve 8080 portunu dinler.
+- **Yol A**: `KULLANICI` yerine quay.io kullanıcı adınızı yazın. quay.io yeni depoları **özel (private)** açar; deponun **Settings** sayfasından **public** yapmadıysanız OpenShift image'ı çekemez (`ImagePullBackOff`). Yol A ve A' aynı uygulamadır; çıktılar aynıdır.
+- **Yol B**: M04 ve M06'dan tanıdığınız, OpenShift'e hazır Apache image'ıdır; kurs image'ı gerektirmez. Yanıt `hello-web`'in metni yerine bir HTML sayfasıdır.
+
+Üç image da 8080 portunu dinler; bu yüzden sonraki adımlar aynıdır. Değişken yalnızca bu terminal oturumunda yaşar; yeni bir terminal açarsanız yeniden tanımlayın.
 
 **Doğrulama:** `echo` seçtiğiniz tam image adını (registry + depo + tag) yazıyor.
 
@@ -165,7 +175,7 @@ oc exec "$POD" -- id
 - Birinci `oc get project`: Projenize ayrılmış UID aralığını yazar (ör. `1000680000/10000` → 1000680000'den başlayan 10000 UID). Annotation adındaki noktalar `jsonpath` içinde `\.` ile kaçırılır.
 - `openshift.io/scc` annotation'ı: Pod'u kabul eden SCC'nin adı. Normal kullanıcı projesinde `restricted-v2` beklenir.
 - `securityContext.runAsUser`: SCC'nin Pod'a atadığı UID; aralığın ilk değeri olmalıdır. Image'daki `USER` satırı (hello-web için 1001, httpd için 1001) **kullanılmaz**.
-- `oc exec POD -- id`: Container içinde `id` komutunu çalıştırır. Image'da `id` komutu yoksa ("executable file not found") bu satırı atlayın; Yol A'da Adım 5'teki yanıtın `uid:` satırı aynı bilgiyi verir.
+- `oc exec POD -- id`: Container içinde `id` komutunu çalıştırır. Image'da `id` komutu yoksa ("executable file not found") bu satırı atlayın; Yol A' ve A'da Adım 5'teki yanıtın `uid:` satırı aynı bilgiyi verir.
 
 **Örnek çıktı:**
 
@@ -226,7 +236,7 @@ oc exec m07-client -- curl -s -o /dev/null -w '%{http_code}\n' "http://hello-web
 - Dördüncü komut yanıtın ilk 8 satırını gösterir.
 - Son komut tam nitelikli adı (`AD.PROJE.svc.cluster.local`) dener; başka bir projeden erişirken bu biçim gerekir.
 
-**Örnek çıktı (Yol A, `hello-web:v3`):**
+**Örnek çıktı (Yol A' veya A, `hello-web:v3`):**
 
 ```text
 200
@@ -251,7 +261,7 @@ visits: 1
 200
 ```
 
-**Yorum:** Yol A'da yanıttaki `uid` Adım 3'teki UID ile aynıdır: uygulama kendi kimliğini söylüyor. `host` satırı yanıt veren Pod'un adıdır. Yol B'nin sayfa başlığı image sürümüne göre farklı olabilir.
+**Yorum:** Yol A' ve A'da yanıttaki `uid` Adım 3'teki UID ile aynıdır: uygulama kendi kimliğini söylüyor. `host` satırı yanıt veren Pod'un adıdır. Yol B'nin sayfa başlığı image sürümüne göre farklı olabilir.
 
 **Doğrulama:** Durum kodu iki istekte de `200`.
 
@@ -267,15 +277,15 @@ oc get deployment hello-web -o jsonpath='{.metadata.annotations}{"\n"}'
 
 **Açıklama:**
 
-- `oc new-app IMAGE --name=AD`: Image'ı inceler ve tek komutla bir `ImageStream`, bir `Deployment` ve bir `Service` oluşturur. Route oluşturmaz; çıktının sonunda `oc expose service/hello-app` önerisini görürsünüz.
+- `oc new-app IMAGE --name=AD`: Image'ı inceler ve tek komutla bir `ImageStream`, bir `Deployment` ve bir `Service` oluşturur. Route oluşturmaz; çıktının sonunda `oc expose service/hello-app` önerisini görürsünüz. Deployment'ın Pod seçicisine `deployment=hello-app` etiketini de koyar.
 - `oc get all -l app=hello-app`: Oluşan nesneleri gösterir. `oc new-app` nesnelere `app=hello-app` etiketini (ve `app.kubernetes.io/...` etiketlerini) koyar.
 - `oc get imagestream hello-app`: Harici image'ı izleyen ImageStream (ders notu 5.8).
 - `image.openshift.io/triggers` annotation'ı: Deployment'ın ImageStream etiketi değişince kendini güncellemesini sağlar (ders notu 5.8.4). `hello-web`'in annotation'larında bu yoktur.
 
-**Örnek çıktı (ilk iki komut, kısaltılmış):**
+**Örnek çıktı (Yol A', ilk iki komut, kısaltılmış):**
 
 ```text
---> Found container image 9c1d2e3 (2 weeks old) from registry.access.redhat.com for "registry.access.redhat.com/ubi10/httpd-24:10.3"
+--> Found container image 3f5e7a1 (2 hours old) from ghcr.io for "ghcr.io/hakanbayraktar/hello-web:v3"
     ...
 --> Creating resources ...
     imagestream.image.openshift.io "hello-app" created
@@ -286,20 +296,23 @@ oc get deployment hello-web -o jsonpath='{.metadata.annotations}{"\n"}'
 NAME                             READY   STATUS    RESTARTS   AGE
 pod/hello-app-7f6c5d8b9c-2lmzq   1/1     Running   0          20s
 
-NAME                TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)             AGE
-service/hello-app   ClusterIP   10.217.4.33    <none>        8080/TCP,8443/TCP   21s
+NAME                TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
+service/hello-app   ClusterIP   10.217.4.33    <none>        8080/TCP   21s
 
 NAME                        READY   UP-TO-DATE   AVAILABLE   AGE
 deployment.apps/hello-app   1/1     1            1           21s
 
 NAME                                   DESIRED   CURRENT   READY   AGE
+replicaset.apps/hello-app-5b8d6c4f7    0         0         0       21s
 replicaset.apps/hello-app-7f6c5d8b9c   1         1         1       20s
 
 NAME                                       IMAGE REPOSITORY   TAGS   UPDATED
-imagestream.image.openshift.io/hello-app   ...                10.3   20 seconds ago
+imagestream.image.openshift.io/hello-app   ...                v3     20 seconds ago
 ```
 
-`oc new-app` image'ın bildirdiği bütün portlar için Service portu açar; Yol B'de `8080/TCP,8443/TCP`, Yol A'da yalnızca `8080/TCP` beklenir. Port adları `8080-tcp` gibi olur. Nesne listesi ve adlar sürüme göre değişebilir (doğrulanmalı).
+`oc new-app` image'ın bildirdiği bütün portlar için Service portu açar: Yol A' ve A'da yalnızca `8080/TCP` (`Containerfile.v3`'te tek `EXPOSE 8080`), Yol B'de `8080/TCP,8443/TCP` beklenir; Yol B'de ImageStream etiketi `10.3`'tür. Port adları `8080-tcp` gibi olur (doğrulanmalı).
+
+**İki ReplicaSet neden var?** `oc new-app`, image tetikleyicisi olan container'ın image alanına önce yer tutucu olarak tek bir boşluk (`" "`) yazar; gerçek image'ı tetikleyici yazar (`openshift/oc` `release-4.22`, `app.go`). Deployment denetleyicisi bu arada yer tutucu şablonla ilk ReplicaSet'i açar; boşluklu image ile Pod oluşturulamadığı için bu ReplicaSet Pod üretmez ve `0` kopyada kalır. Asıl Pod ikinci ReplicaSet'tendir (ders notu 5.9.1, Not). Tetikleyici çok hızlı davranırsa tek ReplicaSet de görebilirsiniz (doğrulanmalı).
 
 Şimdi iki yolu karşılaştırın ve tabloyu kendi notlarınıza doldurun:
 
@@ -342,7 +355,7 @@ Console'da **Workloads → Topology**'yi açın (Developer görünümünde **Top
 
 | Belirti | Neden | Çözüm |
 |---|---|---|
-| Pod `ImagePullBackOff` / `ErrImagePull` (Yol A) | quay.io deposu özel, kullanıcı adı veya tag yanlış | `oc describe pod "$POD"` → Events. Depoyu public yapın veya Yol B'ye geçin; `oc set image deployment/hello-web '*'="$APP_IMAGE"` ile image'ı değiştirin (`'*'` bütün container'lar demektir; `oc create deployment` container'a image adından türetilmiş bir ad verir) |
+| Pod `ImagePullBackOff` / `ErrImagePull` (Yol A veya A') | Yol A: quay.io deposu özel, kullanıcı adı veya tag yanlış. Yol A': image adı yanlış yazıldı veya cluster `ghcr.io`'ya erişemiyor (kurumsal ağ, proxy) | `oc describe pod "$POD"` → Events. Yol A'da depoyu public yapın; adı kontrol edin; olmazsa Yol B'ye geçin; `oc set image deployment/hello-web '*'="$APP_IMAGE"` ile image'ı değiştirin (`'*'` bütün container'lar demektir; `oc create deployment` container'a image adından türetilmiş bir ad verir) |
 | `error: failed to create deployment: deployments.apps "hello-web" already exists` | Önceki denemeden kalmış | Temizlik'i uygulayıp yeniden başlayın |
 | `oc exec ... -- id` → `executable file not found` | Image'da `id` yok | Atlayın; Adım 5'teki `uid:` satırına veya Adım 3'teki `runAsUser`'a bakın |
 | `oc exec m07-client -- curl ...` → `Could not resolve host: hello-web` | Service yok, adı farklı veya başka projedesiniz | `oc get svc`; `oc project -q` |
@@ -360,8 +373,8 @@ Console'da **Workloads → Topology**'yi açın (Developer görünümünde **Top
 ```bash
 oc whoami
 oc project -q
-oc delete all -l 'app in (hello-web,hello-app,m07-client,root-nginx,broken-web)'
-oc get all,imagestream -l 'app in (hello-web,hello-app,m07-client,root-nginx,broken-web)'
+oc delete all -l 'app in (hello-web,hello-app,m07-client,root-nginx,root-free-web,broken-web,preview)'
+oc get all,imagestream -l 'app in (hello-web,hello-app,m07-client,root-nginx,root-free-web,broken-web,preview)'
 ```
 
 **Açıklama:** `oc delete all -l ...` labın (ve challenge'ın) uygulamalarının etiketli nesnelerini (Deployment, ReplicaSet, Pod, Service, ImageStream) siler. `m07-client` bir Pod olduğu için `all` kapsamındadır. Son komut `No resources found` yazmalıdır.
@@ -388,10 +401,10 @@ oc delete project lab07-web
 ## Eğitmen Notu
 
 - **Süre dağılımı:** Adım 0–1 ~5 dk, Adım 2 ~5 dk (image çekme), Adım 3 ~5 dk, Adım 4–5 ~8 dk, Adım 6 ~8 dk, temizlik 2 dk.
-- **Image yolu:** Herkese açık kurs image'ı (Yol A') **henüz yayımlanmadı — sahip onayı gerekir**; bir adres yayımlanmadıkça sınıfa baştan Yol B'yi uygulatın. Öğrenci kendi quay.io deposunu derste public yapmaya çalışırken zaman kaybeder. Bir adres yayımlanırsa ders öncesi `podman pull` ile anonim çekilebildiğini deneyin.
-- **Vurgulanacak noktalar:** (1) Image'daki `USER` değil, SCC'nin verdiği UID kullanılır. (2) Service'in sağlığını `EndpointSlice` söyler. (3) `oc new-app` bir ImageStream ve tetikleyici ekler; `oc create deployment` eklemez. (4) İkisi de Route oluşturmaz.
+- **Image yolu:** Sınıfta herkese **Yol A'** (`ghcr.io/hakanbayraktar/hello-web:v3`) uygulatın; image herkese açıktır (`linux/amd64` + `linux/arm64`, `.github/workflows/publish-hello-web.yml` ile `Containerfile.v3`'ten build edilir; anonim manifest isteği 2026-12-08'de `200` döndü). Öğrenci kendi quay.io deposunu (Yol A) derste public yapmaya çalışırken zaman kaybeder; Yol A'yı evde çalışanlara bırakın. Ders öncesi kendi makinenizde `podman pull ghcr.io/hakanbayraktar/hello-web:v3` ile anonim çekilebildiğini deneyin; sınıf ağı `ghcr.io`'yu engelliyorsa herkesi Yol B'ye alın.
+- **Vurgulanacak noktalar:** (1) Image'daki `USER` değil, SCC'nin verdiği UID kullanılır. (2) Service'in sağlığını `EndpointSlice` söyler. (3) `oc new-app` bir ImageStream ve tetikleyici ekler; `oc create deployment` eklemez. (4) İkisi de Route oluşturmaz. (5) `oc new-app`'te 0 kopyalı ilk ReplicaSet, yer tutucu image'ın izidir; hata değildir.
 - **Sınıfa sorular:** "Image'da `USER 1001` yazıyor, Pod neden 1000680000 ile çalışıyor?" "`EndpointSlice` boş olsaydı `curl` ne derdi?"
-- **Takılma noktaları:** Yol A'da özel quay.io deposu; yeni terminalde `APP_IMAGE`'ın boş kalması (`oc create deployment` "required flag(s) image" veya boş image hatası verir); `PodSecurity` uyarısını hata sanmak.
+- **Takılma noktaları:** Yol A'da özel quay.io deposu; Yol A' kullanırken image adını eksik yazmak (ör. `:v3` tag'ini unutmak; `latest` etiketi yayımlanmadığı için çekme hatası verir); yeni terminalde `APP_IMAGE`'ın boş kalması (`oc create deployment` "required flag(s) image" veya boş image hatası verir); `PodSecurity` uyarısını hata sanmak.
 - **Kapsam notu:** Challenge 1 (root isteyen image) M08'deki `CrashLoopBackOff` teşhisine hazırlıktır; isterseniz Demo D1'de gösterip labda atlayın.
 - Ayrıntılı zaman planı: `instructor/notes.md`.
 
@@ -402,15 +415,15 @@ oc delete project lab07-web
 | Durum | `DOCUMENTED` |
 | Tarih | 2026-12-08 |
 | Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 ve ENV-01, OpenShift Local 2.64.0 / OpenShift 4.22.14) |
-| Ürün sürümleri | `ubi10/httpd-24:10.3`, `agnhost:2.68.0`, `hello-web:v3` (`applications/hello-web/Containerfile.v3`) |
+| Ürün sürümleri | `ghcr.io/hakanbayraktar/hello-web:v3` (`applications/hello-web/Containerfile.v3`; anonim çekim 2026-12-08'de doğrulandı), `ubi10/httpd-24:10.3`, `agnhost:2.68.0` |
 | Kanıt | — (`evidence/LAB-07-01/` henüz yok) |
-| Statik kontrol | `oc new-app`'in Deployment'a `image.openshift.io/triggers` eklemesi ve `--as-deployment-config` olmadan `Deployment` üretmesi `openshift/oc` (`release-4.22`) kaynak kodundan doğrulandı |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: `oc new-app`'in harici image için oluşturduğu nesneler ve etiketler; Service port adları; `restricted-v2`'nin `runAsUser`'ı container `securityContext`'ine yazması; `hello-web:v3` image'ının herkese açık bir kurs adresi; Topology'de tek Pod'un görünümü |
+| Statik kontrol | `oc new-app`'in Deployment'a `image.openshift.io/triggers` eklemesi, `--as-deployment-config` olmadan `Deployment` üretmesi, `deployment=<ad>` seçicisi ve image alanına yer tutucu `" "` yazması `openshift/oc` (`release-4.22`) kaynak kodundan doğrulandı; kurs image'ının anonim çekilebilirliği (`ghcr.io` manifest isteği `200`) 2026-12-08'de denetlendi |
+| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: Service port adları; yer tutucu ReplicaSet'in canlı ortamda görünmesi; `restricted-v2`'nin `runAsUser`'ı container `securityContext`'ine yazması; `ghcr.io` image'ının Sandbox ve OpenShift Local'da sorunsuz çekilmesi; Topology'de tek Pod'un görünümü |
 
 ## Kaynaklar
 
 - `oc new-app` bayrakları ve Deployment varsayılanı: <https://github.com/openshift/oc/blob/release-4.22/pkg/cli/newapp/newapp.go>; tetikleyici annotation'ı: <https://github.com/openshift/oc/blob/release-4.22/pkg/helpers/newapp/app/app.go> — 2026-12-08
 - `oc new-app` kullanımı: `openshift/openshift-docs`, `enterprise-4.22`, `modules/cli-using-cli-new-app.adoc` — 2026-12-08
 - Deployment'ta image tetikleyicisi: `modules/images-triggering-updates-imagestream-changes-kubernetes-about.adoc` — 2026-12-08
-- `hello-web` uygulaması: [`applications/hello-web/README.md`](../../../applications/hello-web/README.md)
+- `hello-web` uygulaması: [`applications/hello-web/README.md`](../../../applications/hello-web/README.md); kurs image'ının yayımlanması: `.github/workflows/publish-hello-web.yml`
 - `agnhost` test image'ı: <https://github.com/kubernetes/kubernetes/tree/master/test/images/agnhost> — 2026-12-08

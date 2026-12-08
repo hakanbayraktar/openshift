@@ -38,12 +38,14 @@ nginx: [emerg] mkdir() "/var/cache/nginx/client_temp" failed (13: Permission den
 
 ```bash
 oc delete all -l app=root-nginx
-oc create deployment root-nginx --image=registry.access.redhat.com/ubi9/nginx-124 --port=8080
-oc rollout status deployment/root-nginx --timeout=180s
-oc delete all -l app=root-nginx
+oc create deployment root-free-web --image=registry.access.redhat.com/ubi10/httpd-24:10.3 --port=8080
+oc rollout status deployment/root-free-web --timeout=180s
+oc delete all -l app=root-free-web
 ```
 
-`ubi9/nginx-124` image'ının etiketi ve 8080'de dinlediği **doğrulanmalı**; Red Hat Ecosystem Catalog'dan güncel sabit bir etiket seçin. Docker Hub'daki `nginxinc/nginx-unprivileged` de 8080'de root olmadan çalışır ama hız sınırı vardır.
+Örnek, kursun sabitlediği Apache image'ını (`versions.yaml`) kullanır: image yapılandırmasında `User: 1001`, açık portlar `8080/tcp` ve `8443/tcp`, varsayılan komut `/usr/bin/run-httpd` (registry'deki image yapılandırması, 2026-12-08). Root istemez, 1024'ün üstünde dinler ve rastgele UID ile çalışır.
+
+> **Not — neden `ubi9/nginx-124` değil:** Red Hat'in nginx image'ı (`registry.access.redhat.com/ubi9/nginx-124:9.9`, 2026-12-08'de mevcut) da 8080'i dinler ve `User: 1001`'dir; ama bir S2I builder image'ı olduğu için varsayılan komutu `$STI_SCRIPTS_PATH/usage`'dır: doğrudan `oc create deployment` ile çalıştırılırsa kullanım metnini yazıp çıkar ve Pod `CrashLoopBackOff`'a düşer. Öğrenci nginx'te ısrar ederse ya S2I ile kullanması (`oc new-app nginx~GIT_URL`) ya da komutu açıkça vermesi gerekir; bu modülde Apache örneği yeterlidir. Docker Hub'daki `nginxinc/nginx-unprivileged` de 8080'de root olmadan çalışır ama hız sınırı vardır.
 
 **Yanlış çözüm (öğrenci önerirse):** "`anyuid` SCC verelim." Bu modülde önerilmez; normal kullanıcının yetkisi de yoktur. SCC'ler M10/M14'te.
 
@@ -90,7 +92,7 @@ oc delete route hello-health
 
 ENV-01'de `CURL_OPTS=(-k --connect-to ::127.0.0.1:)` kullanın (LAB-07-02'deki `--resolve` biçimi yeni host'u kapsamaz).
 
-**Beklenen:** `/healthz` → Yol A'da `200`, Yol B'de (httpd) `404` (uygulamanın yanıtı). `/` → `503`: bu host için yalnızca `/healthz` ile başlayan istekleri karşılayan bir Route var; `/` hiçbir Route'a uymadığı için router kendi "Application is not available" sayfasını döndürür (doğrulanmalı).
+**Beklenen:** `/healthz` → Yol A' ve A'da `200`, Yol B'de (httpd) `404` (uygulamanın yanıtı). `/` → `503`: bu host için yalnızca `/healthz` ile başlayan istekleri karşılayan bir Route var; `/` hiçbir Route'a uymadığı için router kendi "Application is not available" sayfasını döndürür (doğrulanmalı).
 
 ### Challenge 2 — `Redirect` → `Allow`
 
@@ -109,7 +111,13 @@ oc create route edge bad --service=deployment/hello-web
 oc explain route.spec.to.kind
 ```
 
-**Beklenen:** Komut hata verir; `--service` bir Service **adı** bekler, `deployment/hello-web` geçerli bir Service adı değildir (hata metni doğrulanmalı: büyük olasılıkla Service bulunamadı veya geçersiz ad). `oc explain` çıktısı `kind` için yalnızca `Service` (ve geriye uyumluluk için boş değer) kabul edildiğini söyler. Neden: router trafiği bir Service'in `EndpointSlice`'ındaki hazır Pod'lara gönderir; Deployment'ın böyle bir uç nokta listesi yoktur. Doğru zincir: `oc expose deployment` → Service → `oc expose service` / `oc create route`.
+**Beklenen:** Komut hata verir:
+
+```text
+error: cannot expose deployments.apps as routes
+```
+
+`--service` değeri `TÜR/AD` biçiminde de çözülür (tür verilmezse Service varsayılır); çözülen tür Service değilse `oc` Route'u oluşturmadan bu hatayı verir (`openshift/oc` `release-4.22`, `pkg/cli/create/routeedge.go`, `resolveServiceName`). `oc explain` çıktısı `kind` için yalnızca `Service` (ve geriye uyumluluk için boş değer) kabul edildiğini söyler. Neden: router trafiği bir Service'in `EndpointSlice`'ındaki hazır Pod'lara gönderir; Deployment'ın böyle bir uç nokta listesi yoktur. Doğru zincir: `oc expose deployment` → Service → `oc expose service` / `oc create route`.
 
 ---
 
@@ -143,7 +151,12 @@ oc delete route hello-web-re
 oc patch route tls-app-passthrough --type=merge -p '{"spec":{"path":"/hostname"}}'
 ```
 
-**Beklenen:** API isteği reddeder; passthrough Route'larda `path` desteklenmez (hata metni doğrulanmalı, ör. `passthrough termination does not support paths`). Neden: router passthrough'da TLS'i çözmez, HTTP isteğinin yolunu göremez; yalnızca SNI'deki host adını görür.
+**Beklenen:** API isteği reddeder; passthrough Route'larda `path` desteklenmez. Hata satırı şunu içerir (`openshift/library-go` `release-4.22`, `pkg/route/validation/validation.go`):
+
+```text
+spec.path: Invalid value: "/hostname": passthrough termination does not support paths
+```
+ Neden: router passthrough'da TLS'i çözmez, HTTP isteğinin yolunu göremez; yalnızca SNI'deki host adını görür.
 
 ### Challenge 4 — Dış ad için doğrulama (düşünme)
 
@@ -226,7 +239,17 @@ oc get bc notes-api -o jsonpath='{.spec.triggers[?(@.type=="GitHub")].github.sec
 
 **Açıklama:** Değer doğrudan panoya kopyalanır (macOS `pbcopy`; Linux'ta `xclip -selection clipboard`); ekrana, sohbete veya rapora yazılmaz ve yalnızca GitHub'ın **Settings → Webhooks** formuna yapıştırılır. Daha iyi uygulama: sırrı bir Secret'ta tutup BuildConfig'te `secretReference` ile başvurmak (`builds-webhook-triggers.adoc`).
 
-**Çalışır mı?** GitHub'ın webhook isteği cluster'ın **API sunucusuna** gider. ENV-00'da API sunucusu internetten erişilebilir, bu yüzden çalışması beklenir (Sandbox'ın bunu engelleyip engellemediği doğrulanmalı). ENV-01'de API sunucusu yalnızca VM'in içinden (`127.0.0.1`) erişilebilir; GitHub ulaşamaz, webhook çalışmaz.
+**Çalışır mı?** Üç koşul gerekir:
+
+1. **Erişim:** GitHub'ın webhook isteği cluster'ın **API sunucusuna** gider. ENV-00'da API sunucusu internetten erişilebilir. ENV-01'de API sunucusu yalnızca VM'in içinden (`127.0.0.1`) erişilebilir; GitHub ulaşamaz, webhook **çalışmaz**.
+2. **Kimliksiz çağrı izni:** GitHub isteği kimlik bilgisi olmadan gönderir. 4.22 belgesi ön koşul olarak `system:unauthenticated` grubunun ilgili projede `system:webhook` rolüne (veya cluster rolüne) erişimi olmasını ister (`modules/builds-using-github-webhooks.adoc`). Proje düzeyinde bu, bir RoleBinding ile verilir:
+
+   ```bash
+   oc policy add-role-to-group system:webhook system:unauthenticated -n "$(oc project -q)"
+   ```
+
+   **Güvenlik etkisi:** Bu bağlama ile adresteki sır, build'i tetiklemeye karşı **tek koruma** olur; adresi bilen herkes build başlatabilir. Sırrı paylaşmayın ve sızarsa hemen değiştirin (`instructor/notes.md` bölüm 5). Sandbox kullanıcısının (`edit` + `rbac-edit`) bu RoleBinding'i oluşturup oluşturamayacağı ve Sandbox'ta webhook'un uçtan uca çalışıp çalışmadığı **doğrulanmalı**.
+3. **İçerik türü:** GitHub formunda **Content type** varsayılan `application/x-www-form-urlencoded`'dan `application/json`'a çevrilmelidir (aynı belge).
 
 ### Challenge 4 — Belirli bir commit
 
@@ -243,16 +266,36 @@ oc describe build notes-api-3 | grep -i -A2 'commit'
 
 ### Challenge 1 — Farklı image'lı revizyona dönmek
 
+Önce her revizyonun image'ını okuyun; numarayı tahmin etmeyin:
+
 ```bash
 oc rollout history deployment/notes-api
-oc rollout history deployment/notes-api --revision=1 | grep -i image
-oc rollout undo deployment/notes-api --to-revision=1
+for r in $(oc rollout history deployment/notes-api | awk 'NR>2 {print $1}'); do echo "rev $r: $(oc rollout history deployment/notes-api --revision=$r | grep -i 'image:')"; done
+```
+
+**Açıklama:** `awk 'NR>2 {print $1}'` başlık satırlarını atlayıp revizyon numaralarını verir; döngü her revizyonun `Image:` satırını yazar.
+
+**Örnek çıktı (LAB-07-04'te iki build, LAB-07-05 bitmiş):**
+
+```text
+rev 1:     Image:	 
+rev 2:     Image:	image-registry.openshift-image-registry.svc:5000/lab07-notes/notes-api@sha256:4c3b...
+rev 3:     Image:	image-registry.openshift-image-registry.svc:5000/lab07-notes/notes-api@sha256:9e1f...
+rev 4:     Image:	image-registry.openshift-image-registry.svc:5000/lab07-notes/notes-api@sha256:9e1f...
+rev 6:     Image:	image-registry.openshift-image-registry.svc:5000/lab07-notes/notes-api@sha256:9e1f...
+rev 7:     Image:	image-registry.openshift-image-registry.svc:5000/lab07-notes/notes-api@sha256:9e1f...
+```
+
+Revizyon 1'in image'ı boştur: `oc new-app`'in yer tutucusudur (`" "`, LAB-07-04 Adım 7). Ona dönmek Pod üretmez; tetikleyici de hemen `latest`'i geri yazar. Aranan revizyon, image digest'i şimdikinden **farklı** olan ilk gerçek revizyondur (örnekte `2`; `V1_DIGEST` ile aynı digest):
+
+```bash
+oc rollout undo deployment/notes-api --to-revision=2
 oc get deployment notes-api -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
 ```
 
 Birkaç kez tekrar ederek image alanını izleyin.
 
-**Beklenen (doğrulanmalı):** `undo`, Deployment'ın image alanını revizyon 1'in eski digest'ine çevirir; kısa süre sonra image tetikleyicisi, alanın `notes-api:latest`'in gösterdiği digest'ten farklı olduğunu görüp onu geri yazar ve bir rollout daha başlar. Sonuçta eski image'da **kalınmaz**. Ayrıca revizyon 1'in şablonunda readiness probe ve `APP_VERSION` olmadığı için ikisi de kaybolur: `undo` şablonun tamamını geri alır.
+**Beklenen:** `undo`, Deployment'ın image alanını o revizyonun eski digest'ine çevirir; kısa süre sonra image tetikleyicisi, container image'ının değiştiğini görüp alanı `notes-api:latest`'in gösterdiği digest ile geri yazar ve bir rollout daha başlar (`openshift-controller-manager` `release-4.22`, `pkg/image/trigger/annotations/annotations.go`; belge: "OpenShift attempts to update the object by using the image currently associated with the image stream tag"). Sonuçta eski image'da **kalınmaz**. Geri yazmanın ne kadar sürdüğü canlı provada ölçülmeli. Ayrıca o revizyonun şablonunda readiness probe ve `APP_VERSION` olmadığı için ikisi de kaybolur: `undo` şablonun tamamını geri alır.
 
 **Kalıcı olarak eski image'da kalmak için iki yol:**
 
@@ -294,14 +337,30 @@ oc rollout undo deployment/notes-api
 
 ## LAB-07-06 — Dağıtım Stratejileri
 
-### Challenge 1 — Roundrobin
+### Challenge 1 — Yük dengeleme algoritması
 
 ```bash
-oc annotate route/notes haproxy.router.openshift.io/balance=roundrobin --overwrite
-for i in $(seq 1 50); do curl "${CURL_OPTS[@]}" -s "https://$NOTES_ROUTE/api/version" | grep -o '"version": *"[^"]*"'; done | sort | uniq -c
+count() { for i in $(seq 1 50); do curl "${CURL_OPTS[@]}" -s "https://$NOTES_ROUTE/api/version" | grep -o '"version": *"[^"]*"'; done | sort | uniq -c; }
+oc set route-backends notes notes-blue=90 notes-green=10
+count; count
+oc annotate route/notes haproxy.router.openshift.io/balance=random --overwrite
+count; count
+oc annotate route/notes haproxy.router.openshift.io/balance=source --overwrite
+count; count
+oc annotate route/notes haproxy.router.openshift.io/balance-
 ```
 
-**Beklenen:** Ağırlıklı roundrobin ile dağılım ağırlıklara daha yakın ve daha düzenli çıkar (50 istekte `45/5` civarı). Belgeler ağırlıklı dağılım için `roundrobin` önerir (`deployments-ab-testing-lb-cli.adoc`).
+**Açıklama:** `count` adlı küçük bir kabuk fonksiyonu 50 isteği sayar; her durumda iki kez çağrılır. Son komut annotation'ı kaldırır (adın sonundaki `-`).
+
+**Beklenen:**
+
+| Durum | Beklenen gözlem | Neden |
+|---|---|---|
+| (a) Annotation yok | Her tekrarda `45/5`'e çok yakın, tekrarlar arasında fark küçük | İki etkin hedef olduğu için router şablonu `balance roundrobin` yazar (`openshift/router` `release-4.22`, `haproxy-config.template`). Belgelerin "varsayılan `random`" ifadesi tek etkin hedefli Route için geçerlidir. Bu yüzden belgelerin önerdiği `balance=roundrobin` annotation'ı bu labda **hiçbir şeyi değiştirmez**. |
+| (b) `random` | Ortalama yine ~90/10, ama tekrarlar arasında fark büyür (ör. `48/2`, `42/8`) | Ağırlıklı rastgele seçim; 50 istek küçük bir örneklemdir. |
+| (c) `source` | Bütün istekler tek sürüme gider (çoğunlukla `v1`) | Kaynak IP'nin özeti (hash) ile seçim: aynı istemci IP'si hep aynı arka uca gider. Bir `curl` döngüsü tek IP'den gelir. |
+
+**Doğrulanmalı (canlı prova):** Sınıfta gözlenen farkın büyüklüğü; router'ın kopya sayısının etkisi; Sandbox'ta router önündeki yük dengeleyicinin istemci IP'sini değiştirip değiştirmediği (değiştiriyorsa `source` ile de iki sürüm görülebilir). Öğrenci (a)'da birebir `45/5` görmezse: birden çok router kopyası veya iş parçacığı kendi sırasını tutar; Pod sayısı iki tarafta farklıysa ağırlık Pod'lara bölünür.
 
 ### Challenge 2 — Recreate'in gerçek nedeni
 
@@ -412,7 +471,7 @@ oc delete all -l app=notes-api-v3
 oc get all -l app=notes-api-v3
 ```
 
-**Sıra önemlidir:** Önce Route'tan çıkarın, sonra silin. Önce silinirse, Route hâlâ silinmiş bir Service'e %10 ağırlık verir ve o pay `503` alır.
+**Sıra önemlidir:** Önce Route'tan çıkarın, sonra silin. Gerekçe "o pay `503` alır" **değildir**: router, uç noktası olmayan (veya artık var olmayan) Service'leri ağırlık hesabından ve sunucu listesinden çıkarır; trafik kalan arka uçlara dağılır (`openshift/router` `release-4.22`, `pkg/router/template/router.go`, `calculateServiceWeights`). Asıl nedenler: (1) Önce silinirse Route'ta var olmayan bir Service'e başvuru kalır; `oc set route-backends notes-api` tablosu yanıltıcı olur ve ileride aynı adla yeni bir Service açılırsa (ör. bir sonraki `v3` denemesi) o Service hiç kimse bilinçli karar vermeden %10 trafik alır. (2) Pod'lar kapanırken onlara açık olan bağlantılar kısa süre hata verebilir; önce ağırlığı kaldırmak yeni istekleri hiç göndermez. Silme sırasında kısa süreli hata görülüp görülmediği **doğrulanmalı**.
 
 ### Örnek yayın raporu (model yanıt)
 

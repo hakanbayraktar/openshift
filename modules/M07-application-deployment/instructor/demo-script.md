@@ -74,7 +74,7 @@ oc get all,is -l app=demo-web
 oc get all,is -l app=demo-app
 ```
 
-**Gösterin:** `demo-web` için yalnızca `deployment`, `replicaset`, `pod`; `demo-app` için ek olarak `service` ve `imagestream`. İkisinde de `route` yok.
+**Gösterin:** `demo-web` için yalnızca `deployment`, `replicaset`, `pod`; `demo-app` için ek olarak `service` ve `imagestream`. İkisinde de `route` yok. `demo-app`'te büyük olasılıkla **iki** ReplicaSet görürsünüz; biri `0` kopyalıdır: `oc new-app` image alanına önce yer tutucu bir boşluk (`" "`) yazar, gerçek image'ı tetikleyici yazar (README 5.9.1 Not). Soru gelirse S5'e ertelemeden bir cümleyle açıklayın.
 
 **Söyleyin:** "`oc create deployment` Kubernetes'in sade yolu: yalnızca Deployment. `oc new-app` OpenShift'in 'hepsini benim için yap' yolu: ImageStream, image tetikleyicili Deployment ve Service. İkisi de dışarıya açmaz; Route'u bir sonraki bölümde biz ekleyeceğiz."
 
@@ -241,7 +241,7 @@ oc set triggers deployment/notes-api
 oc rollout history deployment/notes-api
 ```
 
-**Söyleyin (sırayla):** "Build `Complete`. `oc describe bc` webhook adreslerinde sırrı `<secret>` diye gizliyor; `-o yaml` gizlemez, onu ekrana basmıyoruz. ImageStream'in `latest` etiketi bu build'in digest'ini gösteriyor. Deployment'taki tetikleyici bu etiketi izliyor."
+**Söyleyin (sırayla):** "Build `Complete`. `oc describe bc` webhook adreslerinde sırrı `<secret>` diye gizliyor; `-o yaml` gizlemez, onu ekrana basmıyoruz. ImageStream'in `latest` etiketi bu build'in digest'ini gösteriyor. Deployment'taki tetikleyici bu etiketi izliyor. Tek build yaptık ama geçmişte iki revizyon var: revizyon 1, `oc new-app`'in boş image'lı yer tutucu şablonu; Pod üretmedi. Revizyon numarasına değil, `--revision=N` içeriğine bakacağız."
 
 İkinci build'i başlatın ve labda tekrarlayacaklarını söyleyin:
 
@@ -349,15 +349,15 @@ for i in $(seq 1 20); do curl -s --connect-to ::127.0.0.1: "http://$AGN_HOST/hos
 **Örnek çıktı:**
 
 ```text
-routes/demo-agn updated
+route.route.openshift.io/demo-agn backends updated
 NAME             KIND     TO           WEIGHT
 routes/demo-agn  Service  demo-agn     50 (50%)
 routes/demo-agn  Service  demo-agn-b   50 (50%)
-     11 demo-agn
-      9 demo-agn-b
+     10 demo-agn
+     10 demo-agn-b
 ```
 
-**Söyleyin:** "Ağırlıklar görecelidir; 20 istekte tam 10/10 beklemeyin. `curl` çerez saklamadığı için her istekte yeniden seçim yapılıyor. Tarayıcıda açarsanız router'ın bıraktığı çerez yüzünden hep aynı tarafı görebilirsiniz. Kanaryada önce 90/10 ile başlayacağız."
+**Söyleyin:** "Ağırlıklar görecelidir. Route'un artık iki etkin hedefi olduğu için router annotation verilmemişse ağırlıklı **roundrobin** kullanıyor (belgeler varsayılanı `random` diye verir; 4.22 router şablonu birden çok etkin hedefte `roundrobin` yazar, README 5.10.3). Bu yüzden sonuç ağırlığa çok yakın çıkar; birden çok router kopyası varsa birebir olmayabilir. `curl` çerez saklamadığı için her istekte yeniden seçim yapılıyor. Tarayıcıda açarsanız router'ın bıraktığı çerez yüzünden hep aynı tarafı görebilirsiniz. Kanaryada önce 90/10 ile başlayacağız."
 
 İsteğe bağlı: `oc set route-backends demo-agn demo-agn=90 demo-agn-b=10` ve 50 istekle tekrar sayım.
 
@@ -375,7 +375,7 @@ routes/demo-agn  Service  demo-agn-b   50 (50%)
 | D4: Build çok uzun sürüyor | 5.8'i anlatmaya devam edin; D4.2'yi `LAB-07-04` başında gösterin. |
 | D5: `ImagePullBackOff` yerine `ErrImagePull` | Aynı anlama gelir; birkaç saniye sonra `ImagePullBackOff`'a geçer. |
 | D6: Dağılımda tek taraf | `oc get endpointslices -l kubernetes.io/service-name=demo-agn-b`; Pod hazır mı? |
-| Yanlışlıkla ekranda sır göründü | Ekran paylaşımını anında durdurun; token ise `oc logout`; webhook sırrıysa BuildConfig'i silin; kayıttan ilgili saniyeleri çıkarın. |
+| Yanlışlıkla ekranda sır göründü | Ekran paylaşımını anında durdurun; token ise `oc logout`; webhook sırrıysa `oc set triggers bc/AD --from-github --remove` ve ardından `oc set triggers bc/AD --from-github` (Generic için `--from-webhook`) ile sırrı değiştirin veya BuildConfig'i silin; kayıttan ilgili saniyeleri çıkarın. |
 
 ---
 
