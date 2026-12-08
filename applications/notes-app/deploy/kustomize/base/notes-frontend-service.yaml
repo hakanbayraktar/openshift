@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-frontend
+  labels:
+    app.kubernetes.io/name: notes-frontend
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: notes-app
+spec:
+  selector:
+    app.kubernetes.io/name: notes-frontend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP

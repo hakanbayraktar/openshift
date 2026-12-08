@@ -1,0 +1,3 @@
+# notes-frontend uses only the Python standard library.
+# This file exists so that the S2I Python builder recognises the directory;
+# it intentionally lists no packages.

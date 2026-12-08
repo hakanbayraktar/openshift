@@ -1,0 +1,5 @@
+# Runtime dependencies of notes-api (pinned; checked on PyPI 2026-12-08).
+# psycopg[binary] ships libpq inside the wheel, so no compiler or
+# postgresql-devel package is needed in the image.
+gunicorn==27.0.1
+psycopg[binary]==3.3.9

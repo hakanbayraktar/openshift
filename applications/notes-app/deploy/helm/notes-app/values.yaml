@@ -1,0 +1,54 @@
+# Default values for the notes-app chart.
+# Resource names are fixed (notes-api, notes-frontend, notes-db) so that they
+# match the plain manifests and Kustomize; install one release per project.
+
+# Build the images in the cluster from Git (BuildConfig + ImageStream).
+# Set build.enabled=false to deploy prebuilt images instead (api.image, frontend.image).
+build:
+  enabled: true
+  gitUri: https://github.com/hakanbayraktar/openshift.git
+  gitRef: main
+  builderImageStreamTag: python:3.12-ubi9
+  builderNamespace: openshift
+
+# Shown by GET /api/version and in the frontend badge.
+appEnv: helm
+logLevel: INFO
+
+api:
+  replicas: 1
+  # Required when build.enabled=false, e.g. quay.io/<user>/notes-api:v1
+  image: ""
+  maxNoteLength: 500
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+
+frontend:
+  replicas: 1
+  # Required when build.enabled=false, e.g. quay.io/<user>/notes-frontend:v1
+  image: ""
+  # Leave empty: the frontend proxies /api/* to the notes-api Service.
+  publicApiBaseUrl: ""
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { cpu: 200m, memory: 128Mi }
+
+database:
+  # false: no PostgreSQL; notes-api uses its in-memory store.
+  enabled: true
+  image: registry.redhat.io/rhel9/postgresql-16:9.9
+  # Existing Secret with keys database-user, database-password, database-name.
+  # The chart never creates it; see deploy/examples/notes-db-secret.example.yaml.
+  secretName: notes-db
+  storage: 1Gi
+  # Empty: use the cluster default StorageClass.
+  storageClassName: ""
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 512Mi }
+
+route:
+  enabled: true
+  # Empty: OpenShift generates the host name.
+  host: ""

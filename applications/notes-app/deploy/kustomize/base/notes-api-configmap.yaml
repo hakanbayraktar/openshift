@@ -1,0 +1,17 @@
+# Non-secret settings for notes-api (loaded with envFrom).
+# APP_VERSION is deliberately absent: the version comes from the code
+# (notes_api/__init__.py) so that a new build shows a new version.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notes-api
+  labels:
+    app.kubernetes.io/name: notes-api
+    app.kubernetes.io/component: api
+    app.kubernetes.io/part-of: notes-app
+data:
+  APP_ENV: base
+  LOG_LEVEL: INFO
+  MAX_NOTE_LENGTH: "500"
+  POSTGRESQL_HOST: notes-db
+  POSTGRESQL_PORT: "5432"

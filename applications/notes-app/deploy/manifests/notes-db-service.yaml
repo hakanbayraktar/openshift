@@ -1,0 +1,17 @@
+# Cluster-internal only: there is no Route for the database.
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-db
+  labels:
+    app.kubernetes.io/name: notes-db
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: notes-app
+spec:
+  selector:
+    app.kubernetes.io/name: notes-db
+  ports:
+    - name: postgresql
+      port: 5432
+      targetPort: postgresql
+      protocol: TCP

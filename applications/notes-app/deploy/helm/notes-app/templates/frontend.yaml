@@ -1,0 +1,85 @@
+{{- $ctx := dict "root" $ "name" "notes-frontend" "component" "frontend" "image" .Values.frontend.image -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notes-frontend
+  labels:
+    {{- include "notes-app.labels" $ctx | nindent 4 }}
+data:
+  API_URL: http://notes-api:8080
+  PUBLIC_API_BASE_URL: {{ .Values.frontend.publicApiBaseUrl | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-frontend
+  labels:
+    {{- include "notes-app.labels" $ctx | nindent 4 }}
+    app.openshift.io/runtime: python
+  annotations:
+    {{- if .Values.build.enabled }}
+    image.openshift.io/triggers: {{ include "notes-app.trigger" $ctx | quote }}
+    {{- end }}
+    app.openshift.io/connects-to: '[{"apiVersion":"apps/v1","kind":"Deployment","name":"notes-api"}]'
+spec:
+  replicas: {{ .Values.frontend.replicas }}
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: notes-frontend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        {{- include "notes-app.podLabels" $ctx | nindent 8 }}
+      annotations:
+        checksum/config: {{ .Values.frontend.publicApiBaseUrl | sha256sum }}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: notes-frontend
+          image: {{ include "notes-app.image" $ctx | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: notes-frontend
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.frontend.resources | nindent 12 }}
+          securityContext:
+            {{- include "notes-app.securityContext" $ctx | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-frontend
+  labels:
+    {{- include "notes-app.labels" $ctx | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: notes-frontend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP

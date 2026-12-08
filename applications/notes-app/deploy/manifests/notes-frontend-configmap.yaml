@@ -1,0 +1,14 @@
+# Settings for notes-frontend (loaded with envFrom).
+# API_URL is used by the frontend server to forward /api/* inside the cluster.
+# PUBLIC_API_BASE_URL stays empty unless the browser must call an API Route directly.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notes-frontend
+  labels:
+    app.kubernetes.io/name: notes-frontend
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: notes-app
+data:
+  API_URL: http://notes-api:8080
+  PUBLIC_API_BASE_URL: ""

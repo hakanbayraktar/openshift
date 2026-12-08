@@ -1,0 +1,23 @@
+notes-app {{ .Chart.AppVersion }} installed as release "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+{{- if .Values.database.enabled }}
+
+The database Secret is not created by this chart. If it does not exist yet:
+  oc create secret generic {{ .Values.database.secretName }} \
+    --from-literal=database-user=notes \
+    --from-literal=database-password="$(openssl rand -base64 18)" \
+    --from-literal=database-name=notes
+{{- else }}
+
+database.enabled=false: notes-api uses its in-memory store (data is lost on restart).
+{{- end }}
+{{- if .Values.build.enabled }}
+
+Follow the builds:
+  oc get builds -w
+  oc logs -f bc/notes-api
+{{- end }}
+{{- if .Values.route.enabled }}
+
+Open the application:
+  echo "https://$(oc get route notes-frontend -o jsonpath='{.spec.host}')"
+{{- end }}

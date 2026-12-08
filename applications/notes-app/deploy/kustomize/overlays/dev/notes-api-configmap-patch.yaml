@@ -1,0 +1,11 @@
+# Strategic merge patch: only the listed keys change, the rest come from the base.
+# The ConfigMap name does not change, so running Pods keep the old values
+# until they restart:  oc rollout restart deployment/notes-api
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notes-api
+data:
+  APP_ENV: dev
+  LOG_LEVEL: DEBUG
+  MAX_NOTE_LENGTH: "500"

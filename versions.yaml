@@ -438,3 +438,26 @@ m05_ecosystem:
     - "Developer Sandbox data deletion timing and OpenShift version"
     - "Use of individual subscriptions/trials in paid classroom training (K-09)"
     - "Fedora CoreOS as direct upstream of RHCOS"
+
+# --- notes-app sample application (applications/notes-app; M07, M08, CAP-01) ---
+notes_app:
+  api_base_image: "registry.access.redhat.com/ubi9/python-312:9.9"
+  frontend_base_image: "registry.access.redhat.com/ubi9/python-312-minimal:9.9"
+  s2i_builder_imagestream: "openshift/python:3.12-ubi9"   # cluster-samples-operator assets release-4.22 / release-5.0
+  ubi10_note: "no full UBI 10 Python S2I builder image (only 3.12-minimal-ubi10); notes-app uses ubi9"
+  postgresql_image: "registry.redhat.io/rhel9/postgresql-16:9.9"   # needs registry.redhat.io login (cluster pull secret)
+  postgresql_podman_alternative: "quay.io/sclorg/postgresql-16-c9s:latest"
+  python_packages:
+    gunicorn: "27.0.1"     # requires Python >= 3.10 (not run on macOS 3.9 host)
+    psycopg_binary: "3.3.9"   # 3.3.10 published 2026-12-08; pinned to previous release
+  arch: [amd64, arm64]
+  tag_check: "HEAD /v2/<repo>/manifests/9.9 on registry.access.redhat.com returned 200 for ubi9/python-312 and ubi9/python-312-minimal (2026-12-08); PyPI JSON API: gunicorn latest 27.0.1, psycopg 3.3.9 present"
+  source_url:
+    - https://github.com/openshift/cluster-samples-operator
+    - https://github.com/sclorg/s2i-python-container
+    - https://github.com/sclorg/postgresql-container
+    - https://pypi.org/project/gunicorn/
+    - https://pypi.org/project/psycopg/
+  verified_date: "2026-12-08"
+  status: "STATICALLY_VALIDATED (unit tests; not built or deployed on a cluster)"
+  used_by: [M07, M08, CAP-01]

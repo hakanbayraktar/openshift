@@ -1,0 +1,86 @@
+# PostgreSQL 16 from the Red Hat image (runs with the random UID OpenShift
+# assigns). registry.redhat.io needs authentication; OpenShift clusters
+# normally pull it with the cluster pull secret.
+# Recreate: the ReadWriteOnce volume must be released before a new Pod starts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-db
+  labels:
+    app.kubernetes.io/name: notes-db
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: notes-app
+    app.openshift.io/runtime: postgresql
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: notes-db
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: notes-db
+        app.kubernetes.io/component: database
+        app.kubernetes.io/part-of: notes-app
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: postgresql
+          image: registry.redhat.io/rhel9/postgresql-16:9.9
+          ports:
+            - name: postgresql
+              containerPort: 5432
+              protocol: TCP
+          env:
+            - name: POSTGRESQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: notes-db
+                  key: database-user
+            - name: POSTGRESQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: notes-db
+                  key: database-password
+            - name: POSTGRESQL_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: notes-db
+                  key: database-name
+          # Probe commands as in the OpenShift postgresql-persistent template.
+          readinessProbe:
+            exec:
+              command: ["/usr/libexec/check-container"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["/usr/libexec/check-container", "--live"]
+            initialDelaySeconds: 120
+            periodSeconds: 10
+            timeoutSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/pgsql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: notes-db

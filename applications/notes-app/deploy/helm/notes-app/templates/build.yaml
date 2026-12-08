@@ -1,0 +1,47 @@
+{{- if .Values.build.enabled }}
+{{- range $component := list "api" "frontend" }}
+{{- $name := printf "notes-%s" $component }}
+---
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "notes-app.labels" (dict "root" $ "name" $name "component" $component) | nindent 4 }}
+spec:
+  lookupPolicy:
+    local: true
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "notes-app.labels" (dict "root" $ "name" $name "component" $component) | nindent 4 }}
+spec:
+  runPolicy: Serial
+  successfulBuildsHistoryLimit: 3
+  failedBuildsHistoryLimit: 3
+  source:
+    type: Git
+    git:
+      uri: {{ $.Values.build.gitUri | quote }}
+      ref: {{ $.Values.build.gitRef | quote }}
+    contextDir: {{ printf "applications/notes-app/%s" $component }}
+  strategy:
+    type: Source
+    sourceStrategy:
+      from:
+        kind: ImageStreamTag
+        namespace: {{ $.Values.build.builderNamespace }}
+        name: {{ $.Values.build.builderImageStreamTag }}
+  output:
+    to:
+      kind: ImageStreamTag
+      name: {{ $name }}:latest
+  triggers:
+    - type: ConfigChange
+    - type: ImageChange
+      imageChange: {}
+{{- end }}
+{{- end }}

@@ -1,0 +1,39 @@
+/* notes-app frontend styles */
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  margin: 0 auto;
+  max-width: 44rem;
+  padding: 1.5rem;
+  color: #1f2328;
+}
+header { border-bottom: 1px solid #d0d7de; padding-bottom: 1rem; }
+h1 { margin: 0 0 0.75rem; font-size: 1.6rem; }
+.badges { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.badge {
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #eaeef2;
+}
+.badge-v1 { background: #ddf4ff; color: #0550ae; }
+.badge-v2 { background: #dafbe1; color: #116329; }
+.badge-other { background: #fff8c5; color: #7d4e00; }
+.badge-down { background: #ffebe9; color: #a40e26; }
+.poll { display: block; margin-top: 0.75rem; font-size: 0.9rem; }
+form { display: flex; gap: 0.5rem; margin: 1.25rem 0 0.5rem; }
+form input { flex: 1; padding: 0.5rem; font-size: 1rem; }
+button { padding: 0.4rem 0.9rem; cursor: pointer; }
+#message { min-height: 1.2rem; font-size: 0.9rem; color: #116329; }
+#message.error { color: #a40e26; }
+ul { list-style: none; padding: 0; }
+li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #eaeef2;
+}
+li small { grid-column: 1; color: #59636e; }
+li button { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+footer { margin-top: 1.5rem; font-size: 0.8rem; color: #59636e; }

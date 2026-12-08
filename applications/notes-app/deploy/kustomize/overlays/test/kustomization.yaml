@@ -1,0 +1,14 @@
+# Overlay "test": 2 replica(s) for notes-api and notes-frontend, test settings.
+# Apply into its own project:  oc apply -k deploy/kustomize/overlays/test -n <project>
+# The Secret "notes-db" keeps the same name in every overlay and is created separately.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+replicas:
+  - name: notes-api
+    count: 2
+  - name: notes-frontend
+    count: 2
+patches:
+  - path: notes-api-configmap-patch.yaml

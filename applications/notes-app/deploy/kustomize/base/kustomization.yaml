@@ -1,0 +1,20 @@
+# Kustomize base for notes-app: the same files as deploy/manifests/.
+# The Secret "notes-db" is NOT part of the base; create it first
+# (see deploy/examples/notes-db-secret.example.yaml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - notes-db-pvc.yaml
+  - notes-db-deployment.yaml
+  - notes-db-service.yaml
+  - notes-api-imagestream.yaml
+  - notes-api-buildconfig.yaml
+  - notes-api-configmap.yaml
+  - notes-api-deployment.yaml
+  - notes-api-service.yaml
+  - notes-frontend-imagestream.yaml
+  - notes-frontend-buildconfig.yaml
+  - notes-frontend-configmap.yaml
+  - notes-frontend-deployment.yaml
+  - notes-frontend-service.yaml
+  - notes-frontend-route.yaml

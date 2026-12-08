@@ -1,0 +1,35 @@
+# S2I build of notes-frontend from Git with the OpenShift Python builder.
+# Using a fork? Change spec.source.git.uri (and ref) to your repository.
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: notes-frontend
+  labels:
+    app.kubernetes.io/name: notes-frontend
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: notes-app
+spec:
+  runPolicy: Serial
+  successfulBuildsHistoryLimit: 3
+  failedBuildsHistoryLimit: 3
+  source:
+    type: Git
+    git:
+      uri: https://github.com/hakanbayraktar/openshift.git
+      ref: main
+    contextDir: applications/notes-app/frontend
+  strategy:
+    type: Source
+    sourceStrategy:
+      from:
+        kind: ImageStreamTag
+        namespace: openshift
+        name: python:3.12-ubi9
+  output:
+    to:
+      kind: ImageStreamTag
+      name: notes-frontend:latest
+  triggers:
+    - type: ConfigChange
+    - type: ImageChange
+      imageChange: {}

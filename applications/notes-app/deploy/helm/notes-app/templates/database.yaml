@@ -1,0 +1,104 @@
+{{- if .Values.database.enabled }}
+{{- $ctx := dict "root" $ "name" "notes-db" "component" "database" -}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: notes-db
+  labels:
+    {{- include "notes-app.labels" $ctx | nindent 4 }}
+  annotations:
+    # Keep the data when the release is uninstalled; delete the PVC by hand.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- with .Values.database.storageClassName }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.database.storage }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-db
+  labels:
+    {{- include "notes-app.labels" $ctx | nindent 4 }}
+    app.openshift.io/runtime: postgresql
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: notes-db
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        {{- include "notes-app.podLabels" $ctx | nindent 8 }}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: postgresql
+          image: {{ .Values.database.image | quote }}
+          ports:
+            - name: postgresql
+              containerPort: 5432
+              protocol: TCP
+          env:
+            - name: POSTGRESQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.database.secretName }}
+                  key: database-user
+            - name: POSTGRESQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.database.secretName }}
+                  key: database-password
+            - name: POSTGRESQL_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.database.secretName }}
+                  key: database-name
+          readinessProbe:
+            exec:
+              command: ["/usr/libexec/check-container"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["/usr/libexec/check-container", "--live"]
+            initialDelaySeconds: 120
+            periodSeconds: 10
+            timeoutSeconds: 10
+          resources:
+            {{- toYaml .Values.database.resources | nindent 12 }}
+          securityContext:
+            {{- include "notes-app.securityContext" $ctx | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/pgsql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: notes-db
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-db
+  labels:
+    {{- include "notes-app.labels" $ctx | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: notes-db
+  ports:
+    - name: postgresql
+      port: 5432
+      targetPort: postgresql
+      protocol: TCP
+{{- end }}

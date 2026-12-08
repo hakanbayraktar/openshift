@@ -1,0 +1,25 @@
+# notes-api - Podman/Docker-strategy build on the same base as the S2I builder
+# (OpenShift ImageStreamTag python:3.12-ubi9 -> ubi9/python-312).
+# Build from this directory:  podman build -t localhost/notes-api:v1 .
+FROM registry.access.redhat.com/ubi9/python-312:9.9
+
+WORKDIR /opt/app-root/src
+
+# Dependencies first, so that code changes do not invalidate this layer.
+# The base image already runs as UID 1001 and owns the /opt/app-root venv.
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Application code. OpenShift runs the container with a random UID that
+# belongs to group 0: give the root group the same rights as the owner.
+USER 0
+COPY gunicorn.conf.py wsgi.py ./
+COPY notes_api/ ./notes_api/
+RUN chgrp -R 0 /opt/app-root/src && chmod -R g=u /opt/app-root/src
+USER 1001
+
+# APP_VERSION is intentionally not set here: the default comes from
+# notes_api/__init__.py so that a code change is visible as a new version.
+ENV PORT=8080
+EXPOSE 8080
+CMD ["gunicorn", "--config", "gunicorn.conf.py"]

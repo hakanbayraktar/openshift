@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>notes-app</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/config.js"></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>notes-app</h1>
+    <div class="badges">
+      <span class="badge" id="frontend-badge" title="Ön yüz sürümü (APP_VERSION)">frontend ?</span>
+      <span class="badge" id="api-badge" title="API sürümü, ortamı ve yanıt veren Pod">api ?</span>
+      <span class="badge" id="store-badge" title="API'nin kullandığı depolama">store ?</span>
+    </div>
+    <label class="poll"><input type="checkbox" id="poll"> Sürümü 2 saniyede bir yenile</label>
+  </header>
+
+  <main>
+    <form id="note-form" autocomplete="off">
+      <input id="note-text" name="text" maxlength="500" placeholder="Yeni not yazın" required>
+      <button type="submit">Ekle</button>
+    </form>
+    <p id="message" role="status"></p>
+    <ul id="notes"></ul>
+    <p id="empty" hidden>Henüz not yok.</p>
+  </main>
+
+  <footer>
+    <span id="hits"></span>
+  </footer>
+</body>
+</html>

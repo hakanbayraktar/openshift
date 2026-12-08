@@ -1,0 +1,16 @@
+# Storage for PostgreSQL. No storageClassName: the cluster default is used.
+# Warning: deleting this PVC can delete the data (reclaim policy Delete).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: notes-db
+  labels:
+    app.kubernetes.io/name: notes-db
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: notes-app
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

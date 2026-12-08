@@ -1,0 +1,18 @@
+# notes-frontend - small image: standard-library Python server, no packages.
+# Build from this directory:  podman build -t localhost/notes-frontend:v1 .
+FROM registry.access.redhat.com/ubi9/python-312-minimal:9.9
+
+WORKDIR /opt/app-root/src
+
+# OpenShift runs the container with a random UID that belongs to group 0:
+# give the root group the same rights as the owner.
+USER 0
+COPY app.py ./
+COPY static/ ./static/
+RUN chgrp -R 0 /opt/app-root/src && chmod -R g=u /opt/app-root/src
+USER 1001
+
+ENV PORT=8080 \
+    API_URL=http://notes-api:8080
+EXPOSE 8080
+CMD ["python3", "app.py"]

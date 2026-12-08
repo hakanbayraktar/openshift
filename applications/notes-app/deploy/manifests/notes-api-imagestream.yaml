@@ -1,0 +1,14 @@
+# ImageStream for the notes-api image built by the notes-api BuildConfig.
+# lookupPolicy.local lets Pods in this namespace use the short name
+# "notes-api:latest" instead of the full internal registry path.
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: notes-api
+  labels:
+    app.kubernetes.io/name: notes-api
+    app.kubernetes.io/component: api
+    app.kubernetes.io/part-of: notes-app
+spec:
+  lookupPolicy:
+    local: true
