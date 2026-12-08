@@ -275,7 +275,7 @@ oc get pod m08-load
 **Açıklama:**
 
 - `oc run m08-load`: Tek bir Pod oluşturur (Deployment değil).
-- `--image=registry.k8s.io/e2e-test-images/agnhost:2.68.0`: Kubernetes projesinin test araçları image'ı; içinde `sh` ve `curl` vardır. Belirli bir tag kullanırız ki her öğrenci aynı image'ı çeksin.
+- `--image=registry.k8s.io/e2e-test-images/agnhost:2.68.0`: Kubernetes projesinin test araçları image'ı; içinde `sh` ve `curl` vardır. Belirli bir tag kullanıldığı için her öğrenci aynı image'ı çeker.
 - `--restart=Never`: Süreç biterse yeniden başlatılmaz (`restartPolicy: Never`).
 - `--labels=app=m08-load`: Temizlikte bulmayı kolaylaştıran etiket.
 - `--command -- sh -c '…'`: Image'ın varsayılan giriş noktası yerine bu komutu çalıştırır. Komut, `notes-api` Service'ine (`http://notes-api:8080`) durmadan istek gönderen sonsuz bir döngüdür. Route'u değil Service'i kullanır: yük cluster içinde kalır, sizin internet bağlantınızdan geçmez.
@@ -365,7 +365,7 @@ oc get hpa
 oc get pods
 ```
 
-**Açıklama:** HPA silindiğinde Deployment'ın kopya sayısı kendiliğinden değişmez; son değerde kalır. Bu yüzden `oc scale` ile 1'e döneriz.
+**Açıklama:** HPA silindiğinde Deployment'ın kopya sayısı kendiliğinden değişmez; son değerde kalır. Bu yüzden `oc scale` ile kopya sayısını elle 1'e döndürürsünüz.
 
 **Doğrulama:** `No resources found` (HPA yok); `notes-api` tek Pod, `m08-load` yok.
 

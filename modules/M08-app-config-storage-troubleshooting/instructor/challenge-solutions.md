@@ -63,7 +63,7 @@ oc get configmap notes-api-static -o jsonpath='{.immutable}{"\n"}'
 oc set data configmap/notes-api-static FEATURE_FLAGS=beta
 ```
 
-**Açıklama:** `sed '/^kind:/i immutable: true'` YAML'da `kind:` satırının önüne `immutable: true` ekler (en üst düzey alan; GNU sed sözdizimi, macOS'te `sed` yerine dosyayı elle düzenletin).
+**Açıklama:** `sed '/^kind:/i immutable: true'` YAML'da `kind:` satırının önüne `immutable: true` ekler (en üst düzey alan; GNU sed sözdizimi, macOS'te `sed` yerine dosyayı elle düzenleyin).
 
 **Beklenen hata (örnek):**
 

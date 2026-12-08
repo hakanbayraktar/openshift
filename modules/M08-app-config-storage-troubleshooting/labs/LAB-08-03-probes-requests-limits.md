@@ -187,7 +187,7 @@ oc describe pod -l deployment=notes-api | grep -A3 -i 'readiness probe failed' |
 - `sleep 20`: Readiness'ın 3 ardışık başarısızlığı (5 sn arayla) için zaman tanır.
 - `oc get endpointslice -l kubernetes.io/service-name=notes-api -o jsonpath=…`: Service'in uç nokta dilimindeki (EndpointSlice) her adresi ve o adresin **hazır olup olmadığını** (`conditions.ready`) yan yana yazar. `range … end` bir listedeki her öğe için aynı kalıbı tekrarlar; `{"\t"}` sekme, `{"\n"}` satır sonudur.
 
-> **Dikkat:** Readiness'ı başarısız olan ama `Running` durumundaki Pod EndpointSlice'tan **çıkarılmaz**; adresi listede kalır ve `ready=false` olarak işaretlenir. Service ve router yalnızca `ready=true` olan adreslere trafik gönderir. Bu yüzden düz `oc get endpointslice` çıktısındaki `ENDPOINTS` sütununda IP'yi hâlâ görürsünüz; hazır olma bilgisini bu jsonpath çıktısında veya `oc describe endpointslice -l kubernetes.io/service-name=notes-api` içindeki `Conditions: Ready: false` satırında okursunuz.
+> **Uyarı:** Readiness'ı başarısız olan ama `Running` durumundaki Pod EndpointSlice'tan **çıkarılmaz**; adresi listede kalır ve `ready=false` olarak işaretlenir. Service ve router yalnızca `ready=true` olan adreslere trafik gönderir. Bu yüzden düz `oc get endpointslice` çıktısındaki `ENDPOINTS` sütununda IP'yi hâlâ görürsünüz; hazır olma bilgisini bu jsonpath çıktısında veya `oc describe endpointslice -l kubernetes.io/service-name=notes-api` içindeki `Conditions: Ready: false` satırında okursunuz.
 - `curl … -w '%{http_code}'`: Route'un verdiği HTTP kodu.
 
 **Örnek çıktı (ikinci terminal):**
@@ -207,7 +207,7 @@ deployment.apps/notes-db scaled
   Warning  Unhealthy  12s (x4 over 27s)  kubelet  Readiness probe failed: HTTP probe failed with statuscode: 503
 ```
 
-**Yorum:** Pod `Running` ama `0/1`. Pod'un adresi EndpointSlice'ta duruyor ama `ready=false`; Service ve router ona trafik göndermiyor, Route `503 Application is not available` döndürüyor (M07'deki sayfa; router'ın gönderecek hazır Pod'u yok). `RESTARTS` **artmıyor**: liveness `/healthz`'e baktığı için API yeniden başlatılmıyor. Bu doğru tasarımdır: API sağlam, bağımlılığı yok.
+**Yorum:** Pod `Running` ama `0/1`. Pod'un adresi EndpointSlice'ta duruyor ama `ready=false`; Service ve router ona trafik göndermiyor, Route `503 Application is not available` döndürüyor (M07'deki sayfa; router'ın gönderecek hazır Pod'u yok). `RESTARTS` **artmıyor**: liveness `/healthz`'e baktığı için API yeniden başlatılmıyor. Bu doğru tasarımdır: API'nin kendisi sağlam, sorun yalnızca bağımlılığındadır.
 
 Veritabanını geri açın:
 
@@ -315,7 +315,7 @@ oc set resources deployment/notes-api --requests=memory=32Mi --limits=memory=32M
 oc get pods -l deployment=notes-api -w
 ```
 
-**Açıklama:** Bellek limitini 32 MiB'a düşürür (istek limitten büyük olamayacağı için isteği de düşürüyoruz). gunicorn ve iki işçi süreci bu sınıra sığmaz; çekirdek süreci öldürür. Birkaç yeniden başlatma görünce `Ctrl+C`.
+**Açıklama:** Bellek limitini 32 MiB'a düşürür (istek limitten büyük olamayacağı için isteği de düşürürsünüz). gunicorn ve iki işçi süreci bu sınıra sığmaz; çekirdek süreci öldürür. Birkaç yeniden başlatma görünce `Ctrl+C`.
 
 **Örnek çıktı:**
 
@@ -509,7 +509,7 @@ oc get quota -n lab08-notes
 
 1. **Startup probe olmadan:** `oc set env deployment/notes-api STARTUP_DELAY_SECONDS=45` ile yavaş açılan bir sürüm yayınlayın. Startup probe'u kaldırırsanız (`--remove --startup`) ve liveness `/readyz`'e bakıyor olsaydı ne olurdu? Neden bu uygulamada startup probe aslında `/healthz`'e bakıp yine de işe yarıyor? Deneyin, sonra her şeyi geri alın.
 2. **CPU kısılması:** CPU limitini `20m`'e düşürün ve LAB-08-04'teki yük Pod'uyla (veya bir `curl` döngüsüyle) yük verin. `RESTARTS` artıyor mu? Yanıt süreleri nasıl değişiyor (`curl -w '%{time_total}\n'`)? Bellek limitiyle farkı ne?
-3. **`/readyz`'i elle okuyun:** Adım 4'te veritabanı kapalıyken Pod'un içinden `/readyz`'in gövdesini okuyun (`oc exec deployment/notes-api -- curl -s localhost:8080/readyz`). Gövde neden söylüyor? Bu bilgi teşhiste nasıl işinize yarar?
+3. **`/readyz`'i elle okuyun:** Adım 4'te veritabanı kapalıyken Pod'un içinden `/readyz`'in gövdesini okuyun (`oc exec deployment/notes-api -- curl -s localhost:8080/readyz`). Gövde ne söylüyor? Bu bilgi teşhiste nasıl işinize yarar?
 
 **İpucu 1:** Readiness ve liveness'ın hangi uç noktaya baktığı; `STARTUP_DELAY_SECONDS` yalnızca `/readyz`'i etkiler. **İpucu 2:** Ders notu 5.5 tablosu. **İpucu 3:** Python image'ında `curl` yoksa `python3 -c "import urllib.request,sys; ..."` kullanın veya `oc debug`.
 

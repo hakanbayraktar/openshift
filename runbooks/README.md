@@ -1,6 +1,6 @@
 # Runbook'lar
 
-Bu klasör, kursta karşılaşılan arızalar için adım adım teşhis ve çözüm rehberlerini (runbook) içerir. Her runbook önce salt okunur komutlarla kanıt toplatır, kök nedeni bir cümleyle yazdırır, sonra en küçük düzeltmeyi ve doğrulamasını verir.
+Bu klasör, kursta karşılaşılan arızalar için adım adım teşhis ve çözüm rehberlerini, yani arıza el kitaplarını (runbook) içerir. Her runbook önce salt okunur komutlarla kanıt toplatır, kök nedeni bir cümleyle yazdırır, sonra en küçük düzeltmeyi ve doğrulamasını verir.
 
 Runbook kimlikleri `RB-NNN` biçimindedir. Runbook'larda başka runbook'lara verilen bazı kimlikler (ör. `RB-017`, `RB-040`) ilgili modüller yazıldıkça eklenecektir; aşağıdaki tablo yalnızca bu klasörde **var olan** dosyaları listeler.
 

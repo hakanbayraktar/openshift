@@ -1,6 +1,6 @@
 # RB-019 — ImagePullBackOff
 
-Bu runbook, bir Pod'un container image'ı çekilemediği için başlayamadığında (`ErrImagePull`, `ImagePullBackOff`) izlenecek teşhis ve çözüm yolunu anlatır. Bütün bilgi event'lerdedir: container hiç başlamadığı için uygulama logu yoktur.
+Bu arıza el kitabı (runbook), bir Pod'un container image'ı çekilemediği için başlayamadığında (`ErrImagePull`, `ImagePullBackOff`) izlenecek teşhis ve çözüm yolunu anlatır. Bütün bilgi event'lerdedir: container hiç başlamadığı için uygulama logu yoktur.
 
 | | |
 |---|---|
@@ -239,7 +239,7 @@ oc rollout restart deployment/AD
 
 ### N5 — Hız sınırı
 
-Kimlikli çekme (N3 adımları), image'ı kurumun kendi registry'sine veya bir aynaya almak, ya da hız sınırı olmayan bir kaynaktan (ör. Red Hat registry'lerindeki UBI tabanlı image'lar) eşdeğer image kullanmak.
+Kimlikli çekme kullanın (N3 adımları); image'ı kurumun kendi registry'sine veya bir aynaya alın; ya da hız sınırı olmayan bir kaynaktan (ör. Red Hat registry'lerindeki UBI tabanlı image'lar) eşdeğer bir image kullanın.
 
 ### N9 — Başka projedeki ImageStream
 
@@ -271,7 +271,7 @@ oc get pods -l SEÇİCİ
 oc describe pod YENİ_POD | sed -n '/^Events:/,$p'
 ```
 
-Kurtarma tamam sayılır, eğer:
+Kurtarma, şu koşulların hepsi sağlandığında tamam sayılır:
 
 - Yeni Pod'ların event'lerinde `Successfully pulled image` (veya `already present on machine`) ve `Started` var;
 - Bütün Pod'lar `Running` ve `READY`;

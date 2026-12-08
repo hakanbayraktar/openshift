@@ -59,7 +59,7 @@ grep -n -i -E 'sha256[~]|password|parola|dockerconfigjson|"auth"|client-key-data
 - A.1 geçit ölçütlerinin **tamamı** sağlanmış olmalı **ve**
 - Ölçüt 1 ve 4 en az **Yeterli** olmalı **ve**
 - Beş ölçütten en fazla biri **Yetersiz** olabilir **ve**
-- Kabul ölçütlerinden (lab, K1–K5) en az K1, K3 ve K4 sağlanmış olmalı (beş iş yükü hazır, yeniden başlatma durmuş, SCC `restricted-v2` veya `restricted-v3`).
+- Kabul ölçütlerinden (lab, K1–K6) en az K1, K3 ve K4 sağlanmış olmalı (beş iş yükü hazır, yeniden başlatma durmuş, SCC `restricted-v2` veya `restricted-v3`).
 
 ### A.4 Canlı kontrol (eğitmen, isteğe bağlı)
 
@@ -72,7 +72,7 @@ oc get pods -l course-lab=lab-08-07 -o jsonpath='{range .items[*]}{.metadata.nam
 oc rollout history deployment/m08-reports
 ```
 
-**Beklenen:** Beş satır `1/1` ve `200`; Deployment yaşları betiğin çalıştırıldığı zamandan; bütün Pod'lar `restricted-v2` (veya `restricted-v3`); `m08-reports` geçmişinde iki revizyon (kurulum + probe düzeltmesi). ENV-01'de betik `*.apps-crc.testing` host'ları için `--resolve`'u kendisi ekler (IP varsayılan `127.0.0.1`; farklıysa `--resolve-ip IP`).
+**Beklenen:** Beş satır `1/1` ve `200`; Deployment yaşları betiğin çalıştırıldığı zamanla uyumlu; bütün Pod'lar `restricted-v2` (veya `restricted-v3`); `m08-reports` geçmişinde iki revizyon (kurulum + probe düzeltmesi). ENV-01'de betik `*.apps-crc.testing` host'ları için `--resolve`'u kendisi ekler (IP varsayılan `127.0.0.1`; farklıysa `--resolve-ip IP`).
 
 ### A.5 Geri bildirim örnekleri
 
@@ -91,7 +91,7 @@ oc rollout history deployment/m08-reports
 
 | Ölçüt | Karşılanmazsa |
 |---|---|
-| **Sır hijyeni (zorunlu geçit):** Teslimde (Markdown ve overlay dizini) parola, token, kubeconfig içeriği, `oc get secret -o yaml` çıktısı, Secret YAML'ı veya `.env` dosyası yok. Overlay dizininde **Secret manifest'i bulunmaz**; Secret elle oluşturulur. | **Geçmez.** Öğrenciye özel bildirin; Secret bir Git deposuna gönderildiyse parolanın değiştirilmesi ve depo geçmişinin temizlenmesi. |
+| **Sır hijyeni (zorunlu geçit):** Teslimde (Markdown ve overlay dizini) parola, token, kubeconfig içeriği, `oc get secret -o yaml` çıktısı, Secret YAML'ı veya `.env` dosyası yok. Overlay dizininde **Secret manifest'i bulunmaz**; Secret elle oluşturulur. | **Geçmez.** Öğrenciye özel bildirin; Secret bir Git deposuna gönderildiyse parolanın değiştirilmesini ve depo geçmişinin temizlenmesini isteyin. |
 | **İki overlay gerçekten farklı:** `oc kustomize` farkı en az kopya sayısı, `APP_ENV` ve `MAX_NOTE_LENGTH`'te. | Ölçüt 2 "Yetersiz"; tamamlanmasını isteyin. |
 | **Arıza gerçekten üretilmiş ve düzeltilmiş;** teşhis notu var. | Ölçüt 4 "Yetersiz"; yeniden teslim. |
 

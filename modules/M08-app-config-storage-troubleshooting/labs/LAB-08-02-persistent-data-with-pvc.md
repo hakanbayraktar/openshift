@@ -336,7 +336,7 @@ Notları veritabanının kendisinde de görün:
 oc exec deployment/notes-db -- bash -c 'psql -d "$POSTGRESQL_DATABASE" -c "SELECT id, text FROM notes ORDER BY id;"'
 ```
 
-**Açıklama:** `psql`'i veritabanı container'ının içinde, yerel soket üzerinden çalıştırır. Tek tırnak içindeki `$POSTGRESQL_DATABASE` sizin terminalinizde değil, container'da açılır (Secret'tan gelen değer). Kullanıcı adı vermediğimiz halde bağlantı çalışır: image'da `PGUSER=postgres` ortam değişkeni tanımlıdır ve image'ın yapılandırması container içindeki yerel soket bağlantısını parolasız kabul eder (sclorg `postgresql-container` kaynağından doğrulandı; canlıda henüz görülmedi).
+**Açıklama:** `psql`'i veritabanı container'ının içinde, yerel soket üzerinden çalıştırır. Tek tırnak içindeki `$POSTGRESQL_DATABASE` sizin terminalinizde değil, container'da açılır (Secret'tan gelen değer). Kullanıcı adı vermediğiniz hâlde bağlantı çalışır: image'da `PGUSER=postgres` ortam değişkeni tanımlıdır ve image'ın yapılandırması container içindeki yerel soket bağlantısını parolasız kabul eder (sclorg `postgresql-container` kaynağından doğrulandı; canlıda henüz görülmedi).
 
 **Örnek çıktı:**
 

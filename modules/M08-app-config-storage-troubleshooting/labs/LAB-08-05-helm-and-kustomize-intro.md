@@ -32,7 +32,7 @@ Bu lab sonunda:
 - [ ] Ders notunun 5.7 ve 5.8 bölümlerini okudunuz.
 - [ ] Kurs reposu `~/openshift` dizininde ve güncel (`git -C ~/openshift pull`). Komutların çalıştığı makine, `oc`'nin çalıştığı makinedir: ENV-01'de GCP VM, ENV-00'da kendi bilgisayarınız.
 - [ ] `notes-db` Secret'ı projenizde var (LAB-08-01). Yoksa Adım 3'teki komutla oluşturacaksınız.
-- [ ] Helm CLI kurulu (Adım 1; eğitmeniniz bunu derse kadar ödev olarak vermiş olabilir).
+- [ ] Helm CLI kurulu (Adım 1; eğitmeniniz bunu ders öncesinde ödev olarak vermiş olabilir).
 - [ ] Ön kontrol:
 
 ```bash
@@ -71,7 +71,7 @@ command -v helm && helm version
 
 **Açıklama:** `command -v helm` Helm'in `PATH`'te olup olmadığını sorar; varsa yolunu yazar ve `helm version` sürümü gösterir. Çıktıda `Version:"v3.` veya `Version:"v4.` görüyorsanız bu adımı atlayın.
 
-Kurulu değilse, işletim sisteminize uygun bloğu çalıştırın. Bu labda Red Hat'in Helm aynasındaki **3.22.1-95** sürümünü kullanıyoruz: OpenShift 4.22 belgeleri Helm v3 ve v4'ün ikisinin de kullanılabileceğini söyler; bu sürüm klasöründe belgelerdeki kurulum yöntemine uygun tek dosyalık ikili (binary) dosyalar vardır.
+Kurulu değilse, işletim sisteminize uygun bloğu çalıştırın. Bu labda Red Hat'in Helm aynasındaki **3.22.1-95** sürümünü kullanırsınız: OpenShift 4.22 belgeleri Helm v3 ve v4'ün ikisinin de kullanılabileceğini söyler; bu sürüm klasöründe belgelerdeki kurulum yöntemine uygun tek dosyalık ikili (binary) dosyalar vardır.
 
 **Linux (x86_64) — ENV-01 GCP VM dahil:**
 
@@ -132,7 +132,7 @@ cat ~/m08/notes-export.json
 
 ENV-01'de `CURL_OPTS=()` yerine: `CURL_OPTS=(-k --resolve "$API_HOST:443:127.0.0.1")`.
 
-**Açıklama:** API'nin döndürdüğü not listesini (JSON) bir dosyaya kaydeder. Adım 3'te veritabanının PVC'sini sileceğiz; bu dosya notlarınızın tek kopyası olacak.
+**Açıklama:** API'nin döndürdüğü not listesini (JSON) bir dosyaya kaydeder. Adım 3'te veritabanının PVC'sini sileceksiniz; bu dosya notlarınızın tek kopyası olacak.
 
 > **Uyarı — Kalıcı depolama yedek değildir.** PVC, Pod'lar silinip yeniden oluştuğunda veriyi korur; **PVC'nin kendisi** silindiğinde korumaz. Bu dosya da gerçek bir yedek değildir: yalnızca not metinlerinin bir dökümüdür, veritabanının şemasını ve kimliklerini geri getirmez. Gerçek yedek `pg_dump` ve geri yükleme provasıyla veya OADP ile alınır (M35).
 
@@ -156,7 +156,7 @@ oc get secret notes-db
 - `-l app=notes-api`: `oc new-app`'in oluşturduğu her nesneye koyduğu etiket (M07). Bu etiketle Deployment, Service, BuildConfig (ve ona bağlı build'ler) ve ImageStream silinir.
 - Route ve ConfigMap'ler elle oluşturuldukları için ayrıca, adlarıyla silinir.
 - `-l app.kubernetes.io/name=notes-db`: LAB-08-02'de uyguladığınız manifest'lerin etiketi; veritabanının Deployment'ı, Service'i ve PVC'si silinir.
-- Neden siliyoruz? Helm, kendi oluşturmadığı aynı adlı bir nesneyi devralmaz ve kurulumu durdurur. Ayrıca `oc new-app`'in Deployment seçicisi (`deployment=notes-api`) chart'takinden (`app.kubernetes.io/name=notes-api`) farklıdır ve bir Deployment'ın seçicisi sonradan değiştirilemez.
+- Neden silmeniz gerekir? Helm, kendi oluşturmadığı aynı adlı bir nesneyi devralmaz ve kurulumu durdurur. Ayrıca `oc new-app`'in Deployment seçicisi (`deployment=notes-api`), chart'taki seçiciden (`app.kubernetes.io/name=notes-api`) farklıdır ve bir Deployment'ın seçicisi sonradan değiştirilemez.
 
 **Örnek çıktı (son iki komut):**
 
@@ -281,7 +281,7 @@ echo "https://$FRONT_HOST"
 
 ENV-01'de `CURL_OPTS=()` yerine: `CURL_OPTS=(-k --resolve "$FRONT_HOST:443:127.0.0.1")`.
 
-**Açıklama:** Bu kurulumda API'nin kendi Route'u yoktur; ön yüz `/api/…` isteklerini `notes-api` Service'ine iletir (proxy). Bu yüzden API'yi ön yüzün adresi üzerinden çağırıyoruz. Son komutun yazdığı adresi tarayıcıda açın (ENV-01'de M06'daki SSH tüneli ve `hosts` ayarı gerekir).
+**Açıklama:** Bu kurulumda API'nin kendi Route'u yoktur; ön yüz `/api/…` isteklerini `notes-api` Service'ine iletir (proxy). Bu yüzden API'yi ön yüzün adresi üzerinden çağırırsınız. Son komutun yazdığı adresi tarayıcıda açın (ENV-01'de M06'daki SSH tüneli ve `hosts` ayarı gerekir).
 
 **Örnek çıktı:**
 

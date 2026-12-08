@@ -161,8 +161,8 @@ oc get configmap notes-api -o yaml
 
 **Açıklama:**
 
-- İlk komut, `notes-api`'nin ortam değişkeni olarak okuyacağı üç ayarı koyar. Anahtar adları uygulamanın beklediği değişken adlarıyla **aynıdır** (`notes-app` README bölüm 4); bu bilinçli bir seçimdir, çünkü bir sonraki adımda anahtarları doğrudan değişken yapacağız.
-- `printf … > motd.txt`: Küçük bir metin dosyası üretir. (Türkçe karakter kullanmamamızın tek nedeni, Windows terminallerinde kodlama farklarından kaçınmaktır; ConfigMap UTF-8'i sorunsuz taşır.)
+- İlk komut, `notes-api`'nin ortam değişkeni olarak okuyacağı üç ayarı koyar. Anahtar adları uygulamanın beklediği değişken adlarıyla **aynıdır** (`notes-app` README bölüm 4); bu bilinçli bir seçimdir, çünkü bir sonraki adımda anahtarları doğrudan değişken yapacaksınız.
+- `printf … > motd.txt`: Küçük bir metin dosyası üretir. (Örnekte Türkçe karakter kullanılmamasının tek nedeni, Windows terminallerindeki kodlama farklarından kaçınmaktır; ConfigMap UTF-8'i sorunsuz taşır.)
 - `--from-file=motd.txt=$HOME/m08/motd.txt`: Anahtar adı `motd.txt`, değeri dosyanın içeriği.
 - `oc get configmap notes-api -o yaml`: `data` altında değerler düz metindir; ConfigMap gizli değildir.
 
@@ -283,7 +283,7 @@ oc exec deployment/notes-api -- cat /etc/notes-api/motd.txt
 - `oc exec deployment/notes-api -- …`: Deployment'ın Pod'larından birinde komut çalıştırır.
 - `ls -l` çıktısında `motd.txt`'nin bir sembolik bağlantı (`..data/motd.txt`) olduğunu görürsünüz: kubelet güncellemeyi bu bağlantıyı atomik olarak değiştirerek yapar.
 
-> **Not:** `notes-api` bu dosyayı okumaz; volume'ü yalnızca güncelleme davranışını gözlemek için bağlıyoruz. Gerçek uygulamalarda bu yol nginx.conf, application.properties gibi yapılandırma dosyaları içindir.
+> **Not:** `notes-api` bu dosyayı okumaz; volume'ü yalnızca güncelleme davranışını gözlemek için bağlarsınız. Gerçek uygulamalarda bu yol nginx.conf, application.properties gibi yapılandırma dosyaları içindir.
 
 Şimdi ConfigMap'i dosyadan güncelleyin ve **Pod'u yeniden başlatmadan** bekleyin:
 
@@ -358,7 +358,7 @@ oc get secret notes-db -o jsonpath='{.data.database-user}' | base64 -d; echo
 oc extract secret/notes-db --keys=database-user --to=-
 ```
 
-**Açıklama:** İlk satır kaydedilmiş base64 değeri, ikincisi çözülmüş halini, üçüncüsü OpenShift'in `oc extract` komutuyla aynı sonucu verir. Secret'ı okuyabilen herkes değeri görebilir; koruma RBAC'tadır.
+**Açıklama:** İlk satır kaydedilmiş base64 değerini, ikincisi çözülmüş halini yazar; üçüncüsü OpenShift'in `oc extract` komutuyla aynı sonucu verir. Secret'ı okuyabilen herkes değeri görebilir; koruma RBAC'tadır.
 
 **Örnek çıktı:**
 

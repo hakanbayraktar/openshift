@@ -98,7 +98,7 @@ oc apply -f ~/openshift/modules/M08-app-config-storage-troubleshooting/labs/file
 sleep 60
 ```
 
-**Açıklama:** `oc apply -f DİZİN` dizindeki bütün YAML dosyalarını uygular. Her nesne `course-lab=lab-08-06` etiketini taşır; temizlik bu etiketle yapılır. Bir dakika bekleyerek container'lara çökme fırsatı veriyoruz.
+**Açıklama:** `oc apply -f DİZİN` dizindeki bütün YAML dosyalarını uygular. Her nesne `course-lab=lab-08-06` etiketini taşır; temizlik bu etiketle yapılır. Bir dakika beklemek, container'lara çökme fırsatı verir.
 
 > **Not:** Bu labın başında dosyaları açıp okumayın; bir arıza bildirimi aldığınızda elinizde çoğu zaman kaynak YAML'ı olmaz, yalnızca cluster vardır. Lab bitince dosyaları okuyup bulduklarınızla karşılaştırın.
 
@@ -267,7 +267,7 @@ m08-diag-api-58c7d9f6b4-v8n2k   1/1     Running   0          20s
 
 **Doğrulama:** `1/1 Running`, `RESTARTS` 0; bir dakika sonra hâlâ 0.
 
-> **Not:** Sınıfa (veya kendinize) soru: "Adım 2'deki uyarıyı dinlemeyip Pod'u silseydik ne olurdu?" Yeni Pod aynı ConfigMap'le aynı hatayı verirdi; sildiğiniz şey yalnızca event'ler ve önceki log olurdu.
+> **Not:** Sınıfa (veya kendinize) soru: "Adım 2'deki uyarıyı dinlemeyip Pod'u silseydiniz ne olurdu?" Yeni Pod aynı ConfigMap'le aynı hatayı verirdi; sildiğiniz şey yalnızca event'ler ve önceki log olurdu.
 
 ### Hasta 2 — `m08-diag-worker`
 
@@ -296,7 +296,7 @@ oc logs "$WORKER_POD" --previous
 python3: can't open file '/opt/worker/worker.py': [Errno 2] No such file or directory
 ```
 
-**Okuma:** Container `python3 /opt/worker/worker.py` komutunu çalıştırıyor ve Python bu dosyayı bulamıyor (çıkış kodu 2). Log tek satır ve nedeni söylüyor ama **neden** dosyanın orada olmadığını söylemiyor. Dosya nerede? Bunu görmek için container'ın içine bakmamız gerekir.
+**Okuma:** Container `python3 /opt/worker/worker.py` komutunu çalıştırıyor ve Python bu dosyayı bulamıyor (çıkış kodu 2). Log tek satır ve nedeni söylüyor ama **neden** dosyanın orada olmadığını söylemiyor. Dosya nerede? Bunu görmek için container'ın içine bakmanız gerekir.
 
 #### Adım 7 — Sıra 4: İçeri bakmayı deneyin
 
@@ -378,7 +378,7 @@ Removing debug pod ...
 
 #### Adım 9 — Düzeltin ve doğrulayın
 
-İki doğru çözüm var: ya komutu `/opt/app-scripts/worker.py`'ye çevirmek ya da volume'ü komutun beklediği yere bağlamak. Burada komutu değil bağlama noktasını düzeltiyoruz: komut ekibin belgelerinde `/opt/worker` olarak geçiyor.
+İki doğru çözüm var: ya komutu `/opt/app-scripts/worker.py`'ye çevirmek ya da volume'ü komutun beklediği yere bağlamak. Bu labda komutu değil bağlama noktasını düzeltirsiniz: komut ekibin belgelerinde `/opt/worker` olarak geçiyor.
 
 ```bash
 oc set volume deployment/m08-diag-worker

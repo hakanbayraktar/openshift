@@ -1,6 +1,6 @@
 # RB-018 — CrashLoopBackOff
 
-Bu runbook, bir Pod'un container'ı sürekli çıkıp yeniden başlatıldığında (`CrashLoopBackOff`) izlenecek teşhis ve çözüm yolunu anlatır. Önce salt okunur komutlarla kanıt toplanır, kök neden bir cümleyle yazılır, sonra tek bir değişiklikle düzeltilir.
+Bu arıza el kitabı (runbook), bir Pod'un container'ı sürekli çıkıp yeniden başlatıldığında (`CrashLoopBackOff`) izlenecek teşhis ve çözüm yolunu anlatır. Önce salt okunur komutlarla kanıt toplanır, kök neden bir cümleyle yazılır, sonra tek bir değişiklikle düzeltilir.
 
 | | |
 |---|---|
@@ -38,7 +38,7 @@ Container başlıyor, bir süre sonra (çoğu zaman saniyeler içinde) çıkıyo
 
 Kubernetes belgelerine göre bekleme 10 saniyeden başlar, her seferinde iki katına çıkar ve 5 dakikada sabitlenir; container 10 dakika sorunsuz çalışırsa sayaç sıfırlanır. Bu değerler yeni Kubernetes sürümlerinde özellik kapılarıyla değişebilir.
 
-`CrashLoopBackOff` bir **neden değil, belirtidir**. "Container sürekli bitiyor ve ben bekliyorum" der; neden bitip bittiğini söylemez. Bu runbook'un işi o nedeni bulmaktır.
+`CrashLoopBackOff` bir **neden değil, belirtidir**. "Container sürekli bitiyor ve ben bekliyorum" der; neden bittiğini söylemez. Bu runbook'un işi o nedeni bulmaktır.
 
 **Kapsam dışı (benzer görünen durumlar):**
 
@@ -282,7 +282,7 @@ oc get pods -l SEÇİCİ
 oc logs deployment/AD --tail=20
 ```
 
-Kurtarma tamam sayılır, eğer:
+Kurtarma, şu koşulların hepsi sağlandığında tamam sayılır:
 
 - Bütün Pod'lar `READY` (ör. `1/1`) ve `Running`;
 - `RESTARTS` en az 10 dakika boyunca artmıyor (back-off sayacının sıfırlandığı süre);

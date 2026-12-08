@@ -10,7 +10,7 @@ Bu dosya, M08'deki beş eğitmen demosunun adım adım senaryosudur: çalıştı
 | **Proje** | `m08-demo` (öğrencilerin `lab08-*` projeleriyle karışmaz) |
 | **Durum** | DOCUMENTED (canlı cluster'da prova edilmedi; bütün çıktılar **örnektir**) |
 
-> **Uyarı — Sır ve ekran paylaşımı:** Demolar boyunca `oc whoami -t`, `oc login --token=…`, `~/.kube/config`, `oc get secret -o yaml` ve `oc extract secret/…` çıktılarını **asla** ekrana yansıtmayın. D1'de Secret göstermiyoruz; Secret konusu slaytla anlatılır. GCP proje kimliği ve harici IP de ekranda görünmemeli.
+> **Uyarı — Sır ve ekran paylaşımı:** Demolar boyunca `oc whoami -t`, `oc login --token=…`, `~/.kube/config`, `oc get secret -o yaml` ve `oc extract secret/…` çıktılarını **asla** ekrana yansıtmayın. D1'de Secret gösterilmez; Secret konusu slaytla anlatılır. GCP proje kimliği ve harici IP de ekranda görünmemeli.
 
 > **Not:** D4 ve D5, LAB-08-06'nın Hasta 2'sinden ve LAB-08-07'nin senaryolarından **bilerek farklı** arızalar kullanır. Lab arızalarını demoda çözmeyin.
 

@@ -254,7 +254,7 @@ oc rollout status deployment/notes-api
 
 #### 5.1.4 Değişmez ConfigMap
 
-`immutable: true` alanı olan bir ConfigMap'in verisi değiştirilemez; değişiklik denemesi reddedilir ve işaret geri alınamaz. Kazancı: kubelet bu ConfigMap'i izlemeyi bırakır (çok sayıda ConfigMap olan büyük cluster'larda API sunucusunun yükü azalır) ve yanlışlıkla yapılan bir değişiklik canlı uygulamayı bozamaz. Değiştirmek için yeni adla yeni bir ConfigMap oluşturup Deployment'ı ona yönlendirirsiniz. Bu modülde kullanılmaz; kavramı bilmeniz yeterlidir.
+`immutable: true` alanı olan bir ConfigMap'in verisi değiştirilemez; değişiklik denemesi reddedilir ve bu işaret geri alınamaz. Kazancı: kubelet bu ConfigMap'i izlemeyi bırakır (çok sayıda ConfigMap olan büyük cluster'larda API sunucusunun yükü azalır) ve yanlışlıkla yapılan bir değişiklik canlı uygulamayı bozamaz. Değiştirmek için yeni adla yeni bir ConfigMap oluşturup Deployment'ı ona yönlendirirsiniz. Bu modülde kullanılmaz; kavramı bilmeniz yeterlidir.
 
 ### 5.2 Secret kullanımı
 
@@ -303,7 +303,7 @@ oc get secret notes-db -o jsonpath='{.data.database-user}' | base64 -d; echo
 oc extract secret/notes-db --keys=database-user --to=-
 ```
 
-**Açıklama:** İlk satır base64 değeri okuyup çözer; ikinci satır OpenShift'e özgü `oc extract` ile aynı işi yapar (`--to=-` ekrana yazar). Secret'ı okuma yetkisi olan herkes değeri görür. Secret'ın korunması, **erişim denetimine** (RBAC) ve cluster yöneticisinin etcd şifrelemesine bağlıdır; base64 yalnızca ikili veriyi metin olarak taşımanın bir yoludur. Bu modülde yalnızca kullanıcı adını çözüyoruz; parolayı ekrana yazdırmayın.
+**Açıklama:** İlk satır base64 değeri okuyup çözer; ikinci satır OpenShift'e özgü `oc extract` ile aynı işi yapar (`--to=-` ekrana yazar). Secret'ı okuma yetkisi olan herkes değeri görür. Secret'ın korunması, **erişim denetimine** (RBAC) ve cluster yöneticisinin etcd şifrelemesine bağlıdır; base64 yalnızca ikili veriyi metin olarak taşımanın bir yoludur. Bu modülde yalnızca kullanıcı adını çözersiniz; parolayı ekrana yazdırmayın.
 
 > **Uyarı:** Secret değerini elle base64'lerken `echo` kullanmayın: `echo parola | base64` satır sonu karakterini (`\n`) de kodlar ve uygulama "yanlış parola" der. Gerekiyorsa `printf '%s' 'değer' | base64` kullanın. En iyisi hiç elle base64'lememek: `--from-literal` veya `stringData`.
 
@@ -547,7 +547,7 @@ oc get hpa notes-api
 
 **Açıklama:** `oc autoscale` bir `autoscaling/v2` HPA nesnesi oluşturur. `--max` zorunludur; `--min` verilmezse sunucu varsayılanı (1) kullanılır. `--cpu=50%` hedef ortalama CPU kullanımıdır (isteğin yüzdesi); `--cpu=200m` gibi bir miktar verirseniz yüzde yerine mutlak ortalama hedeflenir. `--memory` aynı biçimde bellek hedefi ekler.
 
-> **Not — `--cpu-percent` kullanımdan kalkıyor:** OpenShift 4.22 belgelerindeki örnekler hâlâ `oc autoscale … --cpu-percent=75` biçimindedir. `oc` 4.22'nin içindeki `kubectl` (Kubernetes 1.35) bu bayrağı **deprecated** olarak işaretler ve bir uyarı yazar; bayrak hâlâ çalışır. Bu derste yeni biçim `--cpu=75%` kullanılır. Sürüm farkı bölüm 7'de.
+> **Not — `--cpu-percent` kullanımdan kalkıyor:** OpenShift 4.22 belgelerindeki örnekler hâlâ `oc autoscale … --cpu-percent=75` biçimindedir. `oc` 4.22'nin içindeki `kubectl` (Kubernetes 1.35) bu bayrağı kullanımdan kaldırılacak (**deprecated**) olarak işaretler ve bir uyarı yazar; bayrak hâlâ çalışır. Bu derste yeni biçim `--cpu=75%` kullanılır. Sürüm farkı bölüm 7'de.
 
 Bildirimsel karşılığı:
 

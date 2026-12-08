@@ -1,6 +1,6 @@
 # LAB-08-07 — Challenge: `CrashLoopBackOff` ve `ImagePullBackOff` Avı
 
-Bu challenge'da bir betik projenize beş bozuk iş yükü kurar. Hangisinin neden bozuk olduğu size söylenmez: elinizde yalnızca kullanıcıların açtığı destek talepleri (ticket), teşhis sırası (ders notu 5.9) ve iki runbook (`RB-018`, `RB-019`) vardır. Her biri için belirtiyi, kanıtı, kök nedeni ve düzeltmeyi yazacak, düzeltmeyi uygulayıp doğrulayacaksınız.
+Bu challenge'da bir betik projenize beş bozuk iş yükü kurar. Hangisinin neden bozuk olduğu size söylenmez: elinizde yalnızca kullanıcıların açtığı destek talepleri (ticket), teşhis sırası (ders notu 5.9) ve iki arıza el kitabı (runbook: `RB-018`, `RB-019`) vardır. Her biri için belirtiyi, kanıtı, kök nedeni ve düzeltmeyi yazacak, düzeltmeyi uygulayıp doğrulayacaksınız.
 
 | | |
 |---|---|
@@ -16,7 +16,7 @@ Bu challenge'da bir betik projenize beş bozuk iş yükü kurar. Hangisinin nede
 
 Bu challenge sonunda:
 
-- Söylenmemiş beş arızayı teşhis sırasıyla **sorun giderebileceksiniz**.
+- Söylenmemiş beş arızanın nedenini teşhis sırasıyla **bulup giderebileceksiniz**.
 - `ImagePullBackOff` ile `CrashLoopBackOff`'u ve her birinin alt nedenlerini kanıtla **ayırt edebileceksiniz**.
 - Her arıza için kök nedeni bir cümleyle **yazabilecek**, en küçük düzeltmeyi **uygulayıp doğrulayabileceksiniz**.
 - Güvenlik kontrollerini gevşetmeden (SCC, root) **doğru çözümü seçebileceksiniz**.
@@ -200,7 +200,7 @@ Kabul ölçütleri:
 | K2 | Beş Route da yanıt veriyor | Aynı çıktıda her satırda `HTTP 200`; son satır `== Summary: 5 of 5 workloads READY with HTTP 200 ==` |
 | K3 | Yeniden başlatma durdu | 5 dakika arayla iki kez `--status`: `RESTARTS` sütunu artmıyor |
 | K4 | Güvenlik gevşetilmedi | `oc get pods -l course-lab=lab-08-07 -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.metadata.annotations.openshift\.io/scc}{"\n"}{end}'` → hepsi `restricted-v2` (kullanıcı ad alanı kullanan bir kümede `restricted-v3` de görülebilir; ikisi de kısıtlı SCC'dir) |
-| K5 | Düzeltmeler en küçük | Deployment'lar silinip yeniden oluşturulmadı: `oc get deployment -l course-lab=lab-08-07` → `AGE` betiği çalıştırdığınız zamandan |
+| K5 | Düzeltmeler en küçük | Deployment'lar silinip yeniden oluşturulmadı: `oc get deployment -l course-lab=lab-08-07` → `AGE`, betiği çalıştırdığınız andan beri geçen süreyle uyumlu |
 | K6 | Rapor tam | Beş satır, altı sütun dolu; iki paragraf var; sır yok |
 
 **Açıklama (K4):** OpenShift her Pod'a hangi güvenlik bağlamı kısıtının (Security Context Constraint, SCC) uygulandığını `openshift.io/scc` annotation'ıyla yazar. `restricted-v2`, kimlik doğrulanmış kullanıcıların varsayılanıdır: root yok, rastgele UID (M07).
