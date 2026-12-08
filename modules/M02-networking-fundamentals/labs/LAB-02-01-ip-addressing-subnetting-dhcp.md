@@ -10,7 +10,7 @@ Bu labda lab makinenizin ve kendi bilgisayarınızın IP adresini, ön ekini, a�
 | **Uyumlu ortamlar** | RHEL 10 makinesi (GCP VM / yerel VM / WSL2) + kendi bilgisayarınız (Windows / macOS / Linux); yedek: `linux-lab` container |
 | **Gerekli yetki** | Normal kullanıcı (bu labda `sudo` gerekmez; araçlar eksikse kurulum için `sudo`) |
 | **Öğrenci başına ortam** | Kendi lab makinesi ve kendi bilgisayarı |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-07) |
 
 > **Not:** Bu lab hiçbir ağ ayarını **değiştirmez**. Kullanılan bütün komutlar yalnızca bilgi okur.
 
@@ -40,14 +40,14 @@ Bu lab sonunda:
 command -v ip nmcli ipcalc
 ```
 
-Beklenen: Üç satırda üç yol (ör. `/usr/sbin/ip`). `nmcli` için satır yoksa NetworkManager kurulu değildir (WSL2 ve container'da olabilir); Adım 4'teki not kutusuna bakın.
+Beklenen: Üç satırda üç yol (ör. `/usr/sbin/ip`). `nmcli` için satır yoksa NetworkManager kurulu değildir (WSL2 ve container'da olabilir); Adım 4'teki not kutusuna bakın. Yalnızca iki satır görürseniz eksik olan araç `ipcalc`'tır; Adım 1'de kurulur.
 
 ## Uyumlu Ortamlar
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | RHEL 10 (yerel VM) | DOCUMENTED | — |
-| RHEL 10 (GCP VM) | DOCUMENTED | Arayüzde `/32` maske görünür; gerçek alt ağ maskesi metadata sunucusundan okunur (Adım 4). |
+| RHEL 10 (GCP VM) | DOCUMENTED · VM provası: geçti (2026-12-07) | Arayüzde `/32` maske görünür; gerçek alt ağ maskesi metadata sunucusundan okunur (Adım 4). |
 | WSL2 içinde RHEL | DOCUMENTED | Adresler WSL'nin sanal NAT ağına aittir; NetworkManager çalışmıyorsa Adım 4 atlanır (doğrulanmalı). |
 | `linux-lab` container | DOCUMENTED | Container'ın kendi adresi görünür (rootless Podman'da ana makinenin adresi kopyalanmış olabilir); DHCP ve NetworkManager yoktur, Adım 4 container'da yapılamaz. Adım 5 (kendi bilgisayarınız) ve Adım 6–7 aynen yapılır. |
 
@@ -101,6 +101,8 @@ OK    ipcalc
 sudo dnf install -y ipcalc
 ```
 
+> **Not (GCP VM):** GCP'deki RHEL 10.3 imajında `ip` ve `nmcli` hazır gelir, `ipcalc` gelmez. Provada yukarıdaki döngü `EKSİK ipcalc` yazdı; kurulum komutu `ipcalc` ile birlikte üç bağımlılık (`libmaxminddb`, `geolite2-city`, `geolite2-country`) kurdu (2026-12-07).
+
 ### Adım 2 — Arayüzleri ve adresleri okuyun
 
 Önce bütün arayüzlerin kısa özetine bakın:
@@ -111,11 +113,11 @@ ip -br addr
 
 **Açıklama:** `ip addr` arayüzlerin adreslerini gösterir; `-br` (brief) her arayüzü tek satıra indirir. Sütunlar: arayüz adı, durum (`UP` / `DOWN` / `UNKNOWN`), adresler.
 
-**Örnek çıktı (GCP VM):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; adresler maskelendi):**
 
 ```text
 lo               UNKNOWN        127.0.0.1/8 ::1/128
-eth0             UP             10.128.0.5/32 fe80::4001:aff:fe80:5/64
+ens4             UP             10.0.0.10/32 fe80::4001:aff:fe00:a/64
 ```
 
 **Örnek çıktı (yerel VM):**
@@ -165,6 +167,26 @@ ip addr show "$IFACE"
 | `dynamic` | Adres dinamik olarak (DHCP ile) alınmış. Statik adreste bu kelime görünmez. |
 | `valid_lft 3412sec` | Adresin geçerli kalacağı kalan süre. DHCP adreslerinde kiranın kalanını gösterir; statik adreste `forever` yazar. |
 
+GCP VM'inde aynı komutun çıktısı biraz farklıdır:
+
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; adresler maskelendi):**
+
+```text
+2: ens4: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1460 qdisc mq state UP group default qlen 1000
+    link/ether 42:01:0a:00:00:0a brd ff:ff:ff:ff:ff:ff
+    altname enp0s4
+    altname enx42010a00000a
+    inet 10.0.0.10/32 scope global dynamic noprefixroute ens4
+       valid_lft 1959sec preferred_lft 1959sec
+    inet6 fe80::4001:aff:fe00:a/64 scope link noprefixroute
+       valid_lft forever preferred_lft forever
+```
+
+- `mtu 1460`: GCP VPC ağlarının varsayılan MTU değeri 1500 değil 1460'tır.
+- `inet` satırında `brd` yoktur: `/32` bir alt ağda yayın adresi olmaz.
+- `altname`: Aynı arayüzün ikinci adları. Komutlarda `ens4` yerine bunlar da kullanılabilir.
+- GCP'de MAC adresi VM'in iç IP adresinden türetilir (`0a:00:00:0a` = `10.0.0.10`); `fe80::` adresi de MAC'ten türediği için ikisi aynı bilgiyi taşır. Çıktınızı paylaşırken bu üç değeri birlikte maskeleyin.
+
 Tablonuzun **Lab makinesi** sütununa arayüz adını, IPv4 adresini ve ön eki yazın.
 
 > **Not (GCP VM):** `/32` görüyorsanız bu bir hata değildir. GCP, Linux sanal makinelerine `/32` maskeli adres verir; alt ağın gerçek boyu arayüzde görünmez (README 5.9). Gerçek maskeyi Adım 4'te metadata sunucusundan okuyacaksınız.
@@ -185,10 +207,10 @@ ip -4 route show default
 
 **Açıklama:** Varsayılan rotayı, yani "başka hiçbir kurala uymayan hedefler için" kullanılacak ağ geçidini gösterir.
 
-**Örnek çıktı (GCP VM):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; adresler maskelendi):**
 
 ```text
-default via 10.128.0.1 dev eth0 proto dhcp src 10.128.0.5 metric 100
+default via 10.0.0.1 dev ens4 proto dhcp src 10.0.0.10 metric 100
 ```
 
 `via`'dan sonraki adres varsayılan ağ geçidinizdir. `proto dhcp`, bu rotanın DHCP'den öğrenildiğini gösterir. Tablonuza yazın.
@@ -199,11 +221,11 @@ default via 10.128.0.1 dev eth0 proto dhcp src 10.128.0.5 metric 100
 cat /etc/resolv.conf
 ```
 
-**Örnek çıktı (GCP VM):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; proje kimliği maskelendi):**
 
 ```text
 # Generated by NetworkManager
-search us-central1-a.c.<PROJE_ID>.internal c.<PROJE_ID>.internal google.internal
+search europe-west1-b.c.<PROJE_ID>.internal c.<PROJE_ID>.internal google.internal
 nameserver 169.254.169.254
 ```
 
@@ -229,15 +251,15 @@ nmcli device status
 
 **Açıklama:** NetworkManager'ın bildiği cihazları, türlerini, durumlarını ve bağlı oldukları **bağlantı profilini** (connection) listeler. Bağlantı profili, bir arayüzün nasıl yapılandırılacağını anlatan ayarlar kümesidir.
 
-**Örnek çıktı** (profil adı sizde farklı olacaktır):
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07)** (profil adı sizde farklı olabilir):
 
 ```text
 DEVICE  TYPE      STATE                   CONNECTION
-eth0    ethernet  connected               cloud-init eth0
+ens4    ethernet  connected               ens4
 lo      loopback  connected (externally)  lo
 ```
 
-> **Not:** Bağlantı profilinin adı ortama göre değişir. RHEL 10'da eski `ifcfg` dosyaları kullanılmaz; profili kim oluşturduysa adı da ona göre olur. Bulut imajlarında ör. `cloud-init eth0`, kurulum sırasında oluşturulan profillerde arayüz adı (ör. `enp1s0`), otomatik oluşturulan profillerde ör. `Wired connection 1` görebilirsiniz. Eski kılavuzlardaki `System eth0` adı RHEL 10'da beklenmez. Hangi ad çıkarsa çıksın, aşağıdaki komutlar adı otomatik olarak değişkene aldığı için aynen çalışır.
+> **Not:** Bağlantı profilinin adı ortama göre değişir. RHEL 10'da eski `ifcfg` dosyaları kullanılmaz; profili kim oluşturduysa adı da ona göre olur. GCP'deki RHEL 10.3 imajında profil adı arayüz adıyla aynıdır (`ens4`); başka bulut imajlarında ör. `cloud-init eth0` görebilirsiniz (doğrulanmadı). Kurulum sırasında oluşturulan profillerde arayüz adı (ör. `enp1s0`), otomatik oluşturulan profillerde ör. `Wired connection 1` görebilirsiniz. Eski kılavuzlardaki `System eth0` adı RHEL 10'da beklenmez. Hangi ad çıkarsa çıksın, aşağıdaki komutlar adı otomatik olarak değişkene aldığı için aynen çalışır.
 
 Arayüzünüze bağlı profilin adını alın ve IPv4 yöntemini sorun:
 
@@ -253,10 +275,10 @@ nmcli -g ipv4.method connection show "$CONN"
 - `device show "$IFACE"` cihazın ayrıntılarını, `GENERAL.CONNECTION` alanı bağlı profilin adını verir. Profil adları boşluk içerebildiği için değişken tırnak içinde kullanılır.
 - `ipv4.method` değeri `auto` ise adres **DHCP**'den, `manual` ise **statik** ayardan gelir.
 
-**Örnek çıktı** (profil adı sizde farklı olabilir):
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07)** (profil adı sizde farklı olabilir):
 
 ```text
-Profil: cloud-init eth0
+Profil: ens4
 auto
 ```
 
@@ -268,16 +290,18 @@ nmcli -f DHCP4 device show "$IFACE"
 
 **Açıklama:** `-f DHCP4` (fields) çıktıyı DHCPv4 bölümüyle sınırlar. Her satır DHCP sunucusunun verdiği bir seçenektir.
 
-**Örnek çıktı (kısaltılmış; seçenek adları ve sırası sizde farklı olabilir):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; 32 seçenekten 6'sı gösterildi, adresler maskelendi):**
 
 ```text
-DHCP4.OPTION[1]:                        dhcp_lease_time = 86400
-DHCP4.OPTION[2]:                        domain_name_servers = 169.254.169.254
-DHCP4.OPTION[3]:                        expiry = 1796630400
-DHCP4.OPTION[4]:                        ip_address = 10.128.0.5
-DHCP4.OPTION[5]:                        routers = 10.128.0.1
-DHCP4.OPTION[6]:                        subnet_mask = 255.255.255.255
+DHCP4.OPTION[2]:                        dhcp_lease_time = 3600
+DHCP4.OPTION[5]:                        domain_name_servers = 169.254.169.254
+DHCP4.OPTION[7]:                        expiry = 1796678969
+DHCP4.OPTION[10]:                       ip_address = 10.0.0.10
+DHCP4.OPTION[31]:                       routers = 10.0.0.1
+DHCP4.OPTION[32]:                       subnet_mask = 255.255.255.255
 ```
+
+GCP'nin DHCP sunucusu 1 saatlik (3600 sn) kira verir; ev ve ofis yönlendiricilerinde 1 gün (86400 sn) sık görülen bir değerdir. Tam listede `host_name`, `domain_name` ve `interface_mtu = 1460` gibi seçenekler de vardır.
 
 Burada README 5.5'teki tablonun canlı halini görüyorsunuz: adres (`ip_address`), maske (`subnet_mask`), ağ geçidi (`routers`), DNS (`domain_name_servers`) ve kira süresi (`dhcp_lease_time`, saniye). Tablonuzun "Kaynak" ve "DHCP kira süresi" satırlarını doldurun. `ipv4.method` `manual` ise DHCP bölümü boş gelir; kaynak "statik"tir.
 
@@ -296,13 +320,15 @@ curl -s -H "Metadata-Flavor: Google" "$MD/gateway"; echo
 
 **Açıklama:** Metadata sunucusu, VM'in kendisi hakkındaki bilgileri yalnızca VM'in içinden erişilebilen bir HTTP adresinde sunar. `-H "Metadata-Flavor: Google"` başlığı zorunludur; olmadan sunucu isteği reddeder. `-s` (silent) ilerleme çubuğunu gizler; her satırın sonundaki `echo` yeni satır ekler. `network-interfaces/0` ilk ağ arayüzüdür.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; adresler maskelendi):**
 
 ```text
-10.128.0.5
+10.0.0.10
 255.255.240.0
-10.128.0.1
+10.0.0.1
 ```
+
+`Metadata-Flavor` başlığı olmadan aynı istek HTTP `403` döndürür (provada denendi).
 
 Tablonuza "ağ maskesi" olarak bu değeri (örnekte `255.255.240.0`, yani `/20`) yazın ve Adım 6'daki hesabı bu maskeyle yapın.
 
@@ -403,7 +429,7 @@ Tablonuzdaki lab makinesi adresi ve maskesiyle (GCP'de metadata'dan okuduğunuz 
 3. Adresinizin düştüğü bloğu bulun.
 4. Ağ adresi, yayın adresi, host sayısı = 2^(32 − ön ek) − 2.
 
-Sonuçları tablonuzun "(elle)" satırlarına yazın. **Sonra** `ipcalc` ile kontrol edin. Aşağıdaki komutta adresi ve ön eki kendi değerlerinizle değiştirin (örnek: GCP'deki `10.128.0.5` ve `/20`):
+Sonuçları tablonuzun "(elle)" satırlarına yazın. **Sonra** `ipcalc` ile kontrol edin. Aşağıdaki komutta adresi ve ön eki kendi değerlerinizle değiştirin (örnek: `10.128.0.5` ve `/20`):
 
 ```bash
 ipcalc 10.128.0.5/20
@@ -411,12 +437,12 @@ ipcalc 10.128.0.5/20
 
 **Açıklama:** `ipcalc`, verilen adres ve ön ek için ağ bilgilerini hesaplar. Seçeneksiz çalıştırıldığında özet bilgi yazar.
 
-**Örnek çıktı (biçim sürüme göre farklı olabilir; doğrulanmalı):**
+**Gerçek çıktı (RHEL 10.3, `ipcalc-1.0.3`, 2026-12-07):**
 
 ```text
 Address:        10.128.0.5
-Netmask:        255.255.240.0 = 20
 Network:        10.128.0.0/20
+Netmask:        255.255.240.0 = 20
 Broadcast:      10.128.15.255
 
 Address space:  Private Use
@@ -433,12 +459,14 @@ ipcalc -n -b 10.128.0.5/20
 
 **Açıklama:** `-n` (network) ağ adresini, `-b` (broadcast) yayın adresini `AD=değer` biçiminde yazar. Bu biçim betiklerde kullanışlıdır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, `ipcalc-1.0.3`, 2026-12-07):**
 
 ```text
-NETWORK=10.128.0.0
 BROADCAST=10.128.15.255
+NETWORK=10.128.0.0
 ```
+
+Seçenekleri hangi sırayla yazarsanız yazın `ipcalc-1.0.3` önce `BROADCAST`, sonra `NETWORK` satırını yazar.
 
 Elle bulduğunuz değerlerle karşılaştırın ve tablonun son satırını doldurun.
 
@@ -524,11 +552,11 @@ Rehbersiz iki ek görev:
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-07) |
 | Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | — |
-| Kanıt | — (`evidence/LAB-02-01/` henüz yok) |
+| Ortam | RHEL 10.3, GCP VM (Adım 1–4, 6–7, temizlik, challenge). Adım 5 (kendi bilgisayarınız), yerel VM, WSL2 ve `linux-lab` yolları çalıştırılmadı. |
+| Ürün sürümleri | `iproute-7.0.0-2.el10`, `NetworkManager-1.58.0-4.el10_3`, `ipcalc-1.0.3-12.el10` |
+| Kanıt | `evidence/LAB-02-01.md` (VM provası; sahibin kendi çalıştırması değildir) |
 
 ## Kaynaklar
 

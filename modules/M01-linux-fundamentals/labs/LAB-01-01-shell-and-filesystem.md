@@ -10,7 +10,7 @@ Bu labda lab makinenizde kabuğu (shell) tanır, komut yapısını ve yardım ka
 | **Uyumlu ortamlar** | RHEL 10 lab makinesi (ana yol) · `linux-lab` container'ı (yedek yol) |
 | **Gerekli yetki** | Normal kullanıcı (bu labda `sudo` gerekmez) |
 | **Öğrenci başına ortam** | Kendi lab makinesi |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-07) |
 
 ## Amaç
 
@@ -46,7 +46,7 @@ Beklenen: İlk satırlarda dağıtım adı (`Red Hat Enterprise Linux` veya kull
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 lab makinesi (GCP VM, yerel VM, WSL2) | DOCUMENTED | Yok |
+| RHEL 10 lab makinesi (GCP VM, yerel VM, WSL2) | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, 2026-12-07) | GCP image'ında `tree` ve `man-pages` kurulu gelmez |
 | RHEL 9, AlmaLinux, Rocky Linux, CentOS Stream | DOCUMENTED (beklenen uyum) | Yok |
 | Ubuntu / Debian | DOCUMENTED (beklenen uyum) | `type ls` çıktısı ve `man` kurulumu farklı olabilir |
 | `linux-lab` container'ı | DOCUMENTED | Root olarak girersiniz (prompt `#`, ev dizini `/root`). `man`, `tree`, `less` kurulu olmayabilir (doğrulanmalı). |
@@ -127,7 +127,7 @@ echo $?
 
 **Açıklama:** Linux büyük-küçük harfe duyarlıdır; `LS` adında bir komut yoktur. `$?`, **bir önceki** komutun çıkış kodunu tutar. `0` başarı demektir; sıfırdan farklı her değer bir hata türünü gösterir. Shell'in "komut bulunamadı" kodu `127`'dir. `ls` erişemediği bir argüman için `2` döndürür. `> /dev/null` çıktıyı atar (yönlendirmeyi LAB-01-06'da ayrıntılı göreceksiniz).
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 bash: LS: command not found
@@ -162,6 +162,13 @@ man 5 passwd
 
 **Açıklama:** `man -k KELİME`, açıklamasında kelime geçen sayfaları bölüm numaralarıyla listeler. `passwd (1)` parola değiştirme **komutudur**; `passwd (5)` ise `/etc/passwd` **dosyasının biçimidir**. `man 5 passwd` ikincisini açar (`q` ile çıkın).
 
+> **Not:** GCP'deki RHEL 10.3 image'ında `man-db` kuruludur ama bölüm 5 ve 7 sayfalarının çoğunu taşıyan `man-pages` paketi kurulu değildir. Bu durumda `man -k passwd` listesinde yalnızca `passwd (1)` görünür ve `man 5 passwd` şu hatayı verir: `No manual entry for passwd in section 5`. Paketi kurup dizini güncelleyin (paket kurmayı LAB-01-04'te ayrıntılı göreceksiniz):
+>
+> ```bash
+> sudo dnf install -y man-pages
+> sudo mandb
+> ```
+
 > **İpucu:** `man -k` "nothing appropriate" diyorsa kılavuz dizini oluşturulmamıştır. `sudo mandb` çalıştırıp tekrar deneyin. `man: command not found` görüyorsanız (bazı küçük image'larda) `--help` ile devam edin; kurulum ders notunun 5.1 bölümündeki İpucu kutusundadır.
 
 Bir adın ne olduğunu öğrenin:
@@ -175,7 +182,7 @@ type ll
 
 **Açıklama:** `type`, shell'in bir adı nasıl yorumlayacağını söyler. `cd` bir **yerleşik komuttur** (builtin): ayrı bir program değil, shell'in kendisinin bir parçasıdır (dizin değiştirmek shell'in kendi durumunu değiştirdiği için böyle olmak zorundadır). RHEL'de `ls` genellikle bir **takma addır** (alias): `ls --color=auto`. `type -a` bütün olasılıkları gösterir: önce takma ad, sonra diskteki program dosyası (`/usr/bin/ls`). `ll` RHEL'de `ls -l` için tanımlanmış bir takma addır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; SSH ile açılmış etkileşimli terminal):**
 
 ```text
 cd is a shell builtin
@@ -185,7 +192,7 @@ ls is /usr/bin/ls
 ll is aliased to `ls -l --color=auto'
 ```
 
-Takma adlar oturum açılışında okunan dosyalardan gelir; `linux-lab` gibi ortamlarda tanımlı olmayabilir. O durumda `type ls` doğrudan `ls is /usr/bin/ls` yazar ve `type ll` "not found" der.
+Takma adlar oturum açılışında okunan dosyalardan gelir; `linux-lab` gibi ortamlarda tanımlı olmayabilir. O durumda `type ls` doğrudan `ls is /usr/bin/ls` yazar ve `type ll` "not found" der. RHEL'de bu takma adları tanımlayan `/etc/profile.d/colorls.sh` dosyası, terminale bağlı olmayan oturumlarda (ör. `ssh makine 'type ls'` veya bir betik içinde) hiç çalışmaz; orada da `ls is /usr/bin/ls` görürsünüz.
 
 Yerleşik komutların yardımı `man` ile değil `help` ile alınır:
 
@@ -260,7 +267,7 @@ pwd
 ls
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 /
@@ -316,7 +323,7 @@ pwd
 
 **Açıklama:** `doc` göreli bir yoldur ve "bulunduğum dizinin içindeki `doc`" anlamına gelir. `..` bir üst dizindir; `../..` iki üst. `cd -` bir önceki dizine döner ve gittiği yeri yazar. `~` ev dizininizdir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 /usr/share
@@ -358,7 +365,7 @@ find lab01 | sort
 
 **Açıklama:** `find YOL`, verilen yolun altındaki her dosya ve dizini listeler. `| sort` çıktıyı alfabetik sıraya koyar, böylece sonuç her zaman aynı düzende görünür.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 lab01
@@ -377,7 +384,7 @@ lab01/yedek
 tree lab01
 ```
 
-`tree: command not found` görürseniz sorun değil; `find` aynı bilgiyi verir. (Paket kurmayı LAB-01-04'te öğreneceksiniz.)
+`tree: command not found` görürseniz sorun değil (GCP'deki RHEL 10.3 image'ında `tree` kurulu gelmez); `find` aynı bilgiyi verir. (Paket kurmayı LAB-01-04'te öğreneceksiniz.)
 
 ### Adım 8 — Tab tamamlama ve geçmiş
 
@@ -434,6 +441,7 @@ Kendinize sorun (cevaplarınızı notlarınıza yazın):
 | `SEHIR: command not found` | `=` etrafında boşluk bıraktınız | `SEHIR=Ankara` (boşluksuz) |
 | `man` sayfasından çıkamıyorum | — | `q` tuşu |
 | `man: command not found` veya `No manual entry for ...` | Kılavuz sayfaları kurulu değil | `--help` kullanın; kurulum için ders notu 5.1 |
+| `No manual entry for passwd in section 5` | `man-pages` paketi kurulu değil (GCP RHEL 10.3 image'ında varsayılan durum) | `sudo dnf install -y man-pages`, ardından `sudo mandb` |
 | `man -k` "nothing appropriate" | Kılavuz dizini oluşturulmamış | `sudo mandb` |
 | `find lab01` "No such file or directory" | Ev dizininde değilsiniz | Önce `cd ~` |
 | `Ctrl+R` ile geçmiş arama ekranından çıkamıyorum | — | `Ctrl+G` veya `Esc` |
@@ -490,11 +498,11 @@ Rehbersiz üç küçük görev. Her biri için kullandığınız komutu ve sonuc
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-07) |
 | Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | RHEL 10 (hedef) |
-| Kanıt | — (`evidence/LAB-01-01/` henüz yok) |
+| Ortam | RHEL 10.3 GCP VM (prova); sahibin çalıştırması bekleniyor |
+| Ürün sürümleri | RHEL 10.3 |
+| Kanıt | `evidence/LAB-01-01.md` (VM provası) |
 | Açık engeller | `linux-lab` image adı ve içerdiği araçlar (`man`, `tree`, `less`) doğrulanmalı |
 
 ## Kaynaklar

@@ -10,7 +10,7 @@ Bu labda kullanıcı ve grup oluşturur, bir kullanıcıyla gerçekten oturum a�
 | **Uyumlu ortamlar** | RHEL 10 lab makinesi (ana yol) · `linux-lab` container'ı (kısmen) |
 | **Gerekli yetki** | `sudo` yetkili normal kullanıcı (kullanıcı ve grup yönetimi root yetkisi ister) |
 | **Öğrenci başına ortam** | Kendi lab makinesi. Paylaşımlı bir makinede yapılmaz (sistem genelinde kullanıcı ve grup oluşturur). |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-07) |
 
 ## Amaç
 
@@ -47,7 +47,7 @@ ls -d /srv/proje 2>/dev/null || echo "dizin yok, devam edebilirsiniz"
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 lab makinesi (GCP VM, yerel VM) | DOCUMENTED | GCP VM'de kendi kullanıcınız Google'ın misafir ajanı (guest agent) tarafından yönetilir; bu labda kendi kullanıcınızı **değiştirmeyin** (özellikle grup üyeliklerini). |
+| RHEL 10 lab makinesi (GCP VM, yerel VM) | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, 2026-12-07) | GCP VM'de kendi kullanıcınız Google'ın misafir ajanı (guest agent) tarafından yönetilir; bu labda kendi kullanıcınızı **değiştirmeyin** (özellikle grup üyeliklerini). |
 | RHEL 9, AlmaLinux, Rocky Linux, CentOS Stream | DOCUMENTED (beklenen uyum) | Yok |
 | WSL2 (RHEL) | DOCUMENTED (beklenen uyum) | `su -` davranışı doğrulanmalı |
 | Ubuntu / Debian | DOCUMENTED (kısmen) | `sudo` grubu `wheel` değil `sudo`'dur; `useradd` varsayılan olarak ev dizini oluşturmaz (`-m` gerekir) |
@@ -94,13 +94,13 @@ User ogrenci may run the following commands on lab01:
     (ALL : ALL) NOPASSWD: ALL
 ```
 
-GCP'de `gcloud compute ssh` ile bağlandığınızda Google'ın misafir ajanı (guest agent) sizin için bir kullanıcı oluşturur ve onu `google-sudoers` grubuna ekler. `groups=` listesindeki ek grupların adı, sayısı ve GID numaraları sizde farklı olacaktır; önemli olan `google-sudoers` grubunun listede bulunmasıdır. `NOPASSWD: ALL` "parola sormadan her komutu çalıştırabilir" demektir; bu yüzden GCP'de `sudo` sizden parola istemez (bu kullanıcının zaten bir parolası yoktur, giriş SSH anahtarıyla yapılır). Kuralın kendisini görün:
+GCP'de `gcloud compute ssh` ile bağlandığınızda Google'ın misafir ajanı (guest agent) sizin için bir kullanıcı oluşturur ve onu `google-sudoers` grubuna ekler. RHEL 10.3 GCP VM provasında (2026-12-07) ek gruplar `adm`, `video`, `google-sudoers`, `dip`, `docker`, `lxd`, `plugdev` idi ve kullanıcının birincil grubu GID `1000` değil `1005` almıştı (`1000`–`1004` numaralarını misafir ajanının grupları tutuyordu). `groups=` listesindeki ek grupların adı, sayısı ve GID numaraları sizde farklı olabilir; önemli olan `google-sudoers` grubunun listede bulunmasıdır. `NOPASSWD: ALL` "parola sormadan her komutu çalıştırabilir" demektir; bu yüzden GCP'de `sudo` sizden parola istemez (bu kullanıcının zaten bir parolası yoktur, giriş SSH anahtarıyla yapılır). Kuralın kendisini görün:
 
 ```bash
 sudo cat /etc/sudoers.d/google_sudoers
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 %google-sudoers ALL=(ALL:ALL) NOPASSWD:ALL
@@ -211,18 +211,17 @@ ls /home/ogrenci2
 sudo -v
 ```
 
-**Örnek çıktı:**
+**Örnek çıktı (UID/GID numaraları Adım 2'deki örnekle uyumlu; mesaj metinleri RHEL 10.3 GCP VM provasından, 2026-12-07):**
 
 ```text
 ogrenci1
 /home/ogrenci1
-uid=1001(ogrenci1) gid=1002(ogrenci1) groups=1002(ogrenci1),1001(proje) context=...
+uid=1001(ogrenci1) gid=1002(ogrenci1) groups=1002(ogrenci1),1001(proje) context=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023
 ls: cannot open directory '/home/ogrenci2': Permission denied
-[sudo] password for ogrenci1:
-ogrenci1 is not in the sudoers file.
+Sorry, user ogrenci1 may not run sudo on lab01.
 ```
 
-**Açıklama:** `su -` (substitute user) hedef kullanıcının parolasını ister ve `-` sayesinde onun tam oturum ortamını açar (ev dizini, değişkenler). `ogrenci1` başka birinin ev dizinine giremez ve `wheel` grubunda olmadığı için `sudo` kullanamaz. `sudo -v` parola sorduğunda `ogrenci1`'in parolasını girin; ret mesajının tam metni `sudo` sürümüne göre değişebilir. `id` çıktısındaki `context=...` SELinux bilgisidir (M11).
+**Açıklama:** `su -` (substitute user) hedef kullanıcının parolasını ister ve `-` sayesinde onun tam oturum ortamını açar (ev dizini, değişkenler). `ogrenci1` başka birinin ev dizinine giremez ve `wheel` grubunda olmadığı için `sudo` kullanamaz. RHEL 10.3'teki `sudo` 1.9.17, `sudo -v` için **parola sormadan** doğrudan reddeder (son satırdaki makine adı sizde farklıdır). `ogrenci1` gerçek bir komut denerse (`sudo whoami`) önce kısa bir uyarı metni ve `[sudo] password for ogrenci1:` sorusu gelir; parolayı girince `ogrenci1 is not in the sudoers file.` mesajı görünür. `id` çıktısındaki `context=...` SELinux bilgisidir (M11).
 
 `ogrenci1` oturumundan çıkın ve kendi kullanıcınıza dönün:
 
@@ -262,7 +261,7 @@ sudo -u ogrenci2 touch /srv/proje/ogrenci2-notu.txt
 sudo ls -l /srv/proje
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 touch: cannot touch '/srv/proje/ogrenci2-notu.txt': Permission denied
@@ -350,7 +349,7 @@ sudo userdel -r ogrenci2
 sudo groupdel proje
 ```
 
-**Açıklama:** Önce dizini sileriz; böylece sahibi silinmiş kullanıcı olan "sahipsiz" dosyalar kalmaz. `userdel -r` kullanıcıyı ev dizini ve posta kutusuyla birlikte siler; kullanıcının özel grubu (`ogrenci1` grubu) da otomatik silinir. `userdel` "mail spool ... not found" uyarısı verebilir; zararsızdır. Son olarak `proje` grubunu sileriz.
+**Açıklama:** Önce dizini sileriz; böylece sahibi silinmiş kullanıcı olan "sahipsiz" dosyalar kalmaz. `userdel -r` kullanıcıyı ev dizini ve posta kutusuyla birlikte siler; kullanıcının özel grubu (`ogrenci1` grubu) da otomatik silinir. `userdel` "mail spool ... not found" uyarısı verebilir; zararsızdır (RHEL 10.3 provasında `/var/spool/mail/ogrenci1` vardı ve uyarı çıkmadı). Son olarak `proje` grubunu sileriz.
 
 **Temizliği doğrulama:**
 
@@ -390,12 +389,12 @@ Temizlikten **önce** yapın.
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-07) |
 | Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | RHEL 10 (hedef) |
-| Kanıt | — (`evidence/LAB-01-03/` henüz yok) |
-| Açık engeller | GCP'de `sudo` yetkisinin `google-sudoers` grubundan geldiği Google Cloud belgelerinden alındı; gerçek `id` / `sudo -l` çıktısı `evidence/LAB-01-03/` altına kaydedilmeli. RHEL 10 `sudo` ret mesajının tam metni; `linux-lab`'de `useradd`/`passwd` varlığı — doğrulanmalı |
+| Ortam | RHEL 10.3 GCP VM (prova); sahibin çalıştırması bekleniyor |
+| Ürün sürümleri | RHEL 10.3, `sudo` 1.9.17 |
+| Kanıt | `evidence/LAB-01-03.md` (VM provası: `id`, `sudo -l`, `google_sudoers`, `sudo` ret mesajları) |
+| Açık engeller | Yerel VM'deki `wheel` yolu denenmedi; `linux-lab`'de `useradd`/`passwd` varlığı — doğrulanmalı |
 
 ## Kaynaklar
 

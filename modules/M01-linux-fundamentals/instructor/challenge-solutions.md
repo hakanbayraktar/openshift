@@ -2,7 +2,7 @@
 
 Bu dosya, M01 lablarındaki challenge görevlerinin örnek çözümlerini, değerlendirmede bakılacak noktaları ve `LAB-01-08`'in arıza kataloğunu içerir. Öğrencilerle paylaşılmaz; önce lablardaki ipuçlarını kullanmalarını isteyin.
 
-Bütün çıktılar **örnek çıktıdır**; gerçek bir çalıştırmadan alınmamıştır (durum: DOCUMENTED). İstisna: `LAB-01-06`'daki sayılar sabit girdi dosyasından (`labs/files/access.log`) hesaplanmıştır ve deterministiktir; yine de RHEL 10'da sahibin çalıştırmasıyla doğrulanacaktır.
+Aksi belirtilmedikçe çıktılar **örnek çıktıdır**; gerçek bir çalıştırmadan alınmamıştır (durum: DOCUMENTED). İstisnalar: `LAB-01-06`'daki sayılar sabit girdi dosyasından (`labs/files/access.log`) hesaplanmıştır ve RHEL 10.3 GCP VM provasında birebir doğrulanmıştır (2026-12-07). "Gerçek çıktı" diye işaretlenen bloklar da aynı provadan alınmıştır.
 
 ## İçindekiler
 
@@ -226,7 +226,7 @@ sleep 1
 pgrep -af 'sleep 900' || echo "sleep 900 sureci kalmadi"
 ```
 
-**Örnek çıktı (son iki komut):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; etkileşimli shell):**
 
 ```text
 [1]   Terminated              sleep 900
@@ -237,7 +237,7 @@ sleep 900 sureci kalmadi
 
 **Açıklama:** `pkill`, `pgrep`'in sinyal gönderen kardeşidir (ipucu 1); varsayılan sinyal `SIGTERM`'dir. `-f` tam komut satırında eşleşme arar; böylece yalnızca `sleep 900` süreçleri seçilir.
 
-**Kabul edilebilir alternatifler:** `kill %1 %2 %3` (iş numaralarıyla, aynı shell'de); `kill $(pgrep -f 'sleep 900')`. `killall sleep` de çalışır ama `killall` `psmisc` paketindedir ve kurulu olmayabilir (doğrulanmalı).
+**Kabul edilebilir alternatifler:** `kill %1 %2 %3` (iş numaralarıyla, aynı shell'de); `kill $(pgrep -f 'sleep 900')`. `killall sleep` de çalışır; `killall` `psmisc` paketindedir (GCP'deki RHEL 10.3 image'ında kurulu geldiği görüldü: `psmisc-23.6-8.el10`, 2026-12-07; başka image'larda kurulu olmayabilir).
 
 **Uyarı (değerlendirmede tartışın):** `pkill sleep` (kalıpsız) kullanıcının **bütün** `sleep` süreçlerini, örneğin başka betiklerin içindekileri de öldürür. Kalıbı dar tutmak iyi alışkanlıktır. Normal kullanıcı yalnızca kendi süreçlerine sinyal gönderebilir.
 
@@ -249,18 +249,20 @@ rpm -qf "$(command -v ss)"
 rpm -ql iproute | grep bin
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; dosya listesi kısaltılmış):**
 
 ```text
 /usr/sbin/ss
-iproute-6.x.x-x.el10.x86_64
+iproute-7.0.0-2.el10.x86_64
 /usr/sbin/bridge
+...
 /usr/sbin/ip
+...
 /usr/sbin/ss
 ...
 ```
 
-**Yanıt:** `ss`, `iproute` paketindedir. Aynı paket bu modülde kullanılan **`ip`** komutunu da içerir (`ip addr`, `ip route`; ders notu 5.12, LAB-01-07). `$(...)` komut yerine koymadır: önce `command -v ss` çalışır, çıktısı (`/usr/sbin/ss`) `rpm -qf`'ye argüman olur. Sürüm ve tam dosya listesi doğrulanmalı; `ss`'nin yolu ileride `/usr/bin` olabilir, `$(command -v ss)` biçimi bu yüzden daha sağlamdır.
+**Yanıt:** `ss`, `iproute` paketindedir. Aynı paket bu modülde kullanılan **`ip`** komutunu da içerir (`ip addr`, `ip route`; ders notu 5.12, LAB-01-07). `$(...)` komut yerine koymadır: önce `command -v ss` çalışır, çıktısı (`/usr/sbin/ss`) `rpm -qf`'ye argüman olur. RHEL 10.3'te sürüm `iproute-7.0.0` ve `ss`'nin yolu `/usr/sbin/ss`'dir; yol ileride `/usr/bin` olabilir, `$(command -v ss)` biçimi bu yüzden daha sağlamdır.
 
 ### Görev 3 — `httpd` kurulum işlemi
 
@@ -271,27 +273,34 @@ dnf history info ISLEM_NUMARASI
 
 `ISLEM_NUMARASI` yerine ilk komutun `ID` sütunundaki numarayı yazın. Alternatif: `dnf history | head` ile "Command line" sütununda `install httpd` geçen satırı bulmak.
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3, GCP PAYG VM, 2026-12-07; kısaltılmış; işlem numarası ve komut satırı sizde farklıdır — provada `-y` kullanıldı):**
 
 ```text
 ID     | Command line             | Date and time    | Action(s)      | Altered
 -------------------------------------------------------------------------------
-     5 | install httpd            | 2026-12-07 11:40 | Install        |    9
+    14 | install -y httpd         | 2026-12-07 20:40 | Install        |   12
+Transaction ID : 14
 ...
-Transaction ID : 5
-Command Line   : install httpd
+Command Line   : install -y httpd
 ...
 Packages Altered:
-    Install apr-...                 @rhel-10-for-x86_64-appstream-rpms
-    Install apr-util-...            @rhel-10-for-x86_64-appstream-rpms
-    Install httpd-...               @rhel-10-for-x86_64-appstream-rpms
-    Install httpd-core-...          @rhel-10-for-x86_64-appstream-rpms
-    Install httpd-filesystem-...    @rhel-10-for-x86_64-appstream-rpms
-    Install httpd-tools-...         @rhel-10-for-x86_64-appstream-rpms
-    ...
+    Install redhat-logos-httpd-100.3-2.el10.noarch     @rhui-rhel-10-for-x86_64-appstream-rhui-rpms
+    Install apr-1.7.5-3.el10.x86_64                    @rhui-rhel-10-for-x86_64-appstream-rhui-rpms
+    Install apr-util-1.6.3-23.el10_2.1.x86_64          @rhui-rhel-10-for-x86_64-appstream-rhui-rpms
+    Install apr-util-lmdb-1.6.3-23.el10_2.1.x86_64     @rhui-rhel-10-for-x86_64-appstream-rhui-rpms
+    Install apr-util-openssl-1.6.3-23.el10_2.1.x86_64  @rhui-rhel-10-for-x86_64-appstream-rhui-rpms
+    Install httpd-2.4.63-13.el10_2.8.x86_64            @rhui-rhel-10-for-x86_64-appstream-rhui-rpms
+    Install httpd-core-2.4.63-13.el10_2.8.x86_64       @rhui-rhel-10-for-x86_64-appstream-rhui-rpms
+    Install httpd-filesystem-2.4.63-13.el10_2.8.noarch @rhui-rhel-10-for-x86_64-appstream-rhui-rpms
+    Install httpd-tools-2.4.63-13.el10_2.8.x86_64      @rhui-rhel-10-for-x86_64-appstream-rhui-rpms
+    Install mod_lua-2.4.63-13.el10_2.8.x86_64          @rhui-rhel-10-for-x86_64-appstream-rhui-rpms
+    Install mod_http2-2.0.29-5.el10_3.1.x86_64         @rhui-rhel-10-for-x86_64-appstream-rhui-rpms
+    Install mailcap-2.1.54-8.el10.noarch               @rhui-rhel-10-for-x86_64-baseos-rhui-rpms
 ```
 
-**Açıklama:** `dnf history list PAKET` yalnızca o paketi etkileyen işlemleri gösterir; `dnf history info NUMARA` o işlemde kurulan, güncellenen veya kaldırılan bütün paketleri listeler. Paket adları, sayısı ve depo kimlikleri sürüme ve mimariye göre değişir (doğrulanmalı). `httpd` birden fazla kez kurulup kaldırıldıysa birden fazla işlem görünür; en sonuncusu doğru yanıttır.
+Kayıtlı (BYOS / yerel) sistemde depo sütununda `@rhel-10-for-x86_64-appstream-rpms` gibi adlar görünür. `dnf history` komutları GCP PAYG'de de `sudo` gerektirmez.
+
+**Açıklama:** `dnf history list PAKET` yalnızca o paketi etkileyen işlemleri gösterir; `dnf history info NUMARA` o işlemde kurulan, güncellenen veya kaldırılan bütün paketleri listeler. Paket adları, sayısı ve depo kimlikleri sürüme ve mimariye göre değişir (RHEL 10.3 GCP PAYG'de 12 paket). `httpd` birden fazla kez kurulup kaldırıldıysa birden fazla işlem görünür; en sonuncusu doğru yanıttır.
 
 **Ek (sınıfta, isteğe bağlı):** `sudo dnf history undo NUMARA` bir işlemi geri alır. Gösterilebilir ama yaptırmayın; yıkıcıdır ve LAB-01-05 `httpd`'ye ihtiyaç duyar.
 
@@ -307,7 +316,7 @@ systemctl is-enabled sshd
 systemctl status sshd --no-pager | head -n 3
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; son satır kısaltılmış):**
 
 ```text
 ExecStart=/usr/sbin/sshd -D $OPTIONS
@@ -317,7 +326,7 @@ enabled
      Active: active (running) since ...
 ```
 
-**Yanıt:** `ExecStart` satırı servisi başlatan komuttur; `-D` `sshd`'nin ön planda kalmasını (arka plana çatallanmamasını) sağlar ki `systemd` onu izleyebilsin (LAB-01-05 Adım 3'teki `httpd -DFOREGROUND` ile aynı mantık). `is-enabled` → `enabled`: açılışta başlar. `ExecStart` satırının RHEL 10'daki tam metni doğrulanmalı.
+**Yanıt:** `ExecStart` satırı servisi başlatan komuttur; `-D` `sshd`'nin ön planda kalmasını (arka plana çatallanmamasını) sağlar ki `systemd` onu izleyebilsin (LAB-01-05 Adım 3'teki `httpd -DFOREGROUND` ile aynı mantık). `is-enabled` → `enabled`: açılışta başlar. `ExecStart` satırı RHEL 10.3'te yukarıdaki gibidir.
 
 ### Görev 2 — Son bir saatteki `sudo` kullanımları
 
@@ -353,7 +362,7 @@ systemctl is-active httpd
 systemctl is-enabled httpd
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 Created symlink '/etc/systemd/system/httpd.service' → '/dev/null'.
@@ -381,7 +390,7 @@ Girdi sabit olduğu için aşağıdaki sayılar her ortamda aynı olmalıdır (y
 cut -d ' ' -f 4 access.log | cut -d ':' -f 2 | sort | uniq -c
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
      17 09
@@ -399,7 +408,7 @@ cut -d ' ' -f 4 access.log | cut -d ':' -f 2 | sort | uniq -c
 awk '$9 == 404 {print $1}' access.log | sort | uniq -c | sort -rn | head -n 1
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
       3 192.0.2.8
@@ -415,7 +424,7 @@ awk '$9 == 404 {print $1}' access.log | sort | uniq -c | sort -rn | head -n 1
 grep 'python-requests' access.log | awk '{print $1}' | sort -u
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 192.0.2.8
@@ -430,7 +439,7 @@ grep 'python-requests' access.log | awk '{print $1}' | sort -u
 awk '$7 ~ /^\/api\// {toplam += $10; adet++} END {print toplam / adet}' access.log
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 167.286
@@ -454,15 +463,15 @@ sudo chmod 600 /home/uzak1/.ssh/authorized_keys
 ssh -F ~/ssh-lab/config -o BatchMode=yes lab-uzak whoami
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; makine adı `lab01`):**
 
 ```text
 uzak1@localhost: Permission denied (publickey,gssapi-keyex,gssapi-with-mic).
-Dec 07 13:20:11 lab01 sshd-session[8402]: Authentication refused: bad ownership or modes for file /home/uzak1/.ssh/authorized_keys
+Dec 07 20:48:04 lab01 sshd-session[6522]: Authentication refused: bad ownership or modes for file /home/uzak1/.ssh/authorized_keys
 uzak1
 ```
 
-**Yanıt:** `sshd`, varsayılan `StrictModes yes` ayarıyla `authorized_keys` dosyası (veya `~/.ssh` dizini, ev dizini) sahibinden başkasınca yazılabiliyorsa anahtarı **reddeder**: başka biri bu dosyaya kendi anahtarını ekleyebilirdi. `BatchMode=yes` parola sormadığı için doğrudan hata verir. Nedeni sunucu tarafı journal'ında (`journalctl -u sshd`) ve `/var/log/secure`'da yazar; istemcide görünmez. `ssh -v` istemci tarafında yalnızca anahtarın kabul edilmediğini gösterir. Süreç adı (`sshd` / `sshd-session`) ve log metni doğrulanmalı.
+**Yanıt:** `sshd`, varsayılan `StrictModes yes` ayarıyla `authorized_keys` dosyası (veya `~/.ssh` dizini, ev dizini) sahibinden başkasınca yazılabiliyorsa anahtarı **reddeder**: başka biri bu dosyaya kendi anahtarını ekleyebilirdi. `BatchMode=yes` parola sormadığı için doğrudan hata verir. Nedeni sunucu tarafı journal'ında (`journalctl -u sshd`) ve `/var/log/secure`'da yazar; istemcide görünmez. `ssh -v` istemci tarafında yalnızca anahtarın kabul edilmediğini gösterir. RHEL 10.3'te (OpenSSH 9.9p1) süreç adı `sshd-session`'dır ve log metni yukarıdaki gibidir; `ssh` istemcisinin çıkış kodu `255`'tir.
 
 **Değerlendirme:** "Sorunun nedeni sunucunun logunda" alışkanlığı bu görevin asıl hedefidir.
 
@@ -496,7 +505,7 @@ systemctl show -p MainPID sshd
 
 `1012` yerine `ss` çıktısındaki `pid=` değerini yazın.
 
-**Örnek çıktı:**
+**Örnek çıktı (RHEL 10.3 provasında yapı aynı çıktı; PID ve `fd` numaraları farklıydı: `pid=2307`, `fd=7`/`fd=8`):**
 
 ```text
 LISTEN 0      128          0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=1012,fd=3))
@@ -507,7 +516,7 @@ systemd
 MainPID=1012
 ```
 
-**Yanıt:** Portu dinleyen süreç ana `sshd` sürecidir; üst süreci **PID 1, yani `systemd`**'dir, çünkü `sshd` bir `systemd` servisidir ve onu açılışta `systemd` başlatmıştır. `systemctl show -p MainPID` aynı PID'yi verir. Ek gözlem: her SSH bağlantısı için ana `sshd` bir alt süreç (`sshd-session` veya `sshd`) oluşturur; bu alt süreçlerin PPID'si `1012`'dir (`ps --ppid 1012 -o pid,comm`).
+**Yanıt:** Portu dinleyen süreç ana `sshd` sürecidir; üst süreci **PID 1, yani `systemd`**'dir, çünkü `sshd` bir `systemd` servisidir ve onu açılışta `systemd` başlatmıştır. `systemctl show -p MainPID` aynı PID'yi verir. Ek gözlem: her SSH bağlantısı için ana `sshd` bir alt süreç oluşturur; RHEL 10.3'te bunlar `sshd-session: KULLANICI [priv]` ve `sshd-session: KULLANICI@pts/0` adlarıyla görünür, PPID'leri ana `sshd`'nin PID'sidir (`ps --ppid 1012 -o pid,comm`). Ana süreç `ps -ef` çıktısında `sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups` olarak görünür.
 
 ---
 
@@ -520,11 +529,11 @@ Her arıza "beklenen doğru durum" (lab, Senaryo bölümü) kurulu ve `httpd` ç
 | Kod | Tür | Seviye | Journal'daki ilk ipucu (özet) | `httpd -t` | Doğru düzeltme |
 |---|---|---|---|---|---|
 | F1 | Yapılandırmada yazım hatası | 1 | `AH00526: Syntax error on line 3 of /etc/httpd/conf.d/m01-lab.conf` | Hata, dosya ve satır | Yönergeyi düzelt |
-| F2 | Eksik log dizini | 1 | `(2)No such file or directory: AH02291: Cannot access directory '/etc/httpd/logs/'` | Hata (doğrulanmalı) | `/var/log/httpd`'yi doğru sahip/izin/etiketle yeniden oluştur |
+| F2 | Eksik log dizini | 1 | `(2)No such file or directory: AH02291: Cannot access directory '/etc/httpd/logs/' for main error log` | Aynı hata (`AH02291`, `AH00014`) | `/var/log/httpd`'yi doğru sahip/izin/etiketle yeniden oluştur |
 | F3 | Port çakışması (yeniden başlayan süreç) | 1 | `(98)Address already in use: AH00072: make_sock: could not bind to address ...:80` | `Syntax OK` | Portu tutan **birimi** durdur |
-| F4 | Yapılandırma dosyasında yanlış SELinux etiketi ("izin hatası") | 2 | `Could not open configuration file /etc/httpd/conf.d/m01-lab.conf: Permission denied` | `Syntax OK` | `restorecon` |
+| F4 | Yapılandırma dosyasında yanlış SELinux etiketi ("izin hatası") | 2 | `httpd: Syntax error on line 358 of /etc/httpd/conf/httpd.conf: Could not open configuration file /etc/httpd/conf.d/m01-lab.conf: Permission denied` | `Syntax OK` | `restorecon` |
 
-Bütün journal metinleri örnektir; RHEL 10'daki tam metin doğrulanmalı. Her arızada `systemd` ayrıca şu satırları yazar (örnek):
+Tablodaki ve aşağıdaki journal metinleri RHEL 10.3 GCP VM provasında (2026-12-07, `httpd-2.4.63-13.el10_2.8`, SELinux `Enforcing`) hem eşli çalışma komutlarıyla hem `broken-service.sh` ile doğrulandı. Her arızada `systemd` ayrıca şu satırları yazar (gerçek çıktı):
 
 ```text
 systemd[1]: httpd.service: Main process exited, code=exited, status=1/FAILURE
@@ -548,7 +557,7 @@ clear
 
 **Açıklama:** `sed -i` dosyayı yerinde değiştirir; `DirectoryIndex` yönergesinin adındaki bir harf silinir. `restart` başarısız olur (hata mesajını öğrenciye göstermeyin, `clear`).
 
-**Beklenen belirti (örnek):**
+**Beklenen belirti (gerçek çıktı, RHEL 10.3):**
 
 ```text
 httpd[9120]: AH00526: Syntax error on line 3 of /etc/httpd/conf.d/m01-lab.conf:
@@ -587,7 +596,7 @@ clear
 
 **Açıklama:** Log dizini başka bir yere taşınır (silinmez; geri almak için `mv` geri yapılır). Hikâye: "Disk doldu diye biri `/var/log/httpd`'yi sildi."
 
-**Beklenen belirti (örnek):**
+**Beklenen belirti (gerçek çıktı, RHEL 10.3; `sudo httpd -t` de aynı iki satırı yazar):**
 
 ```text
 httpd[9230]: (2)No such file or directory: AH02291: Cannot access directory '/etc/httpd/logs/' for main error log
@@ -605,7 +614,7 @@ ls -ldZ /var/log/httpd
 sudo systemctl start httpd
 ```
 
-**Açıklama:** `mkdir -m 700` dizini `700` izinle oluşturur; `sudo` ile oluşturulduğu için sahibi `root:root`'tur (paketin kurduğu dizinle aynı; doğrulanmalı). `restorecon` dizine `httpd`'nin yazabileceği varsayılan SELinux etiketini (`httpd_log_t`) verir. `restorecon` atlanırsa dizin üst dizinden genel bir log etiketi alabilir ve `httpd` bu kez `(13)Permission denied` ile log dosyasını açamayabilir (doğrulanmalı). Bu durumda belirti **değişir**; öğrenciyi İpucu 3'e (SELinux, `ls -Z`) yönlendirin.
+**Açıklama:** `mkdir -m 700` dizini `700` izinle oluşturur; `sudo` ile oluşturulduğu için sahibi `root:root`'tur (paketin kurduğu dizinle aynı: RHEL 10.3'te `drwx------. root root ... httpd_log_t`). `restorecon` dizine `httpd`'nin yazabileceği varsayılan SELinux etiketini (`httpd_log_t`) verir. `restorecon` atlanırsa dizin üst dizinden genel log etiketini (`var_log_t`) alır (RHEL 10.3 provasında görüldü: `Relabeled /var/log/httpd from unconfined_u:object_r:var_log_t:s0 to unconfined_u:object_r:httpd_log_t:s0`); `httpd`'nin bu etiketle `(13)Permission denied` verip vermediği denenmedi (doğrulanmalı). Bu durumda belirti **değişir**; öğrenciyi İpucu 3'e (SELinux, `ls -Z`) yönlendirin.
 
 Kabul edilebilir alternatif: Öğrenci taşınan dizini bulursa (`sudo find / -name error_log -path '*httpd*' 2>/dev/null`) geri taşıması da doğrudur: `sudo mv /var/lib/m01-lab-08/httpd-logs /var/log/httpd`. Ama labın kuralı gereği `/var/lib/m01-lab-08/` okunmamalıydı; öğrenci `find` ile kendi bulduysa sorun yok.
 
@@ -635,7 +644,7 @@ clear
 
 > **Uyarı (güvenlik):** `--bind 127.0.0.1` ve `--directory` seçeneklerini **atlamayın**. Onlar olmadan `http.server` çalıştığı dizini (root olarak çalışsaydı bütün dosya sistemini) ağdaki herkese listeleyebilirdi.
 
-**Beklenen belirti (örnek):**
+**Beklenen belirti (gerçek çıktı, RHEL 10.3):**
 
 ```text
 httpd[9350]: (98)Address already in use: AH00072: make_sock: could not bind to address [::]:80
@@ -670,27 +679,30 @@ sudo systemctl start httpd
 
 **Ön koşul:** `getenforce` → `Enforcing`. Değilse bu arızayı kullanmayın; belirti oluşmaz.
 
-**Eşli çalışma komutları:**
+**Eşli çalışma komutları** (öğrencinin `sudo` yetkili normal kullanıcısıyla):
 
 ```bash
 getenforce
 sudo systemctl stop httpd
-sudo cp /etc/httpd/conf.d/m01-lab.conf /root/m01-lab.conf
-sudo mv -f /root/m01-lab.conf /etc/httpd/conf.d/m01-lab.conf
+sudo cp /etc/httpd/conf.d/m01-lab.conf ~/m01-lab.conf
+sudo mv -f ~/m01-lab.conf /etc/httpd/conf.d/m01-lab.conf
 sudo systemctl start httpd
 clear
 ```
 
-**Açıklama:** Sahadaki klasik hata taklit edilir: yönetici dosyayı kendi ev dizininde hazırlar ve `mv` ile yerine taşır. `cp` `/root` altında yeni bir dosya oluşturur ve dosya o dizinin etiketini (`admin_home_t`) alır; `mv` dosyayı taşırken etiketi **korur**. `httpd` (SELinux türü `httpd_t`) ev dizini etiketli dosyaları okuyamaz. `ls -l` çıktısı (`-rw-r--r--. root root`) tamamen normal görünür. `admin_home_t` etiketinin `httpd`'yi gerçekten durdurduğu doğrulanmalı; durdurmazsa betik/partner bunun yerine `sudo chcon -t user_home_t /etc/httpd/conf.d/m01-lab.conf` kullanır.
+**Açıklama:** Sahadaki klasik hata taklit edilir: yönetici dosyayı kendi ev dizininde hazırlar ve `mv` ile yerine taşır. `cp` ev dizininde yeni bir dosya oluşturur ve dosya o dizinin etiketini (`user_home_t`) alır; `mv` dosyayı taşırken etiketi **korur**. `httpd` (SELinux türü `httpd_t`) ev dizini etiketli dosyayı okuyamaz. `ls -l` çıktısı (`-rw-r--r--. root root`) tamamen normal görünür.
 
-**Beklenen belirti (örnek):**
+> **Uyarı — `/root` kullanmayın:** Dosya `/root` altında hazırlanırsa etiketi `admin_home_t` olur. RHEL 10.3 provasında (2026-12-07) `httpd` bu dosyanın özniteliklerini bile okuyamadı (`denied { getattr }`); `IncludeOptional conf.d/*.conf` dosyayı **sessizce atladı** ve `httpd` lab ayarları olmadan **başladı** (`active`). Arıza oluşmaz. Aynı şey `var_t`, `default_t`, `samba_share_t` için de görüldü; `user_home_t`, `user_tmp_t` ve `tmp_t` ise başlatmayı durdurdu. Betik bu yüzden `chcon -t user_home_t` kullanır.
+
+**Beklenen belirti (gerçek çıktı, RHEL 10.3):**
 
 ```text
-httpd[9480]: AH00526: Syntax error on line 356 of /etc/httpd/conf/httpd.conf:
-httpd[9480]: Could not open configuration file /etc/httpd/conf.d/m01-lab.conf: Permission denied
+httpd[10231]: httpd: Syntax error on line 358 of /etc/httpd/conf/httpd.conf: Could not open configuration file /etc/httpd/conf.d/m01-lab.conf: Permission denied
 ```
 
-**Teşhis yolu:** Journal "Permission denied" → `ls -l` izin ve sahip doğru → `sudo httpd -t` → `Syntax OK` (çünkü `httpd -t`'yi öğrencinin shell'i SELinux kısıtlaması olmadan çalıştırır; servis ise `httpd_t` olarak çalışır — lab İpucu 2'deki "ikisinin aynı sonucu vermemesi" ipucu budur) → README 11 akışı 5. adım → `ls -Z /etc/httpd/conf.d/` → diğer dosyalar `httpd_config_t`, `m01-lab.conf` `admin_home_t` → `sudo ausearch -m avc -ts recent` (isteğe bağlı) `denied { read } ... comm="httpd" name="m01-lab.conf"`.
+`httpd.conf`'un 358. satırı `IncludeOptional conf.d/*.conf` satırıdır.
+
+**Teşhis yolu:** Journal "Permission denied" → `ls -l` izin ve sahip doğru → `sudo httpd -t` → `Syntax OK` (çünkü `httpd -t`'yi öğrencinin shell'i SELinux kısıtlaması olmadan çalıştırır; servis ise `httpd_t` olarak çalışır — lab İpucu 2'deki "ikisinin aynı sonucu vermemesi" ipucu budur) → README 11 akışı 5. adım → `ls -Z /etc/httpd/conf.d/` → diğer dosyalar `httpd_config_t`, `m01-lab.conf` `user_home_t` → `sudo ausearch -m avc -ts recent` (isteğe bağlı) `avc:  denied  { read } ... comm="httpd" ... tcontext=unconfined_u:object_r:user_home_t:s0`.
 
 **Doğru düzeltme:**
 
@@ -699,13 +711,13 @@ sudo restorecon -v /etc/httpd/conf.d/m01-lab.conf
 sudo systemctl start httpd
 ```
 
-**Örnek çıktı (`restorecon`):**
+**Gerçek çıktı (`restorecon`, RHEL 10.3):**
 
 ```text
-Relabeled /etc/httpd/conf.d/m01-lab.conf from unconfined_u:object_r:admin_home_t:s0 to unconfined_u:object_r:httpd_config_t:s0
+Relabeled /etc/httpd/conf.d/m01-lab.conf from unconfined_u:object_r:user_home_t:s0 to unconfined_u:object_r:httpd_config_t:s0
 ```
 
-**Kök neden (örnek cümle):** "`m01-lab.conf` dosyası `/root` altında hazırlanıp `mv` ile taşındığı için ev dizini SELinux etiketini (`admin_home_t`) korumuştu; `httpd` bu etiketli dosyayı okuyamadığı için başlamadı."
+**Kök neden (örnek cümle):** "`m01-lab.conf` dosyası yöneticinin ev dizininde hazırlanıp `mv` ile taşındığı için ev dizini SELinux etiketini (`user_home_t`) korumuştu; `httpd` bu etiketli dosyayı okuyamadığı için başlamadı."
 
 **Çözüm sayılmayanlar:** `setenforce 0` veya SELinux'u kapatmak (kursun kesin kuralı; README 9 ve 11); `chmod 777` (etkisizdir, sorun DAC izni değil). `sudo chcon -t httpd_config_t DOSYA` servisi çalıştırır ama varsayılan etiketi elle yazmaktır; doğru araç `restorecon`'dur — kabul edin, farkı konuşun.
 
@@ -717,7 +729,7 @@ Relabeled /etc/httpd/conf.d/m01-lab.conf from unconfined_u:object_r:admin_home_t
 |---|---|---|
 | F1 + F3 | Yapılandırma hatası port hatasını **gizler**; F1 düzelince mesaj `(98)`'e döner | En öğretici birleşim; `httpd` önce yapılandırmayı okur, sonra porta bağlanır |
 | F4 + F1 | Aynı dosyada iki sorun: `restorecon` sonrası yazım hatası ortaya çıkar | Yalnızca `Enforcing` |
-| F2 + F3 | İki farklı ortam sorunu | Sıra `httpd` sürümüne göre değişebilir (doğrulanmalı) |
+| F2 + F3 | İki farklı ortam sorunu | RHEL 10.3'te önce F2 (`AH02291`) görünür; log dizini düzelince `(98)` gelir |
 
 Eşli çalışmada partner iki arızanın komutlarını sırayla uygular; aradaki `systemctl start httpd` satırını yalnızca en sonda bir kez çalıştırır.
 
@@ -752,19 +764,21 @@ ls -l /etc/systemd/system/multi-user.target.wants/httpd.service
 | F3 | `sudo systemctl stop m01-cache-helper` |
 | F4 | `sudo restorecon -v /etc/httpd/conf.d/m01-lab.conf` |
 
-Ardından: `sudo systemctl start httpd`, `systemctl is-active httpd`, `sudo rm -rf /var/lib/m01-lab-08`.
+Ardından: `sudo systemctl reset-failed httpd` (kısa sürede çok sayıda başarısız başlatma olduysa; aşağıdaki Not), `sudo systemctl start httpd`, `systemctl is-active httpd`, `sudo rm -rf /var/lib/m01-lab-08`.
 
 > **Uyarı (yıkıcı işlem):** `rm -rf /var/lib/m01-lab-08` dizini onay sormadan siler. F2 geri alınmadan çalıştırırsanız taşınmış log dizini de silinir; önce F2'yi geri alın.
+
+> **Not — `Start request repeated too quickly`:** `httpd.service` 10 saniye içinde 5 kez başarısız başlatılırsa (`StartLimitIntervalUSec=10s`, `StartLimitBurst=5`) `systemd` yeni başlatma isteklerini reddeder; journal'da `httpd.service: Start request repeated too quickly.` görünür ve arıza düzeltilmiş olsa bile `start`/`restart` başarısız olur. RHEL 10.3 provasında arka arkaya `restart` denemeleriyle yeniden üretildi. Çözüm: `sudo systemctl reset-failed httpd`, ardından `sudo systemctl start httpd`. Bu durum özellikle `break 2`'de ve "hemen restart deneyen" öğrencilerde görülür.
 
 ---
 
 ## 9. Ek: `scripts/m01/broken-service.sh` için gereksinimler
 
-Betik yazıldı ve yalnızca sözdizimi denetiminden geçti (`STATICALLY_VALIDATED`); gerçek bir RHEL 10 makinesinde prova edilmedi. Lab metni betiğin şu davranışına dayanır; prova sırasında betik bu bölümle karşılaştırılmalıdır.
+Betik RHEL 10.3 GCP VM'de (SELinux `Enforcing`) prova edildi (2026-12-07; `modules/M01-linux-fundamentals/evidence/LAB-01-08.md`): `setup` (iki kez, idempotent), `check`, `break` (F1, F2, F3), `break 2` (F1+F3, F2+F3, F1+F4), `reset`, root olmadan çalıştırma ve `setup`'sız `break` denendi. Provada F4'ün `admin_home_t` etiketiyle etkisiz kaldığı görüldü ve betik `user_home_t` kullanacak şekilde düzeltildi. Lab metni betiğin şu davranışına dayanır.
 
-Betikte bu tablodan küçük uygulama farkları (prova sırasında kontrol edin):
+Betikte bu tablodan küçük uygulama farkları:
 
-- F4, `/root` altına kopyalayıp `mv` yapmak yerine aynı sonucu doğrudan `chcon -t admin_home_t` ile üretir (betik `/root`'a dokunmaz).
+- F4, ev dizinine kopyalayıp `mv` yapmak yerine aynı sonucu doğrudan `chcon -t user_home_t` ile üretir (betik hiçbir ev dizinine dokunmaz).
 - `break 2`, 8.2'deki önerilen birleşimlerden birini seçer (F1+F3, F2+F3; `Enforcing` ise F1+F4 de).
 - `break`, servis "beklenen doğru durum"da değilse çalışmayı reddeder; arıza uygulandıktan sonra `httpd` hâlâ `active` ise arızayı söylemeden hata verir (`reset` ve `setup` önerir).
 - `check`, runbook'taki "`httpd.conf` değiştirilmemiş" satırını da `rpm -V` ile denetler; SELinux kapalıysa etiket satırını `SKIP` yazar.
@@ -782,6 +796,6 @@ Betikte bu tablodan küçük uygulama farkları (prova sırasında kontrol edin)
 Ek gereksinimler:
 
 - Yalnızca lab metnindeki "Betik hakkında" kutusunda listelenen yollara dokunur.
-- F3'teki `http.server` mutlaka `127.0.0.1`'e bağlanır, boş bir dizini sunar ve root olmayan bir kullanıcıyla çalışır (yukarıdaki güvenlik uyarısı). `httpd`'nin, `127.0.0.1:80`'i tutan bir süreç karşısında gerçekten başlayamadığı doğrulanmalı; başlayabiliyorsa yardımcı süreç yine boş dizin ve yetkisiz kullanıcıyla bütün adreslerde dinletilir ve lab makinesinin dış güvenlik duvarında 80 numaralı portun kapalı olduğu kontrol edilir.
+- F3'teki `http.server` mutlaka `127.0.0.1`'e bağlanır, boş bir dizini sunar ve root olmayan bir kullanıcıyla çalışır (yukarıdaki güvenlik uyarısı). `httpd`'nin, `127.0.0.1:80`'i tutan bir süreç karşısında başlayamadığı RHEL 10.3'te doğrulandı (`(98)Address already in use ... [::]:80` ve `0.0.0.0:80`).
 - Çıktı mesajları İngilizce; arıza adı veya kodu ekrana, journal'a ya da betik dışındaki bir dosyaya yazılmaz.
-- RHEL 10 (`x86_64` ve `aarch64`), RHEL 9 ve RHEL uyumlu dağıtımlarda denenmeli; `linux-lab` ve Debian ailesinde açık bir "desteklenmiyor" mesajıyla çıkmalı.
+- RHEL 10.3 `x86_64`'te denendi; `aarch64`, RHEL 9 ve RHEL uyumlu dağıtımlarda henüz denenmedi. `linux-lab` ve Debian ailesinde açık bir "desteklenmiyor" mesajıyla çıkmalı (denenmedi).

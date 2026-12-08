@@ -178,11 +178,11 @@ sudo podman pull registry.access.redhat.com/ubi10/ubi
 ### 6.2 Bir gün önce
 
 - [ ] Kendi RHEL 10 makinenizde beş labı baştan sona yapın. Örnek çıktılardan sapmaları ve "doğrulanmalı" maddelerini `field-notes.md`'ye yazın; özellikle:
-  - GCP ağ geçidinin `ping`'e yanıt verip vermediği ve `tracepath`'teki `no reply` sayısı (LAB-02-02 Adım 3–4).
-  - `nft list ruleset` çıktısındaki maskeleme kuralının biçimi (LAB-02-02 Adım 6h).
-  - GCP konuk ortamının `/etc/hosts`'a eklediği satır (LAB-02-03).
-  - LAB-02-05 arıza kataloğundaki sekiz arızanın belirtileri (`challenge-solutions.md` bölüm 6).
-- [ ] **LAB-02-05 arıza kartları:** `scripts/m02/site-challenge.sh` henüz yoksa eşli çalışma için arıza kartları hazırlayın. Her karta `challenge-solutions.md` bölüm 6'daki bir arızanın **yalnızca partner komutunu** yazın (kod ve ad: ör. "F2"); belirti ve çözümü yazmayın. Önerilen dağılım: sınıfın yarısına F1/F4/F6 (kolay), yarısına F2/F3/F5 (orta); F7/F8'i hızlı çiftlere yedek tutun. Seviye 2 için `challenge-solutions.md`'deki bileşim tablosundan kart çiftleri hazırlayın.
+  - GCP ağ geçidinin `ping`'e yanıt verip vermediği ve `tracepath`'teki `no reply` sayısı (LAB-02-02 Adım 3–4). VM provasında (2026-12-08) ağ geçidi yanıt vermedi ve 15 atlamanın hepsi `no reply` oldu; materyale işlendi.
+  - `nft list ruleset` çıktısındaki maskeleme kuralının biçimi (LAB-02-02 Adım 6h). VM provasında netavark 2.1.0'ın ağ başına zincir biçimi görüldü; materyale işlendi.
+  - GCP konuk ortamının `/etc/hosts`'a eklediği satır (LAB-02-03). VM provasında iki `# Added by Google` satırı görüldü; materyale işlendi.
+  - LAB-02-05 arıza kataloğundaki sekiz arızanın belirtileri (`challenge-solutions.md` bölüm 6). VM provasında sekizi de gözlendi; katalog gerçek çıktılarla güncellendi.
+- [ ] **LAB-02-05 arıza kartları:** `scripts/m02/site-challenge.sh` RHEL 10.3 GCP VM'de prova edildi (2026-12-08); betiği kullanamayan sınıflar için eşli çalışma arıza kartları hazırlayın. Her karta `challenge-solutions.md` bölüm 6'daki bir arızanın **yalnızca partner komutunu** yazın (kod ve ad: ör. "F2"); belirti ve çözümü yazmayın. Önerilen dağılım: sınıfın yarısına F1/F4/F6 (kolay), yarısına F2/F3/F5 (orta); F7/F8'i hızlı çiftlere yedek tutun. Seviye 2 için `challenge-solutions.md`'deki bileşim tablosundan kart çiftleri hazırlayın.
 - [ ] README 5.2 alıştırma setini ve LAB-02-01 çalışma kâğıdını (S1–S4) basılı olarak çoğaltın; subnetting kâğıt üzerinde daha rahat çalışılır.
 - [ ] Demo makinenizi hazırlayın: `demo-script.md` → "Demodan önce" listesi.
 

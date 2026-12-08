@@ -10,7 +10,7 @@ Bu labda dosya ve dizinleri oluşturur, kopyalar, taşır, arar, arşivler ve ba
 | **Uyumlu ortamlar** | RHEL 10 lab makinesi (ana yol) · `linux-lab` container'ı (yedek yol, kısıtlı) |
 | **Gerekli yetki** | Normal kullanıcı + `sudo` (Adım 9 ve 10'da) |
 | **Öğrenci başına ortam** | Kendi lab makinesi |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-07) |
 
 ## Amaç
 
@@ -40,7 +40,7 @@ sudo -v && echo "sudo calisiyor"
 command -v nano || echo "nano kurulu degil"
 ```
 
-Beklenen: Kullanıcı adınız; `sudo calisiyor`; `nano`'nun yolu (`/usr/bin/nano`). `nano kurulu degil` yazıyorsa şimdi kurun (paket yönetimini LAB-01-04'te ayrıntılı göreceksiniz):
+Beklenen: Kullanıcı adınız; `sudo calisiyor`; `nano`'nun yolu (`/usr/bin/nano`). GCP'deki RHEL 10.3 image'ında `nano` kurulu gelmez (yalnızca `vi`/`vim` vardır); `nano kurulu degil` yazıyorsa şimdi kurun (paket yönetimini LAB-01-04'te ayrıntılı göreceksiniz):
 
 ```bash
 sudo dnf install -y nano
@@ -50,7 +50,7 @@ sudo dnf install -y nano
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 lab makinesi (GCP VM, yerel VM, WSL2) | DOCUMENTED | Yok |
+| RHEL 10 lab makinesi (GCP VM, yerel VM, WSL2) | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, 2026-12-07) | GCP image'ında `nano` kurulu gelmez (ön kontroldeki kurulum komutu) |
 | RHEL 9, AlmaLinux, Rocky Linux, CentOS Stream | DOCUMENTED (beklenen uyum) | `umask` varsayılanı farklı olabilir; lab bunu kendi sisteminizde ölçmenizi ister |
 | Ubuntu / Debian | DOCUMENTED (beklenen uyum) | Ev dizini izni `750` veya `755` olabilir; `nano` kurulumu `sudo apt install nano` |
 | `linux-lab` container'ı | DOCUMENTED (kısıtlı) | Root olduğunuz için izin denetimleri size uygulanmaz. Adım 9'da `sudo -u nobody` yerine `runuser -u nobody --` kullanın; Adım 10 (root dosyası) anlamını yitirir, okuyup geçin. `runuser` ve `nobody` kullanıcısının image'da bulunması doğrulanmalı. |
@@ -269,7 +269,7 @@ stat -c '%A %a %n' belgeler/notlar.txt
 
 **Açıklama:** Sembolik biçimde `u` sahip, `g` grup, `o` diğerleri, `a` hepsi; `+` ekle, `-` çıkar, `=` eşitle. Sekizlik biçimde her basamak bir üçlüdür (`r=4`, `w=2`, `x=1`): `640` = sahip `rw-`, grup `r--`, diğerleri `---`.
 
-**Örnek çıktı (başlangıç `644` ise):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; başlangıç `644`):**
 
 ```text
 -rw-rw-r-- 664 belgeler/rapor1.txt
@@ -341,7 +341,7 @@ sudo -u nobody ~/izin-lab/betik.sh
 sudo: unable to execute /home/ogrenci/izin-lab/betik.sh: Permission denied
 ```
 
-Mesaj metni `sudo` sürümüne göre değişebilir; örneğin `sudo: /home/ogrenci/izin-lab/betik.sh: Permission denied` biçiminde de görünebilir. Önemli olan sondaki `Permission denied` ifadesidir.
+RHEL 10.3'te mesaj tam olarak yukarıdaki gibidir. Başka sürümlerde metin değişebilir; örneğin `sudo: /home/ogrenci/izin-lab/betik.sh: Permission denied` biçiminde de görünebilir. Önemli olan sondaki `Permission denied` ifadesidir.
 
 Bu ret iki nedenle olabilir: betiğin izni `700` **ve** ev dizininiz `700` (yol üzerindeki bir dizinde `x` izni yok). Hangisinin etkili olduğunu ayırmak için betiği herkesin girebildiği bir dizine kopyalayın:
 
@@ -355,7 +355,7 @@ ls -l betik.sh
 sudo -u nobody /tmp/izin-test/betik.sh
 ```
 
-**Açıklama:** `cp -p` (preserve) izinleri ve zamanları koruyarak kopyalar; kopya da `700` olur. Dizin `755` olduğu için `nobody` dizine girebilir ama betik `700` olduğu için çalıştıramaz. `cd /tmp/izin-test` ile `nobody`'nin de erişebildiği bir dizine geçtik; aksi halde betik `nobody` olarak çalışırken bulunduğunuz dizini (ev dizininizi) okuyamaz ve `bash` ek bir "getcwd" uyarısı yazar.
+**Açıklama:** `cp -p` (preserve) izinleri ve zamanları koruyarak kopyalar; kopya da `700` olur. Dizin `755` olduğu için `nobody` dizine girebilir ama betik `700` olduğu için çalıştıramaz. `cd /tmp/izin-test` ile `nobody`'nin de erişebildiği bir dizine geçtik; böylece "Çalışma dizini" satırı `nobody`'nin gerçekten girebildiği bir yeri gösterir. Ev dizininizdeyken çalıştırsaydınız betik yine çalışır, ama "Çalışma dizini" satırında `nobody`'nin giremediği ev dizininiz görünürdü (RHEL 10.3'te ek bir uyarı çıkmaz).
 
 **Örnek çıktı (son komut):**
 
@@ -370,7 +370,7 @@ chmod 755 /tmp/izin-test/betik.sh
 sudo -u nobody /tmp/izin-test/betik.sh
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 Bu betigi calistiran kullanici: nobody
@@ -425,7 +425,7 @@ mkdir varsayilan-dizin
 stat -c '%a %n' varsayilan.txt varsayilan-dizin
 ```
 
-**Açıklama:** `umask` yeni dosyalardan **kaldırılacak** izinleri gösterir. Dosyalar `666`'dan, dizinler `777`'den başlar; `umask` `0022` ise sonuç `644` ve `755`, `0002` ise `664` ve `775` olur. Sizin değerinizi not edin.
+**Açıklama:** `umask` yeni dosyalardan **kaldırılacak** izinleri gösterir. Dosyalar `666`'dan, dizinler `777`'den başlar; `umask` `0022` ise sonuç `644` ve `755`, `0002` ise `664` ve `775` olur. Sizin değerinizi not edin. (GCP'deki RHEL 10.3 image'ında normal kullanıcı için ölçülen değer `0022`'dir: `644 varsayilan.txt`, `755 varsayilan-dizin`.)
 
 Geçici olarak daha sıkı bir `umask` ile dosya oluşturun:
 
@@ -437,7 +437,7 @@ umask
 
 **Açıklama:** Parantez `( ... )` içindeki komutlar ayrı bir alt shell'de çalışır; `umask 077` yalnızca orada geçerlidir ve ana shell'inizin `umask`'ı değişmez (son `umask` komutu bunu kanıtlar). `077` grup ve diğerlerinden her şeyi kaldırır: dosya `600`, dizin `700`.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 600 gizli.txt
@@ -536,12 +536,12 @@ Temizlikten **önce** yapın. Her görev için komutu ve sonucu notlarınıza ya
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-07) |
 | Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | RHEL 10 (hedef) |
-| Kanıt | — (`evidence/LAB-01-02/` henüz yok) |
-| Açık engeller | RHEL 10'da normal kullanıcının varsayılan `umask` değeri doğrulanmalı; `linux-lab` için `runuser` ve `nobody` doğrulanmalı |
+| Ortam | RHEL 10.3 GCP VM (prova); sahibin çalıştırması bekleniyor |
+| Ürün sürümleri | RHEL 10.3 |
+| Kanıt | `evidence/LAB-01-02.md` (VM provası) |
+| Açık engeller | RHEL 10.3 GCP image'ında normal kullanıcının `umask` değeri `0022` olarak ölçüldü (çözüldü). `linux-lab` için `runuser` ve `nobody` doğrulanmalı |
 
 ## Kaynaklar
 

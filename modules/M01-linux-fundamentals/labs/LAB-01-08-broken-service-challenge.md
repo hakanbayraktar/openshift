@@ -10,7 +10,7 @@ Bu challenge'da lab makinenizdeki `httpd` web sunucusu kasıtlı olarak bozulur;
 | **Uyumlu ortamlar** | RHEL 10 lab makinesi (ana yol; gerçek `systemd` gerekir) · `linux-lab` container'ı **desteklenmez** |
 | **Gerekli yetki** | `sudo` yetkili normal kullanıcı (servis yönetimi, sistem logları, `/etc/httpd` altındaki dosyalar root yetkisi ister) |
 | **Öğrenci başına ortam** | Kendi lab makinesi. Paylaşımlı makinede yapılmaz (80 numaralı portu ve sistem servisini kullanır). |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-07; betikle ve eşli komutlarla) |
 
 > **Not:** Bu bir **challenge** labıdır. Adım adım çözüm verilmez; yalnızca yöntem, araçlar ve kademeli ipuçları verilir. Takıldığınızda ipuçlarını sırayla açın.
 
@@ -50,14 +50,14 @@ Beklenen: `systemd`; `sudo calisiyor`; `80 numarali port bos` **ya da** yalnızc
 > **Dikkat:** 80 numaralı portta `httpd` dışında bir süreç varsa (ör. aynı GCP VM'de çalışan OpenShift Local) devam etmeyin; önce onu durdurun (`crc stop`) veya eğitmeninize danışın.
 
 - [ ] Arıza oluşturma yolu (ikisinden biri):
-  - **Betikle (kendi başınıza):** Kurs reposundaki `scripts/m01/broken-service.sh` betiği. Alt komutları: `setup` (sağlıklı kurulum, sonunda `check`), `break` (bir gizli arıza), `break 2` (farklı türden iki gizli arıza), `check` ("beklenen doğru durum" kontrolü), `reset` (arızayı ve lab dosyalarını geri alır; `httpd` paketini kaldırmaz). Betik `sudo` ile, root olarak çalıştırılır. Betik repoda vardır ama henüz gerçek bir RHEL 10 makinesinde prova edilmedi (doğrulanmalı); beklenmedik bir sonuç görürseniz eşli çalışma yolunu kullanın.
+  - **Betikle (kendi başınıza):** Kurs reposundaki `scripts/m01/broken-service.sh` betiği. Alt komutları: `setup` (sağlıklı kurulum, sonunda `check`), `break` (bir gizli arıza), `break 2` (farklı türden iki gizli arıza), `check` ("beklenen doğru durum" kontrolü), `reset` (arızayı ve lab dosyalarını geri alır; `httpd` paketini kaldırmaz). Betik `sudo` ile, root olarak çalıştırılır. Betik RHEL 10.3 GCP VM'de bütün alt komutlarıyla prova edildi (2026-12-07); beklenmedik bir sonuç görürseniz eşli çalışma yolunu kullanın.
   - **Eşli çalışma (sınıfta):** Bir partneriniz veya eğitmeniniz, sizin bakmadığınız bir anda servisinizi bozar.
 
 ## Uyumlu Ortamlar
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 lab makinesi (GCP VM, yerel VM) | DOCUMENTED | Yok |
+| RHEL 10 lab makinesi (GCP VM, yerel VM) | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, SELinux `Enforcing`, 2026-12-07) | Yok |
 | RHEL 9, AlmaLinux, Rocky Linux, CentOS Stream | DOCUMENTED (beklenen uyum) | Hata mesajlarının metni sürüme göre biraz farklı olabilir; betiğin bu dağıtımlarda çalışması doğrulanmalı |
 | WSL2 (RHEL) | DOCUMENTED (koşullu) | `systemd` etkin olmalı (`ps -p 1 -o comm=` → `systemd`); bazı arızalar WSL2'de farklı davranabilir (doğrulanmalı) |
 | Ubuntu / Debian | Desteklenmez | Servis, paket ve yapılandırma yolları farklı (`apache2`, `/etc/apache2`); betik yalnızca RHEL ailesi için yazılır |
@@ -116,7 +116,35 @@ ls "$REPO/scripts/m01/"
 sudo bash "$REPO/scripts/m01/broken-service.sh" setup
 ```
 
-**Açıklama:** `REPO=...` bir shell değişkeni tanımlar (LAB-01-01); sonraki komutlarda `"$REPO"` bu yola dönüşür. `ls` betiğin orada olduğunu doğrular. `sudo bash BETİK setup` betiği root olarak çalıştırır; `setup`, "beklenen doğru durum" tablosundaki her şeyi kurar (`httpd` kurulu değilse kurar) ve sonunda sağlık kontrolünü çalıştırır. Lab makinesinde repo yoksa M00'daki gibi `git clone` ile klonlayın (`git` yoksa `sudo dnf install -y git`).
+**Açıklama:** `REPO=...` bir shell değişkeni tanımlar (LAB-01-01); sonraki komutlarda `"$REPO"` bu yola dönüşür. `ls` betiğin orada olduğunu doğrular. `sudo bash BETİK setup` betiği root olarak çalıştırır; `setup`, "beklenen doğru durum" tablosundaki her şeyi kurar (`httpd` kurulu değilse kurar) ve sonunda sağlık kontrolünü çalıştırır.
+
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; `dnf` çıktısı kısaltıldı):**
+
+```text
+Installing httpd (dnf install -y httpd)...
+...
+Complete!
+Package: httpd-2.4.63-13.el10_2.8.x86_64
+Log directory: /var/log/httpd present.
+Content: /var/www/html/index.html ready.
+Configuration: /etc/httpd/conf.d/m01-lab.conf ready.
+Service: httpd enabled and started.
+
+Running check:
+OK    Package
+OK    Service active
+OK    Service enabled
+OK    Port 80
+OK    Main configuration
+OK    Lab configuration
+OK    Configuration test
+OK    Content
+OK    Log directory
+OK    SELinux label
+OK    Health check
+
+Setup complete. The service is healthy: curl -s http://localhost
+``` Lab makinesinde repo yoksa M00'daki gibi `git clone` ile klonlayın (`git` yoksa `sudo dnf install -y git`).
 
 > **Betik hakkında:** Betik kurs reposundandır ve yalnızca şunlara dokunur: `httpd` paketi ve servisi, `/etc/httpd/` altındaki lab yapılandırması, `/var/www/html/index.html`, `/var/log/httpd/`, kendi durum dizini `/var/lib/m01-lab-08/` ve kendi başlattığı geçici süreçler. Normalde root olarak çalıştıracağınız bir betiği **önce okumanız** gerekir (ders notu bölüm 9, güvenlik); bu labda betiğin **arıza üreten kısmını** okumak challenge'ı bozar. Kapsamı yukarıdaki listeyle sınırlıdır ve `reset` her şeyi geri alır. Challenge bittikten sonra betiği mutlaka okuyun.
 
@@ -303,6 +331,8 @@ Lab başarıyla tamamlandıysa:
 | `ERROR: Run as root: sudo bash ...` | Betik `sudo` olmadan çalıştırıldı | Komutun başına `sudo` ekleyin |
 | `NOT SUPPORTED: ...` | Betik container'da (`linux-lab`), Debian/Ubuntu'da veya `systemd` olmayan bir ortamda çalıştırıldı | RHEL 10 lab makinesine geçin |
 | `conf.d` altında `m01-lab.conf.yedek` kaldı | Yedek dosya silinmedi | Uzantısı `.conf` olmadığı için `httpd` onu okumaz; yine de düzeltme bitince silin |
+| Düzelttim ama `restart` yine başarısız; journal'da `httpd.service: Start request repeated too quickly.` | 10 saniyede 5'ten fazla başarısız başlatma; `systemd` yeni başlatmaları geçici olarak reddediyor (RHEL 10.3'te görüldü) | `sudo systemctl reset-failed httpd`, ardından `sudo systemctl start httpd` |
+| `ERROR: The previous break is not fixed yet. ...` | Önceki arıza düzeltilmeden yeniden `break` çalıştırıldı | Arızayı düzeltip `check` çalıştırın ya da `reset`, ardından `setup` |
 
 ## Temizlik
 
@@ -382,7 +412,8 @@ Ek olarak:
 - **Vurgu:** "Belirti ≠ kök neden" ve "önce kanıt, sonra düzeltme". "Sil-kur" ve `setenforce 0` önerilerini sınıfta açıkça tartışın: sorun gider gibi görünür ama neden bilinmediği için tekrar eder. OpenShift'te aynı akış `oc get pods` → `oc describe` → `oc logs` olarak karşınıza çıkacak (M08).
 - **Kapanış (5 dk):** İki-üç öğrenciden teşhis kaydını sesli okumasını isteyin. Kök neden cümlelerini "neyin, nerede, neden" ölçütüne göre birlikte düzeltin.
 - **RHCSA bağlantısı:** Servis sorunlarını teşhis etme, `systemctl enable` ile kalıcılık ve varsayılan SELinux dosya bağlamlarını `restorecon` ile geri yükleme EX200 hedefleriyle örtüşür; RHCSA'ya hazırlanan öğrencilere seviye 2'yi önerin.
-- **Betik durumu:** `scripts/m01/broken-service.sh` repodadır ve yalnızca sözdizimi denetiminden geçti (`STATICALLY_VALIDATED`); gerçek bir RHEL 10 makinesinde prova edilmedi. İlk sınıftan önce `setup`, `break`, `break 2`, `check` ve `reset` alt komutlarını kendi makinenizde deneyin (`field-notes.md`). Prova edilene kadar eşli çalışma yolunu yedek olarak hazır tutun.
+- **Betik durumu:** `scripts/m01/broken-service.sh` RHEL 10.3 GCP VM'de (SELinux `Enforcing`) prova edildi (2026-12-07): `setup`, `break` (F1, F2, F3), `break 2` (F1+F3, F2+F3, F1+F4), `check`, `reset` beklendiği gibi çalıştı. Provada F4'ün eski hali (`admin_home_t` etiketi) etkisiz çıktı ve düzeltildi (`challenge-solutions.md` F4). İlk sınıftan önce alt komutları kendi makinenizde bir kez deneyin (`field-notes.md`); eşli çalışma yolunu yedek olarak hazır tutun.
+- **`systemd` başlatma sınırı:** Arka arkaya başarısız `restart` deneyen öğrenci `Start request repeated too quickly` ile karşılaşır ve düzeltmesi doğru olsa bile servis başlamaz. Bunu bir "ikinci arıza" sanmasın; `sudo systemctl reset-failed httpd` gösterin.
 - **Paylaşımlı makine yok:** Her öğrenci kendi makinesinde çalışır. Ders sonunda herkese temizlik doğrulamasını çalıştırtın.
 - Ayrıntılı zaman planı ve sınıf soruları: `instructor/notes.md`.
 
@@ -390,12 +421,12 @@ Ek olarak:
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-07) |
 | Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | RHEL 10 (hedef) |
-| Kanıt | — (`evidence/LAB-01-08/` henüz yok; betik `STATICALLY_VALIDATED`, prova edilmedi) |
-| Açık engeller | `scripts/m01/broken-service.sh` gerçek makinede çalıştırılmadı; arızaların RHEL 10'daki tam journal mesajları ve `httpd -t` davranışı doğrulanmalı |
+| Ortam | RHEL 10.3 GCP VM, SELinux `Enforcing` (prova); sahibin çalıştırması bekleniyor |
+| Ürün sürümleri | RHEL 10.3; `httpd-2.4.63-13.el10_2.8`; systemd 257 |
+| Kanıt | `evidence/LAB-01-08.md` (VM provası: betiğin bütün alt komutları, F1–F4 journal mesajları, `httpd -t` davranışı) |
+| Açık engeller | Betik RHEL 9 / uyumlu dağıtımlarda ve `aarch64`'te denenmedi; WSL2 davranışı — doğrulanmalı |
 
 ## Kaynaklar
 

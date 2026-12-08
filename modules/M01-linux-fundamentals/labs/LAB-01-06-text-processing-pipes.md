@@ -10,7 +10,7 @@ Bu labda hazır bir web sunucusu erişim logu üzerinde yönlendirme ve pipe kul
 | **Uyumlu ortamlar** | RHEL 10 lab makinesi (ana yol) · `linux-lab` container'ı (yedek yol) |
 | **Gerekli yetki** | Normal kullanıcı (`sudo` gerekmez) |
 | **Öğrenci başına ortam** | Kendi lab makinesi |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-07) |
 
 ## Amaç
 
@@ -39,13 +39,13 @@ command -v grep sed awk sort uniq cut wc
 
 Beklenen: Yedi satır, her biri bir komutun yolu (`/usr/bin/grep` vb.).
 
-> **Not:** Bu labdaki girdi dosyası sabit olduğu için örnek çıktıların **sayıları ve sıralaması** sizde de aynı olmalıdır (yalnızca `uniq -c` ve `wc` çıktısındaki baştaki boşlukların sayısı ortama göre değişebilir). Yine de bu çıktılar henüz gerçek bir RHEL 10 çalıştırmasında doğrulanmadığı için "Örnek çıktı" olarak işaretlidir.
+> **Not:** Bu labdaki girdi dosyası sabit olduğu için örnek çıktıların **sayıları ve sıralaması** sizde de aynı olmalıdır (yalnızca `uniq -c` ve `wc` çıktısındaki baştaki boşlukların sayısı ortama göre değişebilir). Çıktılar RHEL 10.3 GCP VM provasında (GNU Awk 5.3.0, coreutils 9.5) birebir doğrulandığı için "Gerçek çıktı" olarak işaretlidir.
 
 ## Uyumlu Ortamlar
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 lab makinesi (GCP VM, yerel VM, WSL2) | DOCUMENTED | Yok |
+| RHEL 10 lab makinesi (GCP VM, yerel VM, WSL2) | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, 2026-12-07) | Yok |
 | RHEL 9, AlmaLinux, Rocky Linux, CentOS Stream, Ubuntu, Debian | DOCUMENTED (beklenen uyum) | Ubuntu/Debian'da varsayılan `awk` `mawk` olabilir; bu labdaki ifadeler onunla da çalışmalıdır (doğrulanmalı) |
 | `linux-lab` container'ı | DOCUMENTED | Yok (yalnızca temel metin araçları gerekir) |
 | macOS terminali | Desteklenmez | BSD araçlarının seçenekleri farklıdır (ör. `sed -i`) |
@@ -129,7 +129,7 @@ wc -l access.log
 
 **Açıklama:** `cat > access.log <<'EOF'` ile `EOF` arasındaki satırları dosyaya yazar (LAB-01-02'de kullandınız). Aynı dosya kurs reposunda `modules/M01-linux-fundamentals/labs/files/access.log` yolunda da bulunur; repo lab makinenizde klonluysa oradan da kopyalayabilirsiniz.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 37 access.log
@@ -154,7 +154,7 @@ cat hata.txt
 
 **Açıklama:** `ls` iki argüman aldı: biri var, biri yok. Başarılı kısmı stdout'a (kanal 1), hata mesajını stderr'e (kanal 2) yazdı. `> cikti.txt` stdout'u, `2> hata.txt` stderr'i ayrı dosyalara yönlendirdi; ekranda hiçbir şey görünmedi.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 access.log
@@ -192,7 +192,7 @@ grep -c '" 404 ' access.log
 
 **Açıklama:** `grep 'KALIP' DOSYA` kalıbın geçtiği satırları yazar; `-c` yalnızca sayısını verir. Kalıbı `" 404 ` olarak yazdık (tırnak, boşluk, 404, boşluk); böylece yalnızca durum kodu sütunundaki `404` eşleşir, örneğin boyut alanındaki bir `404` değil. Kalıbın içinde çift tırnak olduğu için dışını tek tırnakla çevirdik.
 
-**Örnek çıktı (ikinci komut):**
+**Gerçek çıktı (ikinci komut; RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 6
@@ -216,7 +216,7 @@ grep -E '"(POST|DELETE) ' access.log | wc -l
 - `^192\.0\.2\.` "satır başında `192.0.2.`" demektir. `\.` gerçek nokta karakteridir; tek başına `.` "herhangi bir karakter" anlamına gelirdi.
 - `-E` genişletilmiş düzenli ifade: `(POST|DELETE)` "POST veya DELETE".
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 7:203.0.113.10 - - [07/Dec/2026:09:10:02 +0300] "POST /api/giris HTTP/1.1" 200 88 "-" "curl/8.9.1"
@@ -237,7 +237,7 @@ cut -d '"' -f 2 access.log | head -n 3
 
 **Açıklama:** `cut -d AYIRICI -f ALAN`. İlk komut boşluğa göre böler ve 1. alanı (IP) alır. İkinci komut çift tırnağa göre böler; 2. alan tırnak içindeki istek metnidir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 203.0.113.10
@@ -266,7 +266,7 @@ awk '{print $9}' access.log | sort | uniq -c | sort -rn
 3. `uniq -c` **ardışık** aynı satırları tek satıra indirir ve başına kaç kez tekrarlandığını yazar. `sort` olmadan aynı kodlar dağınık kalır ve yanlış sayılır.
 4. `sort -rn` sayıya göre (`-n`) büyükten küçüğe (`-r`) sıralar.
 
-**Örnek çıktı (son komut):**
+**Gerçek çıktı (son komut; RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
      23 200
@@ -303,7 +303,7 @@ awk -F '"' '{print $6}' access.log | sort | uniq -c | sort -rn
 - `toplam += $10` her satırda 10. sütunu (bayt) toplar; `END {...}` bütün satırlar bittikten sonra bir kez çalışır.
 - `-F '"'` ayırıcıyı çift tırnak yapar; 6. alan istemci yazılımıdır (User-Agent).
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 203.0.113.10 200
@@ -341,7 +341,7 @@ sed -E 's/^([0-9]+\.[0-9]+)\.[0-9]+\.[0-9]+/\1.x.x/' access.log | head -n 3
 - `s/ESKİ/YENİ/` her satırda ilk eşleşmeyi değiştirir (sonuna `g` eklenirse hepsini). Kalıptaki `/` karakteri ayırıcıyla karıştığı için `\/` yazdık.
 - Üçüncü komut IP adresinin son iki bölümünü maskeler: `-E` genişletilmiş regex, `( ... )` yakalanan grup, `\1` yerine koymada o grubun içeriği. Raporlarda kişisel bilgiyi gizlemek için kullanışlıdır.
 
-**Örnek çıktı (son komut):**
+**Gerçek çıktı (son komut; RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 203.0.x.x - - [07/Dec/2026:09:00:12 +0300] "GET /index.html HTTP/1.1" 200 1043 "-" "curl/8.9.1"
@@ -372,7 +372,7 @@ awk '{print $1}' access.log | sort | uniq -c | head -n 3
 awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -n 5
 ```
 
-**Örnek çıktı (son komut):**
+**Gerçek çıktı (son komut; RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
       9 203.0.113.10
@@ -407,7 +407,7 @@ cat rapor.txt
 
 **Açıklama:** `{ ...; }` (süslü parantez grubu) içindeki bütün komutların çıktısını tek seferde `rapor.txt`'ye yönlendirir. `$( ... )` içindeki komutun çıktısını metne yerleştirir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
 == Erisim logu ozeti ==
@@ -505,19 +505,19 @@ Beklenen: "No such file or directory".
 - **Pedagoji:** Zinciri öğrencilere hep **parça parça** kurdurun; her `|`'dan önce çıktıya baktırın. Sınıfa çıktıyı **tahmin ettirin** ("Bu komut kaç satır yazar?"), sonra çalıştırın — quiz'deki "pipe çıktısını tahmin etme" sorularının hazırlığı.
 - **Takılma noktaları:** Here-document yapıştırma (bazı terminaller uzun yapıştırmada satır kaybedebilir — `wc -l` kontrolü bunun için); tek/çift tırnak karışıklığı (`awk` içinde `$1`); `>` ile dosya ezme.
 - `sudo` gerekmez; paylaşımlı makinede de yapılabilir (her öğrenci kendi ev dizininde).
-- Bu labdaki sayıların (37, 8, 6, 4, ilk beş IP) girdi sabit olduğu için deterministik olduğunu, yine de sahibin gerçek çalıştırmasıyla doğrulanacağını hatırlatın.
+- Bu labdaki sayılar (37, 8, 6, 4, ilk beş IP) girdi sabit olduğu için deterministiktir; RHEL 10.3 GCP VM provasında birebir tuttu (`evidence/LAB-01-06.md`). Öğrencide farklı çıkıyorsa girdi dosyası eksik/yanlış yapıştırılmıştır (`wc -l access.log` → `37`).
 - Ayrıntılı zaman planı ve sınıf soruları: `instructor/notes.md`.
 
 ## Doğrulama Durumu
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-07) |
 | Tarih | 2026-12-07 |
-| Ortam | — (RHEL 10'da henüz çalıştırılmadı) |
-| Ürün sürümleri | RHEL 10 (hedef) |
-| Kanıt | — (`evidence/LAB-01-06/` henüz yok) |
-| Açık engeller | Yok. Örnek çıktılardaki sayılar girdi dosyasından hesaplandı; RHEL 10'da sahibin çalıştırmasıyla doğrulanmalı. |
+| Ortam | RHEL 10.3 GCP VM (prova); sahibin çalıştırması bekleniyor |
+| Ürün sürümleri | RHEL 10.3; GNU Awk 5.3.0; GNU coreutils 9.5 |
+| Kanıt | `evidence/LAB-01-06.md` (VM provası; bütün çıktı satırları birebir tuttu) |
+| Açık engeller | Yok |
 
 ## Kaynaklar
 

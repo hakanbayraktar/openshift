@@ -10,7 +10,7 @@ Bu labda lab makinenizin ağ bilgilerini okur, bir SSH anahtar çifti üretir, i
 | **Uyumlu ortamlar** | RHEL 10 lab makinesi (ana yol; çalışan `sshd` gerekir) · `linux-lab` container'ı **desteklenmez** (doğrulanmadı) |
 | **Gerekli yetki** | `sudo` yetkili normal kullanıcı (hedef kullanıcıyı oluşturmak ve anahtarını yerleştirmek için) |
 | **Öğrenci başına ortam** | Kendi lab makinesi. Paylaşımlı makinede yapılmaz (kullanıcı oluşturur). |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-07) |
 
 ## Amaç
 
@@ -54,7 +54,7 @@ sudo systemctl enable --now sshd
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 lab makinesi (GCP VM, yerel VM) | DOCUMENTED | Yok. Lab tek makinede çalışır (`localhost`'a bağlanılır). |
+| RHEL 10 lab makinesi (GCP VM, yerel VM) | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP VM, 2026-12-07) | Yok. Lab tek makinede çalışır (`localhost`'a bağlanılır). |
 | RHEL 9, AlmaLinux, Rocky Linux, CentOS Stream | DOCUMENTED (beklenen uyum) | Yok |
 | WSL2 (RHEL) | DOCUMENTED (koşullu) | `systemd` etkin olmalı ve `openssh-server` kurulmalı; doğrulanmalı |
 | Ubuntu / Debian | DOCUMENTED (kısmen) | Servis adı `ssh`; `restorecon` yoktur (SELinux yerine AppArmor), o adımı atlayın; `useradd -m` gerekir |
@@ -97,16 +97,16 @@ ip route
 - `ip -br addr` (brief) her ağ arayüzünü tek satırda gösterir: ad, durum (`UP`/`DOWN`), IP adresleri. `lo` (loopback) makinenin kendisidir ve adresi `127.0.0.1`'dir.
 - `ip route` yönlendirme tablosunu gösterir; `default via ...` satırı, makinenin kendi ağı dışındaki her yere giderken kullandığı **varsayılan ağ geçididir**.
 
-**Örnek çıktı (son iki komut):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; son iki komut, adresler maskelendi):**
 
 ```text
 lo               UNKNOWN        127.0.0.1/8 ::1/128
-eth0             UP             10.128.0.5/32 fe80::.../64
-default via 10.128.0.1 dev eth0 proto dhcp src 10.128.0.5 metric 100
-10.128.0.1 dev eth0 proto dhcp scope link src 10.128.0.5 metric 100
+ens4             UP             10.0.0.10/32 fe80::.../64
+default via 10.0.0.1 dev ens4 proto dhcp src 10.0.0.10 metric 100
+10.0.0.1 dev ens4 proto dhcp scope link src 10.0.0.10 metric 100
 ```
 
-Arayüz adı (`eth0`, `ens4`, `enp0s3` …) ve adresler ortamınıza göre değişir. Bu değerlerin ne anlama geldiğini M02'de ayrıntılı göreceksiniz.
+Arayüz adı (`eth0`, `ens4`, `enp0s3` …) ve adresler ortamınıza göre değişir; GCP VM'lerinde arayüz `ens4`'tür ve adres `/32` maskesiyle gelir. `hostnamectl` GCP'de `Virtualization: google` ve `Hardware Model: Google Compute Engine` satırlarını gösterir. Bu değerlerin ne anlama geldiğini M02'de ayrıntılı göreceksiniz.
 
 > **Dikkat:** IP adresleri ve makine adı kurumsal ortamlarda hassas bilgi olabilir. Bu çıktıları paylaşırken veya `evidence/` altına koyarken maskeleyin.
 
@@ -128,7 +128,7 @@ HTTP/2 301
 
 `301` (Moved Permanently) "bu sayfa kalıcı olarak başka bir adrese taşındı" demektir; site sizi başka bir adrese yönlendiriyor. Bu bir hata değildir: sunucuya ulaştınız ve yanıt aldınız. 2026-12-07 tarihinde `www.redhat.com` bu yanıtı veriyordu; site yapılandırması değişirse sizde `200` gibi başka bir kod görünebilir. Yönlendirmeyi izleyip son sayfanın kodunu görmek isterseniz `-L` seçeneğini ekleyin: `curl -sIL https://www.redhat.com`.
 
-> **Not:** Bazı ağlar ve bulut ortamları ICMP'yi engeller. `ping redhat.com` yanıt vermiyor ama `curl` `200` veya `301` gibi bir kod döndürüyorsa internet erişiminiz vardır.
+> **Not:** Bazı ağlar, bulut ortamları ve sunucular ICMP'yi engeller. 2026-12-07'deki GCP VM provasında `ping -c 3 redhat.com` adresi çözdü ama `100% packet loss` verdi; aynı VM'den `ping -c 3 google.com` yanıt aldı. Yani yanıt vermeyen `redhat.com`'un kendisiydi, VM'in bağlantısı değil. `ping redhat.com` yanıt vermiyor ama `curl` `200` veya `301` gibi bir kod döndürüyorsa internet erişiminiz vardır.
 
 ### Adım 3 — `sshd`'yi ve 22 numaralı portu görün
 
@@ -139,11 +139,11 @@ sudo ss -tlnp | grep -E ':22\s'
 
 **Açıklama:** `ss -tlnp`: `-t` TCP, `-l` yalnızca dinleyen soketler, `-n` port numaralarını sayı olarak göster, `-p` portu açan süreç (root yetkisi ister). `0.0.0.0:22` bütün IPv4 adreslerinde, `[::]:22` bütün IPv6 adreslerinde dinleme demektir.
 
-**Örnek çıktı (ikinci komut):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; ikinci komut, PID sizde farklı):**
 
 ```text
-LISTEN 0      128          0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=1012,fd=3))
-LISTEN 0      128             [::]:22           [::]:*    users:(("sshd",pid=1012,fd=4))
+LISTEN 0      128          0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=2307,fd=7))
+LISTEN 0      128             [::]:22           [::]:*    users:(("sshd",pid=2307,fd=8))
 ```
 
 ### Adım 4 — Hedef kullanıcıyı oluşturun
@@ -211,15 +211,15 @@ sudo ls -la /home/uzak1/.ssh
 
 - Dizini ve dosyayı root oluşturduğu için sahibi root olurdu; `chown -R` sahipliği `uzak1`'e verir.
 - `sshd`, `~/.ssh` dizini ve `authorized_keys` dosyası başkaları tarafından yazılabiliyorsa anahtarı **reddeder** (güvenlik için). Bu yüzden `700` ve `600`.
-- `restorecon` dosyaların SELinux etiketlerini varsayılana getirir; `sshd` yalnızca doğru etiketli `authorized_keys` dosyasını okuyabilir. Dosyalar `cp` ile başka yerden geldiğinde etiket yanlış kalabilir. SELinux'un ayrıntısı M11'de; burada yalnızca "dosyaları yerleştirdikten sonra etiketleri düzelt" alışkanlığını kazanın. Etiketler zaten doğruysa komut bir şey yazmaz.
+- `restorecon` dosyaların SELinux etiketlerini varsayılana getirir; `sshd` yalnızca doğru etiketli `authorized_keys` dosyasını okuyabilir. Dosyalar başka yerden **taşındığında** (`mv`) etiket yanlış kalabilir. SELinux'un ayrıntısı M11'de; burada yalnızca "dosyaları yerleştirdikten sonra etiketleri düzelt" alışkanlığını kazanın. Etiketler zaten doğruysa komut bir şey yazmaz: RHEL 10.3 provasında `sudo mkdir` ve `sudo cp` ile oluşan dizin ve dosya zaten `ssh_home_t` etiketini almıştı (`sudo ls -Z /home/uzak1/.ssh`), `restorecon` hiçbir şey yazmadı.
 
-**Örnek çıktı (son komut):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; son komut):**
 
 ```text
 total 4
-drwx------. 2 uzak1 uzak1  29 Dec  7 13:03 .
-drwx------. 3 uzak1 uzak1  95 Dec  7 13:02 ..
--rw-------. 1 uzak1 uzak1  98 Dec  7 13:03 authorized_keys
+drwx------. 2 uzak1 uzak1 29 Dec  7 20:47 .
+drwx------. 3 uzak1 uzak1 74 Dec  7 20:47 ..
+-rw-------. 1 uzak1 uzak1 98 Dec  7 20:47 authorized_keys
 ```
 
 ### Adım 7 — Anahtarla bağlanın
@@ -239,10 +239,11 @@ ssh -i ~/ssh-lab/lab_anahtar -o IdentitiesOnly=yes -o UserKnownHostsFile=~/ssh-l
 ```text
 The authenticity of host 'localhost (::1)' can't be established.
 ED25519 key fingerprint is SHA256:....
+This key is not known by any other names.
 Are you sure you want to continue connecting (yes/no/[fingerprint])?
 ```
 
-`yes` yazıp `Enter`'a basın. **Parola sorulmadan** `uzak1` olarak oturum açılır. Kontrol edin ve çıkın:
+`yes` yazıp `Enter`'a basın; `Warning: Permanently added 'localhost' (ED25519) to the list of known hosts.` satırı gelir. **Parola sorulmadan** `uzak1` olarak oturum açılır (RHEL 10.3'te araya `1 device has a firmware upgrade available.` gibi bir oturum açılış bildirimi girebilir; görmezden gelin). Kontrol edin ve çıkın:
 
 ```bash
 whoami
@@ -308,11 +309,11 @@ sudo journalctl -u sshd --since "15 min ago" --no-pager | grep uzak1
 
 **Açıklama:** `sshd` her başarılı ve başarısız girişi journal'a yazar. "Accepted publickey for uzak1" satırı, girişin anahtarla yapıldığını gösterir; satırın sonunda anahtarın türü ve parmak izi bulunur.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; kısaltılmış, makine adı `lab01`):**
 
 ```text
-Dec 07 13:05:12 lab01 sshd-session[8120]: Accepted publickey for uzak1 from ::1 port 50122 ssh2: ED25519 SHA256:...
-Dec 07 13:05:12 lab01 sshd-session[8120]: pam_unix(sshd:session): session opened for user uzak1(uid=1004) by uzak1(uid=0)
+Dec 07 20:47:46 lab01 sshd-session[6246]: Accepted publickey for uzak1 from ::1 port 55160 ssh2: ED25519 SHA256:...
+Dec 07 20:47:46 lab01 sshd-session[6246]: pam_unix(sshd:session): session opened for user uzak1(uid=1002) by uzak1(uid=0)
 ...
 ```
 
@@ -346,11 +347,11 @@ Beklenen:
 | `ssh` parola soruyor | Anahtar kabul edilmedi ve sunucu parola girişini deniyor | Yukarıdakiyle aynı; `uzak1`'in parolası yok, parola girmeye çalışmayın (`Ctrl+C`) |
 | `Too many authentication failures` | `ssh` başka anahtarları da denedi | `-o IdentitiesOnly=yes` |
 | `WARNING: UNPROTECTED PRIVATE KEY FILE!` | Özel anahtarın izni fazla açık | `chmod 600 ~/ssh-lab/lab_anahtar` |
-| `Bad owner or permissions on .../config` | `config` dosyası başkalarınca yazılabilir | `chmod 600 ~/ssh-lab/config` |
+| `Bad owner or permissions on .../config` | `~/.ssh/config` başkalarınca yazılabilir (bu denetim yalnızca `~/.ssh/config` için yapılır; RHEL 10.3'te `-F` ile verilen `~/ssh-lab/config` `666` iken bile kabul edildi) | `chmod 600 ~/.ssh/config`; lab dosyası için de `chmod 600` iyi alışkanlıktır |
 | `ssh: connect to host localhost port 22: Connection refused` | `sshd` çalışmıyor | `sudo systemctl enable --now sshd` |
 | `REMOTE HOST IDENTIFICATION HAS CHANGED!` | `known_hosts` içinde eski bir parmak izi | Lab için: `rm ~/ssh-lab/known_hosts`. Gerçek sunucuda önce nedenini araştırın. |
 | `scp` dosyayı uzak yerine yerelde kopyaladı | Hedefte `:` unutuldu | `lab-uzak:~/` |
-| `userdel: user uzak1 is currently used by process` | `uzak1` oturumu açık | Oturumdan `exit`; gerekirse `sudo pkill -u uzak1` |
+| `userdel: user uzak1 is currently used by process` | `uzak1` oturumu açık **veya** oturum yeni kapandı: SSH girişinde başlatılan `systemd --user` süreci çıkıştan sonra ~10 saniye daha yaşar (RHEL 10.3'te görüldü) | Oturumdan `exit`; 10–15 saniye bekleyip `userdel`'i tekrarlayın; gerekirse `sudo pkill -u uzak1` |
 
 ## Temizlik
 
@@ -361,6 +362,8 @@ sudo userdel -r uzak1
 ls -d ~/ssh-lab
 rm -rf ~/ssh-lab
 ```
+
+> **Not:** Son SSH bağlantısından hemen sonra çalıştırırsanız `userdel: user uzak1 is currently used by process ...` görebilirsiniz: `uzak1` için başlatılan `systemd --user` süreci oturum kapandıktan sonra birkaç saniye daha yaşar. 10–15 saniye bekleyip komutu tekrarlayın.
 
 **Açıklama:** `userdel -r` kullanıcıyı, ev dizinini (içindeki `authorized_keys` ve `aktar.txt` dahil) ve özel grubunu siler; "mail spool not found" uyarısı zararsızdır. `rm -rf ~/ssh-lab` lab anahtarlarını, `known_hosts` ve `config` dosyasını siler.
 
@@ -401,12 +404,12 @@ Temizlikten **önce** yapın.
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-07) |
 | Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | RHEL 10 (hedef); OpenSSH (RHEL 10 paketi) |
-| Kanıt | — (`evidence/LAB-01-07/` henüz yok) |
-| Açık engeller | RHEL 10'da `sshd` journal log metninin tam hali; `root` tarafından oluşturulan `.ssh` dizininin SELinux etiketi (`restorecon` gerekip gerekmediği); WSL2'de `sshd` — doğrulanmalı |
+| Ortam | RHEL 10.3 GCP VM (prova); sahibin çalıştırması bekleniyor |
+| Ürün sürümleri | RHEL 10.3; `openssh-server-9.9p1-34.el10_3` |
+| Kanıt | `evidence/LAB-01-07.md` (VM provası) |
+| Açık engeller | `sshd` journal metni ve `.ssh` SELinux etiketi (`ssh_home_t`, `restorecon` bir şey değiştirmedi) provada doğrulandı. WSL2'de `sshd` — doğrulanmalı |
 
 ## Kaynaklar
 

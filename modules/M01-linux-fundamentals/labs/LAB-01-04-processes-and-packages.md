@@ -10,7 +10,7 @@ Bu labda çalışan süreçleri listeler, arka planda süreç başlatır, `SIGTE
 | **Uyumlu ortamlar** | RHEL 10 lab makinesi (ana yol) · `linux-lab` container'ı (yedek yol; paket kurulumu doğrulanmalı) |
 | **Gerekli yetki** | Normal kullanıcı (süreçler) + `sudo` (paket kurma/kaldırma) |
 | **Öğrenci başına ortam** | Kendi lab makinesi |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-07) |
 
 ## Amaç
 
@@ -53,7 +53,25 @@ rhel-10-for-x86_64-appstream-rpms            Red Hat Enterprise Linux 10 for x86
 rhel-10-for-x86_64-baseos-rpms               Red Hat Enterprise Linux 10 for x86_64 - BaseOS (RPMs)
 ```
 
-Bu örnek `subscription-manager` ile kayıtlı bir sistemden (BYOS image, yerel VM, fiziksel makine) alınmış biçimdedir; depo kimlikleri mimariye göre de değişir. **GCP PAYG image'ında** depolar RHUI'den geldiği için `Updating Subscription Management repositories.` satırı görünmez ve depo kimlikleri **farklıdır**; GCP RHUI depo adları ilk gerçek çalıştırmadan sonra buraya eklenecektir (doğrulanmalı). Hangi yolda olursanız olun, listede bir BaseOS ve bir AppStream deposu görmeniz yeterlidir.
+Bu örnek `subscription-manager` ile kayıtlı bir sistemden (BYOS image, yerel VM, fiziksel makine) alınmış biçimdedir; depo kimlikleri mimariye göre de değişir. **GCP PAYG image'ında** depolar RHUI'den geldiği için `Updating Subscription Management repositories.` satırı görünmez ve depo kimlikleri **farklıdır**:
+
+**Gerçek çıktı (RHEL 10.3, GCP PAYG VM, 2026-12-07; kısaltılmış):**
+
+```text
+repo id                                                    repo name
+google-cloud-sdk                                           Google Cloud SDK
+google-compute-engine                                      Google Compute Engine
+rhui-codeready-builder-for-rhel-10-x86_64-rhui-rpms        Red Hat CodeReady Linux Builder for RHEL 10 x86_64 (RPMs) from RHUI
+rhui-rhel-10-for-x86_64-appstream-rhui-rpms                Red Hat Enterprise Linux 10 for x86_64 - AppStream from RHUI (RPMs)
+rhui-rhel-10-for-x86_64-baseos-rhui-rpms                   Red Hat Enterprise Linux 10 for x86_64 - BaseOS from RHUI (RPMs)
+rhui-rhel-10-for-x86_64-extensions-rhui-rpms               Red Hat Enterprise Linux 10 for x86_64 - Extensions (RPMs) from RHUI
+rhui-rhel-10-for-x86_64-supplementary-rhui-rpms            Red Hat Enterprise Linux 10 for x86_64 - Supplementary (RPMs) from RHUI
+...
+```
+
+GCP listesinde her deponun ayrıca `-debug-rpms` ve `-source-rpms` eşleri de görünür (yukarıda kısaltıldı). Hangi yolda olursanız olun, listede bir BaseOS ve bir AppStream deposu görmeniz yeterlidir.
+
+> **Uyarı — GCP PAYG'de depo okuyan `dnf` komutları `sudo` ister:** RHUI istemci sertifikası (`/etc/pki/rhui/product/content.crt`) yalnızca root tarafından okunabilir. Normal kullanıcıyla `dnf search`, `dnf info`, `dnf provides`, `dnf check-update` çalıştırırsanız şu hatayı alırsınız: `Curl error (58): Problem with the local SSL certificate ... could not load PEM client certificate from /etc/pki/rhui/product/content.crt ... Permission denied`. Bu labda bu komutlar bu yüzden `sudo` ile yazılmıştır. `dnf repolist`, `dnf history` ve `rpm` komutları `sudo` olmadan da çalışır.
 
 Depo listesi boşsa veya hata alıyorsanız:
 
@@ -66,7 +84,7 @@ Depo listesi boşsa veya hata alıyorsanız:
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 lab makinesi (GCP VM, yerel VM, WSL2) | DOCUMENTED | GCP PAYG image'ında depolar RHUI'den gelir, kayıt gerekmez; BYOS image, yerel VM ve WSL2'de abonelik kaydı gerekir |
+| RHEL 10 lab makinesi (GCP VM, yerel VM, WSL2) | DOCUMENTED · VM provası: geçti (RHEL 10.3 GCP PAYG VM, 2026-12-07) | GCP PAYG image'ında depolar RHUI'den gelir, kayıt gerekmez ama depo okuyan `dnf` komutları `sudo` ister; BYOS image, yerel VM ve WSL2'de abonelik kaydı gerekir |
 | RHEL 9 | DOCUMENTED (beklenen uyum) | Yok |
 | AlmaLinux, Rocky Linux, CentOS Stream | DOCUMENTED (beklenen uyum) | Depo adları farklı; abonelik gerekmez |
 | Ubuntu / Debian | DOCUMENTED (kısmen) | `dnf` → `apt`, `httpd` → `apache2`, `rpm -q` → `dpkg -l` (ders notu 5.7 tablosu) |
@@ -241,13 +259,16 @@ cat kibar.log
 
 **Açıklama:** `> kibar.log 2>&1` betiğin hem çıktısını hem hatalarını dosyaya yazar. PID'yi bir değişkende saklıyoruz. `kill` `SIGTERM` gönderir; `wait PID` süreç bitene kadar bekler ve onun çıkış kodunu `$?`'e koyar. Betik döngüdeki `sleep 1` bitince sinyali işler; bu bir saniye kadar sürebilir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07; PID sizde farklı):**
 
 ```text
+[1]+  Done                    ./kibar.sh > kibar.log 2>&1
 kibar.sh cikis kodu: 0
-kibar.sh basladi, PID 6105
+kibar.sh basladi, PID 3741
 SIGTERM alindi, temizlik yapilip cikiliyor
 ```
+
+İlk satırı etkileşimli shell yazar: `wait` bittiğinde iş listesinden çıkan işi `Done` olarak bildirir.
 
 İnatçı betiği başlatın ve aynı şeyi deneyin:
 
@@ -294,15 +315,16 @@ Web sunucusu `httpd`'nin kurulu olup olmadığına bakın, sonra depolarda aray�
 ```bash
 rpm -q httpd
 echo "rpm cikis kodu: $?"
-dnf search httpd | head -n 10
-dnf info httpd
+sudo dnf search httpd | head -n 10
+sudo dnf info httpd
 ```
 
 **Açıklama:**
 
 - `rpm -q PAKET` yalnızca **bu makinedeki** kurulu paket veritabanına bakar; kurulu değilse "package httpd is not installed" der ve `1` ile biter.
 - `dnf search` depolarda ad ve özet içinde arar.
-- `dnf info` paketin sürümünü, deposunu, boyutunu ve açıklamasını gösterir. `Repository` alanı kurulu değilse paketin geldiği AppStream deposunun kimliğini (kayıtlı sistemde `rhel-10-...-appstream-rpms` gibi; GCP PAYG'de RHUI depo adı), kuruluysa `@System` yazar.
+- `dnf info` paketin sürümünü, deposunu, boyutunu ve açıklamasını gösterir. `Repository` alanı kurulu değilse paketin geldiği AppStream deposunun kimliğini (kayıtlı sistemde `rhel-10-...-appstream-rpms` gibi; GCP PAYG'de `rhui-rhel-10-for-x86_64-appstream-rhui-rpms`), kuruluysa `@System` yazar. GCP'de kaynak depoları da etkin olduğu için `dnf info httpd` iki kayıt gösterir: `Architecture : src` (kaynak paket) ve `Architecture : x86_64` (kurulacak paket).
+- `sudo` yalnızca GCP PAYG (RHUI) image'ında gereklidir (yukarıdaki Uyarı); kayıtlı sistemlerde bu iki komut normal kullanıcıyla da çalışır.
 
 **Örnek çıktı (`rpm -q`):**
 
@@ -317,31 +339,45 @@ rpm cikis kodu: 1
 sudo dnf install httpd
 ```
 
-`dnf` kurulacak paketlerin listesini ve toplam indirme boyutunu gösterip onay ister. Listeyi okuyun: `httpd`'nin yanında `httpd-core`, `apr`, `apr-util`, `httpd-filesystem`, `httpd-tools` gibi **bağımlılıklar** da kurulacaktır (adlar ve sayılar sürüme göre değişir). `y` yazıp `Enter`'a basın.
+`dnf` kurulacak paketlerin listesini ve toplam indirme boyutunu gösterip onay ister. Listeyi okuyun: `httpd`'nin yanında `httpd-core`, `apr`, `apr-util`, `httpd-filesystem`, `httpd-tools` gibi **bağımlılıklar** da kurulacaktır (adlar ve sayılar sürüme göre değişir; RHEL 10.3'te toplam 12 paket). `y` yazıp `Enter`'a basın.
 
 **Açıklama:** `dnf` paketi indirir, dijital imzasını doğrular, bağımlılıklarını çözer ve hepsini birlikte kurar. `-y` seçeneği onay sormadan kurar; ilk seferde listeyi görmek için kullanmadık.
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3, GCP PAYG VM, 2026-12-07; kısaltılmış, sürümler zamanla değişir):**
 
 ```text
 Dependencies resolved.
-================================================================================
- Package               Arch     Version              Repository            Size
-================================================================================
+===================================================================================================
+ Package              Arch    Version            Repository                                    Size
+===================================================================================================
 Installing:
- httpd                 x86_64   2.4.xx-x.el10        <AppStream deposu>     ...
+ httpd                x86_64  2.4.63-13.el10_2.8 rhui-rhel-10-for-x86_64-appstream-rhui-rpms   58 k
 Installing dependencies:
- apr                   x86_64   ...
- apr-util              x86_64   ...
- httpd-core            x86_64   ...
- ...
+ apr                  x86_64  1.7.5-3.el10       rhui-rhel-10-for-x86_64-appstream-rhui-rpms  127 k
+ apr-util             x86_64  1.6.3-23.el10_2.1  rhui-rhel-10-for-x86_64-appstream-rhui-rpms  104 k
+ apr-util-lmdb        x86_64  1.6.3-23.el10_2.1  rhui-rhel-10-for-x86_64-appstream-rhui-rpms   19 k
+ httpd-core           x86_64  2.4.63-13.el10_2.8 rhui-rhel-10-for-x86_64-appstream-rhui-rpms  1.5 M
+ httpd-filesystem     noarch  2.4.63-13.el10_2.8 rhui-rhel-10-for-x86_64-appstream-rhui-rpms   21 k
+ httpd-tools          x86_64  2.4.63-13.el10_2.8 rhui-rhel-10-for-x86_64-appstream-rhui-rpms   91 k
+ mailcap              noarch  2.1.54-8.el10      rhui-rhel-10-for-x86_64-baseos-rhui-rpms      37 k
+ redhat-logos-httpd   noarch  100.3-2.el10       rhui-rhel-10-for-x86_64-appstream-rhui-rpms   22 k
+Installing weak dependencies:
+ apr-util-openssl     x86_64  1.6.3-23.el10_2.1  rhui-rhel-10-for-x86_64-appstream-rhui-rpms   21 k
+ mod_http2            x86_64  2.0.29-5.el10_3.1  rhui-rhel-10-for-x86_64-appstream-rhui-rpms  171 k
+ mod_lua              x86_64  2.4.63-13.el10_2.8 rhui-rhel-10-for-x86_64-appstream-rhui-rpms   67 k
+
 Transaction Summary
-================================================================================
-Install  N Packages
+===================================================================================================
+Install  12 Packages
+
+Total download size: 2.2 M
+Installed size: 6.1 M
 Is this ok [y/N]: y
 ...
 Complete!
 ```
+
+Kayıtlı (BYOS / yerel) sistemde `Repository` sütununda `rhel-10-for-x86_64-appstream-rpms` gibi adlar görünür. "Weak dependencies" (zayıf bağımlılıklar) önerilen ama zorunlu olmayan paketlerdir.
 
 ### Adım 8 — Kurulu paketi inceleyin
 
@@ -357,17 +393,17 @@ dnf history | head -n 5
 **Açıklama:**
 
 - `rpm -qi` (info) paket bilgisi; `rpm -ql` (list) paketin kurduğu dosyalar.
-- `rpm -qc` (configfiles) yalnızca yapılandırma dosyalarını listeler. RHEL'de ana `httpd.conf` dosyası `httpd-core` alt paketindedir (doğrulanmalı); `rpm -qc httpd` boş görünürse bu yüzdendir.
+- `rpm -qc` (configfiles) yalnızca yapılandırma dosyalarını listeler. RHEL 10'da ana `httpd.conf` dosyası `httpd-core` alt paketindedir (RHEL 10.3'te doğrulandı: `rpm -qf /etc/httpd/conf/httpd.conf` → `httpd-core-...`); `rpm -qc httpd` yalnızca iki modül dosyası (`00-brotli.conf`, `00-systemd.conf`) gösterir. `rpm -qf /usr/sbin/httpd` de `httpd-core` yanıtını verir.
 - `rpm -qf DOSYA` (file) bir dosyanın hangi pakete ait olduğunu söyler.
 - `dnf history` `dnf` işlemlerinin geçmişini numaralarıyla gösterir; en üstte az önceki kurulum vardır.
 
 Bir dosyanın hangi **depodaki** pakette olduğunu (kurulu olmasa bile) bulmak için:
 
 ```bash
-dnf provides /usr/bin/tree
+sudo dnf provides /usr/bin/tree
 ```
 
-**Açıklama:** `dnf provides` depolarda arar. RHEL 10'da dosya listeleri meta verisi varsayılan olarak indirilmez; bu komut gerektiğinde onu otomatik indirir, bu yüzden ilk çalıştırmada biraz bekleyebilirsiniz.
+**Açıklama:** `dnf provides` depolarda arar (GCP PAYG'de `sudo` gerekir; Ön Koşullar'daki Uyarı). Yanıt `tree-...el10.x86_64 : File system tree viewer`, depo BaseOS'tur. RHEL 10'da dosya listeleri meta verisi varsayılan olarak indirilmez; bu komut gerektiğinde onu otomatik indirir, bu yüzden ilk çalıştırmada biraz bekleyebilirsiniz.
 
 ## Doğrulama
 
@@ -395,6 +431,7 @@ Beklenen:
 | `kill: (PID) - Operation not permitted` | Başka kullanıcının süreci | Kendi süreçlerinizle çalışın; gerekirse `sudo kill` (dikkatle) |
 | `ps -ef \| grep` sonucunda `grep` satırı görünüyor | `grep` kendisini de buluyor | `pgrep -a AD` kullanın |
 | `This system is not registered with an entitlement server` / depo hatası (BYOS, yerel VM, fiziksel makine) | RHEL abonelik kaydı yok | `sudo subscription-manager status`; `subscription-manager` ile kayıt (GCP BYOS için ENV-01 kılavuzu, Faz D.3) |
+| `Curl error (58): Problem with the local SSL certificate ... content.crt ... Permission denied` (GCP PAYG) | `dnf search/info/provides` normal kullanıcıyla çalıştırıldı; RHUI sertifikasını yalnızca root okuyabilir | Komutu `sudo` ile çalıştırın |
 | Depo hatası (GCP PAYG image'ı) | RHUI depolarına ulaşılamıyor; kayıt eksikliği değildir | `dnf repolist`, `rpm -qa \| grep -i rhui`; VM'i `subscription-manager` ile **kaydetmeyin**, eğitmene bildirin |
 | `Error: Unable to find a match: httpd` | Depolar etkin değil veya container depolarında paket yok | `dnf repolist`; container'da durumu eğitmene bildirin (doğrulanmalı) |
 | `Error: This command has to be run with superuser privileges` | `sudo` olmadan `dnf install` | `sudo dnf install ...` |
@@ -456,12 +493,12 @@ Beklenen: `ls` "No such file or directory"; `lab surecleri kalmadi`; `httpd`'yi 
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-07) |
 | Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | RHEL 10 (hedef); DNF 4 |
-| Kanıt | — (`evidence/LAB-01-04/` henüz yok) |
-| Açık engeller | RHEL 10'da `httpd` bağımlılık listesi ve `httpd.conf`'un `httpd-core` paketinde olması; GCP PAYG (RHUI) depo kimlikleri (gerçek çalıştırmadan doldurulacak); `linux-lab` depolarında `httpd` — doğrulanmalı |
+| Ortam | RHEL 10.3 GCP PAYG VM (prova); sahibin çalıştırması bekleniyor |
+| Ürün sürümleri | RHEL 10.3; DNF 4.20.0; `httpd-2.4.63-13.el10_2.8` |
+| Kanıt | `evidence/LAB-01-04.md` (VM provası) |
+| Açık engeller | `httpd` bağımlılık listesi, `httpd.conf`'un `httpd-core`'da olması ve GCP RHUI depo kimlikleri provada doğrulandı. BYOS/yerel VM yolu denenmedi; `linux-lab` depolarında `httpd` — doğrulanmalı |
 
 ## Kaynaklar
 

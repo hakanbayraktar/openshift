@@ -10,7 +10,7 @@ Bu labda lab makinenizin routing tablosunu okur, çekirdeğin bir paketi nereye 
 | **Uyumlu ortamlar** | RHEL 10 makinesi (GCP VM / yerel VM); WSL2 kısmen; yedek: `linux-lab` container (kısmen) |
 | **Gerekli yetki** | Adım 1–5 normal kullanıcı; Adım 6 `sudo` (root olarak Podman ağı, `tcpdump`, `nft`) |
 | **Öğrenci başına ortam** | Kendi lab makinesi |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 ## Amaç
 
@@ -49,7 +49,7 @@ Beklenen: Bir `default via …` satırı ve iki komutun yolu.
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | RHEL 10 (yerel VM) | DOCUMENTED | — |
-| RHEL 10 (GCP VM) | DOCUMENTED | `/32` maske nedeniyle aynı alt ağdaki adresler de ağ geçidi üzerinden gider; `tracepath`'te bazı atlamalar yanıt vermeyebilir; harici adres arayüzde görünmez (Adım 5). |
+| RHEL 10 (GCP VM) | DOCUMENTED · VM provası: geçti (2026-12-08) | `/32` maske nedeniyle aynı alt ağdaki adresler de ağ geçidi üzerinden gider; ağ geçidi `ping`'e yanıt vermez ve `tracepath`'te hiçbir atlama yanıt vermez (Adım 3–4); harici adres arayüzde görünmez (Adım 5). |
 | WSL2 içinde RHEL | Kısmen | Adım 1–5 çalışır; ağ geçidi Windows makinenizdir. Adım 6 (root olarak Podman) WSL2'de doğrulanmadı. |
 | `linux-lab` container | Kısmen | Adım 1–4 container'ın kendi ağ görünümünü gösterir. Adım 6'nın yalnızca 6a–6f kısmı, ana bilgisayarınızda rootless Podman ile yapılabilir; 6g–6i (köprü, NAT kuralı, `tcpdump`) yapılamaz. "Container yolunda farklılıklar" kutusuna bakın. |
 
@@ -84,11 +84,11 @@ default via 192.168.122.1 dev enp1s0 proto dhcp src 192.168.122.50 metric 100
 192.168.122.0/24 dev enp1s0 proto kernel scope link src 192.168.122.50 metric 100
 ```
 
-**Örnek çıktı (GCP VM):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; adresler maskelendi):**
 
 ```text
-default via 10.128.0.1 dev eth0 proto dhcp src 10.128.0.5 metric 100
-10.128.0.1 dev eth0 proto dhcp scope link src 10.128.0.5 metric 100
+default via 10.0.0.1 dev ens4 proto dhcp src 10.0.0.10 metric 100
+10.0.0.1 dev ens4 proto dhcp scope link src 10.0.0.10 metric 100
 ```
 
 Satırları README 5.3'teki tabloya göre okuyun:
@@ -155,7 +155,7 @@ ip neigh show dev "$IFACE"
 - `ping -c 3` hedefe üç ICMP yankı isteği (echo request) gönderir ve yanıtları bekler. `-c` (count) vermezseniz `Ctrl+C`'ye basana kadar sürer.
 - `ip neigh show dev …` o arayüzde öğrenilmiş IP–MAC eşleşmelerini gösterir.
 
-**Örnek çıktı:**
+**Örnek çıktı (ağ geçidi `ping`'e yanıt veren bir ağda):**
 
 ```text
 PING 10.128.0.1 (10.128.0.1) 56(84) bytes of data.
@@ -176,7 +176,20 @@ rtt min/avg/max/mdev = 0.198/0.271/0.412/0.099 ms
 | `lladdr 42:01:…` | Ağ geçidinin MAC (bağlantı katmanı) adresi. |
 | `REACHABLE` | Eşleşme yeni doğrulandı. Bir süre sonra `STALE` olur; bu bir hata değil, "yeniden doğrulanması gerekebilir" demektir. |
 
-> **Not:** Ağ geçidi `ping`'e yanıt vermeyebilir (bazı ağlarda ICMP kapalıdır; GCP ağ geçidinin davranışı doğrulanmalı). Bu durumda `ping` `100% packet loss` der, ama `ip neigh` satırı yine de görünür; çünkü ARP, ICMP'den bağımsız çalışır ve ağ geçidinin MAC adresi zaten öğrenilmiştir.
+> **Not:** Ağ geçidi `ping`'e yanıt vermeyebilir (bazı ağlarda ICMP kapalıdır). Bu durumda `ping` `100% packet loss` der, ama `ip neigh` satırı yine de görünür; çünkü ARP, ICMP'den bağımsız çalışır ve ağ geçidinin MAC adresi zaten öğrenilmiştir. GCP VM'inde durum tam olarak budur:
+
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; adresler maskelendi):**
+
+```text
+PING 10.0.0.1 (10.0.0.1) 56(84) bytes of data.
+
+--- 10.0.0.1 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2053ms
+
+10.0.0.1 lladdr 42:01:0a:00:00:01 REACHABLE
+```
+
+Aynı VM'den `ping -c 2 8.8.8.8` yanıt alır; yani ICMP'yi engelleyen VM değil, ağ geçidinin kendisidir.
 
 **Doğrulama:** `ip neigh` çıktısında ağ geçidinizin adresi ve bir `lladdr` değeri var.
 
@@ -211,7 +224,21 @@ tracepath -n -m 15 8.8.8.8
 
 > **Not:** Kurumsal ağlarda ve bazı bulut ağlarında `tracepath` hiç hedefe ulaşmayabilir ("no reply" satırlarıyla biter). Bu labda önemli olan **ilk atlamanın ağ geçidiniz olduğunu** görmektir.
 
-**Doğrulama:** Çıktının ilk atlaması (`1:`) ağ geçidinizin adresi. İlk atlama da `no reply` ise ağ geçidiniz bu tür yanıtları göndermiyordur; bunu not edin ve devam edin.
+> **Not (GCP VM):** GCP'de bu adımın sonucu farklıdır. Provada 15 atlamanın hepsi `no reply` oldu, ilk atlama (ağ geçidi) dahil; komut yaklaşık 50 saniye sürdü ve `Too many hops: pmtu 1460` satırıyla bitti. `ping -t 1 8.8.8.8` (TTL 1) denemesi de yanıt almadı: GCP ağı yolu izlemek için gereken ICMP "süre aşıldı" (time exceeded) mesajlarını VM'e döndürmüyor. GCP'de bu adımdan yalnızca `pmtu 1460` değerini not edin; ilk atlama gözlemini yerel VM'de veya kendi bilgisayarınızda (`tracepath`/`traceroute`, Windows'ta `tracert`) yapın. Beklemeyi kısaltmak için `-m 5` kullanabilirsiniz.
+>
+> **Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; kısaltılmış):**
+>
+> ```text
+>  1?: [LOCALHOST]                      pmtu 1460
+>  1:  no reply
+>  2:  no reply
+> ...
+> 15:  no reply
+>      Too many hops: pmtu 1460
+>      Resume: pmtu 1460
+> ```
+
+**Doğrulama:** Çıktının ilk atlaması (`1:`) ağ geçidinizin adresi. İlk atlama da `no reply` ise ağ geçidiniz bu tür yanıtları göndermiyordur (GCP'de beklenen durum); bunu not edin ve devam edin.
 
 ### Adım 5 — Dışarıdan nasıl görünüyorsunuz? (NAT)
 
@@ -229,14 +256,14 @@ echo "Harici adres metadata'da: ${EXT:-yok}"
 
 **Açıklama:** İlk komut VM'in ilk ağ arayüzüne bağlı harici IPv4 adresini değişkene alır (çıktıyı ekrana yazdırmıyoruz). `${EXT:-yok}` değişken boşsa `yok` yazar; VM'inize harici adres verilmemişse bu normaldir. Üçüncü satırdaki `[ -n "$EXT" ]` değişkenin boş olmadığını sınar; `&&` sayesinde sayım yalnızca harici adres varsa yapılır (boş bir desenle `grep` her satırı eşleştirir ve yanıltıcı bir sayı verirdi). `grep -c` bu adresin arayüz listesinde kaç kez geçtiğini sayar; `-F` (fixed strings) deseni düz metin olarak arar, böylece adresteki noktalar "herhangi bir karakter" anlamına gelmez. Harici adres yoksa üçüncü satır hiçbir şey yazmaz.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; adresler maskelendi):**
 
 ```text
-Harici adres metadata'da: 203.0.113.45
+Harici adres metadata'da: 203.0.113.10
 0
 ```
 
-`0`, harici adresin VM'in hiçbir arayüzünde **bulunmadığını** gösterir. VM yalnızca iç adresini (`10.128.0.5`) bilir; dışarı çıkan paketlerin kaynak adresini Google'ın ağı bire bir NAT ile harici adrese çevirir (README 5.9). Harici adres "yok" ise VM'iniz internete Cloud NAT gibi paylaşımlı bir NAT üzerinden çıkıyor olabilir veya hiç çıkamıyordur.
+`0`, harici adresin VM'in hiçbir arayüzünde **bulunmadığını** gösterir. VM yalnızca iç adresini (`10.0.0.10`) bilir; dışarı çıkan paketlerin kaynak adresini Google'ın ağı bire bir NAT ile harici adrese çevirir (README 5.9). Harici adres "yok" ise VM'iniz internete Cloud NAT gibi paylaşımlı bir NAT üzerinden çıkıyor olabilir veya hiç çıkamıyordur.
 
 > **Uyarı:** Harici adresinizi notlarınıza, ekran görüntülerine veya sohbet kanallarına yazmayın.
 
@@ -274,6 +301,8 @@ sudo dnf install -y podman tcpdump
 
 **Açıklama:** `podman` container aracı, `tcpdump` ağ arayüzlerinden geçen paketleri yakalayıp gösteren araçtır. Kuruluysa `dnf` "Nothing to do" der.
 
+> **Not (GCP VM, 2026-12-08):** GCP'deki RHEL 10.3 imajında ikisi de kurulu gelmez. Provada `podman-6.1.4-1.el10_3` (ağ katmanı `netavark-2.1.0`, `aardvark-dns`, `passt` bağımlılıklarıyla, toplam 13 paket, 24 MB indirme) ve `tcpdump-4.99.4-10.el10` kuruldu. RHUI depolarıyla `sudo dnf` sorunsuz çalıştı.
+
 #### 6b — Ağı oluşturun ve inceleyin
 
 ```bash
@@ -283,7 +312,7 @@ sudo podman network inspect m02net
 
 **Açıklama:** `podman network create` yeni bir köprü (bridge) ağı oluşturur ve ona boştaki bir özel alt ağ atar. `inspect` ağın ayrıntılarını JSON biçiminde gösterir.
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3, Podman 6.1.4, 2026-12-08; kısaltılmış):**
 
 ```text
 m02net
@@ -337,13 +366,13 @@ sudo podman run -d --name m02-b --network m02net registry.access.redhat.com/ubi1
 
 #### 6d — Ağ araçlarını container'a kurun
 
-UBI image'ı küçüktür; `ip` ve `ping` komutları içinde gelmez. `m02-a` container'ına kurun:
+UBI image'ı küçüktür; `ping` komutu içinde gelmez (`ip` ve `curl` gelir; 2026-12-08'deki `ubi10/ubi` image'ında `iproute` ve `curl` kurulu, `iputils` kurulu değildi). `m02-a` container'ına kurun:
 
 ```bash
 sudo podman exec m02-a dnf install -y iproute iputils
 ```
 
-**Açıklama:** `podman exec CONTAINER KOMUT`, çalışan bir container'ın içinde komut çalıştırır. Paketler UBI'nin abonelik gerektirmeyen depolarından gelir. Bu, Adım 6'nın en uzun bekleyen kısmıdır.
+**Açıklama:** `podman exec CONTAINER KOMUT`, çalışan bir container'ın içinde komut çalıştırır. Paketler UBI'nin abonelik gerektirmeyen depolarından gelir. `iproute` zaten kurulu olduğu için `dnf` yalnızca `iputils`'i kurar (provada ~2,5 sn sürdü).
 
 #### 6e — Container'ın gözünden ağ
 
@@ -353,16 +382,18 @@ sudo podman exec m02-a ip route
 sudo podman exec m02-a cat /etc/resolv.conf
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, Podman 6.1.4, 2026-12-08; proje kimliği maskelendi):**
 
 ```text
 lo               UNKNOWN        127.0.0.1/8 ::1/128
-eth0@if5         UP             10.89.0.2/24 fe80::a0b1:c2ff:fed3:e4f5/64
+eth0@if4         UP             10.89.0.2/24 fe80::c836:66ff:feb2:a2da/64
 default via 10.89.0.1 dev eth0 proto static metric 100
 10.89.0.0/24 dev eth0 proto kernel scope link src 10.89.0.2
-search dns.podman
+search dns.podman europe-west1-b.c.<PROJE_ID>.internal c.<PROJE_ID>.internal google.internal
 nameserver 10.89.0.1
 ```
+
+`search` satırında `dns.podman`'dan sonra ana makinenin arama alanları da görünür; Podman bunları ana makinenin `/etc/resolv.conf` dosyasından kopyalar.
 
 Container'ın kendi arayüzü, kendi adresi (`10.89.0.2/24`) ve kendi routing tablosu var. Varsayılan ağ geçidi `10.89.0.1`, yani Adım 6b'deki `gateway`. DNS sunucusu da aynı adres: Podman'ın ağ için çalıştırdığı küçük DNS sunucusu bu adreste dinler.
 
@@ -375,12 +406,12 @@ sudo podman exec m02-a ip route get "$(sudo podman inspect m02-b --format '{{.Ne
 
 **Açıklama:** İlk komut `m02-a`'dan `m02-b`'ye **adıyla** ping atar; ad, ağın DNS sunucusu tarafından çözülür. İkinci komut önce `podman inspect` ile `m02-b`'nin adresini bulur, sonra `m02-a`'nın içinde o adres için yönlendirme kararını sorar.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, Podman 6.1.4, 2026-12-08; kısaltılmış):**
 
 ```text
 PING m02-b.dns.podman (10.89.0.3) 56(84) bytes of data.
-64 bytes from 10.89.0.3: icmp_seq=1 ttl=64 time=0.081 ms
-64 bytes from 10.89.0.3: icmp_seq=2 ttl=64 time=0.067 ms
+64 bytes from m02-b (10.89.0.3): icmp_seq=1 ttl=64 time=0.042 ms
+64 bytes from m02-b (10.89.0.3): icmp_seq=2 ttl=64 time=0.098 ms
 ...
 10.89.0.3 dev eth0 src 10.89.0.2 uid 0
     cache
@@ -398,10 +429,10 @@ sysctl net.ipv4.ip_forward
 
 **Açıklama:** İlk komut köprü arayüzünün adresini, ikincisi köprü için eklenmiş rotayı, üçüncüsü çekirdekte IP iletiminin açık olup olmadığını gösterir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, Podman 6.1.4, 2026-12-08):**
 
 ```text
-podman1          UP             10.89.0.1/24 fe80::c8d4:11ff:fe22:3344/64
+podman1          UP             10.89.0.1/24 fe80::c4a3:f2ff:fe16:283c/64
 10.89.0.0/24 dev podman1 proto kernel scope link src 10.89.0.1
 net.ipv4.ip_forward = 1
 ```
@@ -418,13 +449,28 @@ sudo nft list ruleset | grep -n -i masquerade
 
 **Açıklama:** `nft list ruleset` çekirdeğin paket filtreleme ve NAT kurallarını (nftables) listeler; `grep -i masquerade` maskeleme kurallarını süzer, `-n` satır numarasını gösterir.
 
-**Örnek çıktı (kural biçimi sürüme göre farklı olabilir; doğrulanmalı):**
+**Gerçek çıktı (RHEL 10.3, Podman 6.1.4 / netavark 2.1.0, 2026-12-08; satır numaraları sizde farklı olur):**
 
 ```text
-42:		ip saddr 10.89.0.0/24 ip daddr != 224.0.0.0/4 masquerade
+425:		meta mark & 0x00002000 == 0x00002000 masquerade
+460:		ip daddr != 224.0.0.0/4 masquerade
 ```
 
-Bu satır kabaca şunu söyler: "Kaynağı `10.89.0.0/24` olan paketler dışarı çıkarken kaynak adresini çıkış arayüzünün adresiyle değiştir." Çıktı boşsa netavark iptables kullanacak biçimde yapılandırılmış olabilir; o durumda `sudo iptables -t nat -S | grep -i masq` deneyin (doğrulanmalı).
+İkinci satır aradığınız kuraldır, ama kaynak ağ bu satırda yazmaz. netavark, ağ başına ayrı bir zincir (chain) kurar; kaynak koşulu o zincire atlayan kuraldadır. Bağlamı görmek için:
+
+```bash
+sudo nft list table inet netavark | grep -B2 'daddr != 224.0.0.0/4 masquerade'
+```
+
+**Gerçek çıktı (aynı prova):**
+
+```text
+	chain nv_709c4762_10_89_0_0_nm24 {
+		ip daddr 10.89.0.0/24 accept
+		ip daddr != 224.0.0.0/4 masquerade
+```
+
+`POSTROUTING` zincirinde `ip saddr 10.89.0.0/24 jump nv_709c4762_10_89_0_0_nm24` kuralı vardır. İkisi birlikte kabaca şunu söyler: "Kaynağı `10.89.0.0/24` olan paketler, hedef yine aynı ağ değilse ve çoklu yayın (multicast) değilse, dışarı çıkarken kaynak adresini çıkış arayüzünün adresiyle değiştir." İlk satırdaki `meta mark … masquerade` kuralı, port yönlendirmesinde işaretlenen paketler içindir; bu labda kullanılmaz. Çıktı boşsa netavark iptables kullanacak biçimde yapılandırılmış olabilir; o durumda `sudo iptables -t nat -S | grep -i masq` deneyin (bu yol provada denenmedi; RHEL 10.3'te varsayılan nftables'tır).
 
 #### 6i — Kaynak adresin değiştiğini görün
 
@@ -438,7 +484,7 @@ sudo tcpdump -ni any -c 6 'tcp dst port 80 and tcp[tcpflags] & tcp-syn != 0'
 
 **Açıklama:**
 
-- `tcpdump` arayüzlerden geçen paketleri yakalar. `-n` adları ve port adlarını çözmez; `-i any` bütün arayüzleri dinler ve her satırda paketin hangi arayüzde görüldüğünü yazar; `-c 6` altı paket yakalayınca durur.
+- `tcpdump` arayüzlerden geçen paketleri yakalar. `-n` adresleri ada çevirmez (port numaraları yine `http` gibi adla görünür; onları da sayı görmek için `-nn` kullanılır); `-i any` bütün arayüzleri dinler ve her satırda paketin hangi arayüzde görüldüğünü yazar; `-c 6` altı paket yakalayınca durur.
 - Tırnak içindeki filtre yalnızca hedef portu 80 olan ve SYN bayrağı taşıyan paketleri, yani **yeni bağlantıların ilk paketini** seçer.
 
 **İkinci oturumda** container'dan bir istek gönderin:
@@ -447,24 +493,28 @@ sudo tcpdump -ni any -c 6 'tcp dst port 80 and tcp[tcpflags] & tcp-syn != 0'
 sudo podman exec m02-a curl -s -o /dev/null -w '%{http_code}\n' http://example.com/
 ```
 
-**Açıklama:** `curl` `example.com`'a düz HTTP isteği gönderir; `-w '%{http_code}\n'` yalnızca durum kodunu yazar. UBI 10 image'ında `curl` hazır gelmelidir (doğrulanmalı); `curl: executable file not found` görürseniz `sudo podman exec m02-a dnf install -y curl` ile kurun. (UBI 10'da ayrı bir `curl-minimal` paketi yoktur.)
+**Açıklama:** `curl` `example.com`'a düz HTTP isteği gönderir; `-w '%{http_code}\n'` yalnızca durum kodunu yazar. UBI 10 image'ında `curl` hazır gelir (`curl-8.12.1`, 2026-12-08); `curl: executable file not found` görürseniz `sudo podman exec m02-a dnf install -y curl` ile kurun. (UBI 10'da ayrı bir `curl-minimal` paketi yoktur.)
 
 Birinci oturumda `Ctrl+C`'ye basın (altı paket yakalanmadıysa).
 
-**Örnek çıktı (birinci oturum; kısaltılmış):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; tek oturum yolu, kısaltılmış, iç adres maskelendi):**
 
 ```text
-10:21:04.118204 veth0 In  IP 10.89.0.2.48712 > 104.20.23.154.80: Flags [S], seq 3061, ...
-10:21:04.118215 podman1 In  IP 10.89.0.2.48712 > 104.20.23.154.80: Flags [S], seq 3061, ...
-10:21:04.118240 eth0  Out IP 10.128.0.5.48712 > 104.20.23.154.80: Flags [S], seq 3061, ...
+200
+06:26:43.620772 veth0 P   IP 10.89.0.2.33612 > 172.66.147.243.http: Flags [S], seq 617234890, ...
+06:26:43.620775 podman1 In  IP 10.89.0.2.33612 > 172.66.147.243.http: Flags [S], seq 617234890, ...
+06:26:43.620800 ens4  Out IP 10.0.0.10.33612 > 172.66.147.243.http: Flags [S], seq 617234890, ...
 ```
 
 Aynı SYN paketi üç noktada görünüyor. Kaynak adrese bakın:
 
 - `veth0` ve `podman1` (container tarafı, NAT öncesi): kaynak **`10.89.0.2`**, yani container'ın adresi.
-- `eth0` (asıl arayüz, NAT sonrası): kaynak **`10.128.0.5`**, yani lab makinesinin adresi.
+- `ens4` (asıl arayüz, NAT sonrası): kaynak **`10.0.0.10`**, yani lab makinesinin adresi.
+- `veth0` satırındaki `P` yönü "başka bir host'a giden paket" demektir: `veth0` köprünün bir bağlantı noktasıdır ve paketin hedef MAC adresi `veth0`'ın değil köprünün (`podman1`) kendisidir.
 
-Kaynak adres, paket köprüden asıl arayüze geçerken maskelendi. GCP'de bu paket VPC'den internete çıkarken bir kez daha (bire bir NAT ile harici adrese) dönüştürülür; ev ağında ise modeminiz aynı işi yapar. Toplam iki NAT.
+Tek bağlantı yalnızca üç SYN satırı üretir; `-c 6`'ya ulaşılmadığı için yakalama, `Ctrl+C`'ye (tek oturum yolunda `timeout 20`'ye) kadar sürer. `example.com`'un adresi sizde farklı olabilir.
+
+Kaynak adres, paket köprüden asıl arayüze geçerken maskelendi; kaynak port (`33612`) aynı kaldı. GCP'de bu paket VPC'den internete çıkarken bir kez daha (bire bir NAT ile harici adrese) dönüştürülür; ev ağında ise modeminiz aynı işi yapar. Toplam iki NAT.
 
 > **Tek oturumla çalışıyorsanız:** Yakalamayı arka planda zaman sınırıyla başlatıp ardından isteği gönderebilirsiniz:
 >
@@ -500,7 +550,7 @@ Lab başarıyla tamamlandıysa:
 | `ping: connect: Network is unreachable` | Varsayılan rota yok | `ip route` çıktısını kontrol edin; LAB-02-01 Adım 3–4'e dönün. |
 | `tracepath` yalnızca `no reply` satırları gösteriyor | Ara yönlendiriciler yanıt vermiyor veya ağ bu trafiği engelliyor | Normaldir; ilk atlamaya ve `reached` satırına bakın. Kurumsal ağda farklı bir ağdan deneyin. |
 | `dig … @resolver1.opendns.com` zaman aşımına uğruyor | Ağınız dış DNS sunucularına doğrudan sorguyu engelliyor | Adımı atlayın; durumu not edin. |
-| `Error: network name m02net already used` | Önceki bir denemeden kalan ağ | `sudo podman network rm m02net` (önce o ağdaki container'ları silin) ve 6b'yi tekrarlayın. |
+| `Error: netavark: network already exists m02net` | Önceki bir denemeden kalan ağ | `sudo podman network rm m02net` (önce o ağdaki container'ları silin) ve 6b'yi tekrarlayın. |
 | `Error: … the container name "m02-a" is already in use` | Önceki denemeden kalan container | `sudo podman rm -f m02-a m02-b` ve 6c'yi tekrarlayın. |
 | `podman exec m02-a dnf install …` depo hatası veriyor | Lab makinesi `registry.access.redhat.com` / UBI depolarına ulaşamıyor (proxy, güvenlik duvarı) | `curl -sI https://cdn-ubi.redhat.com` ile erişimi kontrol edin; kurumsal ağda proxy gerekebilir. |
 | `ping m02-b` "Name or service not known" diyor | Container'lar farklı ağlarda veya ağ DNS'i kapalı | `sudo podman inspect m02-b --format '{{.NetworkSettings.Networks}}'` ile ağı kontrol edin; ikisini de `--network m02net` ile başlatın. |
@@ -517,9 +567,9 @@ sudo podman network rm m02net
 unset IFACE GW EXT BR
 ```
 
-**Açıklama:** `podman rm -f` container'ları (çalışıyorlarsa önce durdurarak) siler; `-f` (force) çalışan container'ın da silinmesini sağlar. `podman network rm` ağı ve ana makinedeki köprü arayüzünü kaldırır; netavark NAT kurallarını da temizler. `unset` shell değişkenlerini siler.
+**Açıklama:** `podman rm -f` container'ları (çalışıyorlarsa önce durdurarak) siler; `-f` (force) çalışan container'ın da silinmesini sağlar. Komut her container için yaklaşık 10 saniye bekleyip `StopSignal SIGTERM failed to stop container m02-a in 10 seconds, resorting to SIGKILL` uyarısı yazar: `sleep infinity` kapatma sinyalini dikkate almaz, Podman da süre dolunca container'ı zorla kapatır. Bu bir hata değildir; beklemek istemezseniz `sudo podman rm -f -t 0 m02-a m02-b` yazın. `podman network rm` ağı ve ana makinedeki köprü arayüzünü kaldırır; netavark NAT kurallarını da temizler. `unset` shell değişkenlerini siler.
 
-UBI image'ı diskte yaklaşık birkaç yüz MB yer kaplar (ölçülmedi). M03'te yeniden kullanılabilir; yer açmak isterseniz silin:
+UBI image'ı diskte yaklaşık 220 MB yer kaplar (`podman images`, 2026-12-08). M03'te yeniden kullanılabilir; yer açmak isterseniz silin:
 
 ```bash
 sudo podman rmi registry.access.redhat.com/ubi10/ubi
@@ -534,7 +584,7 @@ sudo podman ps -a --filter name=m02-
 sudo podman network ls
 ```
 
-Beklenen: İlk komut yalnızca başlık satırını yazar (container yok); ikinci komutun listesinde `m02net` yok. `ip -br addr` çıktısında Adım 6g'deki köprü arayüzü artık görünmez.
+Beklenen: İlk komut yalnızca başlık satırını yazar (container yok); ikinci komutun listesinde `m02net` yok (yalnızca Podman'ın varsayılan `podman` ağı kalır). `ip -br addr` çıktısında Adım 6g'deki köprü arayüzü artık görünmez.
 
 ## Challenge
 
@@ -554,7 +604,7 @@ Rehbersiz ek görev. Container'ları ve `m02net` ağını yeniden oluşturun (Ad
 - **Süre dağılımı:** Adım 1–3: 7 dk · Adım 4–5: 5 dk · Adım 6: 13 dk (image indirme hariç). Image indirme ve 6d'deki `dnf` beklemesini kısaltmak için ders öncesi her makinede `sudo podman pull registry.access.redhat.com/ubi10/ubi` çalıştırılmasını isteyin.
 - **Dürüstlük notu:** Podman ağı gerçek bir donanım yönlendiricisi değildir; ama yönlendirmeyi ve NAT'ı yapan şey gerçekten Linux çekirdeğidir. Öğrencilere "modemin içinde olan budur, burada şeffaf" deyin. M03'te aynı ağın rootless sürümüne dönülecek.
 - **En sık takılma:** 6i'de iki oturum açmak. SSH ile çalışmayan (WSL2) veya ikinci oturumu açamayan öğrencilere tek oturum kutusunu gösterin.
-- **GCP:** `tracepath`'te çok sayıda `no reply` görülmesi ve ağ geçidinin `ping` davranışı sınıftan önce denenmeli (`field-notes.md` doğrulanmalı listesi).
+- **GCP:** Provada (RHEL 10.3, 2026-12-08) ağ geçidi `ping`'e hiç yanıt vermedi ve `tracepath`'in 15 atlamasının hepsi `no reply` oldu (~50 sn). Öğrenciler bunu "ağım bozuk" diye yorumlamasın; Adım 3–4'teki GCP notlarını önceden okuyun ve ilk atlama gözlemini kendi bilgisayarlarında yapmalarını isteyin.
 - **Kavram vurgusu:** 6f (via yok) ile 6i (kaynak değişiyor) arasındaki karşıtlık bu labın özüdür: aynı ağda doğrudan iletim, farklı ağa ağ geçidi + NAT.
 - **Kurumsal ağ:** OpenDNS sorgusu engellenebilir; GCP yolu bu durumdan etkilenmez.
 - Paylaşımlı bir eğitmen makinesinde demo yapıyorsanız ağ ve container adlarının öğrencilerinkilerle çakışmadığından emin olun (bu lab öğrenci başına kendi makinesinde yapılır).
@@ -563,11 +613,11 @@ Rehbersiz ek görev. Container'ları ve `m02net` ağını yeniden oluşturun (Ad
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | — |
-| Kanıt | — (`evidence/LAB-02-02/` henüz yok) |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3, GCP VM (Adım 1–6 tek oturum yolu, temizlik, challenge). Yerel VM, ev ağındaki OpenDNS yolu, WSL2 ve `linux-lab` yolları çalıştırılmadı. |
+| Ürün sürümleri | `podman-6.1.4-1.el10_3`, `netavark-2.1.0-1.el10`, `tcpdump-4.99.4-10.el10`, `iputils-20240905-5.el10`, image `registry.access.redhat.com/ubi10/ubi` (2026-12-08) |
+| Kanıt | `evidence/LAB-02-02.md` (VM provası; sahibin kendi çalıştırması değildir) |
 
 ## Kaynaklar
 

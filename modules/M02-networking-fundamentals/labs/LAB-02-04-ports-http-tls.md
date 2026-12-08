@@ -10,7 +10,7 @@ Bu labda dinlenen portları `ss` ile listeler, yerel bir web sunucusu başlatıp
 | **Uyumlu ortamlar** | RHEL 10 makinesi (GCP VM / yerel VM / WSL2); yedek: `linux-lab` container |
 | **Gerekli yetki** | Normal kullanıcı; Adım 1'de bütün süreçleri görmek için `sudo` |
 | **Öğrenci başına ortam** | Kendi lab makinesi |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08) |
 
 ## Amaç
 
@@ -50,7 +50,7 @@ Beklenen: Üç sürüm satırı ve `8080 ve 8443 boş`. Portlardan biri doluysa 
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 (yerel VM / GCP VM) | DOCUMENTED | — |
+| RHEL 10 (yerel VM / GCP VM) | DOCUMENTED · GCP VM provası: geçti (2026-12-08) | GCP'de `ss -tn state established` çıktısında IAP ve metadata bağlantıları görünür (Adım 1). |
 | WSL2 içinde RHEL | DOCUMENTED | Adım 5'teki zaman aşımı örneği Windows ağına bağlı olarak farklı bir hata verebilir. |
 | `linux-lab` container | DOCUMENTED | Container içinde yalnızca container'ın süreçleri görünür (Adım 1'de `sshd` olmayabilir). `python3` ve `openssl`'in image'da bulunması doğrulanmalı. |
 
@@ -72,15 +72,17 @@ sudo ss -tulnp
 
 **Açıklama:** `ss` (socket statistics) soketleri listeler. `-t` TCP, `-u` UDP, `-l` yalnızca dinleyen (listening) soketler, `-n` port ve adresleri sayısal göster, `-p` soketi açan süreci göster. Başka kullanıcıların (ör. root) süreçlerini görmek için `sudo` gerekir.
 
-**Örnek çıktı (kısaltılmış; sizinki farklı olacaktır):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08; sizinki farklı olabilir):**
 
 ```text
-Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:Port Process
-udp   UNCONN 0      0          127.0.0.1:323        0.0.0.0:*     users:(("chronyd",pid=812,fd=5))
-udp   UNCONN 0      0              [::1]:323           [::]:*     users:(("chronyd",pid=812,fd=6))
-tcp   LISTEN 0      128          0.0.0.0:22         0.0.0.0:*     users:(("sshd",pid=1034,fd=3))
-tcp   LISTEN 0      128             [::]:22            [::]:*     users:(("sshd",pid=1034,fd=4))
+Netid State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+udp   UNCONN 0      0          127.0.0.1:323       0.0.0.0:*    users:(("chronyd",pid=943,fd=4))
+udp   UNCONN 0      0              [::1]:323          [::]:*    users:(("chronyd",pid=943,fd=5))
+tcp   LISTEN 0      128          0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=2300,fd=7))
+tcp   LISTEN 0      128             [::]:22           [::]:*    users:(("sshd",pid=2300,fd=8))
 ```
+
+GCP'deki temiz bir RHEL 10.3 VM'inde dinleyen yalnızca bu dört soket vardır.
 
 | Sütun | Anlamı |
 |---|---|
@@ -111,6 +113,8 @@ Bu, sizin SSH oturumunuzdur: yerel taraf 22 numaralı port, karşı taraf sizin 
 
 > **Uyarı:** `Peer Address` sütununda genel IP adresiniz görünebilir. Bu çıktıyı paylaşmadan önce o adresi silin.
 
+> **Not (GCP VM):** GCP'de bu liste tek satırdan uzundur. `gcloud compute ssh --tunnel-through-iap` ile bağlandıysanız 22 numaralı porta gelen bağlantıların karşı adresi sizin bilgisayarınız değil, Google'ın IAP aracılarıdır (`35.235.240.0/20` aralığı); IAP her oturum için birden çok bağlantı açabilir. Ayrıca `169.254.169.254:80` adresine giden bağlantılar GCP konuk ajanının metadata sunucusuyla konuşmasıdır (provada 15 SSH ve 5 metadata bağlantısı görüldü, 2026-12-08).
+
 **Doğrulama:** `ss -tulnp` çıktısında en az bir `LISTEN` satırını okuyup "hangi program, hangi port, hangi adreste" sorusunu yanıtlayabiliyorsunuz.
 
 ### Adım 2 — Yerel bir HTTP sunucusu başlatın
@@ -133,10 +137,10 @@ ss -tlnp | grep ':8080'
 - `> ~/m02-web.log 2>&1` sunucunun ekrana yazacağı istek kayıtlarını bir dosyaya yönlendirir; `&` süreci arka plana alır.
 - `sleep 1` sunucuya açılması için bir saniye verir. Kendi süreçlerinizi görmek için `ss -p`'de `sudo` gerekmez.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-LISTEN 0      5          127.0.0.1:8080      0.0.0.0:*    users:(("python3",pid=24511,fd=3))
+LISTEN 0      5          127.0.0.1:8080      0.0.0.0:*    users:(("python3",pid=5259,fd=3))
 ```
 
 **Doğrulama:** Çıktıda `127.0.0.1:8080` ve `python3` var.
@@ -149,27 +153,31 @@ curl -v http://127.0.0.1:8080/
 
 **Açıklama:** `-v` (verbose) bağlantının her adımını gösterir. `*` ile başlayan satırlar `curl`'ün açıklamaları, `>` giden istek, `<` gelen yanıttır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, `curl-8.12.1`, Python 3.12.16, 2026-12-08):**
 
 ```text
 *   Trying 127.0.0.1:8080...
 * Connected to 127.0.0.1 (127.0.0.1) port 8080
+* using HTTP/1.x
 > GET / HTTP/1.1
 > Host: 127.0.0.1:8080
 > User-Agent: curl/8.12.1
 > Accept: */*
 >
 * Request completely sent off
+* HTTP 1.0, assume close after body
 < HTTP/1.0 200 OK
-< Server: SimpleHTTP/0.6 Python/3.12.13
-< Date: Mon, 07 Dec 2026 10:30:01 GMT
+< Server: SimpleHTTP/0.6 Python/3.12.16
+< Date: Tue, 08 Dec 2026 06:32:50 GMT
 < Content-type: text/html
 < Content-Length: 26
-< Last-Modified: Mon, 07 Dec 2026 10:29:40 GMT
+< Last-Modified: Tue, 08 Dec 2026 06:32:49 GMT
 <
 <h1>M02 test sayfasi</h1>
 * shutting down connection #0
 ```
+
+`* HTTP 1.0, assume close after body` satırı, sunucu HTTP/1.0 ile yanıt verdiği için `curl`'ün bağlantıyı gövdeden sonra kapatacağını söyler.
 
 Çıktıyı yedi durakla eşleyin (README 5.1):
 
@@ -192,7 +200,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/yok.html
 
 **Açıklama:** `-s` sessiz çalışır, `-o /dev/null` gövdeyi atar, `-w '%{http_code}\n'` yalnızca durum kodunu yazar. Bu kalıp betiklerde ve sağlık kontrollerinde çok kullanılır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 200
@@ -211,13 +219,13 @@ Sunucunun kayıt dosyasında bu isteklerin izini görün:
 tail -n 4 ~/m02-web.log
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-127.0.0.1 - - [07/Dec/2026 10:30:15] "GET / HTTP/1.1" 200 -
-127.0.0.1 - - [07/Dec/2026 10:30:15] code 404, message File not found
-127.0.0.1 - - [07/Dec/2026 10:30:15] "GET /yok.html HTTP/1.1" 404 -
-127.0.0.1 - - [07/Dec/2026 10:30:22] "HEAD / HTTP/1.1" 200 -
+127.0.0.1 - - [08/Dec/2026 06:32:50] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [08/Dec/2026 06:32:50] code 404, message File not found
+127.0.0.1 - - [08/Dec/2026 06:32:50] "GET /yok.html HTTP/1.1" 404 -
+127.0.0.1 - - [08/Dec/2026 06:32:50] "HEAD / HTTP/1.1" 200 -
 ```
 
 Sunucu tarafı da aynı hikâyeyi anlatıyor: istemci adresi, istek satırı, durum kodu. Son satır az önceki `curl -I` isteğidir; yöntemin `HEAD` olduğuna dikkat edin. (`tail -n 4` son dört satırı gösterdiği için Adım 3'ün başındaki `curl -v` isteğinin satırı listenin dışında kalır.)
@@ -237,7 +245,7 @@ curl -sv -o /dev/null --resolve shop.m02.test:8080:127.0.0.1 http://shop.m02.tes
 - `--resolve shop.m02.test:8080:127.0.0.1`: "`shop.m02.test` adının 8080 portu için `127.0.0.1` kullan."
 - `-sv` sessiz ama ayrıntılı; `curl` ayrıntıları standart hata akışına yazdığı için `2>&1` ile pipe'a yönlendirilir; `grep -E` yalnızca ilgili satırları süzer: `*` ile başlayan satırlardan yalnızca `Added` ve `Connected` olanları, giden istekten `GET` ve `Host` satırlarını, gelen yanıttan durum satırını (`< HTTP`). Desen bilerek bu kadar dar tutulmuştur; daha geniş bir desen `curl`'ün `* Host shop.m02.test:8080 was resolved.` gibi ek açıklama satırlarını da yakalar.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 * Added shop.m02.test:8080:127.0.0.1 to DNS cache
@@ -261,12 +269,12 @@ time curl -sS http://127.0.0.1:8081/
 
 **Açıklama:** `time` komutun ne kadar sürdüğünü ölçer. `-sS` ilerleme çubuğunu gizler ama hatayı gösterir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Could not connect to server
 
-real    0m0.012s
+real    0m0.007s
 ```
 
 Son satırda "refused" kelimesi geçmez: `curl` 8.x bu hatayı `Could not connect to server` diye özetler (daha eski 8.x sürümlerinde `Couldn't connect to server`). Hatanın gerçekten "bağlantı reddedildi" olduğunu görmek için ayrıntılı çıktıya bakın:
@@ -291,13 +299,15 @@ time curl -sS --connect-timeout 5 http://192.0.2.1/
 
 **Açıklama:** `--connect-timeout 5` bağlantının kurulması için en fazla 5 saniye bekler. Bu seçenek olmadan `curl` çok daha uzun bekleyebilir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-curl: (28) Failed to connect to 192.0.2.1 port 80 after 5002 ms: Timeout was reached
+curl: (28) Connection timed out after 5002 milliseconds
 
-real    0m5.010s
+real    0m5.011s
 ```
+
+Mesajın metni `curl` sürümüne göre değişir (ör. `Failed to connect to 192.0.2.1 port 80 after 5002 ms: Timeout was reached`); önemli olan `(28)` kodu ve 5 saniyelik süredir.
 
 | | Refused (`curl: (7)`) | Timeout (`curl: (28)`) |
 |---|---|---|
@@ -338,18 +348,22 @@ openssl s_client -connect example.com:443 -servername example.com -brief < /dev/
 - `-connect AD:PORT` bağlanılacak adres; `-servername AD` TLS el sıkışmasında SNI olarak gönderilecek ad (aynı IP'de birden çok site olabileceği için önemlidir).
 - `-brief` özet çıktı verir; `< /dev/null` el sıkışmasından sonra bağlantıyı hemen kapatır (yoksa komut sizden girdi bekler).
 
-**Örnek çıktı (değerler sizde farklı olacaktır):**
+**Gerçek çıktı (RHEL 10.3, OpenSSL 3.5.9, 2026-12-08; değerler sizde farklı olabilir):**
 
 ```text
+Connecting to 104.20.23.154
 CONNECTION ESTABLISHED
 Protocol version: TLSv1.3
 Ciphersuite: TLS_AES_256_GCM_SHA384
 Peer certificate: CN=example.com
 Hash used: SHA256
-Signature type: ECDSA
+Signature type: ecdsa_secp256r1_sha256
 Verification: OK
+Negotiated TLS1.3 group: X25519MLKEM768
 DONE
 ```
+
+`Negotiated TLS1.3 group: X25519MLKEM768`, anahtar değişiminde klasik X25519 ile kuantum sonrası ML-KEM algoritmasının birlikte kullanıldığını gösterir; RHEL 10'un OpenSSL 3.5 sürümü bunu varsayılan olarak dener. Bu labda yorumlamanız gerekmez. `-brief` çıktısı standart hataya (stderr) yazılır; pipe ile süzmek isterseniz `2>&1` ekleyin.
 
 `Verification: OK`, sertifika zincirinin makinenizin güven deposundaki bir kök CA'ya kadar doğrulandığını gösterir.
 
@@ -362,13 +376,13 @@ openssl s_client -connect example.com:443 -servername example.com < /dev/null 2>
 
 **Açıklama:** İlk komut sunucunun gönderdiği sertifikayı (PEM biçiminde) çıktıya yazar; `2>/dev/null` ayrıntı mesajlarını gizler. Satır sonundaki `\` komutun bir sonraki satırda devam ettiğini gösterir. İkinci komut, `openssl x509`, gelen sertifikayı çözümler: `-noout` sertifikanın kendisini yazdırmaz; `-subject`, `-issuer`, `-dates` ve `-ext subjectAltName` ilgili alanları yazdırır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 subject=CN=example.com
-issuer=C=US, O=Örnek CA Kurumu, CN=Örnek Ara CA
-notBefore=Nov  1 00:00:00 2026 GMT
-notAfter=Jan 30 23:59:59 2027 GMT
+issuer=C=US, O=SSL Corporation, CN=Cloudflare TLS Issuing ECC CA 3
+notBefore=Nov 24 23:48:34 2026 GMT
+notAfter=Feb 22 23:53:08 2027 GMT
 X509v3 Subject Alternative Name:
     DNS:example.com, DNS:*.example.com
 ```
@@ -398,19 +412,21 @@ openssl req -x509 -newkey rsa:2048 -noenc -days 1 \
 - `-keyout` özel anahtarın, `-out` sertifikanın yazılacağı dosya.
 - `-subj "/CN=localhost"` sertifikanın konusu; `-addext "subjectAltName=…"` sertifikanın geçerli olacağı adlar: `localhost` adı ve `127.0.0.1` adresi.
 
+Komut anahtar üretirken ekrana `...+++++*..+...` gibi nokta ve artı işaretlerinden oluşan satırlar ve sonda `-----` yazar; bu, asal sayı aramasının ilerleme göstergesidir, hata değildir. `key.pem` dosyası kendiliğinden `-rw-------` (yalnızca siz) izinleriyle oluşur.
+
 Sertifikayı inceleyin:
 
 ```bash
 openssl x509 -in ~/m02-tls/cert.pem -noout -subject -issuer -dates -ext subjectAltName
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 subject=CN=localhost
 issuer=CN=localhost
-notBefore=Dec  7 10:40:00 2026 GMT
-notAfter=Dec  8 10:40:00 2026 GMT
+notBefore=Dec  8 06:32:55 2026 GMT
+notAfter=Dec  9 06:32:55 2026 GMT
 X509v3 Subject Alternative Name:
     DNS:localhost, IP Address:127.0.0.1
 ```
@@ -427,10 +443,10 @@ ss -tlnp | grep ':8443'
 
 **Açıklama:** `openssl s_server` basit bir TLS sunucusudur. `-accept 127.0.0.1:8443` yalnızca bu adreste ve portta dinler; `-cert` ve `-key` kullanılacak sertifika ve anahtar; `-www` her isteğe bağlantı bilgilerini içeren küçük bir HTML sayfasıyla yanıt verir. `< /dev/null` sürecin arka planda girdi beklememesini sağlar.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
-LISTEN 0      128        127.0.0.1:8443      0.0.0.0:*    users:(("openssl",pid=24790,fd=3))
+LISTEN 0      4096       127.0.0.1:8443      0.0.0.0:*    users:(("openssl",pid=5293,fd=3))
 ```
 
 #### 7c — Güven sorunu ve çözümü
@@ -441,11 +457,14 @@ LISTEN 0      128        127.0.0.1:8443      0.0.0.0:*    users:(("openssl",pid=
 curl -sS https://localhost:8443/ -o /dev/null
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 curl: (60) SSL certificate problem: self-signed certificate
 More details here: https://curl.se/docs/sslcerts.html
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
 ```
 
 Bağlantı kuruldu ve TLS el sıkışması başladı, ama `curl` sertifikayı makinenin güven deposundaki hiçbir CA'ya bağlayamadığı için durdu. Tarayıcıdaki "Bağlantınız gizli değil" uyarısının karşılığı budur.
@@ -458,7 +477,7 @@ curl -sS --cacert ~/m02-tls/cert.pem -o /dev/null -w '%{http_code}\n' https://lo
 
 **Açıklama:** `--cacert DOSYA` doğrulamada makinenin güven deposu yerine bu dosyadaki sertifika(lar)ı kullanır. Kendinden imzalı sertifika kendi CA'sı olduğu için doğrulama başarılı olur.
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 200
@@ -474,10 +493,10 @@ Aynı sunucuya, sertifikada **bulunmayan** bir adla bağlanın (`--resolve` ile 
 curl -sS --cacert ~/m02-tls/cert.pem --resolve baska.m02.test:8443:127.0.0.1 https://baska.m02.test:8443/ -o /dev/null
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):** (son üç açıklama satırı kısaltıldı)
 
 ```text
-curl: (60) SSL: no alternative certificate subject name matches target host name 'baska.m02.test'
+curl: (60) SSL: no alternative certificate subject name matches target hostname 'baska.m02.test'
 More details here: https://curl.se/docs/sslcerts.html
 ```
 
@@ -489,7 +508,7 @@ Son olarak doğrulamayı tamamen kapatan seçeneği görün:
 curl -sS -k --resolve baska.m02.test:8443:127.0.0.1 -o /dev/null -w '%{http_code}\n' https://baska.m02.test:8443/
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 200
@@ -573,11 +592,11 @@ Rehbersiz ek görev:
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | — |
-| Kanıt | — (`evidence/LAB-02-04/` henüz yok) |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3, GCP VM (Adım 1–7, temizlik, challenge Görev 1–2). Yerel VM, WSL2 ve `linux-lab` yolları çalıştırılmadı. |
+| Ürün sürümleri | `curl-8.12.1`, `openssl-3.5.9-1.el10_3`, Python 3.12.16, `iproute-7.0.0-2.el10` (`ss`) |
+| Kanıt | `evidence/LAB-02-04.md` (VM provası; sahibin kendi çalıştırması değildir) |
 
 ## Kaynaklar
 

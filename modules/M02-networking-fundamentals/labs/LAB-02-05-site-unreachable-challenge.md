@@ -10,7 +10,7 @@ Bu challenge'da lab makinenizde çalışan küçük bir web sitesi kasıtlı ola
 | **Uyumlu ortamlar** | RHEL 10 makinesi (GCP VM / yerel VM / WSL2); yedek: `linux-lab` container |
 | **Gerekli yetki** | `sudo` (`/etc/hosts` düzenleme) |
 | **Öğrenci başına ortam** | Kendi lab makinesi |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED · VM provası: geçti (2026-12-08; elle ve betikle) |
 
 > **Not:** Bu bir **challenge** labıdır. Adım adım çözüm verilmez; yalnızca yöntem, araçlar ve kademeli ipuçları verilir.
 
@@ -43,13 +43,13 @@ Beklenen: `0` ve `8080 boş`.
 
 - [ ] Arıza oluşturma yolu (ikisinden biri):
   - **Eşli çalışma (sınıfta):** Bir partneriniz veya eğitmeniniz, sizin bakmadığınız bir anda sitenizi bozar.
-  - **Betikle (kendi başınıza):** Kurs reposundaki `scripts/m02/site-challenge.sh` betiği. Alt komutları: `setup` (sağlıklı kurulum), `break [1|2]` (bir veya iki gizli arıza), `check` (runbook kontrolü), `status` (ipucu vermeden durum), `reveal` (uygulanan arızaları gösterir, challenge'ı bitirir), `reset [--yes]` (her şeyi geri alır). Betik **normal kullanıcınızla** çalıştırılır, `sudo` ile değil; yalnızca `/etc/hosts` için kendisi `sudo` ister. Betik repoda vardır ama henüz gerçek bir RHEL 10 makinesinde prova edilmedi (doğrulanmalı).
+  - **Betikle (kendi başınıza):** Kurs reposundaki `scripts/m02/site-challenge.sh` betiği. Alt komutları: `setup` (sağlıklı kurulum), `break [1|2]` (bir veya iki gizli arıza), `check` (runbook kontrolü), `status` (ipucu vermeden durum), `reveal` (uygulanan arızaları gösterir, challenge'ı bitirir), `reset [--yes]` (her şeyi geri alır). Betik **normal kullanıcınızla** çalıştırılır, `sudo` ile değil; yalnızca `/etc/hosts` için kendisi `sudo` ister. Betik RHEL 10.3 GCP VM'de bütün alt komutları ve sekiz arızasıyla prova edildi (2026-12-08).
 
 ## Uyumlu Ortamlar
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| RHEL 10 (yerel VM / GCP VM) | DOCUMENTED | — |
+| RHEL 10 (yerel VM / GCP VM) | DOCUMENTED · GCP VM provası: geçti (2026-12-08) | — |
 | WSL2 içinde RHEL | DOCUMENTED | — |
 | `linux-lab` container | DOCUMENTED | `/etc/hosts` değişiklikleri container yeniden başlatılınca kaybolur; challenge sırasında container'ı yeniden başlatmayın. Betiğin container'da çalışması doğrulanmalı. |
 
@@ -215,14 +215,22 @@ bash "$REPO/scripts/m02/site-challenge.sh" check
 
 **Açıklama:** `check`, "beklenen doğru durum" tablosunun dört satırını (`Name resolution`, `Content`, `Service`, `Health check`) denetler ve her biri için `OK` veya `FAIL` yazar; `FAIL` satırının altında beklenen durumu (`expected: …`) gösterir. Bütün satırlar `OK` ise çıkış kodu `0`'dır.
 
-**Örnek çıktı** (betiğin kaynak kodundaki biçime göre hazırlanmıştır; gerçek çalıştırma değildir):
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-08):**
 
 ```text
 OK    Name resolution
 OK    Content
 OK    Service
 OK    Health check
+
 All 4 checks OK.
+```
+
+Bir satır `FAIL` ise altında beklenen durum yazar, ör.:
+
+```text
+FAIL  Name resolution
+      expected: /etc/hosts has exactly one line: 127.0.0.1 shop.m02.test # M02-LAB
 ```
 
 ### Adım 6 — Kök nedeni yazın
@@ -245,7 +253,7 @@ Lab başarıyla tamamlandıysa:
 | `dig shop.m02.test` hiçbir şey döndürmüyor, "DNS bozuk" sandım | `dig` `/etc/hosts`'a bakmaz; bu ad DNS'te hiçbir zaman yoktu | `getent ahosts shop.m02.test` kullanın (LAB-02-03). |
 | `ping shop.m02.test` çalışıyor, "her şey sağlam" sandım | `ping` yalnızca IP katmanını sınar; port ve HTTP'yi sınamaz | Port ve HTTP katmanlarını `ss` ve `curl -v` ile ayrıca kontrol edin. |
 | Servisi yeniden başlattım ama `Address already in use` | Eski süreç hâlâ çalışıyor (belki başka portta veya adreste) | `ps -ef \| grep '[h]ttp.server'` ile bulun, `kill PID` ile sonlandırın, sonra doğru komutla başlatın. |
-| `/etc/hosts`'u düzelttim ama hâlâ eski adres geliyor (veya `curl` iki farklı adresi deniyor) | Aynı ad için iki satır var. Hangi satırın, ya da ikisinin birden döneceği glibc ayarına bağlıdır (ör. `/etc/host.conf` içindeki `multi on` satırı varsa `getaddrinfo` iki adresi de döndürebilir ve `curl` sırayla ikisini dener); RHEL 10'daki davranış doğrulanmalı | `grep -n 'shop.m02.test' /etc/hosts` ve `getent ahosts shop.m02.test` ile kontrol edin; fazla satırı silin (LAB-02-03 Adım 7c yöntemi). Runbook'a göre bu ad için tam olarak **bir** satır olmalıdır. |
+| `/etc/hosts`'u düzelttim ama hâlâ eski adres geliyor (veya `curl` iki farklı adresi deniyor) | Aynı ad için iki satır var. Hangi satırın, ya da ikisinin birden döneceği glibc ayarına bağlıdır. RHEL 10.3'te `/etc/host.conf` içinde `multi on` satırı vardır; provada (2026-12-08) `getent ahosts` iki adresi de dosyadaki sırayla döndürdü ve `curl` önce ilkini denedi (ilk satır doğruysa site çalışıyor görünür, `check` ise `FAIL` verir) | `grep -n 'shop.m02.test' /etc/hosts` ve `getent ahosts shop.m02.test` ile kontrol edin; fazla satırı silin (LAB-02-03 Adım 7c yöntemi). Runbook'a göre bu ad için tam olarak **bir** satır olmalıdır. |
 | `check` `Service` satırında `FAIL` veriyor ama `curl` `200` dönüyor | Servisi `0.0.0.0` veya farklı bir adreste başlattınız, ya da çıktıyı `~/m02-site.log` dışına yönlendirdiniz | Dinleme adresini "beklenen doğru durum"a getirin: `--bind 127.0.0.1`. |
 | `bash: …/site-challenge.sh: No such file or directory` | `REPO` yolu yanlış veya reponuz güncel değil | `ls "$REPO/scripts/m02/"`; gerekirse reponuzu `git pull` ile güncelleyin; olmuyorsa eşli çalışma yolunu kullanın. |
 | `ERROR: Do not run this script with sudo.` | Betiği `sudo bash …` ile çalıştırdınız | `sudo`'yu kaldırıp normal kullanıcınızla çalıştırın; betik gerektiğinde kendisi parola sorar. |
@@ -313,18 +321,19 @@ bash "$REPO/scripts/m02/site-challenge.sh" break 2
 - **Eşli çalışma düzeni:** Öğrencileri ikişer eşleyin; her öğrenci partnerinin makinesinde arıza oluşturur. Arıza komutları `instructor/challenge-solutions.md` → "Arıza kataloğu" bölümündedir. Partnerlere kâğıt üzerinde tek arıza verin; aynı sırayı bütün sınıfa vermeyin.
 - **En öğretici arızalar:** Belirtisi bir katmanda, kök nedeni başka bir katmanda olanlar (katalogda F2 ve F3). Sınıfta en az birkaç öğrencinin bunlardan birini almasını sağlayın; tartışmada "belirti ≠ kök neden" mesajını bu öğrencilerin kayıtları üzerinden verin.
 - **Kapanış (5 dk):** İki-üç öğrenciden teşhis kaydını sesli okumasını isteyin. Kök neden cümlelerini "neyin, nerede, neden" ölçütüne göre birlikte düzeltin.
-- **Betik durumu:** `scripts/m02/site-challenge.sh` repoda var ama gerçek bir RHEL 10 makinesinde henüz prova edilmedi (doğrulanmalı). Dersten önce `setup`, `break --fault F2` (eğitmen provası için belirli arıza), `check`, `reveal` ve `reset` akışını kendi makinenizde bir kez çalıştırın. Prova edilene kadar sınıfta eşli çalışma yolunu yedek olarak hazır tutun.
+- **Betik durumu:** `scripts/m02/site-challenge.sh` RHEL 10.3 GCP VM'de prova edildi (2026-12-08; `evidence/LAB-02-05.md`): `setup`, `break --fault F1`…`F8`, `break`, `break 2`, `check`, `status`, `reveal`, `reset`, `reset --yes`, `sudo` ile çalıştırma reddi ve grup kuralı. Provada `status` alt komutunun `Tagged hosts` satırı F6'yı ele veriyordu; betik, arıza etkinken bu sayıyı gizleyecek biçimde düzeltildi. Dersten önce akışı kendi sınıf makinenizde bir kez çalıştırın; eşli çalışma yolunu yine de yedek tutun.
+- **`check` ipucu verebilir:** F4 veya F5 etkinken `check`, 8080'de dinlemeyen ikinci bir lab sunucusu için `WARNING: Other m02-site web server process(es) still running` uyarısı yazar. Öğrencilere `check`'i teşhis için değil, düzeltmeden sonra doğrulama için kullanmalarını söyleyin.
 - **Paylaşımlı makine yok:** Her öğrenci kendi makinesinde çalışır; sınıflar arası sıfırlama gerekmez, ama ders sonunda herkese temizlik doğrulamasını çalıştırtın.
 
 ## Doğrulama Durumu
 
 | Alan | Değer |
 |---|---|
-| Durum | `DOCUMENTED` |
-| Tarih | 2026-12-07 |
-| Ortam | — (henüz çalıştırılmadı) |
-| Ürün sürümleri | — |
-| Kanıt | — (`evidence/LAB-02-05/` henüz yok; betik henüz prova edilmedi) |
+| Durum | `DOCUMENTED` · VM provası: geçti (2026-12-08) |
+| Tarih | 2026-12-08 |
+| Ortam | RHEL 10.3, GCP VM: elle kurulum ve temizlik; betikle bütün alt komutlar, F1–F8 tek tek, `break 2`, seviye 1 rastgele arıza. Yerel VM, WSL2 ve `linux-lab` yolları çalıştırılmadı. |
+| Ürün sürümleri | Python 3.12.16, `curl-8.12.1` |
+| Kanıt | `evidence/LAB-02-05.md` (VM provası; sahibin kendi çalıştırması değildir) |
 
 ## Kaynaklar
 

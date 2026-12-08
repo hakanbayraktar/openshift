@@ -42,10 +42,10 @@ su - kul ; sudo -i ; exit
 ```bash
 ps aux --sort=-%mem | head -n 4   # en çok bellek kullanan 3 süreç
 ps -ef ; pgrep -a sleep ; top     # listele / ara / canlı (q ile çık)
-sleep 300 & ; jobs ; fg %1        # arka plan, iş listesi, ön plana al
+sleep 300 & jobs ; fg %1          # arka plan, iş listesi, ön plana al
 kill PID ; kill -9 PID ; pkill ad # SIGTERM, SIGKILL (son çare), ada göre
-dnf search/info httpd ; sudo dnf install -y httpd ; sudo dnf remove httpd
-dnf provides /usr/bin/tree ; dnf history ; dnf repolist
+sudo dnf search/info httpd ; sudo dnf install -y httpd ; sudo dnf remove httpd
+sudo dnf provides /usr/bin/tree ; dnf history ; dnf repolist   # GCP PAYG: search/info/provides sudo ister
 rpm -q httpd ; rpm -ql httpd ; rpm -qf /dosya/yolu   # yerel veritabanı
 ```
 

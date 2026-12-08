@@ -396,8 +396,10 @@ apply_fault() {
       return 1
       ;;
     F4)
-      # Same effect as preparing the file under /root and moving it with mv.
-      chcon -t admin_home_t "${CONF_FILE}" || return 1
+      # Same effect as preparing the file in a user's home directory and moving
+      # it with mv. admin_home_t (/root) is not enough: httpd is denied even
+      # getattr, so IncludeOptional silently skips the file and httpd starts.
+      chcon -t user_home_t "${CONF_FILE}" || return 1
       ;;
     *) return 1 ;;
   esac

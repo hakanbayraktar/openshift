@@ -574,7 +574,12 @@ cmd_status() {
   if [ -d "${SITE_DIR}" ]; then site_txt="present"; fi
   info "Setup done      : ${setup_txt}"
   info "Faults applied  : ${faults_txt}"
-  info "Tagged hosts    : $(hosts_tagged_count) line(s) ending with '${TAG}'"
+  # The tagged line count would give away F6 while a break is active.
+  if [ "${n}" -gt 0 ]; then
+    info "Tagged hosts    : hidden while a break is active"
+  else
+    info "Tagged hosts    : $(hosts_tagged_count) line(s) ending with '${TAG}'"
+  fi
   info "Site directory  : ${site_txt}"
   info "Run 'bash $0 check' to see whether the site is healthy."
 }

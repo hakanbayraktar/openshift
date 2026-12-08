@@ -2,7 +2,7 @@
 
 Bu ders notu, OpenShift yolculuğunda her gün kullanacağınız Linux becerilerini sıfırdan anlatır: kabuk (shell), dosya sistemi, izinler, kullanıcılar, süreçler, paketler, servisler, günlük kayıtları (log), metin işleme, SSH ve temel ağ komutları.
 
-> **Seviye:** Seviye 0 — Ön Hazırlık · **Süre:** ~7 saat (teori 180 dk + lab ~240 dk) · **Durum:** DOCUMENTED
+> **Seviye:** Seviye 0 — Ön Hazırlık · **Süre:** ~7 saat (teori 180 dk + lab ~240 dk) · **Durum:** DOCUMENTED · VM provası: geçti (2026-12-07)
 > **Uyumlu ortamlar:** RHEL 10 lab makinesi (ana yol: GCP VM, yerel VM veya WSL2) · `linux-lab` container'ı (yedek yol, bazı lablarda kısıtlı) · **Gerekli yetki:** Lab makinesinde `sudo` yetkili normal kullanıcı
 > **Ön koşul modül:** M00
 
@@ -502,7 +502,7 @@ Böylece `rwxr-x---` = `750`, `rw-r--r--` = `644`, `rw-------` = `600` olur.
 
 #### `umask`: yeni dosyaların varsayılan izni
 
-Yeni bir dosya oluşturulduğunda program genellikle `666` (dosya) veya `777` (dizin) ister; `umask` bu değerden bazı hakları **kaldırır**. `umask` `0022` ise yeni dosya `644`, yeni dizin `755` olur; `0002` ise `664` ve `775`. Kendi değerinizi `umask` komutuyla görürsünüz. RHEL'de normal kullanıcılar için hangi değerin geleceği sürüm ve yapılandırmaya bağlıdır (doğrulanmalı); bu yüzden her zaman kendi sisteminizde kontrol edin: `umask` o anki shell'in değerini, `grep -i umask /etc/login.defs` ise sistemin yeni oturumlar için tanımladığı varsayılanı gösterir. Kalıcı ayarı M11'de göreceğiz.
+Yeni bir dosya oluşturulduğunda program genellikle `666` (dosya) veya `777` (dizin) ister; `umask` bu değerden bazı hakları **kaldırır**. `umask` `0022` ise yeni dosya `644`, yeni dizin `755` olur; `0002` ise `664` ve `775`. Kendi değerinizi `umask` komutuyla görürsünüz. RHEL'de normal kullanıcılar için hangi değerin geleceği sürüm ve yapılandırmaya bağlıdır (GCP'deki RHEL 10.3 image'ında `0022` ölçüldü, 2026-12-07); bu yüzden her zaman kendi sisteminizde kontrol edin: `umask` o anki shell'in değerini, `grep -i umask /etc/login.defs` ise sistemin yeni oturumlar için tanımladığı varsayılanı gösterir. Kalıcı ayarı M11'de göreceğiz.
 
 #### Çalıştırma izni ve betikler
 
@@ -656,6 +656,8 @@ RHEL'in iki ana deposu vardır: **BaseOS** (işletim sisteminin çekirdek paketl
 
 `dnf` depolarla konuşur (internet gerekir); `rpm -q` ise yalnızca **bu makinede kurulu** paketlerin yerel veritabanına bakar.
 
+> **Uyarı — GCP PAYG image'ında `sudo dnf search/info/provides`:** RHUI istemci sertifikasını (`/etc/pki/rhui/product/content.crt`) yalnızca root okuyabildiği için GCP PAYG image'ında depo meta verisi okuyan `dnf search`, `dnf info`, `dnf provides`, `dnf check-update` komutları normal kullanıcıyla `Curl error (58): Problem with the local SSL certificate ... Permission denied` hatası verir; bu komutları `sudo` ile çalıştırın. `dnf repolist`, `dnf history`, `dnf list --installed` ve `rpm` komutları `sudo` olmadan çalışır (RHEL 10.3 GCP VM'de denendi, 2026-12-07). Kayıtlı (BYOS / yerel) sistemlerde bu kısıt yoktur.
+
 > **Not — RHEL 10 farkları:** RHEL 10'da `dnf`, depo meta verisinden "dosya listeleri" (filelists) bölümünü varsayılan olarak indirmez; bir komut buna ihtiyaç duyarsa (ör. `dnf provides` ile dosya yolu sorgusu) otomatik yüklenir. Ayrıca RHEL 9'daki modüler paket akışları (`dnf module`) RHEL 10'da kullanılmaz. Temel `dnf` komutları aynıdır. (Kaynak: RHEL 10 "Considerations in adopting RHEL 10" belgesi; bölüm 15.)
 
 #### Debian/Ubuntu karşılıkları
@@ -752,13 +754,13 @@ Paketlerin getirdiği birim dosyaları `/usr/lib/systemd/system/` altındadır; 
 
 Önem düzeyleri (en ciddiden aza): `emerg` (0), `alert` (1), `crit` (2), `err` (3), `warning` (4), `notice` (5), `info` (6), `debug` (7). `-p err`, 0–3 arasını gösterir.
 
-Normal kullanıcı yalnızca kendi loglarını görebilir; sistem loglarının tamamı için `sudo journalctl` kullanın (veya kullanıcınızın `wheel`/`systemd-journal` grubunda olması gerekir).
+Normal kullanıcı yalnızca kendi loglarını görebilir; sistem loglarının tamamı için `sudo journalctl` kullanın (veya kullanıcınızın `wheel`, `adm` ya da `systemd-journal` grubunda olması gerekir; GCP VM'de misafir ajanı kullanıcınızı `adm` grubuna eklediği için `sudo`suz da sistem kayıtlarını görürsünüz).
 
 #### Klasik `/var/log` ile ilişkisi
 
 RHEL'de `rsyslog` servisi journal'daki mesajların bir kısmını klasik metin dosyalarına da yazar: `/var/log/messages` (genel), `/var/log/secure` (kimlik doğrulama, `sudo`, SSH). Bazı uygulamalar ise kendi log dosyalarını tutar: örneğin `httpd`'nin erişim ve hata kayıtları `/var/log/httpd/access_log` ve `/var/log/httpd/error_log` dosyalarındadır, journal'da değil. Kural: önce `journalctl -u SERVIS`, sonra uygulamanın kendi log dizini.
 
-> **Not — Journal kalıcı mı?** Red Hat'in bilgi bankasına göre RHEL 7–10'da journal varsayılan olarak **kalıcı yapılandırılmamıştır**: `/var/log/journal` dizini yoksa kayıtlar bellekte (`/run/log/journal`) tutulur ve yeniden açılışta kaybolur. Bulut image'ları farklı ayarlanmış olabilir (doğrulanmalı). Kendi sisteminizde `journalctl --list-boots` birden fazla açılış gösteriyorsa kayıtlar kalıcıdır. RHEL 10'da `journald.conf` ana dosyasının `/usr/lib/systemd/` altına taşındığı belirtilir; kalıcılığı yapılandırmak M11 (ve RHCSA'nın "journal'ı koruma" hedefi) konusudur.
+> **Not — Journal kalıcı mı?** Red Hat'in bilgi bankasına göre RHEL 7–10'da journal varsayılan olarak **kalıcı yapılandırılmamıştır**: `/var/log/journal` dizini yoksa kayıtlar bellekte (`/run/log/journal`) tutulur ve yeniden açılışta kaybolur. GCP'deki RHEL 10.3 image'ında da durum budur (2026-12-07 provası: `/var/log/journal` yok, kayıtlar `/run/log/journal` altında). Kendi sisteminizde `journalctl --list-boots` birden fazla açılış gösteriyorsa kayıtlar kalıcıdır. RHEL 10'da `journald.conf` ana dosyası `/usr/lib/systemd/journald.conf` konumundadır (RHEL 10.3'te görüldü; `/etc/systemd/journald.conf` yoktur); kalıcılığı yapılandırmak M11 (ve RHCSA'nın "journal'ı koruma" hedefi) konusudur.
 
 ### 5.10 Metin işleme
 
@@ -921,7 +923,7 @@ Okuma ipuçları:
 
 | Ortam | Durum | Not |
 |---|---|---|
-| RHEL 10 (fiziksel, yerel VM, GCP VM) | Ana hedef | Bütün lablar bu ortama göre yazıldı. GCP'de ana yol PAYG image'ıdır (`rhel-cloud/rhel-10`): depolar RHUI'den gelir, `subscription-manager` kaydı gerekmez. BYOS image, yerel VM ve fiziksel makinede Developer Subscription ile kayıt gerekir. Durum: `DOCUMENTED` (henüz çalıştırılmadı). |
+| RHEL 10 (fiziksel, yerel VM, GCP VM) | Ana hedef | Bütün lablar bu ortama göre yazıldı. GCP'de ana yol PAYG image'ıdır (`rhel-cloud/rhel-10`): depolar RHUI'den gelir, `subscription-manager` kaydı gerekmez. BYOS image, yerel VM ve fiziksel makinede Developer Subscription ile kayıt gerekir. Durum: `DOCUMENTED`; 8 lab RHEL 10.3 GCP PAYG VM'de prova edildi (2026-12-07, `evidence/`), sahibin çalıştırması bekleniyor. |
 | RHEL 9 | Uyumlu | Bütün komutlar aynıdır; farklar aşağıdaki tabloda. |
 | AlmaLinux / Rocky Linux / CentOS Stream 10 | Uyumlu (beklenen) | Abonelik kaydı gerekmez; paket depo adları farklı olabilir. Doğrulanmadı. |
 | RHEL for WSL (Windows) | Uyumlu (koşullu) | `systemd`'nin etkin olması ve SSH sunucusunun kurulması gerekir; doğrulanmalı. |
@@ -936,9 +938,9 @@ Okuma ipuçları:
 | `dnf` dosya listesi meta verisi | Varsayılan indirilir | Varsayılan indirilmez; gerekince otomatik yüklenir | RHEL 10 "Considerations in adopting RHEL 10", yazılım yönetimi bölümü |
 | Modüler paket akışları (`dnf module`) | Var | Kullanılmaz | Aynı belge |
 | `dnf` sürümü | DNF 4 | DNF 4 (4.20 serisi) | RHEL 10 errata kayıtları; `dnf --version` ile kontrol edin |
-| `journald.conf` ana dosyası | `/etc/systemd/journald.conf` | `/usr/lib/systemd/` altına taşındı; yerel ayar `/etc/systemd/journald.conf` veya `.d` dizininde | Red Hat bilgi bankası; doğrulanmalı |
+| `journald.conf` ana dosyası | `/etc/systemd/journald.conf` | `/usr/lib/systemd/journald.conf`; yerel ayar `/etc/systemd/journald.conf` veya `.d` dizininde | Red Hat bilgi bankası; RHEL 10.3 GCP VM'de görüldü (2026-12-07) |
 | Journal kalıcılığı | Varsayılan kalıcı değil | Varsayılan kalıcı değil | Red Hat bilgi bankası (RHEL 7–10) |
-| `PermitRootLogin` varsayılanı | `prohibit-password` | `prohibit-password` (beklenen) | RHEL 10 için doğrulanmalı |
+| `PermitRootLogin` varsayılanı | `prohibit-password` | `prohibit-password` (beklenen) | RHEL 10 paket varsayılanı doğrulanmalı. GCP'deki RHEL 10.3 image'ı `/etc/ssh/sshd_config` içinde `PermitRootLogin no` ve `PasswordAuthentication no` ayarlar (`sudo sshd -T`, 2026-12-07) |
 
 ## 8. Uygulamalı Çalışma
 
@@ -1017,7 +1019,7 @@ echo "Running services: $(systemctl list-units --type=service --state=running --
 | `bash: betik.sh: command not found` (dosya orada) | `./` yazılmadı | `ls`, `echo $PATH` | `./betik.sh` |
 | `cd: /home/baskasi: Permission denied` | Ev dizini `700` | `ls -ld /home/baskasi` | Beklenen davranış; paylaşım için ortak dizin kullanın |
 | Gruba eklendim ama hâlâ erişemiyorum | Oturum yenilenmedi | `id` ile `id KULLANICI` karşılaştırması | Oturumu kapatıp açın |
-| `sudo: ... is not in the sudoers file` | Kullanıcı `wheel` grubunda değil | `id` | Yetkili bir yöneticiye `usermod -aG wheel` yaptırın |
+| `... is not in the sudoers file` veya `Sorry, user ... may not run sudo on ...` (`sudo -v`) | Kullanıcı `wheel` grubunda değil | `id` | Yetkili bir yöneticiye `usermod -aG wheel` yaptırın |
 | Dosyamı düzenleyemiyorum, sahibi root | Dosya `sudo` ile oluşturuldu | `ls -l` | `sudo chown $USER:$USER dosya` |
 | `dnf` "This system is not registered" / depo hatası (BYOS, yerel VM, fiziksel makine) | RHEL aboneliğe kayıtlı değil | `sudo subscription-manager status` (yalnızca kayıtlı sistem yolunda anlamlıdır) | `subscription-manager` ile kayıt (GCP BYOS için ENV-01 kılavuzu Faz D.3) |
 | `dnf` depo hatası (GCP PAYG image'ı) | RHUI depolarına ulaşılamıyor; kayıt eksikliği **değildir** | `dnf repolist`, `rpm -qa \| grep -i rhui` (RHUI istemci paketi kurulu mu?) | VM'in internete/RHUI'ye çıkışını kontrol edin; PAYG VM'i `subscription-manager` ile **kaydetmeyin** |
@@ -1096,10 +1098,10 @@ Doğrulama tarihi: 2026-12-07. docs.redhat.com sayfaları otomatik erişime HTTP
 
 ## 16. Kabul Kriterleri ve Doğrulama Durumu
 
-- [ ] Bütün lablar en az bir kez sahibi tarafından RHEL 10 lab makinesinde çalıştırıldı (`evidence/LAB-01-NN/`)
+- [ ] Bütün lablar en az bir kez sahibi tarafından RHEL 10 lab makinesinde çalıştırıldı (`evidence/LAB-01-NN.md`; şu an yalnızca VM provası kayıtları var, 2026-12-07)
 - [ ] "Doğrulanmalı" maddeleri (`instructor/field-notes.md` listesi) gerçek çalıştırmada kontrol edildi ve metin güncellendi
-- [ ] `LAB-01-08` bozma betiği gerçek makinede prova edildi (betik `scripts/m01/broken-service.sh` yazıldı; durum `STATICALLY_VALIDATED`)
+- [x] `LAB-01-08` bozma betiği gerçek makinede prova edildi (RHEL 10.3 GCP VM, 2026-12-07; F4 düzeltildi; `evidence/LAB-01-08.md`)
 - [ ] `LINUX_LAB_IMAGE` hazır
 - [ ] Slayt taslağı, quiz ve hızlı not sayfası üretildi
 - [ ] Teknik inceleme ve dil incelemesi yapıldı
-- **Durum:** `DOCUMENTED`
+- **Durum:** `DOCUMENTED` · VM provası: geçti (2026-12-07)

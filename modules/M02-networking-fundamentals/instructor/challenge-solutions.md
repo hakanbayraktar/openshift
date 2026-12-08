@@ -93,13 +93,15 @@ ip -4 addr show "$IFACE" | grep valid_lft
 
 `valid_lft` adresin geçerli kalacağı **kalan** süredir ve kira alındığından ya da son yenilendiğinden beri geçen süre kadar azalmıştır.
 
-**Örnek çıktı (değerler temsilidir):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, 2026-12-07):**
 
 ```text
-DHCP4.OPTION[1]:                        dhcp_lease_time = 86400
-DHCP4.OPTION[3]:                        expiry = 1796630400
-       valid_lft 51234sec preferred_lft 51234sec
+DHCP4.OPTION[2]:                        dhcp_lease_time = 3600
+DHCP4.OPTION[7]:                        expiry = 1796678969
+       valid_lft 1920sec preferred_lft 1920sec
 ```
+
+Bu provada `date -d @1796678969` komutu `Mon Dec  7 09:29:29 PM UTC 2026` yazdı; komut çalıştığında saat `08:57:29 PM` idi, yani kalan süre yaklaşık 32 dakika (1920 sn) ile tutarlıydı. GCP 1 saatlik kira verir; ev yönlendiricilerinde 86400 sn (1 gün) sık görülür.
 
 **Neden farklı?** Biri sözleşmenin toplam süresi, diğeri sözleşmenin kalan süresidir.
 
@@ -166,22 +168,24 @@ sudo tcpdump -ni any -c 4 icmp
 sudo podman exec m02-a ping -c 2 "$HOSTIP"
 ```
 
-**Örnek çıktı (birinci oturum; arayüz adları ve adresler temsilidir):**
+**Gerçek çıktı (RHEL 10.3, GCP VM, Podman 6.1.4, 2026-12-08; ana makine adresi maskelendi):**
 
 ```text
-10:52:11.101233 veth0   In  IP 10.89.0.2 > 10.128.0.5: ICMP echo request, id 3, seq 1, length 64
-10:52:11.101240 podman1 In  IP 10.89.0.2 > 10.128.0.5: ICMP echo request, id 3, seq 1, length 64
-10:52:11.101262 podman1 Out IP 10.128.0.5 > 10.89.0.2: ICMP echo reply, id 3, seq 1, length 64
-10:52:11.101265 veth0   Out IP 10.128.0.5 > 10.89.0.2: ICMP echo reply, id 3, seq 1, length 64
+06:27:22.951137 veth0 P   IP 10.89.0.2 > 10.0.0.10: ICMP echo request, id 6, seq 1, length 64
+06:27:22.951140 podman1 In  IP 10.89.0.2 > 10.0.0.10: ICMP echo request, id 6, seq 1, length 64
+06:27:22.951206 podman1 Out IP 10.0.0.10 > 10.89.0.2: ICMP echo reply, id 6, seq 1, length 64
+06:27:22.951208 veth0 Out IP 10.0.0.10 > 10.89.0.2: ICMP echo reply, id 6, seq 1, length 64
 ```
+
+(`veth0 P`: paket köprünün bağlantı noktasında "başka bir host'a giden" olarak görülür; hedef MAC köprünün kendisidir. Ayrıntısı lab 6i'de.)
 
 Okunacak noktalar:
 
 1. İstek `podman1` arayüzüne **`10.89.0.2` kaynağıyla** geliyor; dönüştürülmemiş.
-2. Çıktıda `eth0` satırı **yok**: paket asıl arayüze gitmedi.
-3. Yanıt, ana makinenin asıl adresinden (`10.128.0.5`) container'a dönüyor; kaynağı `10.89.0.0/24` olmadığı için o da maskelenmiyor.
+2. Çıktıda asıl arayüzün (`ens4` / `eth0`) satırı **yok**: paket asıl arayüze gitmedi.
+3. Yanıt, ana makinenin asıl adresinden (`10.0.0.10`) container'a dönüyor; kaynağı `10.89.0.0/24` olmadığı için o da maskelenmiyor.
 
-**Karşılaştırma (LAB-02-02 Adım 6i):** `example.com`'a giden paket ana makineden `eth0` üzerinden **dışarı çıktı**, bu yüzden kaynağı `10.128.0.5`'e çevrildi. Fark, paketin makineden çıkıp çıkmamasıdır.
+**Karşılaştırma (LAB-02-02 Adım 6i):** `example.com`'a giden paket ana makineden asıl arayüz (`ens4`) üzerinden **dışarı çıktı**, bu yüzden kaynağı ana makinenin adresine (`10.0.0.10`) çevrildi. Fark, paketin makineden çıkıp çıkmamasıdır.
 
 **Temizlik:**
 
@@ -193,7 +197,7 @@ unset HOSTIP
 
 **Değerlendirme:** Tahmin yanlış olsa bile (çoğu öğrenci "kendi adresiyle görür" der) `tcpdump` çıktısını doğru okuyup gerekçeyi "NAT yalnızca dışarı çıkarken uygulanır" diye yazan öğrenci tam puan alır. Kanıt olarak yalnızca `podman1`/`veth` satırlarını gösterip `eth0` satırının yokluğunu yorumlamayan öğrenciye "paket `eth0`'a hiç gitti mi?" diye sorun.
 
-**Doğrulanmalı:** `tcpdump -i any` çıktısındaki container tarafı arayüz adı (`veth0` veya farklı bir ad) ve netavark'ın maskeleme kuralının tam biçimi gerçek bir RHEL 10 makinesinde gözlenmedi. Kural biçimi değişse bile yukarıdaki sonuç (yerel teslimde maskeleme yok) değişmez.
+**Prova (2026-12-08, RHEL 10.3 GCP VM):** Yukarıdaki komutlar aynen çalıştı ve tahmin edilen sonuç gözlendi. Container tarafı arayüz adı `veth0`'dır; netavark 2.1.0'ın maskeleme kuralı ağ başına ayrı bir zincirdedir (`ip daddr != 224.0.0.0/4 masquerade`; kaynak koşulu `POSTROUTING`'deki `jump` kuralında, bkz. lab 6h). `HOSTIP` satırı doğru adresi verdi.
 
 ---
 
@@ -207,7 +211,7 @@ NS=$(dig +short kubernetes.io NS | head -1)
 dig @"$NS" www.kubernetes.io
 ```
 
-**Örnek çıktı (yazar gözlemi, 2026-12-07; kısaltılmış):**
+**Örnek çıktı (yazar gözlemi, 2026-12-07; kısaltılmış — 2026-12-08 RHEL 10.3 GCP VM provasında aynı kayıtlar ve `aa` bayrağı görüldü, yalnızca NS sırası farklıydı):**
 
 ```text
 ns-cloud-a4.googledomains.com.
@@ -237,7 +241,7 @@ Ad sunucuları veya adresler değişmişse öğrencinin çıktısı farklı olur
 dig +noall +answer example.com SOA
 ```
 
-**Örnek çıktı (yazar gözlemi, 2026-12-07):**
+**Örnek çıktı (yazar gözlemi, 2026-12-07; 2026-12-08 GCP VM provasında aynı SOA değerleri, TTL `1800`):**
 
 ```text
 example.com.            1160    IN      SOA     elliott.ns.cloudflare.com. dns.cloudflare.com. 2422151317 10000 2400 604800 1800
@@ -272,7 +276,7 @@ openssl s_client -connect example.com:443 -servername example.com -showcerts < /
 
 **Açıklama:** `-showcerts` sunucunun gönderdiği **bütün** sertifikaları yazdırır. Her sertifika için `N s:` satırı konuyu (subject), altındaki `i:` satırı vereni (issuer) gösterir. OpenSSL 3.x ayrıca anahtar ve geçerlilik bilgisi içeren `a:` ve `v:` satırları yazar; `grep` bunları süzer.
 
-**Örnek çıktı (yazar gözlemi, 2026-12-07; biçim LibreSSL'den OpenSSL 3.x biçimine uyarlanmıştır):**
+**Gerçek çıktı (RHEL 10.3 GCP VM, OpenSSL 3.5.9, 2026-12-08; 2026-12-07 yazar gözlemiyle aynı):**
 
 ```text
  0 s:CN=example.com
@@ -326,7 +330,7 @@ curl -sS --cacert ~/m02-tls/cert.pem --resolve shop.m02.test:8443:127.0.0.1 \
   -o /dev/null -w '%{http_code}\n' https://shop.m02.test:8443/
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 X509v3 Subject Alternative Name:
@@ -353,11 +357,11 @@ rm -rf ~/m02-tls
 
 ## 6. LAB-02-05 — Arıza kataloğu
 
-Bu bölüm iki amaçla kullanılır: (1) eşli çalışmada partnerin uygulayacağı arıza komutları, (2) `scripts/m02/site-challenge.sh` betiğinin uyguladığı arızaların tanımı (kodlar betikle aynıdır). Betik repodadır; yalnızca sözdizimi denetiminden geçti (`STATICALLY_VALIDATED`), gerçek bir RHEL 10 makinesinde henüz prova edilmedi. Arayüzü bu bölümün sonundaki "Betik: `scripts/m02/site-challenge.sh`" başlığındadır.
+Bu bölüm iki amaçla kullanılır: (1) eşli çalışmada partnerin uygulayacağı arıza komutları, (2) `scripts/m02/site-challenge.sh` betiğinin uyguladığı arızaların tanımı (kodlar betikle aynıdır). Betik repodadır ve RHEL 10.3 GCP VM'de prova edildi (2026-12-08, `evidence/LAB-02-05.md`). Arayüzü bu bölümün sonundaki "Betik: `scripts/m02/site-challenge.sh`" başlığındadır.
 
 > **Uyarı:** Komutlar öğrencinin **kendi** lab makinesinde, LAB-02-05 Adım 1'deki sağlıklı kurulumdan sonra çalıştırılır. Yalnızca `# M02-LAB` ile biten `/etc/hosts` satırlarına, `~/m02-site/` klasörüne ve labın `http.server` sürecine dokunurlar. Partnere tek bir arıza kartı verin; komutları çalıştırdıktan sonra `clear` yapmasını isteyin.
 
-**Belirtiler ve süreler örnek çıktıdır; gerçek bir RHEL 10 makinesinde prova edilmedi.** Sınıftan önce kendi makinenizde her arızayı bir kez deneyin ve sapmaları `field-notes.md`'ye yazın.
+**Belirtiler ve süreler RHEL 10.3 GCP VM provasından (2026-12-08) alınmıştır; sekiz arızanın hepsi betikle uygulandı ve aşağıdaki düzeltme komutlarıyla giderildi (her düzeltmeden sonra `check` dört satırda `OK`).** Kendi sınıf makinenizde her arızayı bir kez deneyin ve sapmaları `field-notes.md`'ye yazın.
 
 ### Özet tablo
 
@@ -369,7 +373,7 @@ Bu bölüm iki amaçla kullanılır: (1) eşli çalışmada partnerin uygulayaca
 | F4 | Servis yanlış portta (8008) | `(7)` refused | Port | Port / servis yapılandırması | Kolay |
 | F5 | Servis yanlış adreste dinliyor (`127.0.0.2`) | `(7)` refused; `Trying 127.0.0.1:8080` | Port | Servis dinleme adresi | Orta |
 | F6 | `/etc/hosts` satırı silinmiş | `curl: (6) Could not resolve host` | Ad çözümleme | Ad çözümleme | Kolay |
-| F7 | `/etc/hosts` yönlendirilmeyen adrese (`192.0.2.10`) | Uzun bekleme, sonra zaman aşımı | Yol / güvenlik duvarı | **Ad çözümleme** | İleri (belirti ≠ kök neden) |
+| F7 | `/etc/hosts` yönlendirilmeyen adrese (`192.0.2.10`) | Uzun bekleme (~2 dk 14 sn), sonra `curl: (28)` | Yol / güvenlik duvarı | **Ad çözümleme** | İleri (belirti ≠ kök neden) |
 | F8 | Süreç dondurulmuş (`SIGSTOP`) | Bağlanıyor ama yanıt gelmiyor; asılı kalıyor | HTTP / taşıma | Servis süreci | İleri |
 
 Eğitmen notunda geçen "F2 ve F3" bu tablodaki iki "belirti ≠ kök neden" arızasıdır. F7 ve F8 seviye 2 ve hızlı öğrenciler içindir; ilk denemede vermeyin.
@@ -400,14 +404,15 @@ clear
 
 **Açıklama:** Desen port numarasına değil site klasörünün adına (`m02-site`) bakar; LAB-02-05 temizliğiyle aynı kalıptır. Önce `-CONT` gönderilir, çünkü durdurulmuş (F8) bir süreç `SIGTERM`'i devam ettirilene kadar bekletir.
 
-**Beklenen belirti (örnek çıktı):**
+**Beklenen belirti (gerçek çıktı, RHEL 10.3 GCP VM, `curl-8.12.1`, 2026-12-08):**
 
 ```text
 * Host shop.m02.test:8080 was resolved.
 * IPv4: 127.0.0.1
 *   Trying 127.0.0.1:8080...
-* connect to 127.0.0.1 port 8080 from 127.0.0.1 port 41562 failed: Connection refused
-curl: (7) Failed to connect to shop.m02.test port 8080 after 0 ms: Could not connect to server
+* connect to 127.0.0.1 port 8080 from 127.0.0.1 port 56268 failed: Connection refused
+* Failed to connect to shop.m02.test port 8080 after 1 ms: Could not connect to server
+curl: (7) Failed to connect to shop.m02.test port 8080 after 1 ms: Could not connect to server
 ```
 
 **Teşhis yolu:** Ad doğru çözülüyor (`getent ahosts shop.m02.test` → `127.0.0.1`), `Trying` satırındaki adres doğru → port katmanı: `ss -tlnp | grep 8080` boş, `ps -ef | grep '[h]ttp.server'` boş.
@@ -436,11 +441,13 @@ clear
 
 **Neden bu belirti?** Linux'ta `127.0.0.0/8` aralığının tamamı makinenin kendisidir. Paket `127.0.0.2`'ye gider, ama sunucu yalnızca `127.0.0.1`'de dinlediği için o adreste dinleyen yoktur ve çekirdek bağlantıyı reddeder. Belirti port katmanında görünür, kök neden ad çözümlemededir.
 
-**Beklenen belirti (örnek çıktı):**
+**Beklenen belirti (gerçek çıktı, RHEL 10.3 GCP VM, `curl-8.12.1`, 2026-12-08):**
 
 ```text
+* IPv4: 127.0.0.2
 *   Trying 127.0.0.2:8080...
-curl: (7) Failed to connect to shop.m02.test port 8080 after 0 ms: Could not connect to server
+* connect to 127.0.0.2 port 8080 from 127.0.0.1 port 43054 failed: Connection refused
+curl: (7) Failed to connect to shop.m02.test port 8080 after 3 ms: Could not connect to server
 ```
 
 **Teşhis yolu:** Öğrenci büyük olasılıkla önce `ss`'e bakar ve servisin **çalıştığını** görür (`127.0.0.1:8080`). Kilit gözlem: `Trying 127.0.0.2` ile `ss`'teki `127.0.0.1` uyuşmuyor. `getent ahosts shop.m02.test` → `127.0.0.2`; `grep -n shop.m02.test /etc/hosts` yanlış satırı gösterir. Takılırsa İpucu 2.
@@ -473,7 +480,7 @@ clear
 
 > **Not:** Sunucu root olarak çalışıyorsa izinler root'u durdurmaz ve arıza görünmez. LAB-02-05'te sunucu öğrencinin kendi kullanıcısıyla başlatılır.
 
-**Beklenen belirti (örnek çıktı):**
+**Beklenen belirti (gerçek çıktı, RHEL 10.3 GCP VM, `curl-8.12.1`, 2026-12-08):** (kısaltılmış)
 
 ```text
 * Connected to shop.m02.test (127.0.0.1) port 8080
@@ -563,7 +570,7 @@ sudo rm -f /etc/hosts.m02.tmp
 clear
 ```
 
-**Beklenen belirti (örnek çıktı):**
+**Beklenen belirti (gerçek çıktı, RHEL 10.3 GCP VM, `curl-8.12.1`, 2026-12-08):**
 
 ```text
 * Could not resolve host: shop.m02.test
@@ -590,20 +597,20 @@ sudo rm -f /etc/hosts.m02.tmp
 clear
 ```
 
-**Beklenen belirti:** Labdaki sağlık kontrolü komutunda zaman sınırı olmadığı için `curl` **uzun süre (dakikalar mertebesinde) asılı kalır**. Öğrenciye `Ctrl+C` ile kesip `--connect-timeout 5` eklemesini önerin:
+**Beklenen belirti:** Labdaki sağlık kontrolü komutunda zaman sınırı olmadığı için `curl` **uzun süre asılı kalır**: provada (RHEL 10.3 GCP VM, 2026-12-08) 2 dk 14 sn bekledi ve `curl: (28) Failed to connect to shop.m02.test port 8080 after 133737 ms: Could not connect to server` yazdı (çekirdeğin SYN yeniden deneme süresi). Öğrenciye `Ctrl+C` ile kesip `--connect-timeout 5` eklemesini önerin:
 
 ```bash
 curl -v --connect-timeout 5 http://shop.m02.test:8080/
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (RHEL 10.3 GCP VM, 2026-12-08):**
 
 ```text
 *   Trying 192.0.2.10:8080...
-curl: (28) Failed to connect to shop.m02.test port 8080 after 5002 ms: Timeout was reached
+curl: (28) Connection timed out after 5002 milliseconds
 ```
 
-Bazı ağlarda anında `No route to host` gelebilir. Zaman sınırı olmadan beklendiğinde hangi hata kodunun ve ne kadar sürede geleceği doğrulanmalı.
+Bazı ağlarda anında `No route to host` gelebilir. Betiğin `check` alt komutu F7 sırasında `curl -m 5` kullandığı için yaklaşık 5 saniyede biter (provada 5,2 sn).
 
 **Teşhis yolu:** Belirti "timeout = yol veya güvenlik duvarı" diye okunur ve öğrenci rotaya, güvenlik duvarına bakmaya başlar. Kilit gözlem yine `Trying` satırıdır: `192.0.2.10` beklenen adres değil. Bu arıza, bölüm 11'deki sıranın (önce ad çözümleme, sonra yol) neden önemli olduğunu gösterir.
 
@@ -626,7 +633,7 @@ clear
 
 **Neden bu belirti?** TCP üçlü el sıkışmasını uygulama değil **çekirdek** tamamlar; bağlantı, uygulama onu kabul edene kadar dinleyen soketin kuyruğunda bekler. Bu yüzden `curl` bağlanır ve isteğini gönderir, ama donmuş uygulama hiç yanıt vermez.
 
-**Beklenen belirti (örnek çıktı; zaman sınırıyla):**
+**Beklenen belirti (gerçek çıktı, RHEL 10.3 GCP VM, 2026-12-08; zaman sınırıyla, kısaltılmış):**
 
 ```bash
 curl -v -m 5 http://shop.m02.test:8080/
@@ -639,15 +646,16 @@ curl -v -m 5 http://shop.m02.test:8080/
 > Host: shop.m02.test:8080
 >
 * Request completely sent off
-* Operation timed out after 5001 milliseconds with 0 bytes received
-curl: (28) Operation timed out after 5001 milliseconds with 0 bytes received
+* Operation timed out after 5003 milliseconds with 0 bytes received
+* closing connection #0
+curl: (28) Operation timed out after 5003 milliseconds with 0 bytes received
 ```
 
 **Teşhis yolu:**
 
 - `Connected` satırı var: ad, yol ve port sağlam. Bu bir **ağ** zaman aşımı değildir (README 5.6'daki timeout'ta `Connected` satırı hiç görünmez).
 - `ps -o pid,stat,cmd -C python3` → `STAT` sütununda `T` (stopped, durdurulmuş).
-- `ss -tln | grep 8080` → dinleyen sokette `Recv-Q` sıfırdan büyük: kabul edilmeyi bekleyen bağlantılar kuyrukta (doğrulanmalı).
+- `ss -tln | grep 8080` → dinleyen sokette `Recv-Q` sıfırdan büyük: kabul edilmeyi bekleyen bağlantılar kuyrukta. Provada bir `curl` denemesinden sonra `LISTEN 1      5          127.0.0.1:8080` görüldü; `ps` `STAT` sütunu `T` idi.
 
 **Düzeltme:**
 
@@ -655,7 +663,7 @@ curl: (28) Operation timed out after 5001 milliseconds with 0 bytes received
 pkill -CONT -f 'http.server 8080'
 ```
 
-Alternatif: süreci öldürüp yeniden başlatmak. **Tuzak:** Durdurulmuş bir sürece düz `kill PID` (`SIGTERM`) gönderildiğinde sinyal süreç devam ettirilene kadar bekler; süreç ölmez ve yeni sunucu `Address already in use` hatası verir. Öğrenci bu tuzağa düşerse `kill -9 PID` veya önce `kill -CONT PID` gerektiğini birlikte bulun.
+Alternatif: süreci öldürüp yeniden başlatmak. **Tuzak:** Durdurulmuş bir sürece düz `kill PID` (`SIGTERM`) gönderildiğinde sinyal süreç devam ettirilene kadar bekler; süreç ölmez ve yeni sunucu `OSError: [Errno 98] Address already in use` hatası verir (provada gözlendi; `kill -CONT PID` gönderilince bekleyen `SIGTERM` işlenir ve süreç kapanır). Öğrenci bu tuzağa düşerse `kill -9 PID` veya önce `kill -CONT PID` gerektiğini birlikte bulun.
 
 **Örnek kök neden:** "Web sunucusu süreci durdurulmuş (`SIGSTOP`) durumdaydı; çekirdek bağlantıları kabul ediyor ama uygulama istekleri işlemediği için yanıt gelmiyordu."
 
@@ -685,7 +693,7 @@ Kural: biri **ad çözümleme** grubundan (F2, F6, F7), biri **servis/içerik** 
 
 ### Betik: `scripts/m02/site-challenge.sh`
 
-Betik normal kullanıcıyla çalıştırılır (`sudo` ile değil); yalnızca `/etc/hosts` düzenlerken kendisi `sudo` çağırır. Doğrulama durumu: `STATICALLY_VALIDATED` (yalnızca `bash -n`; gerçek makinede prova edilmedi).
+Betik normal kullanıcıyla çalıştırılır (`sudo` ile değil); yalnızca `/etc/hosts` düzenlerken kendisi `sudo` çağırır. Doğrulama durumu: `DOCUMENTED` · VM provası: geçti (RHEL 10.3 GCP VM, 2026-12-08; bütün alt komutlar, F1–F8, `break 2`, grup kuralı, `sudo` reddi, `reset` ve `reset --yes`). Provada `status` alt komutunun `Tagged hosts` satırı F6 etkinken `0` yazıp arızayı ele veriyordu; betik bu sayıyı arıza etkinken gizleyecek biçimde düzeltildi.
 
 | Alt komut | Davranış |
 |---|---|
@@ -693,7 +701,7 @@ Betik normal kullanıcıyla çalıştırılır (`sudo` ile değil); yalnızca `/
 | `break [1\|2]` | 1 (varsayılan) veya 2 rastgele arıza uygular. Seçimi yalnızca `~/.m02-site-challenge.state` dosyasına yazar, ekrana yazmaz. `break 2` yukarıdaki grup kuralına uyar (biri F2/F6/F7, biri F1/F3/F4/F5/F8). Seviye 1 havuzu F1–F6'dır. Betik root olarak çalışıyorsa F3 havuzdan çıkar (root her dosyayı okur). |
 | `break --fault F2[,F3]` | Eğitmen provası için belirli arızaları uygular ve kodları ekrana yazar. İki kod verilirse grup kuralı denetlenir. |
 | `check` | Runbook'un dört satırını (ad çözümleme, içerik, servis, sağlık kontrolü) ayrı ayrı `OK`/`FAIL` yazar; hepsi `OK` ise `0` ile çıkar. Ad çözümleme satırı `getent ahostsv4` ile IPv4 sonucuna bakar; sağlık kontrolü `curl -m 5` kullanır (F7 ve F8'de asılı kalmaz); servis satırı yalnızca `127.0.0.1:8080`'de dinleyen, durdurulmamış (F8) lab sürecini kabul eder. |
-| `status` | Kurulumun ve arızanın etkin olup olmadığını arıza kodunu göstermeden yazar. |
+| `status` | Kurulumun ve arızanın etkin olup olmadığını arıza kodunu göstermeden yazar. Arıza etkinken `/etc/hosts` satır sayısını da gizler (`Tagged hosts : hidden while a break is active`). |
 | `reveal` | Uygulanan arıza kodlarını ve kısa açıklamalarını yazar (challenge'ı bitirir). |
 | `reset [--yes]` | `~/m02-site`'ı sunan `http.server` süreçlerini port numarasından bağımsız durdurur (F4'teki 8008 dahil; F8'de önce `SIGCONT`), `# M02-LAB` satırlarını ve `/etc/hosts.m02.tmp` dosyasını kaldırır, `~/m02-site`, `~/m02-site.log`, `~/m02-site.pid` ve durum dosyasını siler. `~/m02-site` içinde labın oluşturmadığı dosyalar varsa onay ister; `--yes` sormadan siler. |
 

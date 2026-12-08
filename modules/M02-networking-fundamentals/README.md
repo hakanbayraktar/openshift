@@ -2,7 +2,7 @@
 
 Bu ders notu, OpenShift'i anlamak için gereken ağ temellerini sıfırdan anlatır: bir web isteğinin bilgisayarınızdan çıkıp bir sunucuya ulaşana kadar geçtiği her durağı (IP adresi, alt ağ, yönlendirme, NAT, DNS, DHCP, port, HTTP ve TLS) tek tek inceler ve "siteye erişemiyorum" sorununu katman katman teşhis etmeyi öğretir.
 
-> **Seviye:** Seviye 0 — Ön Hazırlık · **Süre:** ~4 saat (teori 120 dk + lab 120 dk) · **Durum:** DOCUMENTED
+> **Seviye:** Seviye 0 — Ön Hazırlık · **Süre:** ~4 saat (teori 120 dk + lab 120 dk) · **Durum:** DOCUMENTED · VM provası: geçti (2026-12-08)
 > **Uyumlu ortamlar:** RHEL 10 makinesi (GCP VM, yerel sanal makine veya WSL2; RHEL uyumlu 10 sürümleri de olur) · yedek yol: `linux-lab` container · LAB-02-01'in bir bölümü için kendi bilgisayarınız (Windows / macOS / Linux)
 > **Gerekli yetki:** Lab makinesinde `sudo` (paket kurma, `/etc/hosts` düzenleme, Podman ağı); kendi bilgisayarınızda normal kullanıcı. OpenShift yetkisi gerekmez.
 > **Ön koşul modüller:** M00, M01
@@ -72,7 +72,7 @@ Bu modülün sonunda katılımcı:
 sudo dnf install -y bind-utils traceroute ipcalc iputils iproute openssl python3
 ```
 
-**Açıklama:** `dnf install -y` paketleri onay sormadan kurar. `bind-utils` paketi `dig` ve `host` komutlarını; `iputils` `ping` ve `tracepath` komutlarını; `iproute` `ip` ve `ss` komutlarını; `traceroute` aynı adlı komutu; `ipcalc` alt ağ hesap makinesini sağlar. `curl` listede yoktur, çünkü RHEL 10'da temel sistemin parçası olarak her zaman kuruludur. Paket adları CentOS Stream 10 ve UBI 10 depolarında kontrol edilmiştir (2026-12-07); RHEL 10 depolarındaki adlar doğrulanmalıdır.
+**Açıklama:** `dnf install -y` paketleri onay sormadan kurar. `bind-utils` paketi `dig` ve `host` komutlarını; `iputils` `ping` ve `tracepath` komutlarını; `iproute` `ip` ve `ss` komutlarını; `traceroute` aynı adlı komutu; `ipcalc` alt ağ hesap makinesini sağlar. `curl` listede yoktur, çünkü RHEL 10'da temel sistemin parçası olarak her zaman kuruludur. Paket adları CentOS Stream 10 ve UBI 10 depolarında kontrol edilmiştir (2026-12-07). Komut RHEL 10.3 GCP PAYG sanal makinesinde (RHUI depoları) aynen çalıştı (2026-12-08): GCP imajında `iputils`, `iproute` ve `python3` hazır gelir; `bind-utils`, `traceroute`, `ipcalc` ve `openssl` komut satırı aracı kurulu gelmez.
 
 Kurulumu doğrulayın:
 
@@ -595,7 +595,7 @@ Bu süreç iki farklı biçimde başarısız olabilir ve farkı sorun gidermede 
 | Belirti | `curl` mesajı | Ne oldu? | Ne anlama gelir? |
 |---|---|---|---|
 | **Connection refused** (bağlantı reddedildi) | Son satır: `curl: (7) Failed to connect to HOST port N after X ms: Could not connect to server` (eski 8.x sürümlerinde `Couldn't connect to server`). "Connection refused" sözcükleri yalnızca `-v` ile görünür: `connect to IP port N … failed: Connection refused` | Hedef makineye ulaşıldı, ama o portta dinleyen program yok; makine hemen bir **RST** paketiyle reddetti. | Ağ yolu çalışıyor. Sorun servistedir: program çalışmıyor, başka portta veya başka adreste dinliyor. |
-| **Timeout** (zaman aşımı) | `curl: (28) Failed to connect to HOST port N after X ms: Timeout was reached` (`--connect-timeout` verildiğinde; seçenek verilmezse bekleme çok uzar ve mesaj farklı olabilir, doğrulanmalı) | SYN gönderildi, hiç yanıt gelmedi. | Paket yolda kayboldu ya da bir güvenlik duvarı sessizce düşürdü, adres yanlış veya makine kapalı. Sorun ağ yolu veya güvenlik duvarındadır. |
+| **Timeout** (zaman aşımı) | `curl: (28) Connection timed out after X milliseconds` (RHEL 10.3'teki `curl-8.12.1`, `--connect-timeout` verildiğinde; 2026-12-08 provası). Başka `curl` sürümlerinde `Failed to connect to HOST port N after X ms: Timeout was reached` biçiminde görünebilir; seçenek verilmezse bekleme çok uzar. | SYN gönderildi, hiç yanıt gelmedi. | Paket yolda kayboldu ya da bir güvenlik duvarı sessizce düşürdü, adres yanlış veya makine kapalı. Sorun ağ yolu veya güvenlik duvarındadır. |
 
 `curl`'ün son hata satırı "refused" ve bazı başka bağlantı hatalarında aynıdır (`curl: (7) … Could not connect to server`). Hatanın gerçekten "refused" olduğunu görmek için `curl -v` kullanın ve `* connect to … failed: Connection refused` satırını arayın. Satırların tam metni `curl` sürümüne göre değişebilir.
 
@@ -860,7 +860,7 @@ Bu modül OpenShift kullanmaz; uyumluluk lab ortamıyla ilgilidir.
 | WSL2 içinde RHEL | Uyumlu, kısıtlı | Varsayılan ağ modu NAT'tır: Linux tarafı Windows'un arkasında ayrı bir sanal ağdadır; ağ geçidi Windows'tur. `/etc/resolv.conf` WSL tarafından üretilir. NetworkManager çalışmıyor olabilir, bu durumda `nmcli` adımları atlanır (doğrulanmalı). LAB-02-02'deki Podman adımları WSL2'de doğrulanmadı. |
 | `linux-lab` container (yedek yol) | Kısıtlı | Container'ın kendi ağ ad alanı vardır: arayüz ve rota sayısı azdır, NetworkManager ve DHCP yoktur, DNS ayarı container çalışma ortamından (Podman) gelir. Rootless Podman'da container ağı varsayılan olarak `pasta` ile kurulur ve container ana makinenin adres bilgilerini kopyalayabilir. LAB-02-02'nin NAT gözlem adımları container içinde yapılamaz. Her labda farklar ayrıca belirtilmiştir. |
 
-**RHEL 10 ile gelen ilgili değişiklik:** `dhcp-client` (`dhclient`) paketi kaldırılmıştır; DHCP istemcisi NetworkManager'ın kendi istemcisidir (`dhcp=internal`, varsayılan). NetworkManager dışı kullanım için önerilen alternatif `dhcpcd`'dir. Kaynak: RHEL 10 "Considerations in adopting RHEL 10", Networking bölümü (arama dizininde bölüm 18 olarak görünüyor) ve "Planning infrastructure services" sayfası. Bu sayfalara otomatik erişim engellendiği için içerik arama dizinindeki metinden okunmuştur; doğrulanmalı.
+**RHEL 10 ile gelen ilgili değişiklik:** `dhcp-client` (`dhclient`) paketi kaldırılmıştır; DHCP istemcisi NetworkManager'ın kendi istemcisidir (`dhcp=internal`, varsayılan). NetworkManager dışı kullanım için önerilen alternatif `dhcpcd`'dir. Kaynak: RHEL 10 "Considerations in adopting RHEL 10", Networking bölümü (arama dizininde bölüm 18 olarak görünüyor) ve "Planning infrastructure services" sayfası. Bu sayfalara otomatik erişim engellendiği için içerik arama dizinindeki metinden okunmuştur; doküman metni doğrulanmalı. Davranış RHEL 10.3 GCP VM'de gözlendi (2026-12-08): `dhcp-client` kurulu değil ve RHUI depolarında bulunmuyor, `dhcpcd` depoda mevcut (kurulu değil), `/usr/sbin/dhclient` yok, `NetworkManager --print-config` çıktısında `# dhcp=internal` (varsayılan).
 
 **Sürümler:** Bu modülde bir ürün sürümüne bağlı komut yoktur. Örnek çıktılardaki araç sürümleri (ör. `DiG 9.18.33`, `curl/8.12.1`) CentOS Stream 10 depolarındaki paketlerden alınmış temsili değerlerdir.
 
@@ -893,7 +893,7 @@ Bütün labların öğrenci başına ortamı kendi lab makinesidir (paylaşıml�
 
 ## 10. Otomasyon
 
-Bu modülde uygulanmaz. Kursun ilkesi "önce elle, sonra otomasyon"dur; ağ yapılandırmasının `nmcli` ile elle yapılması M11'de, Ansible ile otomasyonu M27'de gelir. LAB-02-05'te kullanılan yardımcı betik (`scripts/m02/site-challenge.sh`; alt komutlar `setup`, `break [1|2]`, `check`, `status`, `reveal`, `reset`) bir otomasyon örneği değil, yalnızca challenge için kasıtlı arıza oluşturan bir lab aracıdır. Betik henüz gerçek bir RHEL 10 makinesinde prova edilmedi (doğrulanmalı); sınıfta eşli çalışma yolu yedek olarak kullanılabilir.
+Bu modülde uygulanmaz. Kursun ilkesi "önce elle, sonra otomasyon"dur; ağ yapılandırmasının `nmcli` ile elle yapılması M11'de, Ansible ile otomasyonu M27'de gelir. LAB-02-05'te kullanılan yardımcı betik (`scripts/m02/site-challenge.sh`; alt komutlar `setup`, `break [1|2]`, `check`, `status`, `reveal`, `reset`) bir otomasyon örneği değil, yalnızca challenge için kasıtlı arıza oluşturan bir lab aracıdır. Betik RHEL 10.3 GCP VM'de prova edildi (2026-12-08, `evidence/LAB-02-05.md`); sınıfta eşli çalışma yolu yine de yedek olarak kullanılabilir.
 
 ## 11. Sık Karşılaşılan Sorunlar ve Sorun Giderme
 
@@ -1021,9 +1021,9 @@ Hepsi 2026-12-07 tarihinde kontrol edilmiştir.
 
 - [ ] Tüm lablar en az bir kez sahibi tarafından RHEL 10 makinesinde çalıştırıldı ve arındırılmış çıktılar `evidence/` altına kaydedildi
 - [ ] "Doğrulanmalı" diye işaretlenen maddeler ([`instructor/field-notes.md`](instructor/field-notes.md) sonundaki liste) gözlemlendi ve materyal güncellendi
-- [ ] LAB-02-05 yardımcı betiği (`scripts/m02/site-challenge.sh`, arayüz: `setup | break [1|2] | check | status | reveal | reset`) gerçek bir RHEL 10 makinesinde prova edildi ve lab ile uyumlu (betik eklendi; prova bekliyor)
+- [ ] LAB-02-05 yardımcı betiği (`scripts/m02/site-challenge.sh`, arayüz: `setup | break [1|2] | check | status | reveal | reset`) gerçek bir RHEL 10 makinesinde prova edildi ve lab ile uyumlu (RHEL 10.3 GCP VM provası: geçti, 2026-12-08; sahibin kendi makinesinde denemesi bekliyor)
 - [ ] Slayt taslağı, quiz ve cheat sheet üretildi
 - [ ] Teknik ve Türkçe inceleme yapıldı
 - [ ] [`instructor/field-notes.md`](instructor/field-notes.md) sahibi tarafından dolduruldu ve maddeleri materyale işlendi
 
-**Durum:** `DOCUMENTED` — yazıldı; henüz hiçbir lab gerçek bir ortamda baştan sona çalıştırılmadı.
+**Durum:** `DOCUMENTED` · VM provası: geçti (2026-12-08). Beş lab RHEL 10.3 GCP VM'de baştan sona prova edildi; temizlenmiş çıktılar `evidence/LAB-02-01.md` … `LAB-02-05.md` altındadır. Bu prova sahibin kendi çalıştırması değildir; `FUNCTIONALLY_VERIFIED` için sahibin çalıştırması gerekir. Çalıştırılmayan yollar: yerel VM, WSL2, `linux-lab` container ve LAB-02-01 Adım 5 (kendi bilgisayarınız).

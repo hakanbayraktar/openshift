@@ -84,7 +84,7 @@ getent ahostsv4 example.com
 time curl -v --connect-timeout 5 -o /dev/null https://example.com/
 ```
 
-**Gösterin:** `Trying 203.0.113.10:443...` satırı ve 5 saniye sonra gelen `curl: (28) … Timeout was reached` (bazı ağlarda `No route to host`).
+**Gösterin:** `Trying 203.0.113.10:443...` satırı ve 5 saniye sonra gelen `curl: (28) Connection timed out after 5002 milliseconds` (RHEL 10.3'teki `curl-8.12.1` metni; bazı ağlarda `No route to host`).
 
 **Sınıfa sorun:** "Hata bir zaman aşımı. Zaman aşımı görünce aklınıza hangi katman gelir?" (Beklenen: yol, güvenlik duvarı.) "Peki kök neden hangi katmanda?" (Beklenen: ad çözümleme.) **Söyleyin:** "Belirti 5. durakta görünüyor, kök neden 2. durakta. Bu yüzden sorun giderirken her zaman sırayla gidiyoruz ve `Trying` satırındaki adresi okuyoruz."
 
@@ -147,7 +147,7 @@ sysctl net.ipv4.ip_forward
 sudo nft list ruleset | grep -n -i masquerade
 ```
 
-**Söyleyin:** "Evdeki modemin içinde gizli duran kural bu. Kaynağı container ağı olan paketler dışarı çıkarken kaynak adresi bu makinenin adresine çevriliyor." (Kural biçimi sürüme göre farklı olabilir; doğrulanmalı.)
+**Söyleyin:** "Evdeki modemin içinde gizli duran kural bu. Kaynağı container ağı olan paketler dışarı çıkarken kaynak adresi bu makinenin adresine çevriliyor." (RHEL 10.3 / netavark 2.1.0'da eşleşen satır `ip daddr != 224.0.0.0/4 masquerade`'dir ve ağ başına ayrı bir zincirdedir; kaynak ağı göstermek için `sudo nft list table inet netavark | grep -B2 'daddr != 224.0.0.0/4 masquerade'` kullanın. Bkz. LAB-02-02 Adım 6h. Bu demo adımı provada ayrıca çalıştırılmadı; komutlar lab provasında çalıştı.)
 
 ### B3 — Kaynak adresin değiştiğini canlı gösterin (oturum A + B, 3 dk)
 
