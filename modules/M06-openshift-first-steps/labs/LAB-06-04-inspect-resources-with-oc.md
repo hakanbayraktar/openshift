@@ -46,7 +46,7 @@ oc project -q
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | ENV-00 — Developer Sandbox | DOCUMENTED | `oc get nodes` reddedilir (bilerek sorulur, S1). Projede `LimitRange` olduğu için Pod'lar varsayılan istek/limit alır (S8). Image'lar `registry.k8s.io` ve `registry.access.redhat.com`'dan çekilir. |
-| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Adım 0'da `lab06-inspect` projesi oluşturulur ve temizlikte silinir. Projede `LimitRange` yoktur; S8'in yanıtı Sandbox'tan farklıdır. Node adı `crc` beklenir (doğrulanmalı). Adımlar GCP VM'de prova edilecek. |
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Adım 0'da `lab06-inspect` projesi oluşturulur ve temizlikte silinir. Projede `LimitRange` yoktur; S8'in yanıtı Sandbox'tan farklıdır. Node adı `crc`. VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0). |
 | ENV-01 — OpenShift Local, kendi bilgisayarınız | DOCUMENTED | Aynı. |
 
 ## Senaryo
@@ -85,6 +85,15 @@ oc project -q
 ```
 
 **Açıklama:** ENV-00'da komut `No resources found` yazmalıdır; yazmıyorsa önce bu labın Temizlik bölümünü uygulayın. ENV-01'de yeni proje oluşturur ve sizi oraya geçirir.
+
+
+![LAB-06-04 Adım 0: lab06-inspect projesini oluşturmak](images/LAB-06-04-adim-0.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `developer`: Doğru kullanıcı (görüntüde `oc whoami` ve `--show-server` ön kontrolü de var).
+2. **2 numaralı çerçeve** — `Now using project "lab06-inspect"`: Proje açıldı ve etkin oldu.
+3. **3 numaralı çerçeve** — `oc project -q` → `lab06-inspect`: Sonraki komutlar bu projede çalışır.
 
 **Doğrulama:** ENV-00: `No resources found`. ENV-01: `lab06-inspect`.
 
@@ -173,7 +182,7 @@ oc apply -f inspect.yaml
   - `Pod crashy`: 20 saniye sonra hata koduyla çıkan tek bir Pod. `restartPolicy` varsayılan olarak `Always` olduğu için kubelet onu yeniden başlatır ve bir süre sonra `CrashLoopBackOff` durumuna geçer.
 - `oc apply -f inspect.yaml`: Dört nesneyi etkin projeye oluşturur.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 configmap/inspect-config created
@@ -182,7 +191,7 @@ service/inspect-web created
 pod/crashy created
 ```
 
-Sarı bir `would violate PodSecurity "restricted:latest"` uyarısı görebilirsiniz; hata değildir (M05).
+Sarı bir `would violate PodSecurity "restricted:latest"` uyarısı görebilirsiniz; hata değildir (M05). OpenShift Local 5.0.0 provasında bu uyarı çıkmadı.
 
 Bir dakika bekleyip durumu izleyin:
 
@@ -190,7 +199,16 @@ Bir dakika bekleyip durumu izleyin:
 oc get pods -l course-lab=lab-06-04 -w
 ```
 
-**Açıklama:** `-w` değişiklikleri canlı yazar. `inspect-web` Pod'larının `2/2 Running` olmasını ve `crashy`'nin önce `Running`, sonra `Error`, sonra `CrashLoopBackOff` olmasını izleyin. Yaklaşık bir dakika sonra `Ctrl+C` ile çıkın.
+**Açıklama:** `-w` değişiklikleri canlı yazar. `inspect-web` Pod'larının `2/2 Running` olmasını ve `crashy`'nin önce `Running`, sonra `Error`, sonra `CrashLoopBackOff` olmasını izleyin. Yaklaşık bir dakika sonra `Ctrl+C` ile çıkın. (Provada komut `timeout 100` ile 100 saniye sonra kendiliğinden durduruldu.)
+
+![LAB-06-04 Adım 1: oc apply ve Pod'ları izlemek](images/LAB-06-04-adim-1.png)
+
+**Görüntüde neye bakmalısınız?** (Görüntüde `oc apply` ve `-w` çıktısı birlikte.)
+
+1. **1 numaralı çerçeve** — Dört nesne `created`.
+2. **2 numaralı çerçeve** — İki `inspect-web` Pod'u yaklaşık 9 saniyede `2/2 Running`; hemen altında `crashy` 28. saniyede `Error` (20 saniyelik `sleep` ve `exit 1`).
+3. **3 numaralı çerçeve** — `CrashLoopBackOff`: kubelet yeniden başlatmalar arasına artan bekleme koyuyor. Sonraki satırlarda `crashy`'nin `Running` ↔ `Error` arasında gidip geldiğini ve `RESTARTS`'ın arttığını görürsünüz.
+
 
 **Doğrulama:** İki `inspect-web` Pod'u `2/2 Running`; `crashy` `RESTARTS` sütunu 1 veya daha fazla.
 
@@ -208,38 +226,53 @@ oc get configmap -l course-lab=lab-06-04
 - `oc get all -l ...`: Etiketli Pod, Service, Deployment ve ReplicaSet'leri listeler. **ConfigMap listede yoktur.**
 - `oc get configmap -l ...`: ConfigMap'in gerçekten var olduğunu gösterir.
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-In project lab06-inspect on server https://api.crc.testing:6443
+Warning: apps.openshift.io/v1 DeploymentConfig is deprecated in v4.14+, unavailable no sooner than v6.0+
+In project LAB-06-04 Inspect (lab06-inspect) on server https://api.crc.testing:6443
 
-svc/inspect-web - 10.217.5.120:80 -> 8080
+svc/inspect-web - 10.217.4.170:80 -> 8080
   deployment/inspect-web deploys registry.k8s.io/e2e-test-images/agnhost:2.68.0,registry.access.redhat.com/ubi10/ubi-minimal:10.3
-    deployment #1 running for about a minute - 2 pods
+    deployment #1 running for 2 minutes - 2 pods
 
 pod/crashy runs registry.access.redhat.com/ubi10/ubi-minimal:10.3
 
-Errors:
-  pod/crashy is crash-looping
-...
-NAME                               READY   STATUS             RESTARTS      AGE
-pod/crashy                         0/1     CrashLoopBackOff   2 (15s ago)   90s
-pod/inspect-web-5c9f7d8b6d-8wq2l   2/2     Running            0             90s
-pod/inspect-web-5c9f7d8b6d-vm4nz   2/2     Running            0             90s
+
+1 warning, 1 info identified, use 'oc status --suggest' to see details.
+Warning: apps.openshift.io/v1 DeploymentConfig is deprecated in v4.14+, unavailable no sooner than v6.0+
+NAME                               READY   STATUS    RESTARTS      AGE
+pod/crashy                         1/1     Running   3 (36s ago)   2m
+pod/inspect-web-7b57f94d87-nmtqq   2/2     Running   0             2m
+pod/inspect-web-7b57f94d87-znbw9   2/2     Running   0             2m
 
 NAME                  TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
-service/inspect-web   ClusterIP   10.217.5.120   <none>        80/TCP    90s
+service/inspect-web   ClusterIP   10.217.4.170   <none>        80/TCP    2m
 
 NAME                          READY   UP-TO-DATE   AVAILABLE   AGE
-deployment.apps/inspect-web   2/2     2            2           90s
+deployment.apps/inspect-web   2/2     2            2           2m
 
 NAME                                     DESIRED   CURRENT   READY   AGE
-replicaset.apps/inspect-web-5c9f7d8b6d   2         2         2       90s
+replicaset.apps/inspect-web-7b57f94d87   2         2         2       2m
 NAME             DATA   AGE
-inspect-config   1      90s
+inspect-config   1      2m
 ```
 
+![LAB-06-04 Adım 2: oc status ve oc get all](images/LAB-06-04-adim-2.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `DeploymentConfig is deprecated` uyarısı: `oc status` ve `oc get all`, eski `DeploymentConfig` türünü de sorguladığı için bu uyarıyı yazar. Sizin projenizle ilgili değildir; bu labda `DeploymentConfig` kullanılmıyor.
+2. **2 numaralı çerçeve** — `svc/inspect-web - 10.217.4.170:80 -> 8080`: Service'in cluster içi adresi ve hedef portu; altında hangi Deployment'a gittiği ve kaç Pod çalıştığı.
+3. **3 numaralı çerçeve** — `1 warning, 1 info identified`: `oc status` bulduğu sorunları özetler; ayrıntı için `oc status --suggest`.
+4. **4 numaralı çerçeve** — `oc get all` aynı uyarıyla başlar. Bu anda `crashy` yeniden başlatılmış ve `Running` görünüyor; `RESTARTS 3` çöktüğünü ele veriyor.
+5. **5 numaralı çerçeve** — `inspect-config` ConfigMap'i yalnızca ayrı komutla görünüyor: `oc get all` listesinde yok.
+
+**Not — Zamanlama:** `crashy` 20 saniye çalışıp çöktüğü için baktığınız anda `Running`, `Error` veya `CrashLoopBackOff` görebilirsiniz. Bu provada `oc status` ana çıktısında "crash-looping" satırı görünmedi; ayrıntılar `oc status --suggest` ile alınır.
+
 **Yorum:** `all` bir kaynak türü değil, bir kategoridir. ConfigMap, Secret ve PVC bu kategoride değildir (ders notu 5.6.1). Temizlikte bunu hatırlayacaksınız.
+
+> **Uyarı — Yalnızca uyarı:** `Warning: apps.openshift.io/v1 DeploymentConfig is deprecated ...` satırı OpenShift 5.0'da `oc get all`, `oc status` ve `oc delete all` komutlarında her seferinde çıkar. Hata değildir; komut çalışmıştır.
 
 **Doğrulama:** `oc get all` çıktısında ConfigMap yok; ayrı komutta var.
 
@@ -254,7 +287,7 @@ POD=$(oc get pods -l app=inspect-web -o jsonpath='{.items[0].metadata.name}')
 echo "$POD"
 ```
 
-**Açıklama:** `-l app=inspect-web` yalnızca Deployment'ın Pod'larını seçer; `jsonpath='{.items[0].metadata.name}'` ilk Pod'un adını yazar; `POD=$(...)` bu adı değişkene koyar.
+**Açıklama:** `-l app=inspect-web` yalnızca Deployment'ın Pod'larını seçer; `jsonpath='{.items[0].metadata.name}'` ilk Pod'un adını yazar; `POD=$(...)` bu adı değişkene koyar. Provada değer `inspect-web-7b57f94d87-nmtqq` idi; sizde farklıdır.
 
 #### S1 — Pod'lar hangi node'da çalışıyor? O node'u görebiliyor musunuz?
 
@@ -267,7 +300,7 @@ oc get node "$(oc get pod "$POD" -o jsonpath='{.spec.nodeName}')"
 
 **Açıklama:** `-o wide` `NODE` sütununu ekler; `jsonpath='{.spec.nodeName}'` yalnızca node adını yazar. Son iki komut node'un kendisini okumaya çalışır.
 
-**Beklenen:** ENV-01'de tek node (`crc` beklenir) ve iki node komutu da çalışmaz, çünkü `developer` node okuyamaz. ENV-00'da Pod'lar Sandbox'ın worker node'larından birinde (ad `ip-10-0-...` benzeri olabilir) ve son iki komut `Forbidden`. Node adını Pod'un `spec` alanından öğrenmek ile node nesnesini okumak farklı yetkilerdir.
+**Beklenen:** ENV-01'de tek node (`crc`) ve iki node komutu da çalışmaz, çünkü `developer` node okuyamaz. ENV-00'da Pod'lar Sandbox'ın worker node'larından birinde (ad `ip-10-0-...` benzeri olabilir) ve son iki komut `Forbidden`. Node adını Pod'un `spec` alanından öğrenmek ile node nesnesini okumak farklı yetkilerdir.
 
 **Örnek çıktı (ENV-00, kısaltılmış):**
 
@@ -280,6 +313,26 @@ Error from server (Forbidden): nodes is forbidden: User "<KULLANICI>" cannot lis
 Error from server (Forbidden): nodes "ip-10-0-151-23.ec2.internal" is forbidden: User "<KULLANICI>" cannot get resource "nodes" in API group "" at the cluster scope
 ```
 
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10); ENV-01):**
+
+```text
+NAME                           READY   STATUS    RESTARTS   AGE    IP            NODE   NOMINATED NODE   READINESS GATES
+inspect-web-7b57f94d87-nmtqq   2/2     Running   0          2m1s   10.217.0.84   crc    <none>           <none>
+inspect-web-7b57f94d87-znbw9   2/2     Running   0          2m1s   10.217.0.86   crc    <none>           <none>
+crc
+Error from server (Forbidden): nodes is forbidden: User "developer" cannot list resource "nodes" in API group "" at the cluster scope
+Error from server (Forbidden): nodes "crc" is forbidden: User "developer" cannot get resource "nodes" in API group "" at the cluster scope
+```
+
+![LAB-06-04 S1: Pod'un node'u ve node okuma yetkisi](images/LAB-06-04-adim-3-s1.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — İki Pod'un satırları: `NODE` sütunu `crc`, `IP` sütununda Pod IP'leri (S4'te tekrar göreceksiniz).
+2. **2 numaralı çerçeve** — `crc`: Node adını Pod'un `spec.nodeName` alanından okudunuz; bunun için node yetkisi gerekmez.
+3. **3 numaralı çerçeve** — İki `Forbidden`: Listeleme (`list`) de tek node'u okuma (`get`) da reddedildi. Node adını bilmek, node nesnesini okuma yetkisi vermez.
+
+
 #### S2 — Deployment hangi image'ları kullanıyor?
 
 ```bash
@@ -288,7 +341,7 @@ oc get deployment inspect-web -o jsonpath='{range .spec.template.spec.containers
 
 **Açıklama:** `{range ...}{end}` listedeki her container için tekrar eder; her satıra container adını ve image'ını yazar.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 web => registry.k8s.io/e2e-test-images/agnhost:2.68.0
@@ -305,6 +358,16 @@ oc describe deployment inspect-web
 
 **Açıklama:** `READY 2/2` hazır/istenen sayısıdır. jsonpath aynı bilgiyi `spec` (istenen) ve `status` (gerçek) alanlarından ayrı ayrı okur. `oc describe` `Replicas:` satırında `desired | updated | total | available | unavailable` dağılımını ve en altta Deployment olaylarını gösterir.
 
+![LAB-06-04 S2 ve S3: image'lar ve kopya sayısı](images/LAB-06-04-adim-3-s2-s3.png)
+
+**Görüntüde neye bakmalısınız?** (`oc describe` çıktısı kısaltıldı.)
+
+1. **1 numaralı çerçeve** — `web => ...agnhost:2.68.0` ve `helper => ...ubi-minimal:10.3`: S2'nin yanıtı; her container'ın image'ı.
+2. **2 numaralı çerçeve** — `inspect-web 2/2`: İki kopya istendi, ikisi hazır.
+3. **3 numaralı çerçeve** — `2 istendi, 2 hazır`: Aynı bilgi `spec.replicas` ve `status.readyReplicas` alanlarından.
+4. **4 numaralı çerçeve** — `Replicas: 2 desired | 2 updated | 2 total | 2 available | 0 unavailable`: `oc describe`'ın ayrıntılı dağılımı.
+
+
 #### S4 — Service trafiği hangi Pod'lara gönderiyor?
 
 ```bash
@@ -315,6 +378,15 @@ oc get pods -l app=inspect-web -o custom-columns=AD:.metadata.name,IP:.status.po
 
 **Açıklama:** Service'in `selector`'ı hangi etiketli Pod'ları seçtiğini; `EndpointSlice` o anda hazır olan Pod IP'lerini gösterir (M04). Üçüncü komuttaki Pod IP'leri `EndpointSlice` listesindekilerle aynı olmalıdır. `crashy`'nin etiketi `app=crashy` olduğu için Service onu seçmez.
 
+![LAB-06-04 S4: Service selector'ı, EndpointSlice ve Pod IP'leri](images/LAB-06-04-adim-3-s4.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `{"app":"inspect-web"}`: Service yalnızca bu etiketi taşıyan Pod'ları seçer.
+2. **2 numaralı çerçeve** — `EndpointSlice` `ENDPOINTS` sütunu `10.217.0.86,10.217.0.84`: Trafiğin gittiği hazır Pod IP'leri, port 8080.
+3. **3 numaralı çerçeve** — Pod IP'leri: 2 numaralı çerçevedeki iki adresle aynı. `crashy` (`10.217.0.85`) listede yok.
+
+
 #### S5 — Projedeki en son olay ne? `crashy` neden çöküyor?
 
 ```bash
@@ -324,24 +396,38 @@ oc describe pod crashy
 
 **Açıklama:** `oc get events --sort-by=.lastTimestamp` olayları eskiden yeniye sıralar; `tail -n 8` son sekiz satırı gösterir. `crashy` için `BackOff` ("Back-off restarting failed container") olayları beklenir. `oc describe pod crashy` çıktısında `State`, `Last State: Terminated`, `Reason: Error`, `Exit Code: 1` ve `Restart Count` satırlarına bakın.
 
-**Örnek çıktı (`oc describe pod crashy`, ilgili kısım):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10); `oc describe pod crashy`, ilgili kısım):**
 
 ```text
-    State:          Waiting
-      Reason:       CrashLoopBackOff
+    State:          Running
+      Started:      Thu, 10 Dec 2026 12:32:55 +0000
     Last State:     Terminated
       Reason:       Error
       Exit Code:    1
-    Ready:          False
+    Ready:          True
     Restart Count:  3
 ...
 Events:
-  Type     Reason     Age                From               Message
-  ----     ------     ----               ----               -------
-  Normal   Scheduled  3m                 default-scheduler  Successfully assigned lab06-inspect/crashy to crc
-  Normal   Pulled     40s (x4 over 3m)   kubelet            Container image "registry.access.redhat.com/ubi10/ubi-minimal:10.3" already present on machine
-  Warning  BackOff    5s (x6 over 2m)    kubelet            Back-off restarting failed container main in pod crashy_lab06-inspect(...)
+  Type     Reason          Age                 From               Message
+  ----     ------          ----                ----               -------
+  Normal   Scheduled       2m2s                default-scheduler  Successfully assigned lab06-inspect/crashy to crc
+  ...
+  Warning  BackOff         38s (x2 over 73s)   kubelet            spec.containers{main}: Back-off restarting failed container main in pod crashy_lab06-inspect(<POD_UID>)
+  Normal   Created         11s (x4 over 114s)  kubelet            spec.containers{main}: Container created
+  Normal   Started         11s (x4 over 114s)  kubelet            spec.containers{main}: Container started
 ```
+
+Provada `oc describe` tam bir yeniden başlatmanın hemen ardından çalıştığı için `State: Running` ve `Ready: True` göründü. Birkaç saniye sonra bakarsanız `State: Waiting`, `Reason: CrashLoopBackOff` görürsünüz. Asıl ipucu her iki durumda da `Last State: Terminated`, `Exit Code: 1` ve artan `Restart Count`'tur.
+
+![LAB-06-04 S5: son olaylar ve crashy'nin describe çıktısı](images/LAB-06-04-adim-3-s5.png)
+
+**Görüntüde neye bakmalısınız?** (Pod UID'si `<POD_UID>` ile maskelendi; `describe` çıktısı kısaltıldı.)
+
+1. **1 numaralı çerçeve** — `Warning BackOff ... pod/crashy`: Projedeki son uyarı olayı; kubelet çöken container'ı bekleterek yeniden başlatıyor.
+2. **2 numaralı çerçeve** — `Last State: Terminated`, `Reason: Error`, `Exit Code: 1`: Bir önceki container hata koduyla çıktı.
+3. **3 numaralı çerçeve** — `Restart Count: 3`: Pod iki dakikada üç kez yeniden başlatıldı.
+4. **4 numaralı çerçeve** — Pod olaylarında aynı `BackOff` (`x2 over 73s`: 73 saniyede iki kez).
+
 
 #### S6 — `web` container'ı içeride hangi kullanıcıyla çalışıyor?
 
@@ -374,6 +460,25 @@ exit
 
 **Beklenen:** `uid` sıfır değil; `runAsUser` ile aynı.
 
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10); ilk üç komut):**
+
+```text
+uid=1000820000(1000820000) gid=0(root) groups=0(root),1000820000
+1000820000
+restricted-v2
+```
+
+![LAB-06-04 S6: web container'ının kullanıcısı ve oc rsh oturumu](images/LAB-06-04-adim-3-s6.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `oc exec ... -- id`: `uid=1000820000`, root değil.
+2. **2 numaralı çerçeve** — `runAsUser` = `1000820000`: 1 numaralı çerçevedeki UID ile aynı; değeri SCC atadı.
+3. **3 numaralı çerçeve** — `restricted-v2`: Pod'a uygulanan SCC.
+4. **4 numaralı çerçeve** — `oc rsh` içindeki `id`: Etkileşimli kabukta da aynı kullanıcı. İstem (`~ $`) `agnhost` image'ının kabuğudur; `ls /` bu image'ın dosya sistemini gösterir.
+5. **5 numaralı çerçeve** — `exit`: Kabuktan çıkıp kendi terminalinize döndünüz.
+
+
 #### S7 — `helper` container'ı ne yazıyor? `crashy` çökmeden önce ne yazdı?
 
 ```bash
@@ -385,17 +490,32 @@ oc logs crashy --previous
 
 **Açıklama:**
 
-- `oc logs "$POD"` (container belirtmeden): İki container'lı Pod'da varsayılan container'ın logunu gösterir veya hangi container'ı istediğinizi sorar (sürüme göre; doğrulanmalı).
+- `oc logs "$POD"` (container belirtmeden): İki container'lı Pod'da önce `Defaulted container "web" out of: web, helper` satırını yazar, sonra varsayılan (ilk) container olan `web`'in logunu gösterir.
 - `-c helper --tail=3`: `helper` container'ının son üç satırı.
 - `oc logs crashy`: O anki (bekleyen veya yeni başlamış) container'ın logu; boş veya yalnızca "starting" olabilir.
 - `oc logs crashy --previous`: **Bir önceki**, çökmüş container'ın logu. Çökme nedeni ("config file missing") burada görünür. `CrashLoopBackOff` teşhisinde asıl bilgi buradadır.
 
-**Örnek çıktı (son komut):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
+Defaulted container "web" out of: web, helper
+I1210 12:31:11.410960       1 log.go:244] Serving on port 8080.
+helper alive 12:31:43
+helper alive 12:32:13
+helper alive 12:32:43
+crashy: starting
 crashy: starting
 crashy: config file missing, exiting
 ```
+
+![LAB-06-04 S7: helper ve crashy logları](images/LAB-06-04-adim-3-s7.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `Defaulted container "web"`: `-c` vermediğiniz için `oc` ilk container'ı seçti ve bunu söyledi; altında `agnhost`'un tek log satırı.
+2. **2 numaralı çerçeve** — `helper alive ...`: `-c helper --tail=3` son üç satır; 30 saniye arayla. `date -u +%H:%M:%S` `ubi-minimal` içinde çalışıyor.
+3. **3 numaralı çerçeve** — `--previous` çıktısındaki `config file missing, exiting`: Çökme nedeni yalnızca bir önceki container'ın logunda. Üstteki `oc logs crashy` yeni başlamış container'ın logudur ve yalnızca `starting` içerir.
+
 
 #### S8 — `resources.limits` alanı ne demek? Bu Pod'un gerçek limiti ne ve nereden geldi?
 
@@ -411,7 +531,16 @@ oc get limitrange
 - jsonpath: Her container'ın gerçek `limits` ve `requests` değerleri. Manifest'te `resources` yazmadık.
 - `oc get limitrange`: Projede varsayılan değer veren bir `LimitRange` var mı?
 
-**Beklenen:** ENV-00'da her container için limit ve istek değerleri doludur (Sandbox şablonuna göre limit 1 CPU / 1000Mi, istek 10m / 64Mi) ve `resource-limits` adlı bir `LimitRange` listelenir: değerler oradan gelmiştir. ENV-01'de projede `LimitRange` yoktur; `limits` ve `requests` boştur. Aynı manifest, iki projede farklı Pod'lar üretti.
+**Beklenen (ENV-01 gerçek sonucu altta):** ENV-00'da her container için limit ve istek değerleri doludur (Sandbox şablonuna göre limit 1 CPU / 1000Mi, istek 10m / 64Mi) ve `resource-limits` adlı bir `LimitRange` listelenir: değerler oradan gelmiştir. ENV-01'de projede `LimitRange` yoktur; `limits` ve `requests` boştur. Aynı manifest, iki projede farklı Pod'lar üretti.
+
+![LAB-06-04 S8: limits alanı ve LimitRange](images/LAB-06-04-adim-3-s8.png)
+
+**Görüntüde neye bakmalısınız?** (`oc explain` çıktısı kısaltıldı.)
+
+1. **1 numaralı çerçeve** — `FIELD: limits <map[string]Quantity>`: Alanın türü; açıklaması "izin verilen en fazla hesaplama kaynağı".
+2. **2 numaralı çerçeve** — `limits= requests=`: ENV-01'de iki container için de boş; manifest'te yazmadınız, kimse de doldurmadı.
+3. **3 numaralı çerçeve** — `No resources found`: Projede `LimitRange` yok; varsayılan değer gelmemesinin nedeni bu.
+
 
 ### Adım 4 — Yanıt tablosu
 
@@ -440,6 +569,16 @@ oc explain route.spec.to
 ```
 
 **Açıklama:** İlk iki komut OpenShift'e özgü iki API grubundaki türleri listeler (`routes`, `projects`, `projectrequests`). Üçüncü komut cluster kapsamlı türlerin ilk satırlarını gösterir; bunların çoğunu (ör. `nodes`, `namespaces`, `clusterroles`) normal kullanıcı olarak okuyamazsınız. Son komut M07'de kullanacağınız `Route` türünün `spec.to` alanını açıklar.
+
+
+![LAB-06-04 Adım 5: API türleri](images/LAB-06-04-adim-5.png)
+
+**Görüntüde neye bakmalısınız?** (`oc explain` çıktısı kısaltıldı.)
+
+1. **1 numaralı çerçeve** — `routes  route.openshift.io/v1  true  Route`: OpenShift'e özgü, proje kapsamlı (`NAMESPACED true`) tür.
+2. **2 numaralı çerçeve** — `projectrequests` ve `projects`: İkisi de `NAMESPACED false`; proje cluster kapsamlı bir türdür.
+3. **3 numaralı çerçeve** — `namespaces` ve `nodes`: Cluster kapsamlı; `developer` okuyamaz (S1).
+4. **4 numaralı çerçeve** — `FIELD: to <RouteTargetReference>`: M07'de kullanacağınız alan.
 
 **Doğrulama:** `route.openshift.io` grubunda `routes` türünü gördünüz.
 
@@ -500,6 +639,17 @@ oc delete project lab06-inspect
 
 Yerel dosyalar (`~/m06/lab-06-04/`) sır içermez; isterseniz saklayın.
 
+
+![LAB-06-04 Temizlik](images/LAB-06-04-temizlik.png)
+
+**Görüntüde neye bakmalısınız?** (`oc delete` mesajları OpenShift 5.0'da `deleted from lab06-inspect namespace` biçimindedir; `DeploymentConfig` uyarısı burada da çıkar.)
+
+1. **1 numaralı çerçeve** — `lab06-inspect`: Doğru projedesiniz.
+2. **2 numaralı çerçeve** — `configmap "inspect-config" deleted`: `oc delete all` ConfigMap'i silmedi; ayrı komut gerekti.
+3. **3 numaralı çerçeve** — `No resources found in lab06-inspect namespace.`: Etiketli hiçbir şey kalmadı.
+4. **4 numaralı çerçeve** — Proje silindi.
+5. **5 numaralı çerçeve** — `No resources found`: `developer`'ın projesi kalmadı.
+
 **Temizliği doğrulama:** `oc get all,configmap -l course-lab=lab-06-04` → `No resources found`. ENV-01'de `oc get projects` listesinde `lab06-inspect` yok.
 
 ## Challenge
@@ -528,12 +678,14 @@ Yerel dosyalar (`~/m06/lab-06-04/`) sır içermez; isterseniz saklayın.
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 ve ENV-01, OpenShift Local 2.65.0 / OpenShift 5.0.0) |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): ENV-01 yolu geçti (Adım 0–5, temizlik; Challenge 1 ve 3 de denendi). ENV-00 (Sandbox) prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `developer` |
 | Ürün sürümleri | `agnhost` 2.68.0, `ubi10/ubi-minimal:10.3` (`versions.yaml`) |
-| Kanıt | — (`evidence/LAB-06-04/` henüz yok) |
-| Statik kontrol | Manifest yalnızca `v1` ve `apps/v1` türleri kullanır; `oc apply --dry-run=server` çalıştırılmadı. `oc status`, `oc api-resources` komutları `openshift-docs` CLI modülleriyle; `all` kategorisinin kapsamı `openshift-apiserver` kaynak koduyla doğrulandı |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: `oc status` çıktı biçimi ve "crash-looping" uyarısı; container belirtilmeden `oc logs`'un iki container'lı Pod'daki davranışı; OpenShift Local node adı (`crc`); Sandbox node ad biçimi; `ubi-minimal`'da `date -u +%H:%M:%S` desteği; Sandbox'taki gerçek `LimitRange` değerleri |
+| Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-06-04-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
+| Statik kontrol | Manifest yalnızca `v1` ve `apps/v1` türleri kullanır. `oc status`, `oc api-resources` komutları `openshift-docs` CLI modülleriyle; `all` kategorisinin kapsamı `openshift-apiserver` kaynak koduyla doğrulandı |
+| Provada kapanan maddeler | OpenShift Local node adı `crc`; container belirtilmeden `oc logs`'un `Defaulted container "web"` satırıyla ilk container'ı seçmesi; `ubi-minimal`'da `date -u +%H:%M:%S`'in çalışması; `oc status` çıktı biçimi (`1 warning, 1 info identified`; "crash-looping" satırı bu anda görünmedi); OpenShift 5.0'da `oc get all`/`oc status`/`oc delete all` komutlarındaki `DeploymentConfig is deprecated` uyarısı; PodSecurity uyarısının çıkmaması |
+| Açık engeller | Doğrulanmalı (ENV-00 Sandbox): Sandbox node ad biçimi; gerçek `LimitRange` adı ve değerleri |
 
 ## Kaynaklar
 

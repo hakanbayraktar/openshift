@@ -46,7 +46,7 @@ ls -l ~/.kube/config 2>/dev/null && cp ~/.kube/config ~/.kube/config.before-m06
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | ENV-00 — Developer Sandbox | DOCUMENTED | `oc`'u kendi bilgisayarınıza kurarsınız (Yol A). Giriş token ile yapılır. Console'daki **Command line tools** sayfasındaki dosya adları, **Display Token** sayfasının düzeni, token ömrü ve `--web` girişinin Sandbox'ta çalışıp çalışmadığı doğrulanmalı. |
-| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | VM'de `oc` OpenShift Local ile hazır gelir (`crc oc-env`); kurulum gerekmez (Yol B). Mac'ten bağlanmak isteğe bağlıdır ve SOCKS tüneli ister (ENV-01 kılavuzu G.3–G.4). Adımlar GCP VM'de prova edilecek. |
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | VM'de `oc` OpenShift Local ile hazır gelir (`crc oc-env`); kurulum gerekmez (Yol B). Mac'ten bağlanmak isteğe bağlıdır ve SOCKS tüneli ister (ENV-01 kılavuzu G.3–G.4). Yol B1–B3 ve Adım C VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0); B4 (Mac) prova edilmedi. |
 | ENV-01 — OpenShift Local, kendi bilgisayarınız | DOCUMENTED | Yol B'nin VM adımları kendi bilgisayarınızda aynen geçerlidir; tünel gerekmez. |
 
 ## Senaryo
@@ -290,7 +290,9 @@ Server Version: 5.0.3
 Kubernetes Version: v1.36.6
 ```
 
-**Doğrulama:** `Client Version` ile `Server Version` aynı X.Y; `oc whoami` Red Hat kullanıcı adınız.
+> **Not — `Server Version` satırı:** OpenShift Local 5.0.0 provasında normal kullanıcı (`developer`) için `oc version` çıktısında `Server Version` satırı **çıkmadı**; yalnızca `Kubernetes Version` vardı (Yol B, Adım B2). Sandbox'ta da aynı olabilir (Sandbox'ta doğrulanmadı). Satır yoksa OpenShift sürümünü Console'daki **?** → **About**'tan okuyun.
+
+**Doğrulama:** `Client Version` ile `Server Version` (yoksa Console **About**'taki sürüm) aynı X.Y; `oc whoami` Red Hat kullanıcı adınız.
 
 ### Adım A6 — M04'ün context'i ile Sandbox'ı ayırt edin
 
@@ -339,8 +341,25 @@ command -v kubectl
 **Açıklama:**
 
 - `eval $(crc oc-env)`: OpenShift Local'ın `oc`'unu bu terminalin `PATH`'ine ekler. VM'e `oc` kurmanız gerekmez; OpenShift Local cluster sürümüyle eşleşen `oc`'u kendisi getirir.
-- `command -v oc`: Kullanılan `oc`'un yolunu yazar (`~/.crc/bin/oc/oc` benzeri bir yol beklenir; doğrulanmalı).
+- `command -v oc`: Kullanılan `oc`'un yolunu yazar: `/home/<KULLANICI>/.crc/bin/oc/oc`.
 - `command -v kubectl`: M04'ü bu VM'de yaptıysanız `/usr/local/bin/kubectl` (v1.37.3) görünür. Bu `kubectl` OpenShift 5.0 ile bir alt sürüm farkı içindedir, 4.22 ile değildir; OpenShift'te `oc` kullanın.
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
+
+```text
+/home/kullaniciadi/.crc/bin/oc/oc
+Client Version: 5.0.0
+Kustomize Version: v5.8.1
+/usr/local/bin/kubectl
+```
+
+![LAB-06-02 Adım B1: VM'deki hazır oc](images/LAB-06-02-adim-B1.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `~/.crc/bin/oc/oc`: Kullandığınız `oc`, OpenShift Local'ın getirdiği programdır; ayrıca kurmadınız.
+2. **2 numaralı çerçeve** — `Client Version: 5.0.0`: Cluster sürümüyle aynı.
+3. **3 numaralı çerçeve** — `/usr/local/bin/kubectl`: Prova VM'inde M04'ten kalan `kubectl` var. OpenShift işlerinde `oc` kullanın.
 
 **Doğrulama:** `oc version --client` OpenShift Local'ın sürümünü (5.0.0 veya 4.22.14) yazıyor.
 
@@ -353,18 +372,50 @@ oc whoami --show-server
 oc version
 ```
 
-**Açıklama:** Parola sorulunca `developer` yazın. İlk girişte sertifika sorusuna lab ortamı olduğu için `y` deyin (ders notu 5.3.4). `oc version` artık sunucu satırlarını da gösterir.
+**Açıklama:**
 
-**Örnek çıktı (son komut):**
+- `oc login`: `crc start` kubeconfig'e `developer` için geçerli bir token yazdığı için VM'de genellikle parola **sorulmaz**; çıktıda `using existing credentials` görürsünüz. Parola sorulursa `developer` yazın.
+- Sertifika sorusu (`Use insecure connections? (y/n)`) yalnızca kubeconfig'te cluster'ın sertifika bilgisi yoksa gelir (aşağıdaki ikinci görüntü). Lab ortamı olduğu için `y` deyin (ders notu 5.3.4).
+- `oc version`: İstemci sürümünün yanında cluster'ın Kubernetes sürümünü gösterir. `developer` cluster sürüm nesnesini (`ClusterVersion`) okuyamadığı için **`Server Version` satırı çıkmaz**; bu bir hata değildir. OpenShift sürümünü `developer` olarak Console'daki **?** → **About**'tan veya `kubeadmin` ile `oc get clusterversion`'dan öğrenirsiniz (LAB-06-07 Adım 5).
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
+Logged into "https://api.crc.testing:6443" as "developer" using existing credentials.
+
+You don't have any projects. You can try to create a new project, by running
+
+    oc new-project <projectname>
+
+developer
+https://api.crc.testing:6443
 Client Version: 5.0.0
-Kustomize Version: v5.6.0
-Server Version: 5.0.0
+Kustomize Version: v5.8.1
 Kubernetes Version: v1.36.5
 ```
 
-**Doğrulama:** `developer`; `https://api.crc.testing:6443`; istemci ve sunucu aynı sürüm.
+![LAB-06-02 Adım B2: developer girişi ve oc version](images/LAB-06-02-adim-B2.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `using existing credentials`: Parola sorulmadan, `crc start`'ın yazdığı token ile girildi.
+2. **2 numaralı çerçeve** — `developer`: Doğru kullanıcı.
+3. **3 numaralı çerçeve** — `https://api.crc.testing:6443`: Doğru cluster.
+4. **4 numaralı çerçeve** — `Client Version: 5.0.0`: İstemci sürümü.
+5. **5 numaralı çerçeve** — `Kubernetes Version: v1.36.5`: Sunucunun Kubernetes sürümü (OpenShift 5.0.0'ın içindeki). `Server Version` satırı `developer` için yoktur.
+
+**Boş bir kubeconfig ile ilk giriş nasıl görünür?** Mac'ten (B4) veya yeni bir kullanıcıyla ilk kez bağlandığınızda kubeconfig'te ne token ne de cluster sertifikası vardır. Provada boş bir kubeconfig dosyasıyla aynı komut çalıştırıldı ve ardından `oc logout`'un etkisine bakıldı:
+
+![LAB-06-02 Adım B2: boş kubeconfig ile ilk giriş ve oc logout](images/LAB-06-02-adim-B2-ilk-giris.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `Use insecure connections? (y/n)`: Cluster'ın sertifikası tanınmıyor (OpenShift Local kendi sertifika yetkilisini kullanır). Lab ortamında `y`; hemen altındaki `WARNING: Using insecure TLS client config` satırı bu seçimin üretim için uygun olmadığını hatırlatır.
+2. **2 numaralı çerçeve** — `Password:` ve `Login successful.`: Bu kez parola soruldu (yazdığınız parola ekranda görünmez) ve yeni bir token alındı.
+3. **3 numaralı çerçeve** — `oc logout`: Token sunucuda geçersiz kılındı ve kubeconfig'teki kullanıcı kaydından silindi.
+4. **4 numaralı çerçeve** — Aynı kullanıcı kaydını (`developer/api-crc-testing:6443`) kullanan **ikinci bir bağlam** da artık giriş yapmamış sayılır (`system:anonymous`). OpenShift Local'da `crc-developer` bağlamı ile `oc login`'in eklediği bağlam aynı kullanıcı kaydını paylaşır; bu yüzden `oc logout` ikisini birden kapatır. Yeniden `oc login -u developer https://api.crc.testing:6443` ile girersiniz.
+
+**Doğrulama:** `developer`; `https://api.crc.testing:6443`; `Client Version` 5.0.0 ve `Kubernetes Version` satırı görünüyor.
 
 ### Adım B3 — Bağlamları ayırt edin
 
@@ -373,7 +424,20 @@ oc config get-contexts
 oc whoami --show-context
 ```
 
-**Açıklama:** Listede OpenShift Local'ın `crc-admin` ve `crc-developer` bağlamlarını, girişinizin eklediği bağlamı ve M04'ü bu VM'de yaptıysanız `kind-m04`'ü görürsünüz.
+**Açıklama:** Listede OpenShift Local'ın `crc-admin` ve `crc-developer` bağlamlarını, girişinizin eklediği bağlamı (`/api-crc-testing:6443/developer`), daha önce `oc new-project` veya `oc project` çalıştırdıysanız `PROJE/api-crc-testing:6443/developer` biçimindeki bağlamları ve M04'ü bu VM'de yaptıysanız `kind-m04`'ü görürsünüz.
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; LAB-06-01 Adım 3'ten sonra):**
+
+```text
+CURRENT   NAME                                           CLUSTER                AUTHINFO                         NAMESPACE
+*         /api-crc-testing:6443/developer                api-crc-testing:6443   developer/api-crc-testing:6443   
+          crc-admin                                      api-crc-testing:6443   kubeadmin/api-crc-testing:6443   default
+          crc-developer                                  api-crc-testing:6443   developer/api-crc-testing:6443   
+          lab06-console/api-crc-testing:6443/developer   api-crc-testing:6443   developer/api-crc-testing:6443   lab06-console
+/api-crc-testing:6443/developer
+```
+
+> **Not — `oc project` yeni bağlam açar:** `oc new-project` ve `oc project AD`, etkin bağlamın projesini değiştirmek yerine `PROJE/SUNUCU/KULLANICI` adlı yeni bir bağlam oluşturup ona geçer. Bu yüzden `oc config use-context crc-developer` yaptığınızda etkin proje boşalır; projeye dönmek için `oc project AD` çalıştırın.
 
 > **Uyarı:** M04'ün `kind` cluster'ını ve OpenShift Local'ı aynı VM'de **aynı anda** çalıştırmayın (bellek). `kind-m04` bağlamı listede durabilir ama cluster'ı kapalıysa o bağlama geçtiğinizde bağlantı hatası alırsınız; bu beklenir.
 
@@ -387,7 +451,15 @@ oc whoami --show-server
 oc whoami
 ```
 
-**Açıklama:** `kind-m04` bağlamına geçince `--show-server` yerel bir adres (`https://127.0.0.1:PORT`) yazar; `crc-developer`'a dönünce `https://api.crc.testing:6443`. `kind-m04` yoksa ilk iki satırı atlayın. Son satır `developer` olmalıdır.
+**Açıklama:** `kind-m04` bağlamına geçince `--show-server` yerel bir adres (`https://127.0.0.1:PORT`) yazar; `crc-developer`'a dönünce `https://api.crc.testing:6443`. `kind-m04` yoksa ilk iki satırı atlayın (prova VM'inde `kind-m04` yoktu). Son satır `developer` olmalıdır.
+
+![LAB-06-02 Adım B3: bağlamları ayırt etmek](images/LAB-06-02-adim-B3.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Etkin bağlam (`*`) ve `crc-admin` / `crc-developer`: Üçü de aynı cluster'a (`api-crc-testing:6443`) bakar; fark kullanıcı (`AUTHINFO`) ve varsayılan projedir (`crc-admin` → `default`).
+2. **2 numaralı çerçeve** — `Switched to context "crc-developer"`: Bağlam değişti.
+3. **3 numaralı çerçeve** — `developer`: Doğru kullanıcıdasınız.
 
 **Doğrulama:** İki farklı sunucu adresini gördünüz ve sonunda `crc-developer`'dasınız.
 
@@ -432,6 +504,15 @@ source ~/.bashrc
 
 > **Not (zsh):** Bazı `oc` sürümlerinin ürettiği `~/.oc_completion.zsh` dosyası `#compdef oc` başlığıyla gelir; `source` sonrası `Tab` tamamlaması çalışmazsa `~/.zshrc` içine `source ~/.oc_completion.zsh` satırının hemen altına `compdef _oc oc` satırını ekleyin ve `source ~/.zshrc` çalıştırın.
 
+**Prova notu (bash, GCP VM):** `bash-completion` paketi RHEL 10.3 VM'de kuruluydu. Provada `~/.bashrc` değiştirilmeden betik üretildi ve yüklendiği kontrol edildi (`Tab` tuşu etkileşimli olarak denenmedi):
+
+![LAB-06-02 Adım C: bash tamamlama betiği](images/LAB-06-02-adim-C.png)
+
+**Görüntüde neye bakmalısınız?** (Görüntüde betik `~/.oc_completion.bash` yerine prova dizinine yazıldı.)
+
+1. **1 numaralı çerçeve** — Betik 427 satır: `oc completion bash` çalıştı.
+2. **2 numaralı çerçeve** — `complete -o default -F __start_oc oc`: Betik yüklendiğinde bash, `oc` için tamamlama fonksiyonunu tanıyor. Bu satırı görüyorsanız `Tab` tamamlaması çalışır.
+
 **Doğrulama:** `Tab` komut ve kaynak adlarını tamamlıyor.
 
 ---
@@ -441,7 +522,7 @@ source ~/.bashrc
 | Kontrol | Komut | Beklenen |
 |---|---|---|
 | `oc` kurulu | `command -v oc` (Windows: `Get-Command oc`) | `~/bin/oc` (Yol A) veya OpenShift Local yolu (Yol B) |
-| Sürüm uyumu | `oc version` | `Client Version` ile `Server Version` aynı X.Y |
+| Sürüm uyumu | `oc version` | `Client Version` ile `Server Version` aynı X.Y (`Server Version` normal kullanıcıda çıkmayabilir; o zaman `Kubernetes Version` ve Console **About**) |
 | Kullanıcı | `oc whoami` | Sandbox kullanıcı adınız / `developer` |
 | Cluster | `oc whoami --show-server` | Sandbox API adresi / `https://api.crc.testing:6443` |
 | Bağlam ayrımı | `oc config get-contexts` | OpenShift bağlamı etkin (`*`); `kind-m04` (varsa) ayrı bir satır |
@@ -464,6 +545,8 @@ Son satırdaki komut (`\|` tablo içinde boru işaretidir; terminale bash'te `hi
 | `dial tcp: lookup api.crc.testing: no such host` (Mac) | Tünel kapalı veya `HTTPS_PROXY` ayarlı değil | Kılavuz G.4; `echo $HTTPS_PROXY` |
 | Sandbox'a bağlanırken `proxyconnect tcp: dial tcp 127.0.0.1:1080: connect: connection refused` | Terminalde `HTTPS_PROXY` hâlâ GCP tüneline ayarlı | `unset HTTPS_PROXY` |
 | `oc version`'da `Server Version` yok, bir hata var | Giriş yapılmadı | Önce `oc login` |
+| `oc version`'da hata yok ama `Server Version` satırı yok | Normal kullanıcı `ClusterVersion` okuyamaz (OpenShift Local 5.0.0 provasında `developer` için böyle) | Hata değil; `Kubernetes Version` satırına ve Console **?** → **About**'a bakın |
+| `oc logout` sonrası `crc-developer` bağlamında `system:anonymous` hatası | Bağlamlar aynı kullanıcı kaydını paylaşır; logout hepsini kapattı | `oc login -u developer https://api.crc.testing:6443` |
 | `Client Version` sunucudan çok eski veya yeni | Yanlış sürüm indirildi | Console'daki **Command line tools**'tan yeniden indirin |
 | `oc get routes`: `the server doesn't have a resource type "routes"` | Etkin context `kind-m04` | `oc config use-context ...` ile OpenShift bağlamına dönün |
 
@@ -508,11 +591,13 @@ ls ~/Downloads | grep -E '^(oc\.(zip|tar)|openshift-client-)'
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 macOS arm64 + ENV-01 GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0) |
-| Kanıt | — (`evidence/LAB-06-02/` henüz yok) |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): kısmen. Yol B (B1–B3) ve Adım C (betik üretimi ve yükleme) geçti; boş kubeconfig ile ilk giriş ve `oc logout` etkisi denendi. Yol A (ENV-00, kendi bilgisayarınıza kurulum) ve B4 (Mac) prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `oc` 5.0.0 (Kustomize v5.8.1) |
+| Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-06-02-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
 | Statik kontrol | Kurulum adımları `openshift-docs` (`cli-installing-cli-*.adoc`, iki dalda aynı) ile karşılaştırıldı; `oc login --web`, `--callback-port`, `oc whoami --show-*` bayrakları `openshift/oc` kaynak kodunda (`release-4.22`, `release-5.0`) doğrulandı; macOS arm64 ayna dosya adı ENV-01 kılavuzu G.3'te (2026-12-07) erişilebilir bulundu |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: Console **Command line tools** sayfasındaki dosya adları ve arşiv içi yerleşim (`oc` / `./oc`); Linux ayna dosya adı; **Display Token** sayfasının düzeni; Sandbox token ömrü; `--web`'in Sandbox ve Windows'ta çalışması; `oc login` sonrası bağlam adı biçimi; Kustomize sürümü; Windows'ta ZIP engelleme davranışı |
+| Provada kapanan maddeler | VM'de `command -v oc` → `~/.crc/bin/oc/oc`; Kustomize v5.8.1, Kubernetes v1.36.5; `developer` için `Server Version` satırının çıkmaması; `oc login` sonrası bağlam adı `/api-crc-testing:6443/developer`, `oc project` sonrası `PROJE/api-crc-testing:6443/developer`; `oc logout`'un aynı kullanıcı kaydını paylaşan `crc-developer` bağlamını da kapatması |
+| Açık engeller | Doğrulanmalı (ENV-00 / Mac / Windows): Console **Command line tools** sayfasındaki dosya adları ve arşiv içi yerleşim (`oc` / `./oc`); Linux ayna dosya adı; **Display Token** sayfasının düzeni; Sandbox token ömrü; `--web`'in Sandbox ve Windows'ta çalışması; Windows'ta ZIP engelleme davranışı; Sandbox'ta `oc version` çıktısında `Server Version` satırı |
 
 ## Kaynaklar
 

@@ -192,7 +192,7 @@ Bunun pratikteki anlamı:
 
 | Bölüm | Bu modülde kullanacağınız sayfalar | Kim görür |
 |---|---|---|
-| **Home** | **Overview** (cluster panosu), **Projects**, **Search**, **API Explorer**, **Events** | Herkes; **Overview** izleme (monitoring) bileşenlerine bağlıdır ve OpenShift Local'da izleme kapalı olduğu için görünmeyebilir (doğrulanmalı) |
+| **Home** | **Overview** (cluster panosu), **Projects**, **Search**, **API Explorer**, **Events** | Herkes; **Overview** panosundaki grafikler izleme (monitoring) bileşenlerine bağlıdır. OpenShift Local'da izleme varsayılan olarak kapalıdır; kapalıysa grafikler boş kalabilir. Kursun ENV-01 VM'inde izleme açıktır (`enable-cluster-monitoring: true`, 2026-12-10 provası) |
 | **Ecosystem** | **Software Catalog** (örnekler, builder image'lar, Helm chart'ları), **Installed Operators** | Herkes (Operator kurmak ayrıca yetki ister, M10) |
 | **Workloads** | **Topology**, **Pods**, **Deployments**, StatefulSets, Secrets, ConfigMaps, Jobs… | Herkes |
 | **Networking** | **Services**, **Routes**, Ingresses, NetworkPolicies | Herkes |
@@ -305,16 +305,15 @@ Ayrıntılı, işletim sistemine göre komutlar LAB-06-02'dedir.
 oc version
 ```
 
-**Örnek çıktı (5.0 cluster'ında, girişten sonra):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; `developer` ile girişten sonra):**
 
 ```text
 Client Version: 5.0.0
-Kustomize Version: v5.6.0
-Server Version: 5.0.0
+Kustomize Version: v5.8.1
 Kubernetes Version: v1.36.5
 ```
 
-**Açıklama:** `Client Version` sizin `oc`'unuz, `Server Version` OpenShift sürümü, `Kubernetes Version` OpenShift'in içindeki Kubernetes sürümüdür. Giriş yapmadıysanız yalnızca istemci satırları ve bir bağlantı hatası görürsünüz; yalnızca istemciyi görmek için `oc version --client`. Kustomize sürümü örnek değerdir.
+**Açıklama:** `Client Version` sizin `oc`'unuz, `Kubernetes Version` OpenShift'in içindeki Kubernetes sürümüdür. `Server Version` satırı OpenShift sürümünü gösterir ama cluster sürüm nesnesini (`ClusterVersion`) okuma yetkisi ister: `kubeadmin` gibi yöneticiler görür, `developer` gibi normal kullanıcılar görmez (yukarıdaki gerçek çıktıda yok). Normal kullanıcı olarak OpenShift sürümünü Console'daki **?** → **About**'tan okuyun. Giriş yapmadıysanız yalnızca istemci satırları ve bir bağlantı hatası görürsünüz; yalnızca istemciyi görmek için `oc version --client`.
 
 **Kabuk tamamlama (isteğe bağlı):** `Tab` tuşuyla komut ve kaynak adlarını tamamlar. bash için (`bash-completion` paketi kurulu olmalı):
 
@@ -406,7 +405,7 @@ Using project "lab06-a" on server "https://api.crc.testing:6443".
 
 #### 5.3.3 kubeconfig'e ne yazılır?
 
-`oc login`, M04'te tanıdığınız `~/.kube/config` dosyasına (veya `KUBECONFIG` değişkeninin gösterdiği dosyaya) üç kayıt ekler: bir **cluster** (API adresi, sertifika bilgisi), bir **kullanıcı** (token) ve bunları bağlayan bir **context**. `oc`'un ürettiği context adları `proje/sunucu-adı:port/kullanıcı` biçimindedir; örneğin `lab06-a/api-crc-testing:6443/developer` (adın tam biçimi doğrulanmalı). Projeyi değiştirdiğinizde `oc` yeni bir context ekleyebilir.
+`oc login`, M04'te tanıdığınız `~/.kube/config` dosyasına (veya `KUBECONFIG` değişkeninin gösterdiği dosyaya) üç kayıt ekler: bir **cluster** (API adresi, sertifika bilgisi), bir **kullanıcı** (token) ve bunları bağlayan bir **context**. `oc`'un ürettiği context adları `proje/sunucu-adı:port/kullanıcı` biçimindedir; örneğin `lab06-a/api-crc-testing:6443/developer`; proje seçilmemişse ilk kısım boş kalır (`/api-crc-testing:6443/developer`). `oc new-project` ve `oc project AD` mevcut context'i değiştirmez, o proje için yeni bir context ekleyip ona geçer. Bu yüzden `oc config use-context crc-developer` ile geri döndüğünüzde etkin proje yine boştur (OpenShift Local 5.0.0 provasında gözlendi).
 
 Aynı dosyada M04'ün `kind-m04` context'i de durabilir. `oc` ile `kubectl` **aynı dosyayı** okur: ikisi ayrı cluster'lara bağlı değildir, etkin context hangisiyse ikisi de oraya gider.
 
@@ -414,23 +413,23 @@ Aynı dosyada M04'ün `kind-m04` context'i de durabilir. `oc` ile `kubectl` **ay
 oc config get-contexts
 ```
 
-**Örnek çıktı (GCP VM'de, M04'ü de aynı VM'de yapmışsanız):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; `oc login` ve bir `oc new-project` sonrası):**
 
 ```text
-CURRENT   NAME                                     CLUSTER                AUTHINFO                         NAMESPACE
-          crc-admin                                api-crc-testing:6443   kubeadmin/api-crc-testing:6443   default
-          crc-developer                            api-crc-testing:6443   developer/api-crc-testing:6443
-          kind-m04                                 kind-m04               kind-m04
-*         lab06-a/api-crc-testing:6443/developer   api-crc-testing:6443   developer/api-crc-testing:6443   lab06-a
+CURRENT   NAME                                           CLUSTER                AUTHINFO                         NAMESPACE
+*         /api-crc-testing:6443/developer                api-crc-testing:6443   developer/api-crc-testing:6443   
+          crc-admin                                      api-crc-testing:6443   kubeadmin/api-crc-testing:6443   default
+          crc-developer                                  api-crc-testing:6443   developer/api-crc-testing:6443   
+          lab06-console/api-crc-testing:6443/developer   api-crc-testing:6443   developer/api-crc-testing:6443   lab06-console
 ```
 
-**Açıklama:** `*` etkin context'i gösterir. `crc-admin` ve `crc-developer`, OpenShift Local'ın `crc start` sırasında eklediği bağlamlardır (adları ENV-01 kılavuzunda da doğrulanmalı diye işaretli). Bir context'e geçmek için `oc config use-context AD`.
+**Açıklama:** `*` etkin context'i gösterir. `crc-admin` ve `crc-developer`, OpenShift Local'ın `crc start` sırasında eklediği bağlamlardır. Dikkat: `developer` bağlamlarının hepsi aynı kullanıcı kaydını (`AUTHINFO`) paylaşır. M04'ü aynı makinede yaptıysanız listede `kind-m04` de görünür. Bir context'e geçmek için `oc config use-context AD`.
 
 > **Uyarı — En sık hata:** M04'ün `kind-m04` context'inde kalıp OpenShift komutu çalıştırmak. Belirti: `oc get routes` için `error: the server doesn't have a resource type "routes"` veya `oc new-project` için bir API hatası. Çözüm her zaman aynı: `oc whoami --show-server` ile nerede olduğunuza bakın.
 
 #### 5.3.4 Kendinden imzalı sertifika uyarısı (ENV-01)
 
-OpenShift Local'a ilk girişte şu soruyu görürsünüz:
+kubeconfig'inizde OpenShift Local'ın sertifika bilgisi yoksa (ör. Mac'ten veya boş bir kubeconfig ile ilk giriş) şu soruyu görürsünüz:
 
 ```text
 The server uses a certificate signed by an unknown authority.
@@ -438,7 +437,7 @@ You can bypass the certificate check, but any data you send to the server could 
 Use insecure connections? (y/n):
 ```
 
-OpenShift Local kendi imzaladığı bir sertifika kullanır; lab ortamında `y` ile devam edebilirsiniz. **Gerçek bir cluster'da** bu soruya `y` demeden önce sertifikayı doğrulayın (yöneticinizden CA dosyasını isteyip `--certificate-authority=DOSYA` ile verin). Sandbox gibi genel olarak güvenilen sertifika kullanan cluster'larda bu soru çıkmaz; çıkıyorsa araya giren bir kurumsal vekil sunucu (proxy) olabilir (bölüm 11).
+OpenShift Local kendi imzaladığı bir sertifika kullanır; lab ortamında `y` ile devam edebilirsiniz. `y` dedikten sonra `WARNING: Using insecure TLS client config. Setting this option is not supported!` satırı çıkar. VM'de `crc start`'ın yazdığı kubeconfig bu bilgiyi içerdiği için orada soru gelmez ve `oc login -u developer` çoğu zaman parola bile sormadan `using existing credentials` ile girer (LAB-06-07 Adım 3). **Gerçek bir cluster'da** bu soruya `y` demeden önce sertifikayı doğrulayın (yöneticinizden CA dosyasını isteyip `--certificate-authority=DOSYA` ile verin). Sandbox gibi genel olarak güvenilen sertifika kullanan cluster'larda bu soru çıkmaz; çıkıyorsa araya giren bir kurumsal vekil sunucu (proxy) olabilir (bölüm 11).
 
 #### 5.3.5 Çıkış
 
@@ -448,7 +447,7 @@ oc logout
 
 **Açıklama:** Token'ı sunucudan siler ve kubeconfig'ten kaldırır. Cluster, context kayıtları dosyada kalır; yeniden `oc login` ile girersiniz.
 
-> **Not:** OpenShift Local'ın `crc-admin` ve `crc-developer` bağlamlarındaki kimlik bilgilerinin `oc logout`'tan nasıl etkilendiği doğrulanmalı. ENV-01'de `oc logout` sonrası yeniden girmek için `oc login -u developer https://api.crc.testing:6443` yeterlidir.
+> **Not:** OpenShift Local'da `crc-developer` bağlamı ile `oc login`'in eklediği bağlamlar aynı kullanıcı kaydını (`developer/api-crc-testing:6443`) paylaşır. `oc logout` bu kayıttaki token'ı sildiği için hepsi birden oturumsuz kalır (provada `system:anonymous` hatası görüldü); `crc-admin` ayrı kayıttır, etkilenmez. Yeniden girmek için `oc login -u developer https://api.crc.testing:6443` yeterlidir (bu kez parola sorulur).
 
 ### 5.4 Project ve Namespace
 
@@ -489,7 +488,7 @@ oc delete project lab06-a
 
 > **Uyarı (yıkıcı işlem):** `oc delete project` geri alınamaz. Silmeden önce `oc whoami --show-server` ve `oc project` ile hangi cluster'da ve projede olduğunuzu kontrol edin. Sandbox'ta size verilen projeyi silmeye çalışmayın.
 
-**Örnek çıktı (`oc new-project`, ENV-01):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; `oc new-project`):**
 
 ```text
 Now using project "lab06-a" on server "https://api.crc.testing:6443".
@@ -503,7 +502,7 @@ to build a new example application in Ruby. Or use kubectl to deploy a simple Ku
     kubectl create deployment hello-node --image=registry.k8s.io/e2e-test-images/agnhost:2.43 -- /agnhost serve-hostname
 ```
 
-İlk satırdan sonraki öneri metni sürüme göre değişir (örnek çıktı).
+İlk satırdan sonraki öneri metni sürüme göre değişir.
 
 #### 5.4.3 Proje oluşturma kimde? `ProjectRequest` ve `self-provisioner`
 
@@ -537,17 +536,17 @@ oc describe rolebinding.rbac admin
 
 **Açıklama:** `oc get rolebindings` etkin projedeki bağlamaları listeler (`ROLE` sütunu hangi rolün verildiğini gösterir). `oc describe rolebinding.rbac AD` bir bağlamanın hangi rolü kime verdiğini açar. Bu komutları çalıştırabilmek için rol bağlamalarını **görme** yetkiniz olmalıdır: ENV-01'de kendi açtığınız projede `admin` olduğunuz için görebilirsiniz. Sandbox şablonu kullanıcıya `edit` rolüne ek olarak kendi projesinde rol ve rol bağlamalarını yönetebilen `rbac-edit` adlı bir rol verir; bu yüzden Sandbox'ta da görebilmeniz beklenir (doğrulanmalı).
 
-**Örnek çıktı (ENV-01, `developer`'ın açtığı projede):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; `developer`'ın açtığı projede):**
 
 ```text
 NAME                    ROLE                               AGE
-admin                   ClusterRole/admin                  3m
-system:deployers        ClusterRole/system:deployer        3m
-system:image-builders   ClusterRole/system:image-builder   3m
-system:image-pullers    ClusterRole/system:image-puller    3m
+admin                   ClusterRole/admin                  6s
+system:deployers        ClusterRole/system:deployer        6s
+system:image-builders   ClusterRole/system:image-builder   6s
+system:image-pullers    ClusterRole/system:image-puller    6s
 ```
 
-**Yorum:** `admin` bağlaması, projeyi açan `developer` kullanıcısına `admin` rolünü verir. `system:` ile başlayan bağlamalar, projedeki servis hesaplarının (`deployer`, `builder`) ve image çekme izinlerinin otomatik bağlamalarıdır (M07, M10). Örnek çıktı; liste sürüme göre değişebilir.
+**Yorum:** `admin` bağlaması, projeyi açan `developer` kullanıcısına `admin` rolünü verir. `system:` ile başlayan bağlamalar, projedeki servis hesaplarının (`deployer`, `builder`) ve image çekme izinlerinin otomatik bağlamalarıdır (M07, M10). Liste sürüme göre değişebilir.
 
 Console'da aynı bilgi, proje sayfasındaki **RoleBindings** sekmesindedir (birleşik görünümde **Home → Projects → proje → RoleBindings**; Developer görünümünde **Project → Project Access**).
 

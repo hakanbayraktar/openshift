@@ -44,7 +44,7 @@ oc project -q
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | ENV-00 — Developer Sandbox | DOCUMENTED | Katalogda `Httpd` örneğinin bulunduğu ve Sandbox'ta build'in çalıştığı doğrulanmalı. Build, `compute-build` kotasını kullanır. Route adresi internetten erişilebilir; kendi bilgisayarınızdan `curl` çalışır. |
-| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Adım 0'da `lab06-catalog` projesi oluşturulur. OpenShift Local'ın kurulum yapılandırması `openshift-samples`, `Build` ve `ImageRegistry` yeteneklerini açık tutar. Route adresi yalnızca VM'in içinden (ve SOCKS tünelli Mac tarayıcısından) çözülür; Adım 4'te yedek yol var. Adımlar GCP VM'de prova edilecek. |
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Adım 0'da `lab06-catalog` projesi oluşturulur. OpenShift Local'ın kurulum yapılandırması `openshift-samples`, `Build` ve `ImageRegistry` yeteneklerini açık tutar. Route adresi yalnızca VM'in içinden (ve SOCKS tünelli Mac tarayıcısından) çözülür; OpenShift Local yeni Route adını VM'in `/etc/hosts` dosyasına kendisi ekler. Komut satırı yolu (Adım 0, 3–7, temizlik) VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0); Console formu (Adım 1–2) henüz prova edilmedi. |
 | ENV-01 — OpenShift Local, kendi bilgisayarınız | DOCUMENTED | Route adresi doğrudan tarayıcınızda açılır (ad çözümlemesi doğrulanmalı). |
 
 ## Senaryo
@@ -85,14 +85,23 @@ oc new-project lab06-catalog --display-name="LAB-06-05 Catalog"
 oc get imagestream httpd -n openshift
 ```
 
-**Açıklama:** ENV-00'da komut `No resources found` yazmalıdır. ENV-01'de yeni proje oluşturulur. `oc get imagestream httpd -n openshift`, örneğin kullanacağı builder image'ın paylaşımlı `openshift` projesinde bulunduğunu gösterir; bütün kimliği doğrulanmış kullanıcıların bu projedeki ImageStream'leri okuyabilmesi beklenir (doğrulanmalı). Bu komutu ENV-00'da da deneyebilirsiniz.
+**Açıklama:** ENV-00'da komut `No resources found` yazmalıdır. ENV-01'de yeni proje oluşturulur. `oc get imagestream httpd -n openshift`, örneğin kullanacağı builder image'ın paylaşımlı `openshift` projesinde bulunduğunu gösterir; bütün kimliği doğrulanmış kullanıcılar bu projedeki ImageStream'leri okuyabilir (OpenShift Local'da `developer` ile doğrulandı). Bu komutu ENV-00'da da deneyebilirsiniz.
 
-**Örnek çıktı (ENV-01, ikinci komut):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10); ikinci komut):**
 
 ```text
-NAME    IMAGE REPOSITORY                                                         TAGS                         UPDATED
-httpd   default-route-openshift-image-registry.apps-crc.testing/openshift/httpd   2.4-ubi9,2.4-ubi8,latest,…   2 weeks ago
+NAME    IMAGE REPOSITORY                                                          TAGS                                              UPDATED
+httpd   default-route-openshift-image-registry.apps-crc.testing/openshift/httpd   2.4-el8,2.4-ubi10,2.4-ubi8,2.4-ubi9 + 1 more...   5 weeks ago
 ```
+
+![LAB-06-05 Adım 0: proje ve httpd builder ImageStream'i](images/LAB-06-05-adim-0.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `developer`: Günlük kullanıcı (görüntüde ön kontrol komutları da var).
+2. **2 numaralı çerçeve** — `Now using project "lab06-catalog"`: Proje açıldı ve etkin oldu.
+3. **3 numaralı çerçeve** — `httpd` ImageStream'i: `openshift` projesinde, `developer` okuyabiliyor. `TAGS` sütunu builder image'ın sürümlerini gösterir; `2.4-ubi10` OpenShift 5.0'da `oc new-app`'in seçtiği etikettir (Adım 7).
+
 
 **Doğrulama:** ENV-00: `No resources found`. ENV-01: `lab06-catalog` projesindesiniz ve `httpd` ImageStream'i var.
 
@@ -104,6 +113,8 @@ httpd   default-route-openshift-image-registry.apps-crc.testing/openshift/httpd 
 4. **Httpd** kartına tıklayın; açılan panelde açıklamayı okuyun ve **Create**'e tıklayın.
 
 **Açıklama:** Katalog, örnekleri, builder image'ları, Helm chart'larını ve şablonları tek yerde toplar. Bir "sample", hazır bir Git deposunu bir builder image ile eşleştirir. Katalogdaki örneklerin bir kısmı Cluster Samples Operator'dan gelir; bu Operator 4.21–5.0 arasında "deprecated" olarak işaretlidir ama mevcuttur (ders notu 5.7).
+
+<!-- KONSOL-GORUNTUSU: LAB-06-05 Adım 1 — Ecosystem → Software Catalog sayfası; Type süzgecinde Samples seçili ve arama kutusunda httpd; Httpd kartı ve açılan paneldeki Create düğmesi çerçevelenecek (developer, lab06-catalog projesi) -->
 
 **Doğrulama:** **Create Sample application** (veya benzeri adlı) form açıldı. Form ve kart adları doğrulanmalı.
 
@@ -118,7 +129,23 @@ httpd   default-route-openshift-image-registry.apps-crc.testing/openshift/httpd 
 
 **Yedek yol (katalogda örnek yoksa veya build başarısız olursa):** Üst çubukta **+** → **Container images** → **Image name from external registry**: `registry.access.redhat.com/ubi10/httpd-24:10.3` → **Name:** `hello-httpd` → Route oluşturma seçeneği işaretli → **Create**. Bu yolda build ve `BuildConfig` oluşmaz; Adım 3'ü atlayıp Adım 4'e geçin. Sayfa Apache'nin varsayılan test sayfasını gösterir.
 
-**Doğrulama:** Topology'de `hello-httpd` dairesi belirdi; dairenin sol alt köşesinde build simgesi var.
+<!-- KONSOL-GORUNTUSU: LAB-06-05 Adım 2 — Sample formu (Name: hello-httpd, Builder Image Version, Git Repo URL, Route seçeneği) ve Create sonrası Topology'de build simgeli hello-httpd dairesi çerçevelenecek -->
+
+**CLI karşılığı (ENV-01, VM'de; Console'u kullanamıyorsanız):** Adım 7'deki `oc new-app` ve `oc expose` komutları formun yaptığını komut satırından yapar. Provada Adım 1–2 yerine bu yol kullanıldı; sonraki adımların gerçek çıktıları bu yoldan gelir.
+
+```bash
+oc new-app httpd~https://github.com/sclorg/httpd-ex.git --name=hello-httpd -l course-lab=lab-06-05
+```
+
+![LAB-06-05 Adım 1–2 CLI karşılığı: oc new-app](images/LAB-06-05-adim-1-2-cli.png)
+
+**Görüntüde neye bakmalısınız?** (Builder açıklaması kısaltıldı.)
+
+1. **1 numaralı çerçeve** — `Cannot find git` uyarısı ve `Found image ... under tag "2.4-ubi10"`: VM'de `git` kurulu olmadığı için `oc` depoyu yerelde kontrol edemedi; bu bir uyarıdır, build cluster içinde yapılır ve `git` gerekmez. `httpd~` için `openshift/httpd` ImageStream'inin `2.4-ubi10` etiketi seçildi.
+2. **2 numaralı çerçeve** — Dört nesne `created`: `ImageStream`, `BuildConfig`, `Deployment`, `Service`.
+3. **3 numaralı çerçeve** — `Application is not exposed`: `oc new-app` Route oluşturmaz; altında önerilen komut `oc expose service/hello-httpd`.
+
+**Doğrulama:** Topology'de `hello-httpd` dairesi belirdi; dairenin sol alt köşesinde build simgesi var. (CLI yolunda: `oc new-app` dört nesneyi `created` olarak listeledi.)
 
 ### Adım 3 — Build'i izleyin
 
@@ -134,19 +161,34 @@ oc logs -f bc/hello-httpd
 - `oc get builds`: Projedeki build'leri listeler; `STATUS` sütunu `Pending`, `Running`, `Complete` veya `Failed` olur.
 - `oc logs -f bc/hello-httpd`: `BuildConfig`'in en son build'inin logunu canlı izler (`bc`, `buildconfig`'in kısa adıdır). Build bitince komut kendiliğinden sona erer.
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10); kısaltılmış):**
 
 ```text
-NAME            TYPE     FROM          STATUS    STARTED          DURATION
-hello-httpd-1   Source   Git@1a2b3c4   Running   20 seconds ago
+NAME            TYPE     FROM   STATUS    STARTED   DURATION
+hello-httpd-1   Source   Git    Pending
 Cloning "https://github.com/sclorg/httpd-ex.git" ...
-	Commit:	1a2b3c4 ...
+	Commit:	658aff0dee29dfbc7264071c941223a23600337a (Merge pull request #56 from sclorg/fix_pytest_suite)
+...
+STEP 8/9: RUN /usr/libexec/s2i/assemble
 ---> Enabling s2i support in httpd24 image
 ---> Installing application source
 ...
 Successfully pushed image-registry.openshift-image-registry.svc:5000/lab06-catalog/hello-httpd@sha256:...
 Push successful
 ```
+
+Provada build 54 saniye sürdü; `oc new-app`'ten Pod'un hazır olmasına kadar geçen süre yaklaşık 1 dakikaydı.
+
+![LAB-06-05 Adım 3: build'i izlemek](images/LAB-06-05-adim-3.png)
+
+**Görüntüde neye bakmalısınız?** (Build logu kısaltıldı.)
+
+1. **1 numaralı çerçeve** — `Pending`: Build kuyrukta, build Pod'u henüz başlamadı.
+2. **2 numaralı çerçeve** — `Cloning ...`: Build Pod'u kodu cluster içinden GitHub'dan çekiyor.
+3. **3 numaralı çerçeve** — `--->` satırları: S2I `assemble` betiği builder image'a uygulama dosyalarını kopyalıyor.
+4. **4 numaralı çerçeve** — `Push successful`: Üretilen image iç registry'ye (`image-registry.openshift-image-registry.svc:5000/lab06-catalog/hello-httpd`) gönderildi.
+
+<!-- KONSOL-GORUNTUSU: LAB-06-05 Adım 3 — Topology yan paneli Resources sekmesinde Builds bölümü (hello-httpd-1, Complete) ve View logs ile açılan build logu çerçevelenecek -->
 
 **Doğrulama:** `oc get builds` → `hello-httpd-1` `Complete`. Ardından Topology'deki daire koyu maviye döner (Pod çalışıyor).
 
@@ -177,17 +219,32 @@ curl -sk "https://$HOST/" | head -n 15
 
 **Açıklama:** `curl -s` ilerleme çubuğunu gizler; `| head -n 15` yalnızca ilk 15 satırı gösterir. `-k` sertifika doğrulamasını atlar; OpenShift Local'ın uygulama sertifikası kendinden imzalıdır, `-k` yalnızca lab ortamında kabul edilebilir. Sandbox'ta genel olarak güvenilen bir sertifika kullanılması beklenir; orada `-k` gerekmeyebilir.
 
-**Örnek çıktı (sayfanın başı, kısaltılmış):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10); CLI yolu, `oc expose` ile oluşan Route; sayfanın başı kısaltılmış):**
 
 ```text
-<!DOCTYPE html>
-<html>
+NAME          HOST/PORT                                    PATH   SERVICES      PORT       TERMINATION   WILDCARD
+hello-httpd   hello-httpd-lab06-catalog.apps-crc.testing          hello-httpd   8080-tcp                 None
+host=hello-httpd-lab06-catalog.apps-crc.testing tls=none
+<!doctype html>
+<html lang="en">
 <head>
-  <title>Welcome to your static httpd application on OpenShift</title>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <title>Welcome to OpenShift</title>
 ...
 ```
 
-**ENV-01'de `curl: (6) Could not resolve host` alırsanız:** Route adı VM'de çözülmüyordur. OpenShift Local'ın user-mode ağ kipinde Route adlarını VM'in `/etc/hosts` dosyasına otomatik eklediği kaynak koddan anlaşılmaktadır ama bu kurulumda doğrulanmalıdır (ENV-01 kılavuzu, Faz I). Adı geçici olarak `127.0.0.1`'e zorlayın:
+![LAB-06-05 Adım 4: Route adresi ve curl](images/LAB-06-05-adim-4.png)
+
+**Görüntüde neye bakmalısınız?** (Görüntüde `getent hosts "$HOST"` komutu da var.)
+
+1. **1 numaralı çerçeve** — `host=... tls=none`: Route adresi `hello-httpd-lab06-catalog.apps-crc.testing` (biçim: `AD-PROJE.apps-crc.testing`); TLS yok, bu yüzden `http://` ile istenir.
+2. **2 numaralı çerçeve** — `getent hosts` çıktısı `127.0.0.1`: OpenShift Local, yeni Route adını VM'in `/etc/hosts` dosyasına kendisi ekledi; ad VM'de çözülüyor. Aşağıdaki `--resolve` yedeğine bu kurulumda gerek olmadı.
+3. **3 numaralı çerçeve** — `<title>Welcome to OpenShift</title>`: `httpd-ex` örneğinin sayfası geldi.
+
+<!-- KONSOL-GORUNTUSU: LAB-06-05 Adım 4 — Topology'de dairenin sağ üstündeki Open URL simgesi ve tarayıcıda açılan "Welcome to OpenShift" sayfası (adres çubuğunda hello-httpd-lab06-catalog.apps-crc.testing) çerçevelenecek -->
+
+**ENV-01'de `curl: (6) Could not resolve host` alırsanız:** Route adı VM'de çözülmüyordur. OpenShift Local 5.0.0 provasında Route adı `/etc/hosts`'a otomatik eklendi ve bu hata görülmedi; farklı bir ağ kipinde veya ad henüz eklenmemişken görülebilir (ENV-01 kılavuzu, Faz I). Adı geçici olarak `127.0.0.1`'e zorlayın:
 
 ```bash
 getent hosts "$HOST"
@@ -196,7 +253,7 @@ curl -s --resolve "$HOST:80:127.0.0.1" "http://$HOST/" | head -n 15
 
 **Açıklama:** `getent hosts` adın VM'de neye çözüldüğünü gösterir (boşsa çözülmüyor). `--resolve AD:PORT:IP`, `curl`'e bu adı yalnızca bu istek için verilen IP'ye göndermesini söyler; `/etc/hosts`'a dokunmaz. TLS'li Route için portu `443` yapıp `https://` ve `-k` kullanın. Mac tarayıcısından tünel üzerinden açmak için adın VM'de çözülmesi gerekir; gerekirse ENV-01 kılavuzu Faz I'deki `/etc/hosts` satırını ekleyin (sudo ister; işiniz bitince silin).
 
-**Doğrulama:** Tarayıcıda ve `curl` çıktısında örnek sayfanın başlığı görünüyor.
+**Doğrulama:** Tarayıcıda ve `curl` çıktısında örnek sayfanın başlığı (`Welcome to OpenShift`) görünüyor.
 
 ### Adım 5 — Console sizin yerinize ne oluşturdu?
 
@@ -216,7 +273,7 @@ oc describe deployment hello-httpd | grep -i -A2 -E 'annotations|image'
 - `{.metadata.labels}`: Console'un eklediği etiketler: `app`, `app.kubernetes.io/component`, `app.kubernetes.io/instance`, `app.kubernetes.io/name`, `app.kubernetes.io/part-of` gibi (doğrulanmalı). `app.kubernetes.io/part-of` Topology'deki uygulama grubunu belirler.
 - `oc describe ... | grep ...`: Deployment'ın image'ının bir ImageStream'den geldiğini gösteren annotation'ları (ör. `image.openshift.io/triggers`) arar.
 
-**Örnek çıktı (ilk komut, kısaltılmış):**
+**Örnek çıktı (Console yolu, ilk komut, kısaltılmış; Console yolu prova edilmedi, CLI yolunun gerçek çıktısı aşağıdaki görüntüde):**
 
 ```text
 NAME                               READY   STATUS      RESTARTS   AGE
@@ -245,6 +302,17 @@ NAME                                   HOST/PORT                                
 route.route.openshift.io/hello-httpd   hello-httpd-lab06-catalog.apps-crc.testing              hello-httpd   8080-tcp                 None
 ```
 
+**CLI yolunda (`oc new-app -l course-lab=lab-06-05`) farklı olan:** Provada `oc get all -l app=hello-httpd` Pod ve ReplicaSet'leri **listelemedi**: `oc new-app`, `app=` etiketini Deployment'a, Service'e, BuildConfig'e ve ImageStream'e koydu ama Pod şablonuna koymadı (Pod'lar `deployment=hello-httpd` ve `course-lab=lab-06-05` etiketlerini taşır). Pod'ları da görmek için `oc get all -l course-lab=lab-06-05` kullanın. Ayrıca `oc new-app` bu sürümde webhook Secret'ı oluşturmadı: `oc get secret | grep hello-httpd` boş döndü. Console formunun davranışı doğrulanmalı.
+
+![LAB-06-05 Adım 5: oluşan nesneler ve etiketler (CLI yolu)](images/LAB-06-05-adim-5.png)
+
+**Görüntüde neye bakmalısınız?** (Görüntüde `oc get all -l app=hello-httpd`, Secret kontrolleri ve etiketler var.)
+
+1. **1 numaralı çerçeve** — `build.build.openshift.io/hello-httpd-1 ... Complete 54s`: Build zinciri `all` kategorisinde; `BuildConfig` ve `ImageStream` de listede.
+2. **2 numaralı çerçeve** — `route.route.openshift.io/hello-httpd`: `oc expose` ile oluşan Route da `all` kategorisinde. Bu listede Pod ve ReplicaSet yok (yukarıdaki açıklama).
+3. **3 numaralı çerçeve** — `No resources found`: Etiketli Secret veya ConfigMap yok; altındaki `grep` da boş, yani webhook Secret'ı oluşmadı.
+4. **4 numaralı çerçeve** — Deployment etiketleri: `app`, `app.kubernetes.io/component`, `app.kubernetes.io/instance` ve sizin verdiğiniz `course-lab`.
+
 **Yorum:** `hello-httpd-1-build` Pod'u build'i yapan Pod'dur ve iş bitince `Completed` durumunda kalır. İsteğin yolu: **Route → Service → Pod** (ayrıntı M07). Kendi cümlelerinizle her nesnenin görevini, ders notunun 5.7 tablosuyla karşılaştırarak yazın.
 
 **Doğrulama:** Listede en az şu türler var: `BuildConfig`, `Build`, `ImageStream`, `Deployment`, `ReplicaSet`, `Pod`, `Service`, `Route`.
@@ -258,7 +326,29 @@ oc get endpointslices -l kubernetes.io/service-name=hello-httpd
 oc get routes
 ```
 
-**Açıklama:** Üç halka: Pod (uygulamanın çalıştığı yer, IP'si), Service (sabit cluster içi adres; `EndpointSlice` Pod IP'sini gösterir), Route (cluster dışından gelen isteği Service'e yönlendiren adres). `deployment=hello-httpd` etiketi, Deployment'ın Pod'larına OpenShift'in eklediği etikettir (doğrulanmalı; çalışmazsa `-l app=hello-httpd` kullanın ve build Pod'unu göz ardı edin).
+**Açıklama:** Üç halka: Pod (uygulamanın çalıştığı yer, IP'si), Service (sabit cluster içi adres; `EndpointSlice` Pod IP'sini gösterir), Route (cluster dışından gelen isteği Service'e yönlendiren adres). `deployment=hello-httpd` etiketi, `oc new-app`'in Deployment'ın Pod şablonuna eklediği etikettir (provada doğrulandı); build Pod'unu seçmez. Console yolunda da bulunması beklenir (Console yolu doğrulanmalı).
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10); CLI yolu):**
+
+```text
+NAME                           READY   STATUS    RESTARTS   AGE   IP            NODE   NOMINATED NODE   READINESS GATES
+hello-httpd-79666b96b7-827gk   1/1     Running   0          9s    10.217.0.92   crc    <none>           <none>
+NAME          TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)             AGE
+hello-httpd   ClusterIP   10.217.4.165   <none>        8080/TCP,8443/TCP   61s
+NAME                ADDRESSTYPE   PORTS       ENDPOINTS     AGE
+hello-httpd-cqv5q   IPv4          8443,8080   10.217.0.92   61s
+NAME          HOST/PORT                                    PATH   SERVICES      PORT       TERMINATION   WILDCARD
+hello-httpd   hello-httpd-lab06-catalog.apps-crc.testing          hello-httpd   8080-tcp                 None
+```
+
+![LAB-06-05 Adım 6: Pod, Service, EndpointSlice ve Route](images/LAB-06-05-adim-6.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Uygulama Pod'u ve IP'si `10.217.0.92`. Pod, build bittikten sonra açılan ikinci ReplicaSet'tendir: image trigger, Deployment'ı yeni image ile güncelledi.
+2. **2 numaralı çerçeve** — Service'in sabit cluster içi adresi `10.217.4.165`; 8080 ve 8443 portları.
+3. **3 numaralı çerçeve** — `EndpointSlice` `ENDPOINTS 10.217.0.92`: 1 numaralı çerçevedeki Pod IP'siyle aynı.
+4. **4 numaralı çerçeve** — Route `hello-httpd` Service'ine, `8080-tcp` portuna gidiyor: Route → Service → Pod zinciri tamam.
 
 **Doğrulama:** `EndpointSlice`'taki IP, uygulama Pod'unun IP'siyle aynı.
 
@@ -277,6 +367,16 @@ oc get route hello-httpd
 
 - `oc new-app BUILDER~GIT_URL`: `~` işareti "bu Git deposunu bu builder image ile derle" demektir. `httpd`, `openshift` projesindeki builder ImageStream'idir. `--name` bütün nesnelerin adını, `-l` bütün nesnelere eklenecek etiketi belirler. `oc new-app` `BuildConfig`, `ImageStream`, `Deployment` ve `Service` oluşturur, **Route oluşturmaz**.
 - `oc expose service/hello-httpd`: Service için TLS'siz bir Route oluşturur (M07). `-l` Route'a da aynı etiketi ekler.
+
+**Prova notu:** `oc new-app` çıktısının başında `warning: Cannot find git` görebilirsiniz: makinenizde `git` yoksa `oc` depoyu yerelde inceleyemez. Build cluster içinde yapıldığı için sorun değildir.
+
+![LAB-06-05 Adım 7: oc expose ile Route](images/LAB-06-05-adim-7-expose.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `hello-httpd-1 ... Complete`: Route'u oluşturmadan önce build bitmiş.
+2. **2 numaralı çerçeve** — `route.route.openshift.io/hello-httpd exposed`: Route oluşturuldu.
+3. **3 numaralı çerçeve** — Route adresi ve boş `TERMINATION`: TLS'siz Route; `curl http://...` ile erişilir.
 
 **Doğrulama:** `oc get route hello-httpd` bir adres gösteriyor; Adım 4'teki `curl` aynı sayfayı döndürüyor.
 
@@ -313,6 +413,8 @@ oc get route hello-httpd
 
 **Console'dan (önerilen, en eksiksiz yol):** Topology'de `hello-httpd` dairesine (veya etrafındaki uygulama grubuna) sağ tıklayın → **Delete application** (veya **Delete Deployment**) → onay penceresinde adı yazın. Uygulama grubunu silmek, Console'un oluşturduğu bağlı nesneleri birlikte siler (doğrulanmalı).
 
+<!-- KONSOL-GORUNTUSU: LAB-06-05 Temizlik — Topology'de uygulama grubuna sağ tık menüsünde Delete application ve onay penceresi (ad yazma kutusu) çerçevelenecek -->
+
 **`oc` ile:**
 
 ```bash
@@ -337,6 +439,17 @@ oc delete project lab06-catalog
 ```
 
 ENV-01'de Faz I'deki `/etc/hosts` satırını eklediyseniz silin.
+
+
+![LAB-06-05 Temizlik: CLI yolu](images/LAB-06-05-temizlik.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `lab06-catalog`: Doğru projedesiniz.
+2. **2 numaralı çerçeve** — `oc delete all -l app=hello-httpd`: BuildConfig, Build, ImageStream ve Route silindi (Service ve Deployment da).
+3. **3 numaralı çerçeve** — Pod ikinci komutla (`-l course-lab=lab-06-05`) silindi: CLI yolunda Pod `app=` etiketini taşımıyordu.
+4. **4 numaralı çerçeve** — `No resources found`: Etiketli nesne kalmadı; üstteki `grep` boş, Secret yok.
+5. **5 numaralı çerçeve** — `No resources found`: Proje silindi, `developer`'ın projesi kalmadı.
 
 **Temizliği doğrulama:** `oc get all -l app=hello-httpd` ve `oc get secret | grep hello-httpd` sonuç döndürmüyor. ENV-01'de `lab06-catalog` projesi yok.
 
@@ -365,12 +478,14 @@ ENV-01'de Faz I'deki `/etc/hosts` satırını eklediyseniz silin.
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 ve ENV-01, OpenShift Local 2.65.0 / OpenShift 5.0.0) |
-| Ürün sürümleri | `httpd` builder ImageStream (`openshift` projesi; etiketler doğrulanmalı), `https://github.com/sclorg/httpd-ex`, yedek: `ubi10/httpd-24:10.3` |
-| Kanıt | — (`evidence/LAB-06-05/` henüz yok) |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): kısmen. Komut satırı yolu geçti: Adım 0, Adım 7 (`oc new-app` + `oc expose`, Adım 1–2'nin yerine), Adım 3–6 ve temizlik. Console yolu (Adım 1–2 katalog formu, Topology, **Delete application**) tarayıcı gerektirdiği için prova edilmedi; yerleri `KONSOL-GORUNTUSU` notlarıyla işaretli |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `developer` |
+| Ürün sürümleri | `openshift/httpd` ImageStream (`2.4-el8`, `2.4-ubi10`, `2.4-ubi8`, `2.4-ubi9` ve bir etiket daha; `oc new-app` `2.4-ubi10`'u seçti), `https://github.com/sclorg/httpd-ex` (commit `658aff0`), yedek: `ubi10/httpd-24:10.3` |
+| Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-06-05-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
 | Statik kontrol | Menü yolu (**Ecosystem → Software Catalog**) ve Quick create seçenekleri `openshift/console` kaynak kodundan; `oc new-app -l` bayrağı `openshift/oc` kaynak kodundan; Samples Operator durumu 5.0 sürüm notlarından; OpenShift Local yetenekleri `crc-org/snc` `install-config.yaml`'dan doğrulandı |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: Sandbox ve OpenShift Local kataloğunda `Httpd` örneğinin adı ve formu; Route'un varsayılan oluşturulması ve TLS durumu; Console'un eklediği etiketler; webhook Secret'larının etiketi; **Delete application**'ın sildiği nesneler; `deployment=` Pod etiketi; Route adının VM'de çözülmesi; build süresi; `httpd` ImageStream etiketleri |
+| Provada kapanan maddeler | `developer`'ın `openshift` projesindeki ImageStream'leri okuyabilmesi ve `httpd` etiketleri; Route adının VM'de `/etc/hosts` ile otomatik çözülmesi (`--resolve` gerekmedi); build süresi (~54 sn); `deployment=hello-httpd` Pod etiketi (CLI yolu); `oc new-app`'in Route ve webhook Secret'ı oluşturmaması; örnek sayfanın başlığı (`Welcome to OpenShift`) |
+| Açık engeller | Doğrulanmalı (Console ve ENV-00): Katalogda `Httpd` örneğinin adı ve formu; formun Route'u varsayılan oluşturması ve TLS durumu; Console'un eklediği etiketler (`app.kubernetes.io/part-of`) ve Pod'larda `app=` etiketi; webhook Secret'larının oluşup oluşmadığı ve etiketi; **Delete application**'ın sildiği nesneler; Sandbox'ta build ve süresi |
 
 ## Kaynaklar
 

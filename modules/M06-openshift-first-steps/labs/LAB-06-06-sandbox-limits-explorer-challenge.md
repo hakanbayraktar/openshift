@@ -49,7 +49,7 @@ mkdir -p ~/m06/lab-06-06
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | ENV-00 — Developer Sandbox | DOCUMENTED | Birincil ortam. Ders notunda verilen kota ve rol değerleri Sandbox'ı işleten projenin şablonundan alınmıştır; canlı değerler farklı olabilir. Bu challenge'ın amacı tam da gerçek değerleri sizin bulmanızdır. |
-| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Görev 6'da `developer` ile, kendi açtığınız `lab06-limits` projesinde. Projede kota ve `LimitRange` yoktur. `kubeadmin` kullanılmaz. Adımlar GCP VM'de prova edilecek. |
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Görev 6'da `developer` ile, kendi açtığınız `lab06-limits` projesinde. Projede kota ve `LimitRange` yoktur. `kubeadmin` kullanılmaz. Görev 6 (ve Görev 3a'daki okuma komutları) VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0). |
 | ENV-01 — OpenShift Local, kendi bilgisayarınız | DOCUMENTED | Görev 6 aynen geçerlidir. |
 
 ## Senaryo
@@ -87,6 +87,7 @@ Aşağıdaki tabloyu `~/m06/lab-06-06/report.md` dosyasına kopyalayın. Her sat
 oc auth can-i FİİL KAYNAK
 oc auth can-i FİİL KAYNAK -n PROJE
 oc auth can-i FİİL KAYNAK --subresource=ALT_KAYNAK
+oc auth can-i FİİL KAYNAK --all-namespaces
 oc auth can-i --list
 ```
 
@@ -96,9 +97,12 @@ oc auth can-i --list
 - `KAYNAK`: Çoğul kaynak adı (`deployments`, `nodes`, `namespaces`, `projectrequests`, `resourcequotas`, `rolebindings`, `imagestreams`, `pods`, `clusterroles`). Adın doğru yazılışını `oc api-resources` gösterir.
 - `-n PROJE`: Başka bir projeyi sorar. Cluster kapsamlı kaynaklarda (node, namespace, ClusterRole) `-n` anlamsızdır.
 - `--subresource=`: Bir kaynağın alt kaynağı; ör. Pod'un `exec` veya `log` alt kaynağı.
+- `--all-namespaces`: Soruyu belirli bir proje için değil, bütün cluster için sorar.
 - `--list`: Etkin projede yapabildiğiniz her şeyi listeler. Uzun bir çıktıdır; tabloyu doldurmak için tek tek sormanız beklenir, `--list`'i karşılaştırma için kullanın.
 
 > **İpucu:** `oc auth can-i` yalnızca soru sorar; hiçbir şey oluşturmaz, silmez. Yanlış yazılmış bir kaynak adı için de yanıt verebilir ve bir uyarı ekleyebilir; uyarıyı okuyun.
+
+> **İpucu — Cluster kapsamlı kaynaklar:** `Warning: resource '...' is not namespace scoped` uyarısı, sorduğunuz kaynağın cluster kapsamlı olduğunu söyler. Bu durumda `can-i`'nin yanıtı, sorunun hangi projeyle sorulduğuna bağlı olarak yanıltıcı olabilir. Cluster kapsamlı bir kaynak için verdiğiniz `yes`/`no` yanıtını `--all-namespaces` ile ve işlemi gerçekten deneyerek (yalnızca okuma işlemleri; Görev 3) karşılaştırın. Fark görürseniz raporunuza yazın.
 
 ### Görev 2 — Kota ve varsayılan limit tablosu
 
@@ -282,11 +286,13 @@ Rapor dosyanız sır içermiyorsa saklayın; mini projede ve M06'nın quiz'inde 
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 ve ENV-01 `developer`, OpenShift Local 2.65.0 / OpenShift 5.0.0) |
-| Kanıt | — (`evidence/LAB-06-06/` henüz yok) |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): kısmen. Görev 6 (ENV-01 `developer`, `lab06-limits`), Görev 3a'nın okuma komutları ve temizlik geçti; sonuçlar ve görüntüler eğitmen klasöründedir (`instructor/challenge-solutions.md`). Görev 1–5'in birincil ortamı olan ENV-00 (Sandbox) prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `developer` |
+| Kanıt | `instructor/challenge-solutions.md` bölüm 7 ve `instructor/images/LAB-06-06-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
 | Statik kontrol | Beklenen değerler `codeready-toolchain/host-operator` `base1ns` şablonundan (`ns_dev.yaml`, `cluster.yaml`, `spacerole_admin.yaml`) ve `openshift-docs` varsayılan rol tanımlarından (`rbac-overview.adoc`) çıkarıldı |
-| Açık engeller | Bütün beklenen sonuçlar şablona dayanır, canlı Sandbox'ta doğrulanmalı: `can-i create projectrequests`; `openshift` projesindeki ImageStream okuma izni; `appliedclusterresourcequotas` okuma izni; `LoadBalancer` reddinin mesaj metni; `--subresource=exec` sorgusunun sonucu |
+| Provada kapanan maddeler | ENV-01 `developer` için on `can-i` sorusunun yanıtı; `--subresource=exec` sorgusunun çalışması; cluster kapsamlı kaynaklarda `can-i`'nin proje bağlamında yanıltıcı `yes` verebilmesi (İpucu kutusu eklendi) |
+| Açık engeller | Canlı Sandbox'ta doğrulanmalı: `can-i create projectrequests`; `openshift` projesindeki ImageStream okuma izni; `appliedclusterresourcequotas` okuma izni; `LoadBalancer` reddinin mesaj metni; Sandbox'ta `oc get clusterroles`'ün sonucu |
 
 ## Kaynaklar
 

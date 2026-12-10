@@ -32,6 +32,17 @@ crc config view
 - `crc status` içindeki `RAM Usage` satırı (ör. `9.8GB of 24.5GB`) CRC VM'inin o anda kullandığı belleği toplam ayrılan bellekle birlikte gösterir.
 - `crc config view`: Varsayılandan değiştirilmiş bütün OpenShift Local ayarlarını (`memory`, `cpus`, `disk-size`, `enable-cluster-monitoring` vb.) listeler.
 
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
+
+```text
+RAM Usage:       10.27GB of 25.19GB
+memory : 24576
+cpus : 6
+enable-cluster-monitoring : true
+```
+
+Kursun VM'inde CRC VM'ine 24576 MiB (24 GiB) ayrılmış; uygulama dağıtılmamışken izleme açık bir cluster yaklaşık 10,3 GB kullanıyor (ayrılan belleğin ~%40'ı).
+
 **Beklenen yorum:** OpenShift kontrol düzlemi ve temel Operator'lar, siz hiç uygulama dağıtmasanız bile VM belleğinin önemli bir bölümünü (yaklaşık 8–11 GB, sürüme göre değişir) kullanır. Ayrılan belleğin geri kalanı sizin lab Pod'larınız ve build'leriniz için boşta durur.
 
 ### 1.2 Challenge 2 — `oc get clusteroperators` ve kapalı bileşenler
@@ -50,6 +61,8 @@ oc whoami
 - `authentication`, `console`, `dns`, `ingress`, `kube-apiserver` gibi temel Operator'lar `AVAILABLE=True`, `PROGRESSING=False`, `DEGRADED=False` olmalıdır.
 - Gözlem bitince mutlaka `crc-developer` bağlamına dönülür ve `oc whoami` ile `developer` doğrulanır.
 
+**Prova gözlemi (OpenShift Local 5.0.0, crc-host, 2026-12-10):** Kursun VM'inde izleme açıldığı için (`enable-cluster-monitoring: true`) `monitoring` dahil 25 Operator'ın hepsi `True False False` idi; listede eksik ya da bozuk Operator yoktu. Öğrencinin kendi kurulumunda izleme kapalıysa yanıtı farklı olur; izleme kapalı kurulum bu provada denenmedi. Tam liste: `labs/images/LAB-06-07-adim-5b.png`.
+
 ### 1.3 Challenge 3 — `developer` bağlamında `oc get clusterversion`
 
 ```bash
@@ -58,7 +71,7 @@ oc get clusterversion
 oc version
 ```
 
-**Örnek çıktı (ikinci komut):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10); ikinci komut):**
 
 ```text
 Error from server (Forbidden): clusterversions.config.openshift.io is forbidden: User "developer" cannot list resource "clusterversions" in API group "config.openshift.io" at the cluster scope
@@ -66,7 +79,7 @@ Error from server (Forbidden): clusterversions.config.openshift.io is forbidden:
 
 **Beklenen yanıt:** `ClusterVersion` cluster kapsamlı bir yapılandırma kaynağıdır; normal kullanıcı (`developer`) bunu okuyamaz (`Forbidden`). Aynı sürüm bilgisini normal kullanıcı şu iki yoldan öğrenebilir:
 
-1. Terminalde `oc version` (`Server Version` ve `Kubernetes Version` satırları; bazı sıkı cluster'larda sunucu sürümü kapalı olabilir).
+1. Terminalde `oc version`: OpenShift Local 5.0.0 provasında `developer` için **`Server Version` satırı çıkmadı** (aynı `ClusterVersion` yetkisine dayanır); yalnızca `Kubernetes Version: v1.36.5` görünür. Bu, OpenShift sürümünü değil Kubernetes sürümünü verir.
 2. Web Console'da üst çubukta **?** → **About**.
 
 ---
@@ -191,6 +204,19 @@ oc get rolebindings -n lab06-a
 
 *(ENV-00 Sandbox'ta bir sınıf arkadaşıyla deniyorsanız `kubeadmin` yerine arkadaşınızın Sandbox kullanıcı adını, `-n lab06-a` yerine kendi `<KULLANICI>-dev` proje adınızı yazın. Arkadaşınız kendi terminalinde `oc get pods -n <SIZIN_PROJENIZ>` çalıştırarak erişimi kanıtlar; ardından `remove-role-from-user` ile yetkiyi kaldırın.)*
 
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10); `lab06-a`):**
+
+```text
+clusterrole.rbac.authorization.k8s.io/view added: "kubeadmin"
+NAME                    ROLE                               AGE
+admin                   ClusterRole/admin                  8s
+system:deployers        ClusterRole/system:deployer        8s
+system:image-builders   ClusterRole/system:image-builder   8s
+system:image-pullers    ClusterRole/system:image-puller    8s
+view                    ClusterRole/view                   0s
+clusterrole.rbac.authorization.k8s.io/view removed: "kubeadmin"
+```
+
 **Beklenen yanıt:**
 
 - Seçilen rol **`view`** olmalıdır; çünkü görev yalnızca okuma yetkisi istiyor (**en az yetki ilkesi**). `edit` verilseydi kullanıcı projedeki Deployment, Service ve Secret'ları değiştirebilir veya silebilirdi.
@@ -202,10 +228,10 @@ oc get rolebindings -n lab06-a
 oc new-project Lab06_Test
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-Error from server (Invalid): projectrequests.project.openshift.io "Lab06_Test" is invalid: metadata.name: Invalid value: "Lab06_Test": a lowercase RFC 1123 label must consist of lower case alphanumeric characters or '-', and must start and end with an alphanumeric character
+The ProjectRequest "Lab06_Test" is invalid: metadata.name: Invalid value: "Lab06_Test": a lowercase RFC 1123 label must consist of lower case alphanumeric characters or '-', and must start and end with an alphanumeric character (e.g. 'my-name',  or '123-abc', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?')
 ```
 
 **Beklenen yanıt:**
@@ -236,8 +262,8 @@ oc delete project lab06-test
 | S2 | Hangi image'lar? | `web` → `registry.k8s.io/e2e-test-images/agnhost:2.68.0`; `helper` → `registry.access.redhat.com/ubi10/ubi-minimal:10.3`. | `oc get deployment inspect-web -o jsonpath='{range .spec.template.spec.containers[*]}{.name}{" => "}{.image}{"\n"}{end}'` |
 | S3 | Kaç kopya istendi / hazır? | 2 istendi (`spec.replicas`), 2 hazır (`status.readyReplicas`, `READY 2/2`). | `oc get deployment inspect-web` |
 | S4 | Service hangi Pod IP'lerine gidiyor? | `app=inspect-web` selector'ı yalnızca 2 `inspect-web` Pod'unu seçer; `EndpointSlice` içindeki iki IP, `oc get pods -l app=inspect-web` IP'leriyle birebir eşleşir. `crashy` (`app=crashy`) dahil değildir. | `oc get endpointslices -l kubernetes.io/service-name=inspect-web` ve `oc get pods -l app=inspect-web -o 'custom-columns=AD:.metadata.name,IP:.status.podIP'` |
-| S5 | Son olay ne; `crashy` neden çöküyor? | Son olaylar `crashy` için `Warning BackOff` ("Back-off restarting failed container"); `oc describe pod crashy` çıktısında `State: Waiting (CrashLoopBackOff)`, `Last State: Terminated`, `Reason: Error`, `Exit Code: 1`. | `oc get events --sort-by=.lastTimestamp \| tail -n 8` ve `oc describe pod crashy` |
-| S6 | `web` hangi UID ile çalışıyor; hangi SCC? | UID sıfır değildir (projenin `openshift.io/sa.scc.uid-range` aralığından rastgele/atanmış UID, `gid=0`); `id` çıktısı ile `runAsUser` aynıdır; uygulanan SCC `restricted-v2` beklenir. | `oc exec "$POD" -c web -- id` ve `oc get pod "$POD" -o jsonpath='{.metadata.annotations.openshift\.io/scc}{"\n"}'` |
+| S5 | Son olay ne; `crashy` neden çöküyor? | Son olaylar `crashy` için `Warning BackOff` ("Back-off restarting failed container"); `oc describe pod crashy` çıktısında `Last State: Terminated`, `Reason: Error`, `Exit Code: 1` ve artan `Restart Count`. `State` baktığınız ana göre `Waiting (CrashLoopBackOff)` veya kısa süreliğine `Running` olabilir (provada `Running`, `Restart Count: 3`). | `oc get events --sort-by=.lastTimestamp \| tail -n 8` ve `oc describe pod crashy` |
+| S6 | `web` hangi UID ile çalışıyor; hangi SCC? | (Provada `uid=1000820000`, `restricted-v2`.) UID sıfır değildir (projenin `openshift.io/sa.scc.uid-range` aralığından rastgele/atanmış UID, `gid=0`); `id` çıktısı ile `runAsUser` aynıdır; uygulanan SCC `restricted-v2` beklenir. | `oc exec "$POD" -c web -- id` ve `oc get pod "$POD" -o jsonpath='{.metadata.annotations.openshift\.io/scc}{"\n"}'` |
 | S7 | `crashy` çökmeden önce ne yazdı? | `crashy: starting` ve `crashy: config file missing, exiting` (ardından `exit 1`). | `oc logs crashy --previous` |
 | S8 | `limits` ne demek; değer nereden geldi? | Container'ın tüketebileceği azami hesaplama kaynağı üst sınırıdır. Manifest'te `resources` yazılmadı: **ENV-00'da** projedeki `LimitRange` (`resource-limits`) varsayılan limit (1 CPU / 1000Mi) ve istek (10m / 64Mi) atadı. **ENV-01'de** projede `LimitRange` olmadığı için `limits` ve `requests` boştur. | `oc explain pod.spec.containers.resources.limits` ve `oc get limitrange` |
 
@@ -249,13 +275,13 @@ oc get pods -o 'custom-columns=AD:.metadata.name,NODE:.spec.nodeName,RESTARTS:.s
 
 **Açıklama:** `-o 'custom-columns=...'` ifadesi `zsh` kabuğunda `[0]` karakterlerinin dosya adı genişletmesine takılmaması için tek tırnak içinde yazılır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 AD                             NODE   RESTARTS   IMAGE
 crashy                         crc    3          registry.access.redhat.com/ubi10/ubi-minimal:10.3
-inspect-web-5c9f7d8b6d-8wq2l   crc    0          registry.k8s.io/e2e-test-images/agnhost:2.68.0
-inspect-web-5c9f7d8b6d-vm4nz   crc    0          registry.k8s.io/e2e-test-images/agnhost:2.68.0
+inspect-web-7b57f94d87-nmtqq   crc    0          registry.k8s.io/e2e-test-images/agnhost:2.68.0
+inspect-web-7b57f94d87-znbw9   crc    0          registry.k8s.io/e2e-test-images/agnhost:2.68.0
 ```
 
 ### 5.3 Challenge 2 — 3 kopyaya çıkarma ve `EndpointSlice` izleme
@@ -290,6 +316,25 @@ oc scale deployment/inspect-web --replicas=2
 | `status` (`podIP`, `phase`, `conditions`, `containerStatuses`) | `kubelet` | Pod'un node üzerindeki gerçek çalışma durumunu raporlar |
 
 *(Dört tanesini doğru kaynakla eşleştirmek tam çözüm için yeterlidir.)*
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10); `oc get pod "$POD" -o yaml | grep -nE "runAsUser|seccompProfile|nodeName|ownerReferences|openshift.io/scc|capabilities|allowPrivilegeEscalation|runAsNonRoot"`):**
+
+```text
+17:    openshift.io/scc: restricted-v2
+29:  ownerReferences:
+52:      allowPrivilegeEscalation: false
+53:      capabilities:
+56:      runAsNonRoot: true
+57:      runAsUser: 1000820000
+73:      allowPrivilegeEscalation: false
+74:      capabilities:
+77:      runAsNonRoot: true
+78:      runAsUser: 1000820000
+89:  nodeName: crc
+98:    seccompProfile:
+```
+
+ENV-01'de `resources` alanı boş kaldı (`LimitRange` yok); `allowPrivilegeEscalation`, `capabilities`, `runAsNonRoot` ve `seccompProfile` da SCC (`restricted-v2`) tarafından eklendi.
 
 ---
 
@@ -403,7 +448,7 @@ oc describe appliedclusterresourcequota
 
 - `oc get nodes` → `Forbidden` (`cannot list resource "nodes" in API group "" at the cluster scope`)
 - `oc get pods -n openshift-console` → `Forbidden` (`cannot list resource "pods" in API group "" in the namespace "openshift-console"`)
-- `oc get clusterroles` → `Forbidden` (`cannot list resource "clusterroles" in API group "rbac.authorization.k8s.io" at the cluster scope`)
+- `oc get clusterroles` → Sandbox'ta `Forbidden` beklenir (`cannot list resource "clusterroles" in API group "rbac.authorization.k8s.io" at the cluster scope`; Sandbox'ta doğrulanmadı). **ENV-01'de çalışır:** OpenShift Local 5.0.0 provasında `developer` 261 ClusterRole'ü listeleyebildi (`oc auth can-i list clusterroles --all-namespaces` → `yes`). Okumak, oluşturmak demek değildir: `can-i create clusterroles` → `no`.
 - `oc get resourcequota compute-deploy -o yaml` → **Çalışır** (kota adını kendi projenizdeki adla doğrulayın). Okuyabilmek (`get`/`list`), silebilmek (`delete`) veya değiştirebilmek (`update`/`patch`) anlamına gelmez; Görev 1 #5 bunu `no` ile kanıtlar.
 
 **3b. Örnek ayrıştırma (`oc get nodes`):**
@@ -450,13 +495,40 @@ oc create service loadbalancer lb-test --tcp=80:8080
 | 1 | `create deployments` | `yes` | `yes` | Hayır |
 | 2 | `list nodes` | `no` | `no` | Hayır (ikisi de cluster-admin değil) |
 | 3 | `create projectrequests` | `no` *(beklenen)* | **`yes`** | **Evet** — ENV-01'de `self-provisioner` varsayılan olarak açık |
-| 4 | `list namespaces` | `no` | `no` | Hayır |
+| 4 | `list namespaces` | `no` *(beklenen; doğrulanmalı)* | **`yes`** (yanıltıcı; aşağıdaki not) | Tuzak sorusu |
 | 5 | `delete resourcequotas` | `no` | `no` | Hayır (`admin` rolü de kotayı değiştiremez) |
 | 6 | `create rolebindings` | `yes` (`rbac-edit`) | `yes` (`admin`) | Sonuç aynı, neden farklı (Sandbox'ta `rbac-edit`, ENV-01'de proje `admin`'i) |
 | 7 | `get imagestreams -n openshift` | `yes` | `yes` | Hayır |
 | 8 | `list pods -n openshift-console` | `no` | `no` | Hayır |
 | 9 | `create clusterroles` | `no` | `no` | Hayır |
 | 10 | `create pods --subresource=exec` | `yes` | `yes` | Hayır |
+
+**ENV-01 sütunu gerçek sonuçtur (OpenShift Local 5.0.0, crc-host, 2026-12-10; `developer`, `lab06-limits` projesi).** 4 numaralı soru dışında bütün yanıtlar tablodaki beklenenle aynı çıktı. Görev 2 komutlarının hepsi `No resources found in lab06-limits namespace.` döndü (`ResourceQuota`, `LimitRange`, `AppliedClusterResourceQuota` yok).
+
+![LAB-06-06 Görev 6: ENV-01 developer, on can-i sorusu](images/LAB-06-06-gorev-6-cani.png)
+
+**Görüntüde neye bakmalısınız?** Çerçeve numaraları Görev 1'deki soru numaralarıyla aynıdır (1 → `create deployments` … 10 → `create pods --subresource=exec`). Dikkat çekilecek çerçeve **4**'tür: `list namespaces` için `yes`.
+
+**4 numaralı sorunun tuzağı (öğrenciye sorun):** `developer`, `admin`'i olduğu projede `oc auth can-i list namespaces` sorunca `yes` alır; ama `oc get namespaces` `Forbidden` döner. Neden: `can-i` soruyu etkin projeyle birlikte gönderir; `admin` (ve `view`/`edit`) ClusterRole'ü `namespaces` için `get/list/watch` içerir ve proje içindeki rol bağlaması bu soruya `yes` dedirtir. Gerçek `oc get namespaces` isteği ise cluster kapsamlıdır ve orada böyle bir bağlama yoktur. Doğru soru `oc auth can-i list namespaces --all-namespaces` → `no`. `Warning: resource 'namespaces' is not namespace scoped` satırı tam olarak bu uyarıdır. Projesi olmayan bağlamda aynı soru `no` döndü. Sandbox'ta `edit` rolüyle aynı `yes` çıkabilir; model tablodaki ENV-00 `no` beklentisi canlı Sandbox'ta doğrulanmalıdır.
+
+![LAB-06-06: can-i tuzağı, cluster kapsamlı kaynaklar](images/LAB-06-06-can-i-tuzagi.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Proje bağlamında `can-i list namespaces` → `yes`.
+2. **2 numaralı çerçeve** — Aynı soru `--all-namespaces` ile → `no`.
+3. **3 numaralı çerçeve** — Gerçek istek `Forbidden`: doğru yanıt 2 numaralı çerçevedeki.
+4. **4 numaralı çerçeve** — `list clusterroles --all-namespaces` → `yes`: ENV-01'de ClusterRole'ler gerçekten okunabilir (alttaki `261`).
+5. **5 numaralı çerçeve** — Proje silindikten sonra (bağlamda proje yok) `can-i list namespaces` → `no`.
+
+![LAB-06-06 Görev 3a ve Görev 2: ENV-01 developer](images/LAB-06-06-gorev-3-ve-2.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `oc get nodes` → `Forbidden` (cluster kapsamı).
+2. **2 numaralı çerçeve** — `oc get pods -n openshift-console` → `Forbidden` (`in the namespace "openshift-console"`: proje kapsamı).
+3. **3 numaralı çerçeve** — `oc get clusterroles` ENV-01'de çalışıyor (liste kısaltıldı).
+4. **4 numaralı çerçeve** — `openshift` projesindeki ImageStream'ler okunabiliyor (soru 7'nin kanıtı). Altında Görev 2'nin bütün komutları `No resources found` döndü.
 
 **Üç sorunun yanıtı:**
 
@@ -475,6 +547,14 @@ oc create service loadbalancer lb-test --tcp=80:8080
 
 ```bash
 oc auth can-i --list | grep -i rolebindings
+```
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10); ENV-01 `developer`, `lab06-limits`):**
+
+```text
+rolebindings                                                         []                                          []                [create delete deletecollection get list patch update watch]
+rolebindings.authorization.openshift.io                              []                                          []                [create delete deletecollection get list patch update watch]
+rolebindings.rbac.authorization.k8s.io                               []                                          []                [create delete deletecollection get list patch update watch]
 ```
 
 **Beklenen yanıt:** `rolebindings.rbac.authorization.k8s.io` satırında `get`, `list`, `watch`, `create`, `update`, `patch`, `delete` fiilleri görünür. ENV-00 Sandbox'ta bu yetki `edit` rolünden değil, Sandbox'ın ayrıca bağladığı **`rbac-edit`** rol bağlamasından (`<KULLANICI>-rbac-edit`) gelir; ENV-01'de ise proje oluştururken atanan **`admin`** rol bağlamasından gelir.

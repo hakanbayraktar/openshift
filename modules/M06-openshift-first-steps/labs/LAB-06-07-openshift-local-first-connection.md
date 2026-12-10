@@ -42,7 +42,7 @@ Bu lab sonunda:
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | ENV-00 — Developer Sandbox | NOT_APPLICABLE | Bu lab yalnızca OpenShift Local içindir. Sandbox kullanan öğrenci doğrudan LAB-06-01'e geçer. |
-| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Komutlar VM'in terminalinde çalışır; Console Mac'ten SOCKS tüneliyle açılır. Adımlar GCP VM'de prova edilecek; çıktılar örnektir. |
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Komutlar VM'in terminalinde çalışır; Console Mac'ten SOCKS tüneliyle açılır. Adım 2–5 VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0); çıktılar gerçek. Adım 1, 6 ve 7 provada çalıştırılmadı (VM ve cluster zaten açıktı; Console tarayıcı ister). |
 | ENV-01 — OpenShift Local, kendi bilgisayarınız | DOCUMENTED | Adım 1 (GCP VM'i başlatma) ve Adım 7'nin GCP kısmı atlanır; Console doğrudan tarayıcınızda açılır. macOS/Windows'ta `crc oc-env` çıktısı farklı kabuk sözdizimi kullanır (`crc oc-env` ne yazdırıyorsa onu uygulayın). |
 
 ## Senaryo
@@ -82,7 +82,7 @@ gcloud compute instances describe "$VM_NAME" --zone="$ZONE" --format="value(stat
 - `gcloud compute instances start`: Durdurulmuş VM'i başlatır.
 - `describe ... --format="value(status)"`: VM'in durumunu tek kelimeyle yazar.
 
-**Örnek çıktı (son satır):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; son komut, VM zaten çalışırken):**
 
 ```text
 RUNNING
@@ -110,16 +110,26 @@ crc status
 
 > **Uyarı — Sır:** `crc start` çıktısının sonunda `kubeadmin` parolası görünebilir. Ekran paylaşıyorsanız bu sırada paylaşımı durdurun; çıktıyı bir dosyaya kaydetmeyin.
 
-**Örnek çıktı (`crc status`):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; `crc version` ve `crc status`, cluster zaten çalışırken):**
 
 ```text
+CRC version: 2.65.0+e202c0
+OpenShift version: 5.0.0
+MicroShift version: 5.0.0
 CRC VM:          Running
 OpenShift:       Running (v5.0.0)
-RAM Usage:       9.8GB of 24.5GB
-Disk Usage:      21.4GB of 85.3GB (Inside the CRC VM)
-Cache Usage:     27.2GB
-Cache Directory: /home/<KULLANICI>/.crc/cache
+RAM Usage:       10.27GB of 25.19GB
+Disk Usage:      25.94GB of 85.29GB (Inside the CRC VM)
+Cache Usage:     25.84GB
+Cache Directory: /home/kullaniciadi/.crc/cache
 ```
+
+![LAB-06-07 Adım 2: crc version ve crc status çıktısı](images/LAB-06-07-adim-2.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `OpenShift version: 5.0.0`: Bu OpenShift Local sürümünün (2.65.0) içinde gelen OpenShift sürümü. `field-notes.md`'ye yazacağınız sürüm budur. (`MicroShift version` satırı başka bir kurulum türü içindir; bu kursta kullanılmaz.)
+2. **2 numaralı çerçeve** — `CRC VM: Running` ve `OpenShift: Running (v5.0.0)`: Hem CRC sanal makinesi hem içindeki OpenShift ayakta. Labın devamı için iki satırın da `Running` olması gerekir. Alttaki `RAM Usage` satırı, siz hiçbir uygulama dağıtmadan OpenShift'in yaklaşık 10 GB bellek kullandığını gösterir.
 
 **Doğrulama:** İki satırda da `Running` var. `OpenShift: Starting` görüyorsanız bir dakika bekleyip tekrar çalıştırın.
 
@@ -138,17 +148,17 @@ oc whoami --show-console
 
 - `eval $(crc oc-env)`: OpenShift Local'ın, çalışan cluster sürümüyle eşleşen `oc` programını bu terminalin `PATH`'ine ekler. `crc oc-env` yalnızca bir `export PATH=...` satırı yazdırır; `eval` onu çalıştırır. Her yeni SSH oturumunda tekrarlayın (veya kılavuz G.1'deki gibi `~/.bashrc`'ye ekleyin).
 - `oc version --client`: Kullanacağınız `oc`'un sürümünü yazar; cluster sürümüyle aynı olmalıdır.
-- `oc login -u developer URL`: `developer` kullanıcısıyla API sunucusuna girer. Parola sorulunca `developer` yazın (ekranda görünmez). Parolayı `-p` ile komut satırına yazmayın; komut geçmişine kaydolur.
+- `oc login -u developer URL`: `developer` kullanıcısıyla API sunucusuna girer. `crc start`, kubeconfig'inize `developer` için geçerli bir token'ı zaten yazmıştır; bu yüzden `oc login` çoğu zaman parola **sormaz** ve `using existing credentials` (mevcut kimlik bilgileri kullanılıyor) yazar. Parola sorulursa (ör. token'ın süresi dolduysa veya `oc logout` yaptıysanız) `developer` yazın (ekranda görünmez). Parolayı `-p` ile komut satırına yazmayın; komut geçmişine kaydolur.
 - `oc whoami`, `--show-server`, `--show-console`: Kullanıcı, API adresi ve Console adresi.
 
-İlk girişte sertifika sorusu gelirse lab ortamı olduğu için `y` yazın (ders notu 5.3.4).
+Sertifika sorusu (`Use insecure connections? (y/n)`) yalnızca kubeconfig'te cluster'ın sertifika bilgisi yoksa gelir (ör. boş bir kubeconfig veya Mac'ten ilk giriş; LAB-06-02 Adım B2). `crc start`'ın yazdığı kubeconfig'te bu bilgi olduğu için VM'de bu soru gelmez. Gelirse lab ortamı olduğu için `y` yazın (ders notu 5.3.4).
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 Client Version: 5.0.0
-Kustomize Version: v5.6.0
-Login successful.
+Kustomize Version: v5.8.1
+Logged into "https://api.crc.testing:6443" as "developer" using existing credentials.
 
 You don't have any projects. You can try to create a new project, by running
 
@@ -158,6 +168,16 @@ developer
 https://api.crc.testing:6443
 https://console-openshift-console.apps-crc.testing
 ```
+
+![LAB-06-07 Adım 3: oc sürümü ve developer girişi](images/LAB-06-07-adim-3.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `Client Version: 5.0.0`: `crc oc-env` ile gelen `oc`, cluster sürümüyle (Adım 2'deki `OpenShift version: 5.0.0`) aynı.
+2. **2 numaralı çerçeve** — `using existing credentials`: Parola sorulmadı; `crc start`'ın kubeconfig'e yazdığı `developer` token'ı kullanıldı. Hemen altındaki "You don't have any projects" satırı, `developer`'ın henüz hiç projesi olmadığını söyler (beklenen).
+3. **3 numaralı çerçeve** — `oc whoami` → `developer`: Günlük kullanıcıyla çalışıyorsunuz, `kubeadmin` ile değil.
+4. **4 numaralı çerçeve** — API sunucusu `https://api.crc.testing:6443`: `oc` komutlarınızın gittiği adres.
+5. **5 numaralı çerçeve** — Console adresi: Adım 6'da tarayıcıda açacağınız adres budur.
 
 **Doğrulama:** `oc whoami` çıktısı `developer`.
 
@@ -177,22 +197,35 @@ oc auth can-i create projectrequests
 - `oc get nodes`: `developer` için **reddedilmesi beklenir**: node'lar cluster kapsamlıdır.
 - `oc auth can-i list nodes`: Aynı soruyu, işlemi denemeden sorar: `no`.
 - `oc auth can-i create projectrequests`: `developer` proje açabilir mi? OpenShift'in varsayılan ayarında `yes` (`self-provisioner` rolü).
+- `can-i` sorularında `Warning: resource 'nodes' is not namespace scoped` gibi bir satır görürsünüz: `oc`, sorduğunuz kaynağın cluster kapsamlı olduğunu, yani proje adının bu soruda bir anlamı olmadığını hatırlatır. Hata değildir; yanıt alttaki `yes`/`no` satırıdır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-CURRENT   NAME                                CLUSTER                AUTHINFO                         NAMESPACE
-          crc-admin                           api-crc-testing:6443   kubeadmin/api-crc-testing:6443   default
-          crc-developer                       api-crc-testing:6443   developer/api-crc-testing:6443
-*         /api-crc-testing:6443/developer     api-crc-testing:6443   developer/api-crc-testing:6443
-          kind-m04                            kind-m04               kind-m04
+CURRENT   NAME                              CLUSTER                AUTHINFO                         NAMESPACE
+*         /api-crc-testing:6443/developer   api-crc-testing:6443   developer/api-crc-testing:6443   
+          crc-admin                         api-crc-testing:6443   kubeadmin/api-crc-testing:6443   default
+          crc-developer                     api-crc-testing:6443   developer/api-crc-testing:6443   
 /api-crc-testing:6443/developer
 Error from server (Forbidden): nodes is forbidden: User "developer" cannot list resource "nodes" in API group "" at the cluster scope
+Warning: resource 'nodes' is not namespace scoped
+
 no
+Warning: resource 'projectrequests' is not namespace scoped in group 'project.openshift.io'
+
 yes
 ```
 
-**Yorum:** Bağlam adları ve sırası örnektir (doğrulanmalı). `Forbidden` mesajının beş parçası (kim, fiil, kaynak, API grubu, kapsam) ders notunun 5.8.6 bölümünde açıklanır.
+![LAB-06-07 Adım 4: bağlamlar ve developer'ın yetki sınırı](images/LAB-06-07-adim-4.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Etkin bağlam (`*`) `/api-crc-testing:6443/developer`: Adım 3'teki `oc login` bu bağlamı ekledi ve etkin yaptı. Adı `PROJE/SUNUCU/KULLANICI` biçimindedir; proje kısmı boştur çünkü `developer`'ın projesi yok. Altındaki `crc-admin` ve `crc-developer` bağlamlarını `crc start` eklemiştir. Üç bağlamın `CLUSTER` sütunu aynıdır: hepsi aynı cluster'a bakar, yalnızca kullanıcı (`AUTHINFO`) farklıdır.
+2. **2 numaralı çerçeve** — `oc get nodes` reddedildi: `developer` cluster kapsamlı `nodes` kaynağını listeleyemez.
+3. **3 numaralı çerçeve** — `can-i list nodes` → `no`: Aynı bilgiyi denemeden öğrendiniz.
+4. **4 numaralı çerçeve** — `can-i create projectrequests` → `yes`: `developer` kendi projesini açabilir (`self-provisioner`).
+
+**Yorum:** Bağlamlar ada göre sıralanır. M04'ü bu VM'de yaptıysanız listede `kind-m04` de görünür (kursun prova VM'inde yoktu). `Forbidden` mesajının beş parçası (kim, fiil, kaynak, API grubu, kapsam) ders notunun 5.8.6 bölümünde açıklanır.
 
 **Doğrulama:** `oc get nodes` reddedildi; `can-i list nodes` → `no`.
 
@@ -213,34 +246,53 @@ oc whoami
 
 **Açıklama:**
 
-- `oc config use-context crc-admin`: `kubeadmin` bağlamına geçer. Bu bağlam yoksa (bağlam adları doğrulanmalı) `oc login -u kubeadmin https://api.crc.testing:6443` ile girin; parolayı VM'de `crc console --credentials` ile görün ve **sorulduğunda** yazın. Parolayı komut satırına yazmayın, ekranda paylaşmayın.
+- `oc config use-context crc-admin`: `kubeadmin` bağlamına geçer (OpenShift Local 5.0.0'da bu bağlam `crc start` ile gelir). Bu bağlam yoksa `oc login -u kubeadmin https://api.crc.testing:6443` ile girin; parolayı VM'de `crc console --credentials` ile görün ve **sorulduğunda** yazın. Parolayı komut satırına yazmayın, ekranda paylaşmayın.
 - `oc project`: `kubeadmin` bağlamının varsayılan projesi `default`'tur. Bu, yanlışlıkla `default` projesine bir şey oluşturmanın en kolay yoludur (ders notu 5.4.3).
 - `oc get nodes`: OpenShift Local'da tek node vardır; rolleri `control-plane,master,worker`, durumu `Ready` olmalıdır.
 - `oc get clusterversion`: OpenShift sürümü ve güncelleme durumu. `AVAILABLE True`, `PROGRESSING False` beklenir.
-- `oc get clusteroperators` (kısaca `oc get co`): OpenShift'i oluşturan platform Operator'larının durumu. Her biri için `AVAILABLE`, `PROGRESSING`, `DEGRADED` sütunları vardır. Sağlıklı bir cluster'da çoğu `True False False`'tur. OpenShift Local izlemeyi (monitoring) ve bazı bulut Operator'larını kapalı tuttuğu için bunlar farklı görünebilir veya listede bulunmayabilir.
-- `oc config use-context crc-developer` ve `oc whoami`: Günlük kullanıcıya döndüğünüzü doğrular.
+- `oc get clusteroperators` (kısaca `oc get co`): OpenShift'i oluşturan platform Operator'larının durumu. Her biri için `AVAILABLE`, `PROGRESSING`, `DEGRADED` sütunları vardır. Sağlıklı bir cluster'da hepsi `True False False`'tur. OpenShift Local izlemeyi (monitoring) varsayılan olarak kapalı tutar; kursun GCP VM'inde `crc config set enable-cluster-monitoring true` ile açıldığı için `monitoring` Operator'ı listede `True` görünür. İzleme kapalı bir kurulumda bu satırın nasıl göründüğü bu provada denenmedi.
+- `oc config use-context crc-developer` ve `oc whoami`: Günlük kullanıcıya döndüğünüzü doğrular. `crc-developer` bağlamında proje seçili değildir; sonraki lablarda ilk iş `oc new-project` veya `oc project AD` olur.
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; `oc get clusteroperators` kısaltılmış, tam liste görüntüde):**
 
 ```text
 Switched to context "crc-admin".
 kubeadmin
-Using project "default" on server "https://api.crc.testing:6443".
+Using project "default" from context named "crc-admin" on server "https://api.crc.testing:6443".
 NAME   STATUS   ROLES                         AGE   VERSION
-crc    Ready    control-plane,master,worker   12d   v1.36.5
+crc    Ready    control-plane,master,worker   39d   v1.36.5
 NAME      VERSION   AVAILABLE   PROGRESSING   SINCE   STATUS
-version   5.0.0     True        False         10m     Cluster version is 5.0.0
-NAME                       VERSION   AVAILABLE   PROGRESSING   DEGRADED   SINCE
-authentication             5.0.0     True        False         False      8m
-console                    5.0.0     True        False         False      9m
-dns                        5.0.0     True        False         False      10m
-ingress                    5.0.0     True        False         False      10m
-kube-apiserver             5.0.0     True        False         False      10m
-openshift-samples          5.0.0     True        False         False      9m
+version   5.0.0     True        False         38d     Cluster version is 5.0.0
+NAME                                       VERSION   AVAILABLE   PROGRESSING   DEGRADED   SINCE   MESSAGE
+authentication                             5.0.0     True        False         False      13m     
+config-operator                            5.0.0     True        False         False      39d     
+console                                    5.0.0     True        False         False      13m     
 ...
+service-ca                                 5.0.0     True        False         False      39d     
 Switched to context "crc-developer".
 developer
 ```
+
+![LAB-06-07 Adım 5 (1/2): kubeadmin ile node ve cluster sürümü](images/LAB-06-07-adim-5a.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `kubeadmin`: Artık cluster-admin yetkisiyle çalışıyorsunuz; yalnızca okuma komutları çalıştırın.
+2. **2 numaralı çerçeve** — `Using project "default" from context named "crc-admin"`: `kubeadmin` bağlamı `default` projesinde açılır. Burada bir şey oluşturursanız sistem projesine oluşturmuş olursunuz.
+3. **3 numaralı çerçeve** — Tek node `crc`, `Ready`, rolleri `control-plane,master,worker`: OpenShift Local'da bütün roller tek makinededir. `VERSION v1.36.5`, OpenShift 5.0.0'ın içindeki Kubernetes sürümüdür.
+4. **4 numaralı çerçeve** — `version 5.0.0 True False`: Cluster sürümü 5.0.0, kullanılabilir (`AVAILABLE True`) ve şu an bir güncelleme yapmıyor (`PROGRESSING False`).
+5. **5 numaralı çerçeve** — `developer`: `crc-developer` bağlamına döndünüz. Bu satırı görmeden adımı bitmiş saymayın.
+
+![LAB-06-07 Adım 5 (2/2): cluster Operator'larının durumu](images/LAB-06-07-adim-5b.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Sütun başlıkları ve ilk satır (`authentication`): Her Operator için `AVAILABLE` / `PROGRESSING` / `DEGRADED` okunur; sağlıklı durum `True False False`'tur. `MESSAGE` sütunu boşsa bildirilecek bir sorun yoktur.
+2. **2 numaralı çerçeve** — `console`: Web Console'u yöneten Operator. `True` değilse Adım 6'da Console açılmayabilir.
+3. **3 numaralı çerçeve** — `ingress` ve `kube-apiserver`: Route'ların ve API sunucusunun Operator'ları; ikisi de sağlıklı.
+4. **4 numaralı çerçeve** — `monitoring`: Kursun VM'inde izleme açık olduğu için listede ve `True`. `SINCE` sütunundaki kısa süreler (`6m12s`, `13m`) bu Operator'ların cluster açıldıktan sonra yeniden "kullanılabilir" duruma geçtiği zamanı gösterir; `39d` olanlar o zamandan beri hiç değişmemiştir.
+
+Prova VM'inde 25 Operator'ın hepsi `True False False` idi.
 
 **Doğrulama:** Node `Ready`; `clusterversion` `AVAILABLE True`; `authentication`, `console`, `ingress`, `kube-apiserver` `AVAILABLE True`; son satır `developer`.
 
@@ -255,6 +307,8 @@ developer
 5. Sayfanın en üstünde kırmızı bir bant görmelisiniz: OpenShift Local'ın yalnızca geliştirme ve test için olduğunu söyler.
 
 **Açıklama:** OpenShift Local'ın kimlik sağlayıcısı `developer` adlı tek bir htpasswd sağlayıcısıdır; `kubeadmin` kullanıcısı da bu sağlayıcıdadır (kaynak: `crc-org/snc` `oauth_cr.yaml`). Bu yüzden giriş sayfasında bir sağlayıcı seçimi görürseniz `developer`'ı seçin. Kılavuzun G.5 bölümünde geçen `kube:admin` seçeneğinin bu sürümde görünüp görünmediği **doğrulanmalı**.
+
+<!-- KONSOL-GORUNTUSU: LAB-06-07 Adım 6 — OpenShift Local giriş sayfası (kimlik sağlayıcı seçimi görünüyor mu: developer / kube:admin? çerçevele) ve girişten sonraki ilk Console sayfası (üstteki kırmızı geliştirme/test bandı ve sağ üstte kullanıcı adı developer çerçevelenecek) -->
 
 **Doğrulama:** Console açıldı; sağ üstte kullanıcı adı `developer`; üstte geliştirme/test bandı görünüyor.
 
@@ -285,7 +339,7 @@ Mac'te: tünel penceresinde `Ctrl+C`; Firefox'ta proxy ayarını **No proxy** ko
 - `gcloud compute instances stop`: GCP VM'ini durdurur. Disk ve veriler korunur; yalnızca disk ücreti devam eder.
 - Betikle: `./05-stop-vm.sh --yes` önce SSH ile `crc stop` çalıştırır, sonra VM'i durdurur (kılavuz H.2).
 
-**Örnek çıktı (son satır):**
+**Örnek çıktı (son satır; provada VM durdurulmadı):**
 
 ```text
 TERMINATED
@@ -356,11 +410,13 @@ Bu lab OpenShift'te kalıcı nesne oluşturmaz. Temizlik, oturumun doğru kapat�
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (henüz çalıştırılmadı; hedef: ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0; isteğe bağlı 2.64.0 / 4.22.14) |
-| Kanıt | — (`evidence/LAB-06-07/` henüz yok) |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): kısmen. Adım 2–5 geçti (gerçek çıktılar ve görüntüler metinde). Adım 1'de yalnızca durum sorgusu çalıştırıldı (VM zaten açıktı), `crc start` çalıştırılmadı (cluster zaten çalışıyordu), Adım 6 (Console, tarayıcı) ve Adım 7 (`crc stop`, VM durdurma) provada yapılmadı |
+| Ortam | ENV-01, GCP `n2-standard-8`, RHEL 10.3, OpenShift Local 2.65.0 / OpenShift 5.0.0, `oc` 5.0.0, `crc config`: 24576 MiB bellek, 6 CPU, `enable-cluster-monitoring: true` |
+| Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-06-07-adim-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
 | Statik kontrol | Komutlar ENV-01 kılavuzu Faz F–H ile karşılaştırıldı; `oc whoami --show-console` bayrağı `openshift/oc` kaynak kodunda (`release-4.22`, `release-5.0`) doğrulandı |
-| Açık engeller | Pull secret bekleniyor (ENV-01 Faz F–H henüz gerçek koşuda uygulanmadı). Doğrulanmalı: bağlam adları (`crc-admin`, `crc-developer`, giriş sonrası eklenen bağlamın adı); `oc get co` listesinde OpenShift Local'da görünen/görünmeyen Operator'lar; giriş sayfasındaki sağlayıcı seçimi (`developer` / `kube:admin`); `crc start` süresi |
+| Provada kapanan maddeler | Bağlam adları (`crc-admin`, `crc-developer`, giriş sonrası `/api-crc-testing:6443/developer`); `oc login -u developer`'ın `crc start` sonrası parola sormadan `using existing credentials` ile girmesi; `oc get co` listesi (25 Operator, izleme açık kurulumda hepsi `True False False`); `can-i` cluster kapsamlı sorularda `Warning: ... is not namespace scoped` satırı |
+| Açık engeller | Doğrulanmalı: Console giriş sayfasındaki sağlayıcı seçimi (`developer` / `kube:admin`); `crc start` süresi; izleme kapalı kurulumda `oc get co` görünümü; 4.22.14 ile tekrar |
 
 ## Kaynaklar
 

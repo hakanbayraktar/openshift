@@ -39,14 +39,14 @@ oc whoami --show-server
 oc project
 ```
 
-**Açıklama:** Kim olduğunuzu, hangi cluster'da ve hangi projede olduğunuzu doğrular. ENV-01'de `oc whoami` çıktısı `developer` olmalıdır (`kubeadmin` değil). `developer`'ın hiç projesi yoksa `oc project` bir hata veya "no project" mesajı verir; bu Yol B'de beklenir.
+**Açıklama:** Kim olduğunuzu, hangi cluster'da ve hangi projede olduğunuzu doğrular. ENV-01'de `oc whoami` çıktısı `developer` olmalıdır (`kubeadmin` değil). `developer`'ın hiç projesi yoksa `oc project` şu mesajı verir; bu Yol B'de beklenir: `No project has been set. Pass a project name to make that the default.` (OpenShift Local 5.0.0 provası).
 
 ## Uyumlu Ortamlar
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | ENV-00 — Developer Sandbox | DOCUMENTED | Tek proje (`<kullanıcı-adınız>-dev`). Yeni proje oluşturmanın reddedilmesi beklenir; gerçek sonuç ve hata metni doğrulanmalı. Projeyi silmeye çalışmayın. |
-| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Tam akış. `lab06-a` ve `lab06-b` projeleri oluşturulup labın sonunda silinir. Adımlar GCP VM'de prova edilecek. |
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Tam akış. `lab06-a` ve `lab06-b` projeleri oluşturulup labın sonunda silinir. Yol B VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0). |
 | ENV-01 — OpenShift Local, kendi bilgisayarınız | DOCUMENTED | Aynı. |
 
 ## Senaryo
@@ -141,6 +141,8 @@ oc auth can-i list projects
 - `oc get projects`: Yalnızca erişiminiz olan projeleri döndürür. Bu yüzden Sandbox gibi binlerce kullanıcılı bir cluster'da bile size yalnızca kendi projeniz görünür.
 - `oc get namespaces`: Cluster'daki **bütün** namespace'leri listelemeyi ister; bu cluster kapsamlı bir yetkidir ve normal kullanıcıda yoktur. `Forbidden` beklenir.
 - `oc auth can-i ...`: Aynı soruları işlemi denemeden sorar.
+
+> **Uyarı — `can-i` ve cluster kapsamlı kaynaklar:** OpenShift Local 5.0.0 provasında `developer`, `admin`'i olduğu bir projede `oc auth can-i list namespaces` sorduğunda yanıt `yes` oldu (önünde `Warning: resource 'namespaces' is not namespace scoped` satırıyla), ama `oc get namespaces` `Forbidden` döndü. Soru projeyle birlikte sorulduğu için proje içindeki rol bağlaması yanıtı etkiler; gerçek listeleme ise cluster kapsamlıdır. Cluster kapsamlı sorularda `oc auth can-i list namespaces --all-namespaces` kullanın (provada `no`). Sandbox'ta `edit` rolüyle de aynı durum görülebilir (Sandbox'ta doğrulanmadı).
 
 **Örnek çıktı:**
 
@@ -240,19 +242,29 @@ oc auth can-i create projectrequests
 oc auth can-i create namespaces
 ```
 
-**Açıklama:** `developer`'ın başlangıçta hiç projesi yoktur. `oc auth can-i create projectrequests` → `yes` (varsayılan `self-provisioner`); `oc auth can-i create namespaces` → `no`.
+**Açıklama:** `developer`'ın başlangıçta hiç projesi yoktur. `oc auth can-i create projectrequests` → `yes` (varsayılan `self-provisioner`); `oc auth can-i create namespaces` → `no`. İki `can-i` sorusunda da önce bir `Warning: ... is not namespace scoped` satırı çıkar: sorduğunuz kaynak cluster kapsamlıdır; yanıt alttaki satırdır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 developer
-You don't have any projects. You can try to create a new project, by running
-
-    oc new-project <projectname>
+You are not a member of any projects. You can request a project to be created with the 'new-project' command.
+Warning: resource 'projectrequests' is not namespace scoped in group 'project.openshift.io'
 
 yes
+Warning: resource 'namespaces' is not namespace scoped
+
 no
 ```
+
+![LAB-06-03 Adım B1: başlangıç durumu ve izinler](images/LAB-06-03-adim-B1.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `developer`: Doğru kullanıcı (`kubeadmin` değil).
+2. **2 numaralı çerçeve** — `You are not a member of any projects`: Başlangıçta hiç proje yok.
+3. **3 numaralı çerçeve** — `projectrequests` → `yes`: `oc new-project` kullanabilirsiniz.
+4. **4 numaralı çerçeve** — `namespaces` → `no`: Doğrudan namespace oluşturamazsınız.
 
 **Doğrulama:** `projectrequests` → `yes`, `namespaces` → `no`.
 
@@ -264,11 +276,17 @@ oc create namespace lab06-ns
 
 **Açıklama:** M04'te `kubectl create namespace` ile namespace açıyordunuz; orada cluster-admin'diniz. Burada normal kullanıcısınız: namespace oluşturmak cluster kapsamlı bir yetkidir. `Forbidden` beklenir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 Error from server (Forbidden): namespaces is forbidden: User "developer" cannot create resource "namespaces" in API group "" at the cluster scope
 ```
+
+![LAB-06-03 Adım B2: oc create namespace reddedildi](images/LAB-06-03-adim-B2.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `cannot create resource "namespaces" ... at the cluster scope`: Fiil `create`, kaynak `namespaces`, kapsam cluster. Proje açmanın yolu `oc new-project`'tir (Adım B3).
 
 **Doğrulama:** `Forbidden`; namespace oluşmadı.
 
@@ -291,7 +309,7 @@ oc project -q
 - `oc projects`: İki projeyi listeler; `*` etkin olanı gösterir.
 - `oc project lab06-a`: Etkin projeyi geri `lab06-a` yapar.
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):** (kısaltılmış)
 
 ```text
 Now using project "lab06-a" on server "https://api.crc.testing:6443".
@@ -300,19 +318,34 @@ lab06-a
 Now using project "lab06-b" on server "https://api.crc.testing:6443".
 ...
 lab06-b
-You have access to the following projects and can switch between them with ' project <projectname>':
-
-    lab06-a - LAB-06 Proje A
-  * lab06-b
+You have one project on this server: "LAB-06 Proje A (lab06-a)".
 
 Using project "lab06-b" on server "https://api.crc.testing:6443".
 Now using project "lab06-a" on server "https://api.crc.testing:6443".
 lab06-a
 ```
 
+![LAB-06-03 Adım B3: iki proje ve aralarında geçiş](images/LAB-06-03-adim-B3.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `lab06-a`: `oc new-project` sizi yeni projeye geçirdi.
+2. **2 numaralı çerçeve** — `lab06-b`: İkinci `oc new-project` sizi sessizce `lab06-b`'ye geçirdi.
+3. **3 numaralı çerçeve** — `You have one project on this server`: İki proje açtığınız hâlde liste yalnızca `lab06-a`'yı gösteriyor. Proje listesi, yetkileri bir önbellekten okur ve yeni projeyi birkaç saniye geç gösterir. `oc new-project` başarılı olduysa proje vardır.
+4. **4 numaralı çerçeve** — `lab06-a`: `oc project lab06-a` ile geri döndünüz.
+
+Aynı gecikme ayrı bir denemede de görüldü: hemen sorulan `oc projects` hiç proje göstermedi, 10 saniye sonra ikisi de listedeydi:
+
+![LAB-06-03 Adım B3: proje listesinin gecikmesi](images/LAB-06-03-adim-B3-gecikme.png)
+
+**Görüntüde neye bakmalısınız?** (Bu denemede `lab06-x` ve `lab06-y` adları kullanıldı ve hemen silindi.)
+
+1. **1 numaralı çerçeve** — Proje açıldıktan hemen sonra: `You are not a member of any projects`.
+2. **2 numaralı çerçeve** — 10 saniye sonra: iki proje listede, `*` etkin olanı gösteriyor.
+
 > **Uyarı — Etkin proje sessizce değişir:** `oc new-project` sizi her seferinde yeni projeye geçirir. Bir sonraki komutunuz farkında olmadan yeni projede çalışır. Proje oluşturduktan sonra her zaman `oc project -q` ile bakın.
 
-**Doğrulama:** İki proje var; etkin proje `lab06-a`.
+**Doğrulama:** İki proje var (`oc projects` listesinde görünmüyorsa birkaç saniye sonra tekrar sorun); etkin proje `lab06-a`.
 
 ### Adım B4 — Project ve Namespace görünümleri, listeleme farkı
 
@@ -330,7 +363,7 @@ oc get namespaces
 - `oc get projects`: Yalnızca sizin iki projeniz.
 - `oc get namespaces`: `Forbidden` (cluster kapsamlı listeleme).
 
-**Örnek çıktı (ikinci, üçüncü ve dördüncü komut):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):** (ikinci, üçüncü ve dördüncü komut)
 
 ```text
 v1 Namespace developer
@@ -339,6 +372,17 @@ lab06-a   LAB-06 Proje A   Active
 lab06-b                    Active
 Error from server (Forbidden): namespaces is forbidden: User "developer" cannot list resource "namespaces" in API group "" at the cluster scope
 ```
+
+![LAB-06-03 Adım B4: Project ve Namespace görünümleri](images/LAB-06-03-adim-B4.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `apiVersion: project.openshift.io/v1`, `kind: Project`: OpenShift'in proje görünümü.
+2. **2 numaralı çerçeve** — `display-name` ve `requester: developer`: `--display-name` ile verdiğiniz ad ve projeyi isteyen kullanıcı.
+3. **3 numaralı çerçeve** — `sa.scc.uid-range`: Bu projedeki container'ların alacağı UID aralığı (M05). Alttaki `pod-security.kubernetes.io/*` etiketleri Pod güvenlik standardını gösterir.
+4. **4 numaralı çerçeve** — `v1 Namespace developer`: Aynı nesne, Kubernetes'in `Namespace` görünümünden okundu; aynı annotation var.
+5. **5 numaralı çerçeve** — `lab06-b` satırı: Görünen ad verilmediği için `DISPLAY NAME` boş.
+6. **6 numaralı çerçeve** — `oc get namespaces` → `Forbidden`: Cluster kapsamlı listeleme yetkiniz yok; proje listesi ise size göre süzülür.
 
 **Doğrulama:** Project ve Namespace aynı adla iki türde; `requester` `developer`; namespace listesi `Forbidden`.
 
@@ -357,14 +401,14 @@ oc auth can-i create rolebindings -n lab06-a
 - `oc describe rolebinding.rbac admin`: `admin` bağlamasının `ClusterRole/admin`'i `User developer`'a verdiğini gösterir. `rolebinding.rbac` yazımı, aynı adı taşıyabilecek eski OpenShift API'si yerine standart RBAC türünü seçer.
 - Son iki `can-i`: `admin` kotayı değiştiremez (`no`), ama rol bağlaması oluşturup projeyi paylaşabilir (`yes`).
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 NAME                    ROLE                               AGE
-admin                   ClusterRole/admin                  2m
-system:deployers        ClusterRole/system:deployer        2m
-system:image-builders   ClusterRole/system:image-builder   2m
-system:image-pullers    ClusterRole/system:image-puller    2m
+admin                   ClusterRole/admin                  6s
+system:deployers        ClusterRole/system:deployer        6s
+system:image-builders   ClusterRole/system:image-builder   6s
+system:image-pullers    ClusterRole/system:image-puller    6s
 Name:         admin
 Labels:       <none>
 Annotations:  <none>
@@ -378,6 +422,15 @@ Subjects:
 no
 yes
 ```
+
+![LAB-06-03 Adım B5: projedeki rol bağlamaları](images/LAB-06-03-adim-B5.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `admin  ClusterRole/admin`: Proje açılırken oluşturulan bağlama.
+2. **2 numaralı çerçeve** — `User  developer`: Bu bağlama `admin` rolünü size veriyor.
+3. **3 numaralı çerçeve** — `delete resourcequotas` → `no`: Proje `admin`'i bile kotayı silemez.
+4. **4 numaralı çerçeve** — `create rolebindings` → `yes`: Projenizi başkalarıyla paylaşabilirsiniz (Challenge 1).
 
 **Doğrulama:** `admin` bağlaması `developer`'a ait.
 
@@ -393,13 +446,14 @@ oc new-project openshift-lab06
 - `oc project default`: `developer`'ın `default` projesine erişimi yoktur; bir hata beklenir. Bu, kendi kullanıcınızla yanlışlıkla sistem projelerinde çalışmanızı önler.
 - `oc new-project openshift-lab06`: `openshift-` ve `kube-` ile başlayan adlar `oc new-project` ile açılamaz (resmî belge); bir hata beklenir.
 
-**Örnek çıktı (beklenen; metin doğrulanmalı):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 error: You are not a member of project "default".
-You have access to the following projects and can switch between them with 'oc project <projectname>':
-...
-Error from server (Forbidden): cannot request a project starting with "openshift-"
+Your projects are:
+* LAB-06 Proje A (lab06-a)
+* lab06-b
+Error from server (Forbidden): project.project.openshift.io "openshift-lab06" is forbidden: cannot request a project starting with "openshift-"
 ```
 
 Ardından projenizi kontrol edin:
@@ -407,6 +461,15 @@ Ardından projenizi kontrol edin:
 ```bash
 oc project -q
 ```
+
+![LAB-06-03 Adım B6: default projesi ve yasak ön ekler](images/LAB-06-03-adim-B6.png)
+
+**Görüntüde neye bakmalısınız?** (Görüntüde `kube-` ön eki de denendi.)
+
+1. **1 numaralı çerçeve** — `You are not a member of project "default"`: `developer` sistem projesine geçemez; altında erişebildiğiniz projeler listelenir.
+2. **2 numaralı çerçeve** — `cannot request a project starting with "openshift-"`: Ön ek yasağı.
+3. **3 numaralı çerçeve** — `kube-` için aynı yasak.
+4. **4 numaralı çerçeve** — `lab06-a`: Başarısız komutlar etkin projeyi değiştirmedi.
 
 **Doğrulama:** İki işlem de reddedildi; etkin proje hâlâ `lab06-a`.
 
@@ -427,24 +490,33 @@ oc whoami
 
 **Açıklama:**
 
-- `oc get namespaces --no-headers | wc -l`: `kubeadmin` bütün namespace'leri listeleyebilir; `wc -l` satırları sayar. Sayı, `openshift-*` sistem projeleri yüzünden 60'ın üzerinde olabilir.
+- `oc get namespaces --no-headers | wc -l`: `kubeadmin` bütün namespace'leri listeleyebilir; `wc -l` satırları sayar. Sayı, `openshift-*` sistem projeleri yüzünden 60'ın üzerindedir (provada 67; izleme açık kurulum, `lab06-a` ve `lab06-b` dahil).
 - `oc get projects ... | wc -l`: cluster-admin için proje sayısı namespace sayısıyla aynıdır: hepsi aynı nesneler.
-- `oc get clusterrolebinding self-provisioners ...`: `self-provisioner` rolünün kime verildiğini gösterir. Kimliği doğrulanmış kullanıcıları temsil eden bir grup beklenir (grup adı doğrulanmalı).
+- `oc get clusterrolebinding self-provisioners ...`: `self-provisioner` rolünün kime verildiğini gösterir. Kimliği doğrulanmış (OAuth ile giriş yapmış) kullanıcıları temsil eden `system:authenticated:oauth` grubu.
 - `--show-labels`: OpenShift'in projeye eklediği etiketleri gösterir (`kubernetes.io/metadata.name` ve Pod güvenlik etiketleri gibi).
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):** (etiket satırı kısaltılmış)
 
 ```text
 Switched to context "crc-admin".
-71
-71
+67
+67
 self-provisioner system:authenticated:oauth
 NAME      STATUS   AGE   LABELS
-lab06-a   Active   6m    kubernetes.io/metadata.name=lab06-a,pod-security.kubernetes.io/audit=restricted,...
+lab06-a   Active   8s    kubernetes.io/metadata.name=lab06-a,pod-security.kubernetes.io/audit-version=latest,pod-security.kubernetes.io/audit=restricted,...
 Switched to context "crc-developer".
 Now using project "lab06-a" on server "https://api.crc.testing:6443".
 developer
 ```
+
+![LAB-06-03 Adım B7: kubeadmin gözüyle sayımlar](images/LAB-06-03-adim-B7.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `67` ve `67`: cluster-admin için namespace ve proje sayısı aynı; hepsi aynı nesneler.
+2. **2 numaralı çerçeve** — `self-provisioner system:authenticated:oauth`: Proje açma izni, OAuth ile giriş yapan herkese veriliyor. `developer`'ın `can-i create projectrequests` sorusuna `yes` almasının nedeni budur.
+3. **3 numaralı çerçeve** — `lab06-a` etiketleri: `pod-security.kubernetes.io/audit` ve `warn` = `restricted`; OpenShift bunları proje açılırken ekledi.
+4. **4 numaralı çerçeve** — `developer`: Günlük kullanıcıya döndünüz; `oc project lab06-a` etkin projeyi de geri getirdi.
 
 **Doğrulama:** İki sayı eşit; etkin proje `lab06-a`; son satır `developer`.
 
@@ -493,15 +565,23 @@ oc get projects
 
 **Açıklama:** İlk iki komut `developer` olduğunuzu ve `https://api.crc.testing:6443`'te olduğunuzu doğrular. `oc delete project` projeleri siler; projeler kısa bir süre `Terminating` görünür. Son komutta listede ikisi de olmamalıdır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 developer
 https://api.crc.testing:6443
 project.project.openshift.io "lab06-b" deleted
 project.project.openshift.io "lab06-a" deleted
-No resources found.
+No resources found
 ```
+
+![LAB-06-03 Temizlik: projeleri silmek](images/LAB-06-03-temizlik.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `developer`: Silmeden önce kim olduğunuzu doğruladınız.
+2. **2 numaralı çerçeve** — İki proje `deleted`.
+3. **3 numaralı çerçeve** — `No resources found`: `developer`'ın projesi kalmadı (provada silme komutundan ~20 sn sonra soruldu).
 
 Challenge 1'de rol bağlaması eklediyseniz proje silinince o da silinir.
 
@@ -532,11 +612,13 @@ Challenge 1'de rol bağlaması eklediyseniz proje silinince o da silinir.
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 ve ENV-01, OpenShift Local 2.65.0 / OpenShift 5.0.0) |
-| Kanıt | — (`evidence/LAB-06-03/` henüz yok) |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): Yol B geçti (B1–B7, temizlik; Challenge 1 ve 2 de denendi). Yol A (ENV-00 Sandbox) prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `developer` (B7: `kubeadmin`, yalnızca okuma) |
+| Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-06-03-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
 | Statik kontrol | Project/namespace tanımı, `oc new-project` davranışı, `openshift-`/`kube-` yasağı, `admin` rolünün talep edene verilmesi ve `self-provisioner` `openshift-docs` (`enterprise-5.0`, `enterprise-4.22`) ile; Sandbox projesi, annotation'ları ve rolleri `codeready-toolchain/host-operator` `base1ns` şablonuyla karşılaştırıldı |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: Sandbox'ta `can-i create projectrequests` sonucu ve `oc new-project` hata metni; Sandbox'ta tek namespace'i `oc get namespace AD` ile okuyabilme; Sandbox'taki gerçek rol bağlaması adları; `oc project default` ve `openshift-` hata metinleri; `self-provisioners` bağlamasının grup adı; ENV-01'deki namespace sayısı |
+| Provada kapanan maddeler | `oc project default` ve `openshift-` / `kube-` hata metinleri; `self-provisioners` grubu `system:authenticated:oauth`; ENV-01 namespace/proje sayısı (67); `oc projects` listesinin yeni projeyi birkaç saniye geç göstermesi; proje yokken `oc project` mesajı |
+| Açık engeller | Doğrulanmalı (ENV-00 Sandbox): `can-i create projectrequests` sonucu ve `oc new-project` hata metni; tek namespace'i `oc get namespace AD` ile okuyabilme; gerçek rol bağlaması adları |
 
 ## Kaynaklar
 
