@@ -2,7 +2,7 @@
 
 Bu ders notu, Seviye 1'de kullandığınız OpenShift'in kapağını açar: control plane'i oluşturan bileşenleri, bir `oc apply` isteğinin API sunucusundan çalışan container'a kadar izlediği yolu, platformu ayakta tutan Operator modelini (CVO ve ClusterOperator'lar), node'un içini (kubelet, CRI-O, RHCOS) ve node yapılandırmasının Ignition'dan Machine Config Operator'a nasıl devredildiğini anlatır. Bu bir **okuma ve kanıt toplama** modülüdür: cluster'da kalıcı hiçbir yapılandırmayı değiştirmezsiniz; her iddiayı bir komut çıktısıyla göstermeyi öğrenirsiniz.
 
-> **Seviye:** Seviye 2 — Orta / Yönetici (seviyenin ilk modülü) · **Süre:** ~6 saat (teori 180 dk + lab 170 dk + ~10 dk tampon) · **Durum:** DOCUMENTED
+> **Seviye:** Seviye 2 — Orta / Yönetici (seviyenin ilk modülü) · **Süre:** ~6,5 saat (teori 175 dk + lab 170 dk; açılış/kapanış 30 dk ve molalar ayrıca) · **Durum:** DOCUMENTED
 > **Uyumlu ortamlar:** `ENV-01 (GCP VM)` OpenShift Local (kursun ana ortamı: GCP'deki RHEL 10.3 VM `crc-host`; **deneysel — desteklenmiyor**) · `ENV-01 (yerel)` (donanımı yeten öğrenci) · `ENV-00` Developer Sandbox yalnızca LAB-09-02 Bölüm A için · `ENV-04` / `ENV-07` / `ENV-08` yalnızca kayıtlı "çok node" kanıtı olarak (bu ortamları M18'de kurarsınız)
 > **Gerekli yetki:** `kubeadmin` (cluster-admin). Yazma işlemleri yalnızca kendi `m09-…` projenizde yapılır. Developer Sandbox'ta cluster-admin olmadığı için bu modülün çoğu Sandbox'ta yapılamaz.
 > **Ön koşul modüller:** M04 (Pod, Deployment, Service, API ve bildirimsel model), M06 (`oc`, proje, `-o yaml` / `jsonpath`), M08 (event, log, `oc debug` ile teşhis), M03 (container, Linux namespace ve cgroup), M01 (systemd, `journalctl`)
@@ -956,7 +956,7 @@ Resmî belgeler `openshift/openshift-docs` deposunun `enterprise-4.22` ve `enter
 - [ ] Bütün "doğrulanmalı" maddeleri kapatıldı veya `instructor/field-notes.md`'de gerekçesiyle açık bırakıldı.
 - [x] `scripts/m09/` betikleri (LAB-09-05 kurulum betiği `pod-cases.sh` zorunlu, `cluster-anatomy.sh` isteğe bağlı) yazıldı ve statik olarak doğrulandı (`STATICALLY_VALIDATED`; gerçek cluster provası T-259 ile birlikte).
 - [ ] 3 üyeli etcd ve HA `oc get nodes` "Örnek çıktı"ları ENV-07/ENV-08 kanıtıyla değiştirildi.
-- [ ] Slayt (`slides/outline.md`) üretildi. (Quiz ve cheat sheet hazır.)
+- [x] Slayt (`slides/outline.md`), quiz ve cheat sheet üretildi.
 - [x] M16 README 3.1'deki M09 geri atfı kontrol edildi; M16'daki "M09 henüz yazılmadı" ifadeleri güncellendi (2026-12-08).
 
 | Alan | Değer |

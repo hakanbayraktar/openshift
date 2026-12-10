@@ -22,7 +22,7 @@ Bu dosya, M09'u (OpenShift Mimarisi) sınıfta anlatacak eğitmen için bölüm 
 
 ## 1. Bölüm bazında zaman planı
 
-Plan teori 180 dk (S1–S9) ve lab 170 dk (LAB-09-01..05) öngörür; net 350 dk. Molalar, açılış ve kapanışla birlikte bu yaklaşık 6,5 saattir. Önerilen model **3 + 3 saat** (K-M09-1): 1. gün "control plane ve istek yolu", 2. gün "Operator modeli ve node". 3 + 3'e sığdırmak için LAB-09-01 Adım 5 Demo D2 ile birleştirilir (yaklaşık −10 dk) ve LAB-09-05 gerekirse ödeve kaydırılır (−25 dk). Her öğrenci kendi OpenShift Local instance'ında (`ENV-01`) `kubeadmin` olarak çalışır.
+Plan teori 175 dk (S1–S9 satırlarının toplamı, demolar dahil) ve lab 170 dk (LAB-09-01..05) öngörür; net 345 dk, açılış ve kapanış 30 dk ayrıca. Deste bu değerleri kullanır. Molalar, açılış ve kapanışla birlikte bu yaklaşık 6,5 saattir. Önerilen model **3 + 3 saat** (K-M09-1): 1. gün "control plane ve istek yolu", 2. gün "Operator modeli ve node". 3 + 3'e sığdırmak için LAB-09-01 Adım 5 Demo D2 ile birleştirilir (yaklaşık −10 dk) ve LAB-09-05 gerekirse ödeve kaydırılır (−25 dk). Her öğrenci kendi OpenShift Local instance'ında (`ENV-01`) `kubeadmin` olarak çalışır.
 
 ### 1. gün — Control plane ve bir isteğin yolu (~3 sa 15 dk, bir mola dahil)
 
