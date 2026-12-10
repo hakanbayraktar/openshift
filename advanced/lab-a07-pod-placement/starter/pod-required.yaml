@@ -1,0 +1,17 @@
+# Hard rule: schedule only on a node labelled gpu=true.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: gpu-required
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+          - key: gpu
+            operator: In
+            values: ["true"]
+  containers:
+  - name: app
+    image: registry.k8s.io/e2e-test-images/agnhost:2.68.0

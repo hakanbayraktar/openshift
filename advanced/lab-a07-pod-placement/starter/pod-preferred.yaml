@@ -1,0 +1,18 @@
+# Soft rule: prefer a node labelled gpu=true, but run anywhere if none exists.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: gpu-preferred
+spec:
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        preference:
+          matchExpressions:
+          - key: gpu
+            operator: In
+            values: ["true"]
+  containers:
+  - name: app
+    image: registry.k8s.io/e2e-test-images/agnhost:2.68.0

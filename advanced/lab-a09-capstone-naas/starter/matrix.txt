@@ -1,0 +1,11 @@
+# user    group           verb    resource         expected   ("-" = no extra group)
+developer a09-blue-devs   create  deployments      yes
+developer a09-blue-devs   create  rolebindings     no
+developer a09-blue-devs   delete  resourcequotas   no
+lead1     a09-blue-leads  create  rolebindings     yes
+lead1     a09-blue-leads  delete  resourcequotas   no
+lead1     a09-blue-leads  patch   limitranges      no
+auditor1  a09-auditors    get     pods             yes
+auditor1  a09-auditors    get     secrets          no
+auditor1  a09-auditors    create  deployments      no
+outsider  -               get     pods             no

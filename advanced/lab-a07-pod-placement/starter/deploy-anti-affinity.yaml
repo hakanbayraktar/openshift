@@ -1,0 +1,26 @@
+# Two replicas that must never share a node (topologyKey = hostname).
+# On a single-node cluster the second replica stays Pending.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: solo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: solo
+  template:
+    metadata:
+      labels:
+        app: solo
+    spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app: solo
+            topologyKey: kubernetes.io/hostname
+      containers:
+      - name: app
+        image: registry.k8s.io/e2e-test-images/agnhost:2.68.0

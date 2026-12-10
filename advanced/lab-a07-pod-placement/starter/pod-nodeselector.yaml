@@ -1,0 +1,11 @@
+# Runs only on a node that has the label disktype=ssd.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ssd-app
+spec:
+  nodeSelector:
+    disktype: ssd
+  containers:
+  - name: app
+    image: registry.k8s.io/e2e-test-images/agnhost:2.68.0

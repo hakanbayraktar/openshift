@@ -109,6 +109,9 @@ Advanced lablar küme yöneticisi (`kubeadmin`) ister ve OpenShift Local'da yap�
 | **A03\*** | [ServiceAccount, SCC ve Uygulama Güvenliği](advanced/lab-a03-serviceaccount-scc/README.md) | ServiceAccount token, `restricted-v2`, UID aralığı, en dar SCC'yi verme |
 | **A04\*** | [NetworkPolicy ile Ağ Güvenliği](advanced/lab-a04-networkpolicy/README.md) | Deny-all, aynı proje, router trafiği, projeler arası seçici erişim |
 | **A05\*** | [Quota, LimitRange ve ClusterResourceQuota](advanced/lab-a05-quota-limitrange/README.md) | Proje bütçesi, varsayılan limitler, etiketle çok projeli kota |
+| A06 | [Proje Şablonu ve Self-Servis](advanced/lab-a06-project-template/README.md) | Kota, LimitRange ve NetworkPolicy ile doğan projeler, self-provisioning'i kısıtlama, geri alma |
+| A07 | [Pod Yerleşimi: nodeSelector, Affinity, Taint](advanced/lab-a07-pod-placement/README.md) | Node etiketi, required ve preferred affinity, anti-affinity, taint, toleration, cordon |
+| **A09\*** | [Capstone: Namespace as a Service](advanced/lab-a09-capstone-naas/README.md) | Grup, şablondan proje, rol bağlamaları, kota, ağ izolasyonu, yetki matrisi |
 
 ## 4. Hızlı Başvuru
 

@@ -1,0 +1,14 @@
+# Tolerates the taint dedicated=a07:NoSchedule, so it may run on the tainted node.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: tolerant
+spec:
+  tolerations:
+  - key: dedicated
+    operator: Equal
+    value: a07
+    effect: NoSchedule
+  containers:
+  - name: app
+    image: registry.k8s.io/e2e-test-images/agnhost:2.68.0
