@@ -111,6 +111,7 @@ Advanced lablar küme yöneticisi (`kubeadmin`) ister ve OpenShift Local'da yap�
 | **A05\*** | [Quota, LimitRange ve ClusterResourceQuota](advanced/lab-a05-quota-limitrange/README.md) | Proje bütçesi, varsayılan limitler, etiketle çok projeli kota |
 | A06 | [Proje Şablonu ve Self-Servis](advanced/lab-a06-project-template/README.md) | Kota, LimitRange ve NetworkPolicy ile doğan projeler, self-provisioning'i kısıtlama, geri alma |
 | A07 | [Pod Yerleşimi: nodeSelector, Affinity, Taint](advanced/lab-a07-pod-placement/README.md) | Node etiketi, required ve preferred affinity, anti-affinity, taint, toleration, cordon |
+| A08 | [Operator Kurulumu ve Yönetimi](advanced/lab-a08-operators/README.md) | Software Catalog, Subscription, InstallPlan, CSV, CR ile uygulama, elle onaylı kurulum, iz bırakmadan kaldırma (görsellerle) |
 | **A09\*** | [Capstone: Namespace as a Service](advanced/lab-a09-capstone-naas/README.md) | Grup, şablondan proje, rol bağlamaları, kota, ağ izolasyonu, yetki matrisi |
 
 ## 4. Hızlı Başvuru
