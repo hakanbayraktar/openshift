@@ -56,7 +56,7 @@ oc get co --no-headers | awk '$3!="True" || $4!="False" || $5!="False"' | head
 **Örnek çıktı:**
 
 ```text
-kube:admin
+kubeadmin
 ```
 
 ## Uyumlu Ortamlar

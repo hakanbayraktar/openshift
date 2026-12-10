@@ -55,13 +55,13 @@ echo "$NODE"
 
 - `cp …`: Çalışma sayfasını kendi çalışma dizininize kopyalar; kurs reposunun `~/openshift` altında klonlu olduğu varsayılır (değilse yolu düzeltin).
 - `oc login -u kubeadmin …`: Parolayı VM'de `crc console --credentials` ile görün ve **sorulduğunda** yazın; komut satırına (`-p`) yazmayın, ekran paylaşıyorsanız paylaşımı durdurun.
-- `oc whoami` → `kube:admin` olmalı.
+- `oc whoami` → `kubeadmin` olmalı (OpenShift Local'da kubeadmin HTPasswd kullanıcısıdır; gerçek bir kurulumda `kube:admin` görürsünüz).
 - `NODE=$(…)`: Tek node'un adını bir değişkene alır. Yeni bir terminal açarsanız bu satırı tekrar çalıştırın.
 
 **Örnek çıktı:**
 
 ```text
-kube:admin
+kubeadmin
 crc
 ```
 

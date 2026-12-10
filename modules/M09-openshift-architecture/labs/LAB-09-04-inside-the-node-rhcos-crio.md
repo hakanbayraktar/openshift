@@ -54,7 +54,7 @@ echo "$NODE"
 **Örnek çıktı:**
 
 ```text
-kube:admin
+kubeadmin
 crc
 ```
 

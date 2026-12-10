@@ -480,7 +480,7 @@ Kayıt biçimi OpenShift'in denetim günlüğü belgesindeki örnekle aynıdır;
 | `oc rollout status` zaman aşımı | Image çekilemiyor (`ErrImagePull`) veya UBI 10 için işlemci desteği yok | `oc describe pod -l app=journey -n "$PROJECT"`; image `x86-64-v3` ister, eski işlemcide `registry.access.redhat.com/ubi9/httpd-24:9.8` kullanın (`versions.yaml`) |
 | Adım 8'de `limitranges is forbidden` | `developer` ile çalıştırıldı | `oc login -u kubeadmin …` |
 | Adım 9'da Pod **oluşturuldu** | `LimitRange` uygulanmadı veya yanlış projede | `oc get limitrange -n "$PROJECT"`; sonra `oc delete pod too-big -n "$PROJECT"` |
-| Adım 9'da `cannot impersonate` | `kubeadmin` değil `developer` ile çalıştırıldı | `oc whoami` → `kube:admin` olmalı |
+| Adım 9'da `cannot impersonate` | `kubeadmin` değil `developer` ile çalıştırıldı | `oc whoami` → `kubeadmin` olmalı (gerçek kurulumda `kube:admin`) |
 | Adım 10'da `crictl` boş liste | `PROJECT` veya `NODE` değişkeni boş | `echo "$PROJECT $NODE"`; ön kontroldeki satırları tekrar çalıştırın |
 | Adım 10'da `crictl: command not found` | `chroot /host` yazılmadı | Komutu `-- chroot /host sh -c "…"` ile aynen kullanın |
 | Sandbox'ta `Forbidden` | Bölüm B/C Sandbox'ta yapılamaz | Yalnızca Bölüm A |
