@@ -125,7 +125,7 @@ Her ifade için **Doğru** veya **Yanlış** yazın ve **bir-iki cümleyle gerek
 
 **B3.** (H4) `oc new-app` ile oluşturulan bir Deployment'ta ilk gerçek image her zaman revizyon 1'dedir; bu yüzden `oc rollout undo deployment/AD --to-revision=1` ile ilk sürüme güvenle dönülebilir.
 
-**B4.** (H7) `allow-from-openshift-ingress` politikası yalnızca `policy-group.network.openshift.io/ingress` etiketli namespace'i seçiyorsa, router'ı HostNetwork kipinde çalışan bir cluster'da (ör. OpenShift Local) Route yine sorunsuz çalışır.
+**B4.** (H7) `allow-from-openshift-ingress` politikası yalnızca `policy-group.network.openshift.io/ingress` etiketli namespace'i seçiyorsa, router'ı HostNetwork kipinde çalışan ve `openshift-host-network` projesi `ingress` etiketini taşımayan bir cluster'da Route yine sorunsuz çalışır.
 
 ---
 
@@ -218,9 +218,9 @@ b) Deployment kendiliğinden eski sürüme döner mi? Döner veya dönmezse sonu
 c) Çöken Pod'un nedenini hangi komutlarla bulursunuz?
 d) Deployment'ı çalışan sürüme nasıl döndürürsünüz? Deployment'ta bir image tetikleyicisi varsa, farklı image'lı bir revizyona dönmeden önce hangi tuzağa dikkat etmelisiniz?
 
-**D3.** (H6, H7) **Senaryo 3 — NetworkPolicy sonrası Route çalışmıyor (OpenShift Local)**
+**D3.** (H6, H7) **Senaryo 3 — NetworkPolicy sonrası Route çalışmıyor (HostNetwork router, eski sürüm)**
 
-OpenShift Local'da `lab07-web` projesine iki `NetworkPolicy` eklendi: `allow-same-namespace` ve yalnızca `policy-group.network.openshift.io/ingress` etiketli namespace'i seçen `allow-from-openshift-ingress`. Sonuçlar (**Örnek çıktı**):
+Router'ı HostNetwork ile çalışan eski sürümlü bir cluster'da (`openshift-host-network` projesinde yalnızca `host-network` politika grubu etiketi var, `ingress` etiketi yok) `lab07-web` projesine iki `NetworkPolicy` eklendi: `allow-same-namespace` ve yalnızca `policy-group.network.openshift.io/ingress` etiketli namespace'i seçen `allow-from-openshift-ingress`. Sonuçlar (**Örnek çıktı**):
 
 ```text
 oc exec m07-client -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://hello-web:8080/

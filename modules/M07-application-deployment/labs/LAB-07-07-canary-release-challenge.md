@@ -6,7 +6,7 @@ Bu challenge labında `notes-api`'nin ikinci sürümünü Git'ten ayrı bir uygu
 |---|---|
 | **Modül** | M07 — Uygulama Dağıtımı |
 | **Seviye** | Seviye 1 |
-| **Süre** | ~30 dk (v2 build süresi hariç; build 3–8 dk ekleyebilir) |
+| **Süre** | ~30 dk (v2 build süresi hariç; build birkaç dakika ekleyebilir, ENV-01 provasında ~1 dk) |
 | **Tür** | challenge (değerlendirilir; rubrik eğitmende) |
 | **Uyumlu ortamlar** | ENV-00 Developer Sandbox · ENV-01 OpenShift Local (GCP RHEL 10.3 VM) |
 | **Gerekli yetki** | developer (kendi projeniz) |
@@ -42,7 +42,15 @@ oc set route-backends notes-api
 oc get all -l 'app in (notes-api-v2,notes-api-v3)'
 ```
 
-**Açıklama:** `oc set route-backends notes-api` şu an tek bir hedef (`notes-api`, `100 (100%)`) göstermelidir. Son komut `No resources found` döndürmelidir.
+**Açıklama:** `oc set route-backends notes-api` şu an tek bir hedef göstermelidir: `notes-api` ve ağırlık `100`. Tek hedef varken tablo yüzde yazmaz; yüzdeler ikinci hedef eklenince görünür. Son komut `No resources found` döndürmelidir.
+
+Şu satırı da çalıştırıp not edin; Görev 5'te gerekecek:
+
+```bash
+oc get route notes-api -o jsonpath='{.spec.port}{"\n"}'
+```
+
+**Açıklama:** Route'un hangi Service portuna gittiğini gösterir. LAB-07-04'te Route `oc new-app`'in oluşturduğu Service'ten açıldığı için çıktı `{"targetPort":"8080-tcp"}` olur: `oc create route` Service portunun adını Route'a yazmıştır.
 
 **Hızlı kurulum (önceki labları yapmadıysanız):** LAB-07-05'in "Hızlı kurulum" bloğunu uygulayın.
 
@@ -51,7 +59,7 @@ oc get all -l 'app in (notes-api-v2,notes-api-v3)'
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | ENV-00 — Developer Sandbox | DOCUMENTED | İkinci bir build `compute-build` kotasını kullanır. Bu lab en çok 5 uygulama Pod'u çalıştırır (`notes-api` 2, v2 2, v3 1). Route internetten herkese açıktır. |
-| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Adımlar GCP VM'de prova edilecek. |
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | `curl` komutları VM'in içinde çalışır. VM'de `git` yoktur; `oc new-app` iki `warning: Cannot … git` satırı yazar ama build sunucu tarafında çalışır. Görevler GCP VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0); `notes-api-v2` build'i 45 sn sürdü. |
 
 ## Senaryo
 
@@ -135,7 +143,7 @@ oc exec deployment/notes-api-v2 -- curl -s http://localhost:8080/api/version
 
 Build `Complete`; Deployment `2/2`; son komut `"version": "v2"` içeren bir JSON yazar. `count_versions 10` hâlâ yalnızca `v1` gösterir (Route'a dokunmadınız).
 
-> **Not:** `oc exec deployment/AD -- …` komutu Deployment'ın Pod'larından birinde çalışır. Python builder image'ında `curl` bulunması beklenir (doğrulanmalı); yoksa `python3 -c "import urllib.request;print(urllib.request.urlopen('http://localhost:8080/api/version').read().decode())"` kullanın. `-l buildconfig=notes-api-v2` etiketinin build'lerde bulunması da doğrulanmalı; boş gelirse `oc get builds` yeterlidir.
+> **Not:** `oc exec deployment/AD -- …` komutu Deployment'ın Pod'larından birinde çalışır. Python builder image'ında `curl` vardır (provada doğrulandı); başka bir image'da yoksa `python3 -c "import urllib.request;print(urllib.request.urlopen('http://localhost:8080/api/version').read().decode())"` kullanın. `-l buildconfig=notes-api-v2` seçicisi build'leri bulur.
 
 ### Görev 3 — Kanarya: %10
 
@@ -174,6 +182,15 @@ echo "$V2_IMG"
 
 **Açıklama:** `FAULT_MODE=errors`, `/api/notes*` uç noktalarının `500` döndürmesini sağlar; `/healthz`, `/readyz` ve `/api/version` sağlıklı kalır (`applications/notes-app/README.md` bölüm 10). Deployment'ı bu image ile nasıl açacağınızı LAB-07-06 Adım 1'den uyarlayın.
 
+> **Uyarı — Route'un port adı bütün hedeflere uygulanır:** Ön kontrolde gördüğünüz `targetPort: 8080-tcp` yalnızca birincil hedef için değil, Route'un **bütün** hedefleri için geçerlidir. `oc new-app`'in oluşturduğu `notes-api` ve `notes-api-v2` Service'lerinin port adı `8080-tcp`'dir; `oc expose deployment notes-api-v3 --port=8080` ile açtığınız Service'in portunun ise **adı yoktur**. Router bu durumda `notes-api-v3`'ü ağırlık tablosunda gösterir ama ona **hiç istek göndermez**: `oc set route-backends` `10 (10%)` der, sayımda tek bir `v3` bile görmezsiniz. (Bu davranış provada gözlendi; resmî belgede açıkça yazmaz.) Service'i açtıktan sonra port adını eşitleyin:
+>
+> ```bash
+> oc get svc -l 'app in (notes-api-v2,notes-api-v3)' -o custom-columns=NAME:.metadata.name,PORT-NAME:.spec.ports[0].name,PORT:.spec.ports[0].port
+> oc patch service notes-api-v3 --type=json -p '[{"op":"add","path":"/spec/ports/0/name","value":"8080-tcp"}]'
+> ```
+>
+> İlk komut iki Service'in port adını yan yana gösterir (`notes-api-v3` için `<none>`). İkinci komut `notes-api-v3`'ün tek portuna `8080-tcp` adını ekler (`--type=json` ile tek bir alanı ekleyen JSON Patch). LAB-07-06'da bu sorun çıkmadı, çünkü orada Route'u `oc expose` ile açılmış (adsız portlu) bir Service'ten oluşturdunuz ve Route'a port yazılmadı.
+
 **İpucu:** `oc set route-backends` listeyi **yeniden yazar**: komutta adını vermediğiniz Service'ler Route'tan çıkarılır. `v1`'i hazırda tutmak istiyorsanız onu da ağırlık `0` ile yazabilirsiniz (bir Route en çok 4 Service'e işaret edebilir).
 
 **Beklenen sonuç:**
@@ -185,7 +202,7 @@ count_versions 50
 count_codes 100
 ```
 
-`notes-api-v3` Pod'u `1/1 Running` (sağlık kontrolü geçiyor!); sayımda az sayıda `v3`; `count_codes` çıktısında `200`'lerin yanında birkaç `500`.
+`notes-api-v3` Pod'u `1/1 Running` (sağlık kontrolü geçiyor!); sayımda az sayıda `v3`; `count_codes` çıktısında `200`'lerin yanında birkaç `500`. Tabloda `v3` `10 (10%)` görünüp sayımda hiç `v3` yoksa yukarıdaki port adı uyarısına dönün.
 
 **Örnek çıktı (`count_codes 100`):**
 
@@ -208,7 +225,7 @@ count_codes 100
 oc get all -l app=notes-api-v3
 ```
 
-Tabloda `v3` yok; `count_codes` yalnızca `200`; son komut `No resources found`.
+Tabloda `v3` yok; `count_codes` yalnızca `200`; son komut `No resources found`. Silmeden hemen sonra birkaç saniye `Terminating` durumunda bir `notes-api-v3` Pod'u görebilirsiniz; biraz bekleyip son komutu yeniden çalıştırın.
 
 Raporun "Geri çekme" satırını ve sonuç bölümünü doldurun.
 
@@ -251,7 +268,9 @@ Bu tabloyu ve soruları kendi notlarınıza kopyalayıp doldurun. Eğitmenli der
 | Belirti | Neden | Çözüm |
 |---|---|---|
 | `count_versions` hep `v1`, ağırlıklar doğru | `notes-api-v2`'nin hazır uç noktası yok | `oc get endpointslices -l kubernetes.io/service-name=notes-api-v2`; Pod'lar ve probe |
+| Görev 5'te tablo `notes-api-v3 10 (10%)` diyor ama sayımda hiç `v3` ve `500` yok | Route'un `spec.port.targetPort` değeri (`8080-tcp`) `notes-api-v3` Service'inde yok (port adsız); router o hedefe istek göndermez (provada görüldü) | Görev 5'teki uyarıdaki `oc patch service notes-api-v3 …` komutu; birkaç saniye sonra yeniden sayın |
 | Görev 2 Yol A'da `/api/version` hâlâ `v1` | Fork'a gönderilmemiş değişiklik veya yanlış Git adresi | `oc describe bc notes-api-v2` ile `URL`'yi kontrol edin; fork'ta dosyayı görün |
+| Temizlikten sonra `oc get all -l app=notes-api-v3` bir `Terminating` Pod gösteriyor | Pod'lar ReplicaSet'ten önce silindi, ReplicaSet kısa süre yenisini açtı | Birkaç saniye bekleyip yeniden bakın |
 | Görev 1'den sonra `v2` görünüyor | `APP_VERSION-` uygulanmadı veya rollout bitmedi | `oc set env deployment/notes-api --list`; `oc rollout status` |
 | `oc set route-backends` sonrası `v1` Route'tan kayboldu | Liste yeniden yazıldı; `notes-api` komutta yoktu | Gerekiyorsa `notes-api=0` ile yeniden ekleyin |
 | `count_codes` hep `200`, Görev 5'te `500` yok | `FAULT_MODE=errors` ayarlanmadı veya `v3`'ün ağırlığı 0 | `oc set env deployment/notes-api-v3 --list`; `oc set route-backends notes-api` |
@@ -274,7 +293,7 @@ oc get all,buildconfig,imagestream,route -l 'app in (notes-api,notes-api-v2,note
 unset -f count_versions count_codes
 ```
 
-**Açıklama:** Önce `v3`'ü, sonra `v2`'nin ve `v1`'in `oc new-app` ile oluşan nesnelerini (`applications/notes-app/README.md` bölüm 11), en son Route'u silersiniz. Son `oc get` `No resources found` döndürmelidir. Son satır terminal fonksiyonlarını kaldırır.
+**Açıklama:** Önce `v3`'ü, sonra `v2`'nin ve `v1`'in `oc new-app` ile oluşan nesnelerini (`applications/notes-app/README.md` bölüm 11), en son Route'u silersiniz. Bu blok LAB-07-04'ün Temizlik komutlarını da içerir. Son `oc get` `No resources found` döndürmelidir (provada döndürdü; BuildConfig'lerle birlikte build'ler ve build Pod'ları da silindi). Son satır terminal fonksiyonlarını kaldırır.
 
 **ENV-01'de** bütün M07 lablarını bitirdiyseniz projeleri silebilirsiniz:
 
@@ -296,6 +315,7 @@ ENV-00'da projenizi silmeyin; `oc get all` ile boş olduğunu kontrol edin.
 ## Eğitmen Notu
 
 - **Süre dağılımı:** Görev 0–1 ~5 dk, Görev 2 ~5 dk + build (bekleme sırasında raporun başlangıç satırını yazdırın), Görev 3–4 ~7 dk, Görev 5 ~6 dk, Görev 6 ~3 dk, rapor ~5 dk, temizlik ~3 dk.
+- **Provadan (ENV-01, 2026-12-10):** Görev 5, metin yazıldığı haliyle **çalışmadı**: Route'ta `targetPort: 8080-tcp` olduğu ve `oc expose` ile açılan `notes-api-v3` Service'inin portu adsız olduğu için `v3` tabloda `10 (10%)` göründü ama hiç istek almadı (`50 v2`, `100 × 200`). Port adı `8080-tcp` yapılınca `4 v3 / 46 v2` ve `90 × 200 / 10 × 500` ölçüldü. Uyarı kutusu bu yüzden eklendi; öğrenci atladıysa "tablo doğru, sayım yanlış → router'ın gerçek yapılandırmasına bakın" diye yönlendirin. Gerçek çıktılar ve görüntüler: `instructor/challenge-solutions.md`, `instructor/images/LAB-07-07-*.png`.
 - **Değerlendirme:** `instructor/rubric.md` (LAB-07-07 bölümü). Model çözüm ve beklenen rapor: `instructor/challenge-solutions.md`.
 - **Build süresini yönetmek:** Sınıfta build'ler uzun sürerse Görev 2'yi bir önceki dersin sonunda başlatın veya Yol B'yi zorunlu kılın. Sandbox şablonunda eşzamanlı build **sayısı** sınırı yoktur, ama build Pod'ları `compute-build` kotasını (istek toplamı 3 CPU / 14Gi, `ns_dev.yaml`) paylaşır; bir öğrencinin iki build'i aynı anda bu kotaya sığmazsa ikincisi bekler. Sınıfta build'ler kuyrukta kalırsa öğrencilerden Görev 2'yi tek tek başlatmalarını isteyin.
 - **En çok takılınan yer:** `oc set route-backends`'in listeyi yeniden yazması (Görev 5'te `v1`'in kaybolması) ve `count_*` fonksiyonlarını ikinci bir terminalde tanımlamamak.
@@ -308,12 +328,15 @@ ENV-00'da projenizi silmeyin; `oc get all` ile boş olduğunu kontrol edin.
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 ve ENV-01, OpenShift Local 2.64.0 / OpenShift 4.22.14) |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): kısmen. ENV-01'de Görev 0–4, Görev 6, temizlik ve Challenge 1 geçti (Görev 2 Yol B). Görev 5 ilk denemede başarısız oldu (`v3` trafik almadı; neden: Route port adı); port adı eşitlenince aynı adımlar ayrı bir denemede geçti ve metne uyarı eklendi. Yol A (fork), Challenge 2 (tarayıcı) ve ENV-00 prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `developer` (yalnızca router yapılandırmasını okumak için `kubeadmin`) |
 | Ürün sürümleri | `route.openshift.io/v1` (`alternateBackends`), `apps/v1`, `build.openshift.io/v1`; `notes-api` |
-| Kanıt | — (`evidence/LAB-07-07/` henüz yok) |
-| Statik kontrol | `oc set route-backends`'in bayraksız kullanımda listeyi yeniden yazması, `--adjust` davranışı ve tablo biçimi `openshift/oc` `release-4.22` kaynağından; en çok 3 ek hedef ve ağırlık aralığı Route API belgesinden; `FAULT_MODE=errors` yalnızca `/api/notes*` uç noktalarını etkilediği uygulama kaynağından doğrulandı |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: Python builder image'ında `curl` bulunması; Sandbox'ta iki build'in `compute-build` kotasına aynı anda sığması. Kaynakla kapandı: build'lerde `buildconfig=<bc>` ve `openshift.io/build-config.name=<bc>` etiketleri (`openshift-apiserver` `release-4.22`, `buildgenerator/generator.go`); 4'ten fazla hedefte API hata metni (`library-go` `release-4.22`, `pkg/route/validation/validation.go`) |
+| Kanıt | Gerçek çıktılar ve görüntüler bilerek öğrenci dosyasında değil, `instructor/challenge-solutions.md` ve `instructor/images/LAB-07-07-*.png` içinde; özet: [`../evidence/README.md`](../evidence/README.md) |
+| Statik kontrol | `oc set route-backends`'in bayraksız kullanımda listeyi yeniden yazması, `--adjust` davranışı ve tablo biçimi `openshift/oc` `release-4.22` kaynağından; en çok 3 ek hedef ve ağırlık aralığı Route API belgesinden; `FAULT_MODE=errors` yalnızca `/api/notes*` uç noktalarını etkilediği uygulama kaynağından. Build'lerde `buildconfig=<bc>` etiketi (`openshift-apiserver` `generator.go`) ve 4'ten fazla hedefte API hata metni (`library-go` route validation) kaynakla kapandı |
+| Provada kapanan maddeler | Python builder image'ında `curl` var; `oc get builds -l buildconfig=notes-api-v2` build'i buluyor; tek hedefte tablo yüzde yazmıyor (`100`); `backends updated` satırı; `--adjust notes-api-v2=+15%` → `75 / 25`; 90/10 → `46 v1 / 4 v2`; 50/50 → `26 / 24`; `v3` %10 (port adı düzeltilince) → `90 × 200 / 10 × 500`; `v3` Pod'u `1/1 Running`, `/readyz` → `200`, `/api/notes` → `500` |
+| Provada farklı çıkan | Route'un `spec.port.targetPort` değeri bütün hedeflere uygulanıyor; adsız portlu `notes-api-v3` Service'i trafik almadı. Görev 5'e uyarı ve düzeltme komutu, Sık hatalar tablosuna satır eklendi |
+| Açık engeller | Doğrulanmalı: Sandbox'ta iki build'in `compute-build` kotasına aynı anda sığması; Görev 6'da Route'tan çıkarmadan Service silinince kısa süreli hata görülüp görülmediği (provada sıra metindeki gibiydi, ters sıra denenmedi); port adı davranışının resmî belgedeki karşılığı |
 
 ## Kaynaklar
 

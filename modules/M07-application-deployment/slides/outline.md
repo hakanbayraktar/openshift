@@ -804,15 +804,15 @@ Soru: Aynı projede iki politika bir Pod'u seçiyor; biri izin veriyor, diğeri 
 - hello-web
 - Ingress Operator'ın kendi canary politikası da bu yüzden iki seçici kullanır; platform None kurulumda router varsayılan olarak HostNetwork'tür.
 
-**Ana mesaj:** Yalnızca ingress seçicili politika HostNetwork'te Route'u bozar: 503 veya zaman aşımı.
+**Ana mesaj:** HostNetwork'te host ağı projesi ingress etiketini taşımıyorsa, yalnızca ingress seçicili politika Route'u bozar: 503 veya zaman aşımı.
 
 ::: notes
 Süre: 3 dk.
 Router'ın Pod'larınıza bağlantısının hangi namespace'ten geliyormuş gibi görüneceği, router'ın nasıl yayınlandığına bağlıdır. Bulut sağlayıcıdaki cluster'larda ve Sandbox'ta router bir yük dengeleyici ile yayınlanır ve trafik openshift-ingress projesinden gelmiş görünür; policy-group ingress etiketi bunu seçer.
 Platformu None olan kurulumlarda, yani bare metal'de ve OpenShift Local'da, router HostNetwork ile çalışır. OVN-Kubernetes bu trafiği node'un kendi ağı olarak, openshift-host-network projesi olarak değerlendirir; host-network etiketi bunu seçer.
-Belgelerdeki allow-from-openshift-ingress örneği yalnızca ingress etiketini seçer. Router HostNetwork ile çalışan bir cluster'da bu politika uygulanırsa router'ın istekleri reddedilir ve Route 503 ya da zaman aşımı verir. Genel öneri: kendi yazdığınız politikada iki namespaceSelector maddesini birlikte kullanın; from altındaki maddeler veya ile bağlandığı için iki biçimi de kapsar.
-Bu bir eğitmen ipucu: ENV-01 demo ortamında D2 öncesi politikayı deneyin; yalnızca ingress seçicili sürümde Route'un bozulduğunu görmek kalıcı bir ders olur. Host ağı ayrıntısı bu modülün sınırıdır; yönetici geçmişi olan öğrencileri M14 ve M11'e yönlendirin.
-Soru: OpenShift Local'da yalnızca ingress seçicili politika eklerseniz Route'a ne olur?
+Belgelerdeki allow-from-openshift-ingress örneği yalnızca ingress etiketini seçer. Router HostNetwork ile çalışıyorsa sonuç, openshift-host-network projesinin ingress etiketini de taşıyıp taşımadığına bağlıdır. Eski sürümlerde bu etiket yoktu (OCPBUGS-29299); o durumda router'ın istekleri reddedilir ve Route 503 ya da zaman aşımı verir. Kursun OpenShift Local 5.0.0 provasında proje iki etiketi de taşıyordu ve tek seçicili politika Route'u bozmadı. Genel öneri: kendi yazdığınız politikada iki namespaceSelector maddesini birlikte kullanın; from altındaki maddeler veya ile bağlandığı için iki biçimi de kapsar.
+Bu bir eğitmen ipucu: ENV-01 demo ortamında önce oc get namespace openshift-host-network --show-labels ile etiketlere bakın; 5.0.0'da tek seçicili politika Route'u bozmaz, bu yüzden bozulmayı canlı göstermeye çalışmayın, etiket farkını anlatın. Host ağı ayrıntısı bu modülün sınırıdır; yönetici geçmişi olan öğrencileri M14 ve M11'e yönlendirin.
+Soru: Host ağı projesi ingress etiketini taşımayan bir HostNetwork cluster'ında yalnızca ingress seçicili politika eklerseniz Route'a ne olur?
 :::
 
 ## 27. Demo D2: Route, istek yolu ve 503 (6 dk)
@@ -899,7 +899,7 @@ Soru: Redirect ayarı olmadan http isteği neden 503 verir?
 
 ::: notes
 Süre: 10 dk lab.
-Bu ek adım LAB-07-02 içindedir; ayrı bir saat dilimi değil, 10 dakikalık bir uzantıdır. ENV-01'de iki politika eklenir: aynı proje ve router. Politika dosyası iki namespaceSelector maddeli biçimdedir; yalnızca ingress seçicili sürümü denemeyin, Route bozulur.
+Bu ek adım LAB-07-02 içindedir; ayrı bir saat dilimi değil, 10 dakikalık bir uzantıdır. ENV-01'de iki politika eklenir: aynı proje ve router. Politika dosyası iki namespaceSelector maddeli biçimdedir; yalnızca ingress seçicili sürüm 5.0.0'da Route'u bozmaz (host ağı projesi ingress etiketini de taşır), eski sürümlerde bozar.
 Sandbox öğrencileri hazır politikaları yalnızca okur ve yorumlar; silmeyin ya da değiştirmeyin. Zaman yoksa bu adım D2 sonunda 3 dakikalık demo olarak gösterilir.
 Challenge sorusu: Sandbox'ta başka bir öğrencinin Pod'u sizin Service'inize erişebilir mi? Cevap: hayır; aynı proje ve router, izleme istisnaları dışında bağlantı kabul edilmez.
 Soru: Başka projedeki Pod'dan curl neden engellendi, Route neden çalışıyor?
@@ -2052,7 +2052,7 @@ Soru: 'Uygulamam açılmıyor' diyen birine ilk hangi üç soruyu sorarsınız?
 - Tetikleyiciyi duraklatıp geri dönün
 - NetworkPolicy sonrası Route 503
 - oc get networkpolicy -o yaml
-- host-network seçicisini ekleyin
+- host-network seçicisini ekleyin (eski sürüm)
 
 **Ana mesaj:** Build Pending uzun sürüyorsa: oc describe build ve oc describe quota; eski build Pod'larını silin.
 

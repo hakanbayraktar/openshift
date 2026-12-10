@@ -430,14 +430,14 @@ oc auth can-i create networkpolicies
 - `oc describe networkpolicy AD`: "Allowing ingress traffic: From: NamespaceSelector: …" bölümü kimin bağlanabileceğini gösterir. Router politikası, router'ın projesindeki bir namespace etiketini seçer (`network.openshift.io/policy-group: ingress` veya OVN-Kubernetes için önerilen `policy-group.network.openshift.io/ingress: ""`).
 - `oc auth can-i create networkpolicies`: Politika oluşturma yetkinizi sorar. OpenShift'te proje `admin`'leri ve `edit` rolündekiler politika oluşturup silebilir (Kubernetes `edit` rolü `networking.k8s.io/networkpolicies` yazma iznini içerir). Sandbox kullanıcısı `edit` + `rbac-edit` rolündedir; bu yüzden RBAC'a göre sonuç `yes` olmalıdır. Sandbox'a özgü ek bir engel olup olmadığı **doğrulanmalı**.
 
-**Router host ağında çalışıyorsa tek seçici yetmez.** Router'ın Pod'larınıza bağlantısının hangi namespace'ten geliyormuş gibi görüneceği, router'ın nasıl yayınlandığına bağlıdır:
+**Router host ağında çalışıyorsa hangi seçici gerekir?** Router'ın Pod'larınıza bağlantısının hangi namespace'ten geliyormuş gibi görüneceği, router'ın nasıl yayınlandığına bağlıdır:
 
 | Router yayınlama stratejisi | Tipik ortam | Trafik hangi namespace'ten geliyormuş gibi görünür? |
 |---|---|---|
 | `LoadBalancerService` / `NodePortService` | Bulut sağlayıcıdaki cluster'lar (AWS, GCP, Azure); Developer Sandbox | Router'ın projesi `openshift-ingress` (`policy-group.network.openshift.io/ingress` etiketi) |
 | `HostNetwork` | Platformu `None` olan kurulumlar (bare metal, **OpenShift Local**) | Node'un kendi ağı; OVN-Kubernetes bunu `openshift-host-network` projesi olarak değerlendirir (`policy-group.network.openshift.io/host-network` etiketi) |
 
-Belgelerdeki `allow-from-openshift-ingress` örneği yalnızca `ingress` etiketini seçer. Router HostNetwork ile çalışan bir cluster'da bu politika uygulanırsa router'ın istekleri reddedilir ve Route **503 veya zaman aşımı** verir. Ingress Operator da kendi canary politikasında bu yüzden iki seçiciyi birlikte kullanır. **Genel öneri:** Kendi yazdığınız `allow-from-openshift-ingress` politikasında iki `namespaceSelector` maddesini birlikte kullanın; `from` altındaki maddeler "veya" ile bağlandığı için iki router biçimini de kapsar:
+Belgelerdeki `allow-from-openshift-ingress` örneği yalnızca `ingress` etiketini seçer. Router HostNetwork ile çalışıyorsa bu örneğin çalışıp çalışmaması, `openshift-host-network` projesinin `ingress` etiketini de taşıyıp taşımadığına bağlıdır. Etiket yoksa router'ın istekleri reddedilir ve Route **503 veya zaman aşımı** verir; bu durum eski sürümlerde bir hata olarak kaydedilmiştir (OCPBUGS-29299). Güncel sürümlerde router HostNetwork ile çalışırken `openshift-host-network` projesi `ingress` etiketini de alır: kursun OpenShift Local 5.0.0 provasında proje `policy-group.network.openshift.io/host-network=` ile birlikte `policy-group.network.openshift.io/ingress=` etiketini de taşıyordu ve yalnızca `ingress` seçicili politika Route'u bozmadı. Hangi sürümden itibaren böyle olduğu doğrulanmalı. Ingress Operator kendi canary politikasında yine iki seçiciyi birlikte kullanır. **Genel öneri:** Kendi yazdığınız `allow-from-openshift-ingress` politikasında iki `namespaceSelector` maddesini birlikte kullanın; `from` altındaki maddeler "veya" ile bağlandığı için iki router biçimini de kapsar:
 
 ```yaml
 ingress:
@@ -450,7 +450,7 @@ ingress:
         policy-group.network.openshift.io/host-network: ""
 ```
 
-**Açıklama:** Birinci madde router projesini, ikinci madde host ağını seçer. OpenShift Local `platform: none` ile kurulduğu için router varsayılan olarak HostNetwork kipindedir; LAB-07-02 Ek-2'deki politika dosyası bu iki maddeli biçimdedir.
+**Açıklama:** Birinci madde router projesini (ve etiketi taşıyorsa host ağını), ikinci madde host ağını seçer. İkinci madde güncel sürümlerde fazladan görünebilir ama zarar vermez; etiketin eksik olduğu kurulumlarda Route'u korur. OpenShift Local `platform: none` ile kurulduğu için router HostNetwork kipindedir (provada `kubeadmin` ile `endpointPublishingStrategy.type` → `HostNetwork`); LAB-07-02 Ek-2'deki politika dosyası bu iki maddeli biçimdedir. İki projenin etiketlerini yönetici olarak görmek için: `oc get ns openshift-ingress openshift-host-network --show-labels`.
 
 > **Uyarı:** Sandbox'ta hazır gelen politikaları silmeyin veya değiştirmeyin; Route'unuz veya Console'daki bazı görünümler çalışmaz hale gelebilir. OpenShift 4.22 kendi sistem projelerine de varsayılan politikalar ekler; onlara da dokunulmaz.
 
@@ -1054,7 +1054,7 @@ Bu modüldeki lablar iki sürümde de aynı adımlarla yapılır. Kullanılan AP
 - **Root olmayan image:** Image'ı OpenShift'in güvenlik varsayılanına göre hazırlayın (5.2); SCC gevşetmeyi çözüm olarak kullanmayın.
 - **Build loglarında sır yok:** Build loglarını herkes okuyabilir (projede `view` yetkisi olan herkes). `--build-env` ile parola vermeyin; S2I build'lerine gereken sırlar için build Secret'ları kullanılır (M08). Uygulamanın kendisi de açılışta yapılandırmasını loglarken parolaları gizlemelidir (`notes-api` veritabanı adresini parolasız yazar).
 - **BuildConfig'teki webhook sırları:** `oc new-app`'in oluşturduğu BuildConfig webhook gizli değerlerini içerir (5.7.4); YAML'ı paylaşmayın. Sızarsa `--remove` ile kaldırıp yeniden ekleyin (5.7.4 Uyarı). Kalıcı düzende gizli değeri bir Secret'ta (`WebHookSecretKey` anahtarı) tutup BuildConfig'te `secretReference` ile başvurun (`builds-webhook-triggers.adoc`).
-- **NetworkPolicy:** Projenize başka projelerden erişilmesini istemiyorsanız `allow-same-namespace` + `allow-from-openshift-ingress` düzenini kullanın (5.4.7). `allow-from-openshift-ingress`'te router projesi (`policy-group.network.openshift.io/ingress`) **ve** host ağı (`policy-group.network.openshift.io/host-network`) seçicilerini birlikte yazın: router HostNetwork ile çalışıyorsa (OpenShift Local, bare metal) yalnızca birincisi Route'u bozar (LAB-07-02 Ek-2). Ayrıntılı tasarım M14.
+- **NetworkPolicy:** Projenize başka projelerden erişilmesini istemiyorsanız `allow-same-namespace` + `allow-from-openshift-ingress` düzenini kullanın (5.4.7). `allow-from-openshift-ingress`'te router projesi (`policy-group.network.openshift.io/ingress`) **ve** host ağı (`policy-group.network.openshift.io/host-network`) seçicilerini birlikte yazın: router HostNetwork ile çalışıyorsa (OpenShift Local, bare metal) ve `openshift-host-network` projesi `ingress` etiketini taşımıyorsa yalnızca birincisi Route'u bozar (5.4.7; OpenShift Local 5.0.0'da etiket vardı, LAB-07-02 Ek-2). Ayrıntılı tasarım M14.
 
 ### Performans
 
@@ -1089,7 +1089,7 @@ Aynı akışın otomatik karşılığı ileride şöyle kurulur: Git'e her push'
 | Route "Application is not available" sayfası (503) | Hazır Pod yok; Service seçicisi eşleşmiyor; Route yanlış Service'e gidiyor | `oc get pods`; `oc get endpointslices -l kubernetes.io/service-name=AD`; `oc describe route AD` | Pod'u ayağa kaldırın; seçici/etiket ve Route hedefini düzeltin |
 | Pod `Running` ama Route 503 veya 502 | Service `targetPort` container portuyla uyuşmuyor; uygulama yanlış portu dinliyor; readiness başarısız | `oc get svc AD -o yaml`; `oc exec m07-client -- curl -s http://AD:PORT/` | Portu düzeltin; readiness probe yolunu kontrol edin |
 | Edge Route'ta HTTP isteği 503 "Application is not available" | `insecureEdgeTerminationPolicy` `None`: HTTP isteği Route'a eşlenmez | `oc get route AD -o jsonpath='{.spec.tls}'` | `https://` kullanın veya `Redirect` ayarlayın |
-| NetworkPolicy ekledikten sonra Route 503/zaman aşımı | Router HostNetwork ile çalışıyor; politika yalnızca `ingress` etiketini seçiyor | `oc get networkpolicy -o yaml`; `oc get ingresscontroller default -n openshift-ingress-operator -o jsonpath='{.status.endpointPublishingStrategy.type}'` (yönetici) | `policy-group.network.openshift.io/host-network` seçicisini ekleyin (5.4.7) |
+| NetworkPolicy ekledikten sonra Route 503/zaman aşımı | Router HostNetwork ile çalışıyor, politika yalnızca `ingress` etiketini seçiyor ve `openshift-host-network` bu etiketi taşımıyor; ya da etiket adı/değeri yanlış yazıldı | `oc get networkpolicy -o yaml`; `oc get ingresscontroller default -n openshift-ingress-operator -o jsonpath='{.status.endpointPublishingStrategy.type}'` (yönetici) | `policy-group.network.openshift.io/host-network` seçicisini ekleyin (5.4.7) |
 | Edge Route'u TLS konuşan Pod'a açınca 502/503 | Pod HTTPS bekliyor, router HTTP gönderiyor | `oc describe route`; Service portu | Re-encrypt veya passthrough kullanın |
 | Passthrough'da tarayıcı sertifika uyarısı | Pod sertifikası Route host adı için değil | `openssl s_client … \| openssl x509 -noout -subject` | Beklenen (lab); gerçekte Route adına sertifika |
 | `oc rollout status` bitmiyor ("Waiting for deployment … rollout to finish: 1 old replicas are pending termination") | Yeni Pod'lar hazır olmuyor (`CrashLoopBackOff`, readiness, `ImagePullBackOff`, kota) | `oc get pods`; `oc describe pod`; `oc logs --previous` | Nedeni düzeltin veya `oc rollout undo deployment/AD` |
@@ -1187,6 +1187,7 @@ Doğrulama tarihi: **2026-12-08**. docs.redhat.com otomatik erişimde HTTP 403 d
 - Politika toplanabilirliği, `allow-from-router` örneği, `policy-group.network.openshift.io/ingress` etiketi, 4.22'de sistem projelerindeki varsayılan politikalar: `modules/nw-networkpolicy-about.adoc`
 - Çok kiracılı düzen (`allow-from-openshift-ingress`, `allow-same-namespace`, `allow-from-openshift-monitoring`): `modules/nw-networkpolicy-multitenant-isolation.adoc`; görüntüleme: `modules/nw-networkpolicy-view-cli.adoc`
 - Host ağı trafiği için `openshift-host-network` namespace'i ve `policy-group.network.openshift.io/host-network` etiketi: <https://github.com/openshift/cluster-network-operator/blob/release-4.22/bindata/network/ovn-kubernetes/common/openshift-host-network-ns.yaml>
+- HostNetwork router'da `openshift-host-network` projesine `ingress` politika grubu etiketinin eklenmemesi hatası: <https://issues.redhat.com/browse/OCPBUGS-29299> — 2026-12-10 (düzeltmenin hangi sürümlere girdiği doğrulanmadı)
 - Platform `None`'da router'ın varsayılan yayınlama stratejisinin HostNetwork olması: <https://github.com/openshift/cluster-ingress-operator/blob/release-4.22/pkg/operator/controller/ingress/controller.go> (`computeEffectivePublishingStrategy`); Ingress Operator canary politikasının iki seçicisi: <https://github.com/openshift/cluster-ingress-operator/blob/release-4.22/pkg/manifests/assets/canary/networkpolicy-allow.yaml>; OpenShift Local kurulumunun `platform: none` olması: <https://github.com/crc-org/snc/blob/master/install-config.yaml>
 - Sandbox projesindeki hazır politikalar: <https://github.com/codeready-toolchain/host-operator/blob/master/deploy/templates/nstemplatetiers/base1ns/ns_dev.yaml>
 
@@ -1224,6 +1225,7 @@ Doğrulama tarihi: **2026-12-08**. docs.redhat.com otomatik erişimde HTTP 403 d
 - [ ] "Doğrulanmalı" maddeleri (`instructor/field-notes.md` listesi) kapatıldı
 - [ ] Slayt taslağı, quiz ve hızlı not sayfası üretildi
 - [x] Teknik inceleme ve dil incelemesi yapıldı (2026-12-08)
+- **VM provası (2026-12-10, OpenShift Local 5.0.0, ENV-01):** LAB-07-01…06 geçti, LAB-07-07 kısmen (Görev 5 port adı tuzağı bulundu, metne uyarı eklendi). Gerçek çıktılar lab metinlerinde ve görüntülerde; özet [`evidence/README.md`](evidence/README.md). Sahibinin kendi çalıştırması (ilk madde) bundan ayrıdır ve hâlâ açıktır.
 - **Durum:** `DOCUMENTED`
 
 ## 17. Resmî Doküman Eşlemesi

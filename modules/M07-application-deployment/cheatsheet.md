@@ -102,5 +102,5 @@ oc delete networkpolicy -l course-lab=lab-07-02
 | `oc new-app` → `unable to locate any images ... "python:3.12-ubi9"` | Builder etiketi yok: `oc get istag -n openshift` |
 | `oc rollout status` bitmiyor | Yeni Pod hazır değil: `oc get pods`, `oc logs --previous`, gerekirse `oc rollout undo` |
 | Değişiklik var, rollout başlamıyor | Deployment duraklatılmış: `oc rollout resume deployment/AD` |
-| NetworkPolicy sonrası Route 503 | Router HostNetwork; `host-network` seçicisini ekleyin |
+| NetworkPolicy sonrası Route 503 | Router HostNetwork ve `openshift-host-network`'te `ingress` etiketi yok (eski sürüm); `host-network` seçicisini ekleyin |
 | `exceeded quota` | `oc describe quota`; eski nesneleri silin |

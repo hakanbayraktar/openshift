@@ -49,7 +49,7 @@ oc get all -l 'app in (notes-blue,notes-green)'
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | ENV-00 — Developer Sandbox | DOCUMENTED | Bu lab 4 ek Pod açar; kotanız için `notes-api`'yi 1 kopyaya indirin (LAB-07-05 Temizlik). Route internetten herkese açıktır. |
-| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Adımlar GCP VM'de prova edilecek. |
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | `curl` komutları VM'in içinde çalışır (`CURL_OPTS=(-k --connect-to ::127.0.0.1:)`). Adımlar ve Challenge 1, 3, 4 GCP VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0); süreler aşağıdaki "Prova gözlemi" notlarında. |
 
 ## Senaryo
 
@@ -89,6 +89,7 @@ oc rollout status deployment/notes-blue --timeout=180s
 - `oc set env … APP_VERSION=v1 STARTUP_DELAY_SECONDS=10`: Sürümü `v1` olarak gösterir ve uygulamanın açılıştan sonra 10 saniye boyunca `/readyz`'de `503` döndürmesini sağlar (`applications/notes-app/README.md` bölüm 4 ve 10). Bu, yavaş açılan gerçek bir uygulamayı taklit eder ve stratejiler arasındaki farkı görünür kılar.
 - `oc set probe --readiness`: LAB-07-05'teki hazır olma kontrolü. Pod 10 saniyelik ısınma bitmeden Service'e eklenmez.
 - `oc expose deployment notes-blue --port=8080`: `notes-blue` adlı Service'i oluşturur.
+- `oc rollout status`: `1 old replicas are pending termination` satırını görürseniz şaşırmayın. `oc set env` ve `oc set probe` Pod şablonunu değiştirdiği için her biri yeni bir revizyon başlatır; ilk Pod'lar daha hazır olmadan yerlerini yenilerine bırakır. Sonuçta Deployment'ın 3 revizyonu olur (Adım 4'te `oc rollout history` ile görürsünüz).
 
 Aynısını yeşil sürüm için yapın:
 
@@ -101,17 +102,24 @@ oc rollout status deployment/notes-green --timeout=180s
 oc get deployment,svc -l 'app in (notes-blue,notes-green)'
 ```
 
-**Örnek çıktı (son komut):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; son komut):**
 
 ```text
 NAME                          READY   UP-TO-DATE   AVAILABLE   AGE
-deployment.apps/notes-blue    2/2     2            2           90s
-deployment.apps/notes-green   2/2     2            2           40s
+deployment.apps/notes-blue    2/2     2            2           53s
+deployment.apps/notes-green   2/2     2            2           28s
 
 NAME                  TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
-service/notes-blue    ClusterIP   10.217.4.120   <none>        8080/TCP   80s
-service/notes-green   ClusterIP   10.217.5.33    <none>        8080/TCP   30s
+service/notes-blue    ClusterIP   10.217.5.220   <none>        8080/TCP   53s
+service/notes-green   ClusterIP   10.217.4.183   <none>        8080/TCP   27s
 ```
+
+![LAB-07-06 Adım 1: mavi ve yeşil sürüm](images/LAB-07-06-adim-1.png)
+
+**Görüntüde neye bakmalısınız?** (Aynı tekrar eden `Waiting…` satırları teke indirildi; `notes-green` komutları yer kazanmak için gösterilmedi.)
+
+1. **1 numaralı çerçeve** — `1 old replicas are pending termination` ve `successfully rolled out`: `oc set env`/`oc set probe` yeni revizyon başlattığı için ilk Pod'lar yenilerine yer bıraktı; rollout yine de tamamlandı. Dahili registry'deki digest'li image sorunsuz çekildi.
+2. **2 numaralı çerçeve** — İki Deployment da `2/2`: mavi (`v1`) ve yeşil (`v2`) hazır.
 
 **Doğrulama:** İki Deployment `2/2`, iki Service var.
 
@@ -123,6 +131,14 @@ oc get route notes
 ```
 
 **Açıklama:** Kullanıcıların tek adresi `notes` Route'udur; şimdilik bütün trafiği `notes-blue`'ya gönderir.
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
+
+```text
+route.route.openshift.io/notes created
+NAME    HOST/PORT                            PATH   SERVICES     PORT    TERMINATION     WILDCARD
+notes   notes-lab07-notes.apps-crc.testing          notes-blue   <all>   edge/Redirect   None
+```
 
 **İkinci terminalde** döngüyü başlatın (ENV-01'de ilk satır `CURL_OPTS=(-k --connect-to ::127.0.0.1:)`):
 
@@ -138,11 +154,11 @@ done
 
 **Açıklama:** LAB-07-05'teki döngünün aynısı; bu kez yalnızca saat, durum kodu ve sürüm yazılır. Windows'ta LAB-07-05 Adım 2'deki PowerShell döngüsünü `notes` Route'unun adresiyle kullanın.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-11:02:01 200 "version": "v1"
-11:02:02 200 "version": "v1"
+14:18:58 200 "version": "v1"
+14:18:59 200 "version": "v1"
 ```
 
 **Doğrulama:** Her saniye `200` ve `v1`. **Birinci terminale** dönün; birinci terminalde de Route adresini ve `CURL_OPTS`'u tanımlayın:
@@ -167,9 +183,27 @@ oc rollout status deployment/notes-blue --timeout=180s
 - İlk komut stratejiyi gösterir: `{"rollingUpdate":{"maxSurge":"25%","maxUnavailable":"25%"},"type":"RollingUpdate"}` (varsayılan).
 - `oc rollout restart`: Pod şablonuna bir zaman damgası ekleyerek bütün Pod'ları kademeli olarak yeniden başlatır (yeni revizyon). Yeni bir sürüm yayımlamakla aynı mekanizmadır.
 
-**İkinci terminali izleyin:** Yeni Pod'lar 10 saniye ısınırken eski Pod'lar trafiği taşımaya devam eder. Yalnızca `200` görmelisiniz.
+**İkinci terminali izleyin:** Yeni Pod'lar 10 saniye ısınırken eski Pod'lar trafiği taşımaya devam eder. `200` görmelisiniz; hiç `503` görmezsiniz.
 
-**Doğrulama:** Yeniden başlatma boyunca hiç `503` veya `000` yok. Geçiş kaç saniye sürdü? Notlarınıza yazın.
+![LAB-07-06 Adım 2 ve 3: Route ve RollingUpdate yeniden başlatma](images/LAB-07-06-adim-2-3.png)
+
+**Görüntüde neye bakmalısınız?** (OpenShift Local 5.0.0, crc-host, 2026-12-10; tekrar eden `Waiting…` satırları teke indirildi.)
+
+1. **1 numaralı çerçeve** — `edge/Redirect`: Route HTTPS'te sonlanıyor, HTTP istekleri yönlendiriliyor; hedef `notes-blue`.
+2. **2 numaralı çerçeve** — Varsayılan strateji: `RollingUpdate`, `maxSurge` ve `maxUnavailable` `25%`.
+3. **3 numaralı çerçeve** — `successfully rolled out`: Kademeli yeniden başlatma bitti.
+
+![LAB-07-06 Adım 3: ikinci terminal, RollingUpdate sırasında](images/LAB-07-06-adim-3-dongu.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `14:19:06`: `oc rollout restart` verildi.
+2. **2 numaralı çerçeve** — `14:19:24 000`: Tek bir istek 2 saniyelik süre sınırında yanıt alamadı (aşağıdaki Prova gözlemi).
+3. **3 numaralı çerçeve** — `14:19:31`: `rollout status` bitti; geçiş 25 saniye sürdü ve sürüm hep `v1` kaldı.
+
+> **Prova gözlemi:** Geçiş 25 saniye sürdü (14:19:06–14:19:31). Bu sürede hiç `503` görülmedi; yalnızca bir istek (`14:19:24 000`; önceki satırla arasındaki boşluk bekleyen isteğin süresidir) eski Pod kapanırken yanıtsız kaldı. LAB-07-05 Adım 3'teki gözlemle aynıdır: readiness probe yeni Pod'u hazır olmadan trafiğe almaz, ama eski Pod'un kapanırken son bir istek almasını engellemez. Çözümü (zarif kapanma, `preStop` beklemesi) M08'in konusudur. Kendi denemenizde hiç `000` görmeyebilirsiniz veya bir tane görebilirsiniz.
+
+**Doğrulama:** Yeniden başlatma boyunca hiç `503` yok; en fazla tek tük `000`. Geçiş kaç saniye sürdü? Notlarınıza yazın.
 
 ### Adım 4 — Recreate: kesintiyi ölçün
 
@@ -184,22 +218,39 @@ oc get pods -l app=notes-blue -w
 
 - `oc patch --type=merge`: Yalnızca verilen alanları değiştirir. Stratejiyi `Recreate` yaparken `rollingUpdate` alanını da silmek (`null`) gerekir; yoksa API isteği reddeder (ders notu 5.10.2).
 - `oc rollout restart`: Bu kez önce **bütün** eski Pod'lar kapatılır, sonra yeni Pod'lar açılır.
-- `oc get pods -w`: Pod değişikliklerini canlı izler; eski Pod'ların `Terminating` olduğunu, ancak hepsi gittikten sonra yenilerin `ContainerCreating` → `Running` (`0/1`) → `1/1` olduğunu görürsünüz. Yeni Pod'lar `1/1` olunca Ctrl+C ile çıkın.
+- `oc get pods -w`: Pod değişikliklerini canlı izler; eski Pod'ların `Terminating` → `Completed` olduğunu, ancak hepsi bittikten sonra yenilerin `Pending` → `ContainerCreating` → `Running` (`0/1`) → `1/1` olduğunu görürsünüz. Aynı durum satırı birkaç kez tekrar edebilir; izleme her değişiklik olayını yazar. Yeni Pod'lar `1/1` olunca Ctrl+C ile çıkın.
 
-**İkinci terminali izleyin:** Bir süre `503` görürsünüz: router'ın gönderecek hazır Pod'u yoktur (LAB-07-02 Adım 5).
+![LAB-07-06 Adım 4: Recreate, önce bütün eski Pod'lar kapanır](images/LAB-07-06-adim-4a.png)
 
-**Örnek çıktı (ikinci terminal):**
+**Görüntüde neye bakmalısınız?** (OpenShift Local 5.0.0, crc-host, 2026-12-10; izleme `timeout 40` ile sınırlandı, ardışık aynı satırlar teke indirildi.)
+
+1. **1 numaralı çerçeve** — `{"type":"Recreate"}`: `rollingUpdate` alanı silindi, strateji değişti.
+2. **2 numaralı çerçeve** — İkinci eski Pod da `Completed`: Yeni Pod'lar (`6955c864bd-…`) ancak bu satırdan sonra `Pending` olarak belirdi.
+3. **3 numaralı çerçeve** — İki yeni Pod `1/1` (`12s`): 10 saniyelik ısınma bittikten sonra hazır.
+
+**İkinci terminali izleyin:** Bir süre `503` görürsünüz: router'ın gönderecek hazır Pod'u yoktur (LAB-07-02 Adım 5). İlk satır `502` olabilir: router'ın isteği tam kapanmakta olan Pod'a gitmiştir.
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ikinci terminal, kısaltıldı):**
 
 ```text
-11:06:10 200 "version": "v1"
-11:06:11 503
-11:06:12 503
+14:19:39 200 "version": "v1"
+14:19:41 502 
+14:19:42 503 
 ...
-11:06:25 503
-11:06:26 200 "version": "v1"
+14:19:53 503 
+14:19:54 200 "version": "v1"
 ```
 
-`503` yanıtında JSON olmadığı için sürüm alanı boştur.
+`502`/`503` yanıtında JSON olmadığı için sürüm alanı boştur.
+
+![LAB-07-06 Adım 4: ikinci terminal, Recreate kesintisi](images/LAB-07-06-adim-4-dongu.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `14:19:41 502`: Restart'tan (14:19:39) hemen sonra eski Pod'lar kapanırken gelen ilk hata. Ardından 12 satır `503` gelir.
+2. **2 numaralı çerçeve** — `14:19:54 200`: Yeni Pod'lar hazır; trafik geri döndü.
+
+> **Prova gözlemi:** Kesinti yaklaşık 13 saniye sürdü (son başarılı istek 14:19:39, ilk başarılı istek 14:19:54; bir `502` ve on iki `503`). Bu, 10 saniyelik ısınma + Pod'ların kapanıp açılma süresine (~3 sn) karşılık gelir.
 
 **Doğrulama:** Kesintinin kaç saniye sürdüğünü sayın ve notlarınıza yazın. Kesinti en az ısınma süresi (10 sn) + Pod'un kapanıp yenisinin açılma süresi kadardır.
 
@@ -210,7 +261,21 @@ oc patch deployment/notes-blue --type=merge -p '{"spec":{"strategy":{"type":"Rol
 oc get deployment notes-blue -o jsonpath='{.spec.strategy}{"\n"}'
 ```
 
-**Açıklama:** `rollingUpdate` alanını vermediğinizde API varsayılanları (`25%` / `25%`) yeniden doldurur. Strateji değişikliği Pod şablonunu değiştirmediği için yeni bir rollout başlatmaz.
+**Açıklama:** `rollingUpdate` alanını vermediğinizde API varsayılanları (`25%` / `25%`) yeniden doldurur. Strateji değişikliği Pod şablonunu değiştirmediği için yeni bir rollout başlatmaz. İsterseniz `oc rollout history deployment/notes-blue` ile bakın: revizyon sayısı patch'ten sonra artmaz.
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
+
+```text
+deployment.apps/notes-blue patched
+{"rollingUpdate":{"maxSurge":"25%","maxUnavailable":"25%"},"type":"RollingUpdate"}
+```
+
+![LAB-07-06 Adım 4: stratejiyi geri alma](images/LAB-07-06-adim-4b.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Varsayılanlar (`25%` / `25%`) API tarafından yeniden dolduruldu.
+2. **2 numaralı çerçeve** — Son revizyon `5`: oluşturma, `set env`, `set probe` ve iki `rollout restart`. İki strateji patch'i revizyon eklemedi.
 
 **Doğrulama:** Strateji yeniden `RollingUpdate`.
 
@@ -235,13 +300,13 @@ oc get route notes
 
 **İkinci terminali izleyin:** Satırlar bir anda `v1`'den `v2`'ye döner; arada `503` yoktur.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ikinci terminal, Route 14:20:30'da çevrildi):**
 
 ```text
-11:09:40 200 "version": "v1"
-11:09:41 200 "version": "v1"
-11:09:42 200 "version": "v2"
-11:09:43 200 "version": "v2"
+14:20:29 200 "version": "v1"
+14:20:30 200 "version": "v1"
+14:20:31 200 "version": "v2"
+14:20:32 200 "version": "v2"
 ```
 
 "Yeşilde bir sorun çıktı" varsayın ve geri dönün:
@@ -249,6 +314,24 @@ oc get route notes
 ```bash
 oc patch route notes --type=merge -p '{"spec":{"to":{"name":"notes-blue"}}}'
 ```
+
+![LAB-07-06 Adım 5: mavi-yeşil geçiş komutları](images/LAB-07-06-adim-5.png)
+
+**Görüntüde neye bakmalısınız?** (OpenShift Local 5.0.0, crc-host, 2026-12-10)
+
+1. **1 numaralı çerçeve** — Yeşilin iki hazır uç noktası var: trafik almaya hazır.
+2. **2 numaralı çerçeve** — Route maviden yeşile çevrildi.
+3. **3 numaralı çerçeve** — `SERVICES` sütunu artık `notes-green`.
+4. **4 numaralı çerçeve** — Geri dönüş: Route yeniden `notes-blue`'ya çevrildi.
+
+![LAB-07-06 Adım 5: ikinci terminal, geçiş ve geri dönüş](images/LAB-07-06-adim-5-dongu.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `14:20:31 … "v2"`: Geçiş komutundan (14:20:30) sonraki ilk istek yeşile gitti.
+2. **2 numaralı çerçeve** — `14:20:41 … "v1"`: Geri dönüş komutundan (14:20:40) sonraki ilk istek yeniden maviye gitti.
+
+> **Prova gözlemi:** Geçiş de geri dönüş de 1 saniye içinde router'a yansıdı; arada hiç `503` veya `000` yoktu.
 
 **Doğrulama:** Geçişte ve geri dönüşte yalnızca `200`. Geri dönüşün ne kadar sürdüğünü (komuttan ilk `v1` satırına) notlarınıza yazın. Mavi-yeşilin bedeli: bu süre boyunca iki sürümün kaynakları birlikte ayrılmış durumda (4 Pod).
 
@@ -264,13 +347,13 @@ oc set route-backends notes
 - `oc set route-backends ROUTE SERVİS=AĞIRLIK …`: İlk Service birincil hedef (`spec.to`), ikincisi ek hedef (`spec.alternateBackends`) olur. Ağırlıklar görecelidir (ders notu 5.10.3).
 - Bayraksız haliyle mevcut ağırlıkları ve yüzdeleri tablo olarak yazar.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 route.route.openshift.io/notes backends updated
-NAME          KIND     TO            WEIGHT
-routes/notes  Service  notes-blue    50 (50%)
-routes/notes  Service  notes-green   50 (50%)
+NAME          KIND     TO           WEIGHT
+routes/notes  Service  notes-blue   50 (50%)
+routes/notes  Service  notes-green  50 (50%)
 ```
 
 Birinci terminalde 20 istek gönderip sürümleri sayın:
@@ -281,11 +364,11 @@ for i in $(seq 1 20); do curl "${CURL_OPTS[@]}" -s "https://$NOTES_ROUTE/api/ver
 
 **Açıklama:** Döngü 20 istek gönderir ve her yanıttan sürüm alanını çıkarır; `sort | uniq -c` aynı satırları sayar. `curl` çerez saklamadığı için router her istekte ağırlıklara göre yeniden seçim yapar. Route'un artık iki etkin hedefi olduğu için router, annotation verilmemişse **ağırlıklı roundrobin** algoritmasını kullanır (ders notu 5.10.3).
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-     11 "version": "v1"
-      9 "version": "v2"
+     10 "version": "v1"
+     10 "version": "v2"
 ```
 
 Şimdi `%90 / %10` yapın ve 50 istekle sayın:
@@ -295,14 +378,24 @@ oc set route-backends notes notes-blue=90 notes-green=10
 for i in $(seq 1 50); do curl "${CURL_OPTS[@]}" -s "https://$NOTES_ROUTE/api/version" | grep -o '"version": *"[^"]*"'; done | sort | uniq -c
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-     46 "version": "v1"
-      4 "version": "v2"
+     45 "version": "v1"
+      5 "version": "v2"
 ```
 
-Sonuç `45 / 5`'e çok yakın çıkar ama birebir olmayabilir: router birden çok kopya veya iş parçacığı (thread) ile çalışabilir ve her biri sırasını ayrı tutar; ayrıca Pod sayısı iki Service'te farklıysa ağırlık Pod'lara bölünür. Yakın olması yeterlidir.
+![LAB-07-06 Adım 6: ağırlıklarla trafik bölme](images/LAB-07-06-adim-6.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `backends updated`: Ağırlıklar Route'a yazıldı.
+2. **2 numaralı çerçeve** — 50/50'de 20 istekte tam `10 / 10`.
+3. **3 numaralı çerçeve** — Ağırlıklar `90 / 10` yapıldı.
+4. **4 numaralı çerçeve** — 50 istekte tam `45 / 5`.
+5. **5 numaralı çerçeve** — Tablo yüzdeleri gösteriyor: `90 (90%)`, `10 (10%)`.
+
+Provada sonuç birebir `45 / 5` çıktı (tek router kopyası, iki Service'te eşit Pod sayısı). Başka ortamlarda birebir olmayabilir: router birden çok kopya veya iş parçacığı (thread) ile çalışabilir ve her biri sırasını ayrı tutar; ayrıca Pod sayısı iki Service'te farklıysa ağırlık Pod'lara bölünür. Yakın olması yeterlidir.
 
 > **İpucu (tarayıcı):** Route adresini tarayıcıda açıp sayfayı yenilerseniz hep aynı sürümü görebilirsiniz: router tarayıcıya bir çerez bırakır ve onu aynı Pod'a götürür (ders notu 5.10.3).
 
@@ -316,7 +409,7 @@ Sonuç `45 / 5`'e çok yakın çıkar ama birebir olmayabilir: router birden ço
 
 | Kontrol | Komut / Kaynak | Beklenen |
 |---|---|---|
-| RollingUpdate | Adım 3, ikinci terminal | Yeniden başlatma boyunca yalnızca `200` |
+| RollingUpdate | Adım 3, ikinci terminal | Yeniden başlatma boyunca hiç `503` yok; en fazla tek tük `000` (Prova gözlemi) |
 | Recreate | Adım 4, ikinci terminal | Ölçülmüş bir `503` aralığı (saniye cinsinden notlarınızda) |
 | Strateji geri alındı | `oc get deployment notes-blue -o jsonpath='{.spec.strategy.type}{"\n"}'` | `RollingUpdate` |
 | Mavi-yeşil | Adım 5 | Geçiş ve geri dönüşte kesintisiz sürüm değişimi |
@@ -335,6 +428,9 @@ Sonuç `45 / 5`'e çok yakın çıkar ama birebir olmayabilir: router birden ço
 | `oc set route-backends` → `error: … not found` | Route veya Service adı yanlış | `oc get route,svc` |
 | Sayımda tek sürüm geliyor | Bir Service'in hazır uç noktası yok veya ağırlığı 0 | `oc set route-backends notes`; `oc get endpointslices` |
 | Kota hatası (ENV-00) | 4 ek Pod + `notes-api` | `oc scale deployment/notes-api --replicas=0`; lab sonunda geri açın |
+| RollingUpdate'te probe olduğu halde tek bir `000` | Eski Pod kapanırken router ona son bir istek gönderdi (provada görüldü) | Bu labda kabul edilir; çözümü (`preStop`, zarif kapanma) M08'de |
+| Recreate'te ilk hata `502`, sonra `503` | İlk istek kapanmakta olan Pod'a gitti; sonra hazır Pod kalmadı | Beklenen davranış; ikisini birlikte kesinti olarak sayın |
+| Temizlikten hemen sonra `Terminating` Pod'lar | Pod'lar ReplicaSet'ten önce silindi, ReplicaSet kısa süre yenisini açtı | Birkaç saniye bekleyip `oc get all -l …` komutunu yeniden çalıştırın |
 
 ## Temizlik
 
@@ -348,6 +444,15 @@ oc get all -l 'app in (notes-blue,notes-green)'
 ```
 
 **Açıklama:** `notes-blue` ve `notes-green` Deployment'ları, ReplicaSet'leri, Pod'ları, Service'leri ve Route'u siler. `notes` Route'u `notes-blue` Service'inin `app=notes-blue` etiketini taşıdığı için o da silinir. Son komut `No resources found` döndürmelidir. `notes-api` ve ImageStream'i LAB-07-07 için kalır.
+
+![LAB-07-06 Temizlik](images/LAB-07-06-temizlik.png)
+
+**Görüntüde neye bakmalısınız?** (OpenShift Local 5.0.0, crc-host, 2026-12-10)
+
+1. **1 numaralı çerçeve** — İki Deployment silindi.
+2. **2 numaralı çerçeve** — `notes` Route'u da silindi (etiketi `app=notes-blue`).
+3. **3 numaralı çerçeve** — Birkaç `Terminating` Pod: `oc delete all` önce Pod'ları siler; ReplicaSet'ler silinene kadar geçen kısa sürede yerlerine yeni Pod açılır, bunlar da ReplicaSet'le birlikte kapanır. Birkaç saniye sonra komutu yeniden çalıştırın; `No resources found` gelmelidir.
+4. **4 numaralı çerçeve** — `NotFound`: Route yok.
 
 `notes-api`'yi kota için 0'a indirdiyseniz LAB-07-07'ye geçmeden geri açın:
 
@@ -370,6 +475,7 @@ oc scale deployment/notes-api --replicas=1
 
 - **Süre dağılımı:** Adım 1 ~5 dk, Adım 2 ~3 dk, Adım 3 ~3 dk, Adım 4 ~5 dk, Adım 5 ~4 dk, Adım 6 ~5 dk, temizlik ~2 dk.
 - **En çok takılınan yer:** Recreate patch'inde `rollingUpdate: null`'ı unutmak; birinci terminalde `NOTES_ROUTE` ve `CURL_OPTS`'u tanımlamamak.
+- **Provadan:** ENV-01'de Recreate kesintisi ~13 sn, RollingUpdate geçişi 25 sn, `maxSurge: 100%` ile 12 sn, Route çevirme 1 sn içinde yansıdı; 90/10 sayımı birebir `45 / 5` çıktı. RollingUpdate'te tek bir `000` görülebilir; öğrenciye M08'deki `preStop` konusuna köprü olarak anlatın.
 - **Vurgulanacak noktalar:** (1) Strateji tek Deployment'ın Pod'larını değiştirir; mavi-yeşil ve kanarya iki Deployment ve Route ile yapılır. (2) Recreate kesintisi ısınma süresiyle uzar. (3) Mavi-yeşilde geri dönüş bir `oc patch` kadar hızlıdır ama iki kat kaynak ister. (4) İki etkin hedefte router varsayılan olarak ağırlıklı roundrobin kullanır (belgeler `random` der; router şablonu `roundrobin` yazar, ders notu 5.10.3); yine de birden çok router kopyası yüzünden az istekle birebir oran beklenmez.
 - **Sınıfa sorular:** "Recreate kesintisini kısaltmak için ne yapabilirsiniz?" "Mavi-yeşilde veritabanı şeması değişiyorsa ne olur?" Yanıtlar: `instructor/notes.md` bölüm 4.
 - **Sınıf ortamı:** Paylaşımlı bir cluster'da sayım farklılıkları normaldir; sonuçları tahtaya yazıp ortalamayı alın.
@@ -380,12 +486,15 @@ oc scale deployment/notes-api --replicas=1
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 ve ENV-01, OpenShift Local 2.64.0 / OpenShift 4.22.14) |
-| Ürün sürümleri | `apps/v1`, `route.openshift.io/v1`; `notes-api` image'ı (LAB-07-04) |
-| Kanıt | — (`evidence/LAB-07-06/` henüz yok) |
-| Statik kontrol | `oc set route-backends` sözdizimi, güncelleme satırı (`backends updated`) ve tablo biçimi `openshift/oc` `release-4.22` kaynağından; iki etkin hedefte varsayılan `roundrobin` `openshift/router` `release-4.22` şablonundan; Recreate patch'i için `rollingUpdate` kısıtı ve varsayılan değerler belgeden; `STARTUP_DELAY_SECONDS` davranışı uygulama kaynağından doğrulandı |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: Recreate kesintisinin süresi; Route değişikliğinin router'a yansıma süresi; `oc create deployment`'ın dahili registry digest'li image ile sorunsuz çekmesi; strateji geri alındığında varsayılanların yeniden doldurulması; Challenge 1'deki `random`/`source` gözlemleri (özellikle Sandbox'ta router önündeki yük dengeleyicinin istemci IP'sini değiştirip değiştirmediği) |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): ENV-01 yolu geçti (Adım 1–6, temizlik; Challenge 1, 3 ve 4 de çalıştırıldı, Challenge 2 düşünme sorusudur). ENV-00 (Sandbox) prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `developer` |
+| Ürün sürümleri | `apps/v1`, `route.openshift.io/v1`; `notes-api` image'ı (LAB-07-04, S2I) |
+| Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-07-06-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
+| Statik kontrol | `oc set route-backends` sözdizimi, güncelleme satırı (`backends updated`) ve tablo biçimi `openshift/oc` `release-4.22` kaynağından; iki etkin hedefte varsayılan `roundrobin` `openshift/router` `release-4.22` şablonundan; Recreate patch'i için `rollingUpdate` kısıtı ve varsayılan değerler belgeden; `STARTUP_DELAY_SECONDS` davranışı uygulama kaynağından |
+| Provada kapanan maddeler | Recreate kesintisi ~13 sn (bir `502` + on iki `503`); Route değişikliği 1 sn içinde yansıdı; dahili registry digest'li image sorunsuz çekildi; strateji geri alınınca `25%`/`25%` yeniden dolduruldu ve revizyon eklenmedi; 50/50 → `10/10`, 90/10 → `45/5`; Challenge 1 (annotation yok: iki sayımda `45/5`; `random`: `45/5` ve `48/2`; `source`: iki sayımda `50/0`); Challenge 3 (`maxSurge: 100%` ile 4 Pod aynı anda, 12 sn); Challenge 4 (`--zero` → iki ağırlık `0`, Route `503`) |
+| Provada farklı çıkan | RollingUpdate yeniden başlatmasında readiness probe'a rağmen bir istek `000` aldı; metin "yalnızca `200`" yerine bu gözleme göre düzeltildi. Recreate kesintisi `502` ile başladı. Temizlik sonrası birkaç saniye `Terminating` Pod göründü |
+| Açık engeller | Doğrulanmalı (ENV-00): Sandbox'ta kota ile 4 ek Pod; Sandbox router'ının önündeki yük dengeleyicinin `source` algoritmasını nasıl etkilediği |
 
 ## Kaynaklar
 

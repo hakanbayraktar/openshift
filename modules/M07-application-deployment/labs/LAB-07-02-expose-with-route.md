@@ -7,7 +7,7 @@ Bu labda LAB-07-01'deki `hello-web` uygulamasını önce TLS'siz (HTTP) bir Rout
 | **Modül** | M07 — Uygulama Dağıtımı |
 | **Seviye** | Seviye 1 |
 | **Süre** | ~35 dk (+10 dk NetworkPolicy ek adımı) |
-| **Uyumlu ortamlar** | ENV-00 Developer Sandbox · ENV-01 OpenShift Local (GCP RHEL 10.3 VM; Route'a VM'in içinden veya SOCKS tünelli Mac tarayıcısından erişilir) |
+| **Uyumlu ortamlar** | ENV-00 Developer Sandbox · ENV-01 OpenShift Local (GCP RHEL 10.3 VM; Route'lar VM'in içinden `curl` ile denenir; Mac tarayıcısı yalnızca HTTPS Route'larını açabilir, bkz. Adım 3) |
 | **Gerekli yetki** | developer (kendi projeniz); ENV-01 ek adımında ikinci bir proje açılır (`self-provisioner`) |
 | **Öğrenci başına ortam** | Kendi Sandbox projesi veya kendi OpenShift Local'ı |
 | **Doğrulama durumu** | DOCUMENTED |
@@ -67,7 +67,7 @@ ls "$M07_FILES/lab-07-02"
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | ENV-00 — Developer Sandbox | DOCUMENTED | Route adresi **internetten herkese açıktır**; lab bitince silin. Router sertifikasının genel olarak güvenilen bir sertifika olması beklenir (doğrulanmalı). Ek adımda NetworkPolicy'ler yalnızca okunur; `oc auth can-i create networkpolicies` sonucu doğrulanmalı. |
-| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | `curl` komutları VM'in içinde çalışır; Route adı `127.0.0.1`'e çözülür (gerekirse `--resolve`). Router sertifikası kendinden imzalıdır (`-k`). Ek adımda ikinci proje (`lab07-other`) açılır. Adımlar GCP VM'de prova edilecek. |
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | `curl` komutları VM'in içinde çalışır; Route adı `127.0.0.1`'e çözülür (provada OpenShift Local adı VM'in `/etc/hosts` dosyasına kendisi ekledi; `--resolve` yedek olarak kalır). Router sertifikası kendinden imzalıdır (`-k`). Ek adımda ikinci proje (`lab07-other`) açılır. Adımlar GCP VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0). |
 | ENV-01 — OpenShift Local, kendi bilgisayarınız | DOCUMENTED | Route adı doğrudan tarayıcıda açılır (ad çözümlemesi doğrulanmalı). |
 
 ## Senaryo
@@ -104,9 +104,10 @@ echo "$ROUTE_HOST"
 - `oc get route`: `HOST/PORT` sütununda OpenShift'in ürettiği adresi görürsünüz: `<route>-<proje>.<uygulama-alan-adı>` (ders notu 5.4.2). `TERMINATION` boştur (TLS yok).
 - `ROUTE_HOST=$(...)`: Adresi bir değişkene alır. Değişken adını bilerek `HOST` yapmıyoruz: zsh'de ve PowerShell'de `HOST` özel bir değişkendir.
 
-**Örnek çıktı (ENV-01):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
 
 ```text
+route.route.openshift.io/hello-web exposed
 NAME        HOST/PORT                              PATH   SERVICES    PORT   TERMINATION   WILDCARD
 hello-web   hello-web-lab07-web.apps-crc.testing          hello-web   8080                 None
 hello-web-lab07-web.apps-crc.testing
@@ -135,6 +136,22 @@ CURL_OPTS=(-k --resolve "$ROUTE_HOST:80:127.0.0.1" --resolve "$ROUTE_HOST:443:12
 
 > **Not:** Yeni bir Route host'u için (Adım 4) ENV-01'de `CURL_OPTS`'u o host'la yeniden tanımlayacaksınız.
 
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01, `getent hosts`):**
+
+```text
+127.0.0.1       prometheus-k8s-openshift-monitoring.apps-crc.testing prometheus-k8s-federate-openshift-monitoring.apps-crc.testing hello-web-lab07-web.apps-crc.testing
+```
+
+OpenShift Local yeni Route adını VM'in `/etc/hosts` dosyasındaki `127.0.0.1` satırına birkaç saniye içinde kendisi ekledi; bu yüzden provada `--resolve` olmadan da `curl` çalıştı. `--resolve` seçeneklerini yine de kullanın: ad henüz eklenmemişse veya ekleme kapalıysa işinizi görür.
+
+![LAB-07-02 Adım 1-2: TLS'siz Route ve ad çözümlemesi](images/LAB-07-02-adim-1-2.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `route.route.openshift.io/hello-web exposed`: `oc expose service` Route'u oluşturdu.
+2. **2 numaralı çerçeve** — `hello-web-lab07-web.apps-crc.testing ... 8080 ... None`: Üretilen adres `<route>-<proje>.apps-crc.testing`; `TERMINATION` boş (TLS yok), `PORT` `8080`.
+3. **3 numaralı çerçeve** — `127.0.0.1 ... hello-web-lab07-web.apps-crc.testing`: VM'de ad zaten `127.0.0.1`'e, yani OpenShift Local'ın router'ına çözülüyor.
+
 ### Adım 3 — HTTP ile erişin ve Route'u inceleyin
 
 ```bash
@@ -150,15 +167,18 @@ oc describe route hello-web
 - `oc get route -o yaml`: `spec.host`, `spec.to` (hedef Service ve `weight: 100`), `spec.port.targetPort`, `spec.wildcardPolicy`; `status.ingress` altında Route'u kabul eden router (`routerName: default`) ve `Admitted` koşulu.
 - `oc describe route`: Aynı bilginin özeti; en altta `Endpoints` satırı Route'un arkasındaki Pod IP:port'larını gösterir.
 
-**Örnek çıktı (`oc get route -o yaml`, kısaltılmış):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; `oc get route -o yaml`, kısaltılmış):**
 
 ```yaml
 apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
+  annotations:
+    openshift.io/host.generated: "true"
   labels:
     app: hello-web
   name: hello-web
+  namespace: lab07-web
 spec:
   host: hello-web-lab07-web.apps-crc.testing
   port:
@@ -174,14 +194,57 @@ status:
     - status: "True"
       type: Admitted
     host: hello-web-lab07-web.apps-crc.testing
+    routerCanonicalHostname: router-default.apps-crc.testing
     routerName: default
+    wildcardPolicy: None
 ```
+
+`openshift.io/host.generated: "true"` annotation'ı, adresi sizin değil OpenShift'in ürettiğini söyler.
 
 `oc expose service` Route'a her zaman `spec.port` yazar (`openshift/oc` `release-4.22`, `pkg/cli/expose/expose.go`). Değer Service'ten okunur: Service portunun adı yoksa (`oc expose deployment` tek portlu Service'te ad vermez) `targetPort` değeri (`8080`), adı varsa port adı (ör. `8080-tcp`) yazılır.
 
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; iki `curl` ve `oc describe route`):**
+
+```text
+200
+Merhaba
+version: v3
+host: hello-web-77986b5dc5-c7zft
+uid: 1001030000 gid: 0
+visits: 6
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+Name:			hello-web
+Namespace:		lab07-web
+Created:		4 seconds ago
+Labels:			app=hello-web
+Annotations:		openshift.io/host.generated=true
+Requested Host:		hello-web-lab07-web.apps-crc.testing
+			   exposed on router default (host router-default.apps-crc.testing) 4 seconds ago
+Path:			<none>
+TLS Termination:	<none>
+Insecure Policy:	<none>
+Endpoint Port:		8080
+
+Service:	hello-web
+Weight:		100 (100%)
+Endpoints:	10.217.0.101:8080
+```
+
+`Warning: v1 Endpoints is deprecated ...` satırı `oc describe route`'un uç noktaları eski `Endpoints` API'siyle okumasından gelir; Kubernetes 1.33'ten beri bu API kullanımdan kalkıyor (yerini `EndpointSlice` aldı). Uyarıdır, hata değildir.
+
+![LAB-07-02 Adım 3: HTTP isteği ve oc describe route](images/LAB-07-02-adim-3.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `200`: İstek router üzerinden Pod'a ulaştı.
+2. **2 numaralı çerçeve** — `Warning: v1 Endpoints is deprecated`: Zararsız uyarı.
+3. **3 numaralı çerçeve** — `exposed on router default`: Route'u `default` router kabul etti (YAML'daki `Admitted` koşulunun özeti).
+4. **4 numaralı çerçeve** — `TLS Termination: <none>`: Bu Route şifresiz.
+5. **5 numaralı çerçeve** — `Endpoints: 10.217.0.101:8080`: Router isteği doğrudan bu Pod IP'sine gönderir.
+
 **Doğrulama:** İlk komut `200`; YAML'da `Admitted: True`.
 
-Tarayıcıdan da deneyin: ENV-00'da adresi doğrudan; ENV-01'de Mac'te SOCKS tünelli tarayıcı profilinde `http://hello-web-lab07-web.apps-crc.testing` açın.
+**Tarayıcıdan denemek:** ENV-00'da adresi tarayıcıda doğrudan açın. ENV-01'de Mac'ten Console'a kullandığınız tünel (ENV-01 kılavuzu, G.6) yalnızca **443** portunu taşır; bu yüzden TLS'siz (`http://`, port 80) bir Route'u Mac tarayıcısında **açamazsınız**. Bu labda HTTP Route'unu VM'in içinden `curl` ile doğruladınız; bu yeterlidir. Adım 4'teki edge Route'u (`https://`) tarayıcıda görmek isterseniz host adını Mac'in `/etc/hosts` dosyasındaki `127.0.0.1` satırına ekleyin (G.6 adım 4). (SOCKS tünelli tarayıcı profili, G.5, bütün portları taşır; o yöntemi kullanıyorsanız `http://` adresini de açabilirsiniz.)
 
 ### Adım 4 — Edge TLS'li Route oluşturun
 
@@ -214,7 +277,7 @@ curl "${CURL_OPTS[@]}" -sL -o /dev/null -w '%{http_code} %{url_effective}\n' "ht
 - `curl -sI` yalnızca yanıt başlıklarını ister (HEAD). HTTP isteğine router bir yönlendirme (`302`) ve `location: https://...` başlığıyla yanıt verir.
 - `-L` yönlendirmeyi izler; `%{url_effective}` son ulaşılan adresi yazar.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 200
@@ -226,7 +289,17 @@ cache-control: no-cache
 200 https://hello-web-secure-lab07-web.apps-crc.testing/
 ```
 
-Yönlendirme kodu `302`'dir (`openshift/router` `release-4.22`, `haproxy-config.template`: `redirect … code 302`). Başlıkların tam listesi router sürümüne göre değişebilir.
+Yönlendirme kodu `302`'dir (`openshift/router` `release-4.22`, `haproxy-config.template`: `redirect … code 302`). OpenShift 5.0.0'da yanıtta yalnızca bu dört başlık vardı.
+
+![LAB-07-02 Adım 4: edge TLS ve Redirect](images/LAB-07-02-adim-4.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `hello-web-secure ... <all> edge/Redirect`: Edge Route; `PORT` sütunu `<all>`, çünkü `oc create route edge` Route'a `spec.port` yazmadı; Service tek portlu olduğu için router o portu kullanır.
+2. **2 numaralı çerçeve** — `200`: HTTPS isteği başarılı.
+3. **3 numaralı çerçeve** — `HTTP/1.1 302 Found`: Router HTTP isteğini yönlendirdi.
+4. **4 numaralı çerçeve** — `location: https://...`: Yönlendirmenin hedefi aynı adresin HTTPS hali.
+5. **5 numaralı çerçeve** — `200 https://...`: `-L` yönlendirmeyi izledi ve HTTPS adresinde `200` aldı.
 
 **Doğrulama:** HTTPS `200`; HTTP isteği `3xx` ve `location: https://…`.
 
@@ -245,6 +318,15 @@ oc get routes
 
 **Açıklama:** Pod (IP'si ve hazır olması) → Service (seçici, port) → `EndpointSlice` (hazır Pod IP'leri) → Route (host, hedef Service). Router isteği `EndpointSlice`'taki Pod IP'sine doğrudan gönderir (ders notu 5.4.1, bölüm 6 diyagramı).
 
+![LAB-07-02 Adım 5: isteğin halkaları](images/LAB-07-02-adim-5a.png)
+
+**Görüntüde neye bakmalısınız?** (OpenShift Local 5.0.0, crc-host, 2026-12-10.)
+
+1. **1 numaralı çerçeve** — Pod `1/1 Running`, IP `10.217.0.101`.
+2. **2 numaralı çerçeve** — Service `hello-web`, `8080/TCP`.
+3. **3 numaralı çerçeve** — `EndpointSlice`'ta aynı IP: `10.217.0.101`, port `8080`.
+4. **4 numaralı çerçeve** — İki Route da `hello-web` Service'ine gidiyor.
+
 Şimdi zincirin en iç halkasını koparın ve sonucu görün:
 
 ```bash
@@ -256,13 +338,13 @@ curl "${CURL_OPTS[@]}" -s "https://$SECURE_HOST/" | grep -i -m1 'not available'
 
 **Açıklama:** Kopya sayısı 0 olunca hazır Pod kalmaz, `EndpointSlice`'ın uç nokta listesi boşalır. Router'ın gönderecek bir Pod'u yoktur ve kendi hata sayfasını döndürür: HTTP **503** ve "Application is not available" başlıklı bir HTML sayfası.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 NAME              ADDRESSTYPE   PORTS     ENDPOINTS   AGE
-hello-web-8xq2t   IPv4          <unset>   <unset>     12m
+hello-web-8vx9z   IPv4          <unset>   <unset>     3m38s
 503
-    <h1>Application is not available</h1>
+      <h1>Application is not available</h1>
 ```
 
 Geri getirin:
@@ -272,6 +354,15 @@ oc scale deployment/hello-web --replicas=1
 oc rollout status deployment/hello-web --timeout=120s
 curl "${CURL_OPTS[@]}" -s -o /dev/null -w '%{http_code}\n' "https://$SECURE_HOST/"
 ```
+
+![LAB-07-02 Adım 5: kopya 0 iken 503, geri getirince 200](images/LAB-07-02-adim-5b.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `<unset> <unset>`: Hazır Pod kalmadı; `EndpointSlice` boşaldı.
+2. **2 numaralı çerçeve** — `503`: Router'ın gönderecek Pod'u yok.
+3. **3 numaralı çerçeve** — `Application is not available`: Router'ın kendi hata sayfası; uygulama bu sayfayı üretmedi.
+4. **4 numaralı çerçeve** — `200`: Kopya 1'e dönüp Pod hazır olunca Route yeniden çalıştı.
 
 **Doğrulama:** Kopya 0 iken `503`; geri getirince `200`. Gözleminizi bir cümleyle yazın: "Route 503 veriyorsa ilk bakacağım yer …".
 
@@ -317,7 +408,16 @@ allow-from-redhat-ods-app-to-mm                   ...            20d
 allow-same-namespace                              <none>         20d
 ```
 
-Liste, Sandbox'ı işleten projenin herkese açık şablonundan (`ns_dev.yaml`, 10 politika) alınmıştır; canlı ortam farklı olabilir. Sandbox'ın `allow-from-openshift-ingress` politikası tek bir namespace seçicisi (`network.openshift.io/policy-group: ingress`) kullanır; Sandbox cluster'ında router host ağında çalışmadığı için bu yeterlidir. OpenShift Local'da durum farklıdır (Ek-2). **ENV-01'de** komut `No resources found` yazar: OpenShift Local'da yeni bir projede politika yoktur, yani projedeki Pod'lar her yerden bağlantı kabul eder.
+Liste, Sandbox'ı işleten projenin herkese açık şablonundan (`ns_dev.yaml`, 10 politika) alınmıştır; canlı ortam farklı olabilir. Sandbox'ın `allow-from-openshift-ingress` politikası tek bir namespace seçicisi (`network.openshift.io/policy-group: ingress`) kullanır. **ENV-01'de** komut `No resources found` yazar: OpenShift Local'da yeni bir projede politika yoktur, yani projedeki Pod'lar her yerden bağlantı kabul eder.
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01, `developer`):**
+
+```text
+No resources found in lab07-web namespace.
+yes
+```
+
+ENV-01'de `developer` kendi projesinde politika oluşturabilir (`yes`); Ek-2 bu yetkiyi kullanır.
 
 **Yorum soruları (ENV-00 için, notlarınıza yanıtlayın):**
 
@@ -340,6 +440,15 @@ oc project lab07-web
 ```
 
 **Açıklama:** `oc new-project` sizi yeni projeye geçirir; son satır sizi `lab07-web`'e geri götürür. `-n lab07-other` komutun hangi projede çalışacağını açıkça verir. `curl -m 5` en çok 5 saniye bekler. Politika olmadığı için `200` beklenir: başka projedeki bir Pod, Service'inize tam adıyla erişebiliyor.
+
+![LAB-07-02 Ek-1 ve Ek-2: politika yokken başka projeden erişim](images/LAB-07-02-ek-1-2a.png)
+
+**Görüntüde neye bakmalısınız?** (OpenShift Local 5.0.0, crc-host, 2026-12-10; `oc new-project`'in öneri metni kısaltıldı.)
+
+1. **1 numaralı çerçeve** — `No resources found`: `lab07-web`'de hiç NetworkPolicy yok (Ek-1).
+2. **2 numaralı çerçeve** — `yes`: Politika oluşturma yetkiniz var (Ek-1).
+3. **3 numaralı çerçeve** — `pod/other-client condition met`: Başka projedeki test Pod'u hazır.
+4. **4 numaralı çerçeve** — `200`: Politika yokken `lab07-other`'daki Pod, `hello-web.lab07-web.svc:8080`'e erişebiliyor.
 
 Şimdi `lab07-web` projesine iki politika ekleyin. Politikalar kurs reposunda hazır dosyalardır (Ön Koşullar'daki `M07_FILES` değişkeni):
 
@@ -383,7 +492,9 @@ spec:
 - `oc apply -f DOSYA -f DOSYA`: İki dosyadaki nesneleri tek komutta oluşturur (yeniden çalıştırırsanız yalnızca farkı uygular).
 - `podSelector: {}`: Politika projedeki **bütün** Pod'ları seçer. Seçilen Pod'lar artık yalnızca izin verilen bağlantıları kabul eder.
 - `allow-same-namespace`: Aynı projedeki her Pod'dan gelen bağlantıya izin verir (`from: podSelector: {}`).
-- `allow-from-openshift-ingress`: Router'ın bulunduğu projeden gelen bağlantılara izin verir. `from` altındaki iki madde **"veya"** ile bağlıdır. Birinci madde, OVN-Kubernetes için belgelerin önerdiği router projesi etiketidir. İkinci madde, router'ın node'un kendi ağında (host network) çalıştığı kurulumlar içindir: OVN-Kubernetes bu trafiği `openshift-host-network` adlı özel projeden geliyormuş gibi değerlendirir. OpenShift Local `platform: none` ile kurulur; Ingress Operator bu platformda router'ı varsayılan olarak **HostNetwork** yayınlama stratejisiyle çalıştırır (`crc-org/snc` `install-config.yaml`; `cluster-ingress-operator` `release-4.22`, `computeEffectivePublishingStrategy`). Bu yüzden ENV-01'de **ikinci madde gereklidir**; yalnızca birinci maddeyle Route `503` veya zaman aşımı verir. Ingress Operator kendi canary politikasında aynı nedenle iki seçiciyi birlikte kullanır. İki maddeyi birlikte yazmak her iki router biçimini de kapsar. Route'un bu politikalarla `200` vermesi canlı provada doğrulanacaktır.
+- `allow-from-openshift-ingress`: Router'ın bulunduğu projeden gelen bağlantılara izin verir. `from` altındaki iki madde **"veya"** ile bağlıdır. Birinci madde, OVN-Kubernetes için belgelerin önerdiği router projesi etiketidir. İkinci madde, router'ın node'un kendi ağında (host network) çalıştığı kurulumlar içindir: OVN-Kubernetes bu trafiği `openshift-host-network` adlı özel projeden geliyormuş gibi değerlendirir. OpenShift Local `platform: none` ile kurulur; Ingress Operator bu platformda router'ı **HostNetwork** yayınlama stratejisiyle çalıştırır (provada `oc get ingresscontroller default -n openshift-ingress-operator -o jsonpath='{.status.endpointPublishingStrategy.type}'` → `HostNetwork`, `kubeadmin` ile okundu). Ingress Operator kendi canary politikasında iki seçiciyi birlikte kullanır; iki maddeyi birlikte yazmak her iki router biçimini de kapsar.
+
+  > **Prova gözlemi:** OpenShift Local 5.0.0'da `openshift-host-network` projesi **iki etiketi birden** taşır: `policy-group.network.openshift.io/host-network=` ve `policy-group.network.openshift.io/ingress=`. Bu yüzden bu cluster'da birinci madde tek başına da yeterli çıktı: yalnızca birinci maddeli politikayla Route yine `200` verdi. İkinci madde bu sürümde zarar vermez, etiketleri farklı olan kurulumlarda ise Route'u korur; dosyada kalır.
 - `course-lab: lab-07-02` etiketi temizlik içindir.
 
 Etkiyi ölçün:
@@ -396,7 +507,7 @@ curl "${CURL_OPTS[@]}" -s -o /dev/null -w '%{http_code}\n' "https://$SECURE_HOST
 
 **Açıklama:** Üç farklı kaynaktan aynı uygulamaya istek: başka proje, aynı proje, router.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 000
@@ -405,9 +516,18 @@ command terminated with exit code 28
 200
 ```
 
+![LAB-07-02 Ek-2: iki politikayla üç kaynaktan istek](images/LAB-07-02-ek-2b.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — İki `created`: Politikalar `lab07-web`'e eklendi.
+2. **2 numaralı çerçeve** — `000` ve `command terminated with exit code 28`: Başka projeden gelen istek 5 saniyede zaman aşımına uğradı.
+3. **3 numaralı çerçeve** — `200`: Aynı projedeki `m07-client` erişebiliyor (`allow-same-namespace`).
+4. **4 numaralı çerçeve** — `200`: Route da çalışıyor (`allow-from-openshift-ingress`).
+
 **Yorum:** Başka projeden gelen istek artık zaman aşımına uğruyor (`000`, `curl` çıkış kodu 28 = zaman aşımı; bağlantı reddedilmiyor, paketler sessizce düşürülüyor). Aynı projedeki istemci ve Route çalışmaya devam ediyor. Sandbox projenizdeki düzen budur.
 
-> **Not:** Route `200` yerine `503` veya zaman aşımı verirse router trafiği iki namespace seçicisinin hiçbirine uymuyor demektir. Politikayı kendiniz yazdıysanız önce `host-network` maddesinin bulunduğunu kontrol edin. Önce politikaları silin (Temizlik, ENV-01 ek adım) ve durumu `field-notes.md`'ye yazın; ardından eğitmeninize bildirin.
+> **Not:** Route `200` yerine `503` veya zaman aşımı verirse router trafiği iki namespace seçicisinin hiçbirine uymuyor demektir. Politikayı kendiniz yazdıysanız etiket adlarını (`policy-group.network.openshift.io/ingress`, `.../host-network`) ve değerin boş dize (`""`) olduğunu kontrol edin. Önce politikaları silin (Temizlik, ENV-01 ek adım) ve durumu `field-notes.md`'ye yazın; ardından eğitmeninize bildirin.
 
 Ek adımı hemen geri alın (LAB-07-03 politikasız çalışır):
 
@@ -418,6 +538,15 @@ oc delete project lab07-other
 ```
 
 **Doğrulama:** Politikalar varken başka projeden `000`, aynı projeden ve Route'tan `200`; silindikten sonra `oc get networkpolicy` → `No resources found`.
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
+
+```text
+networkpolicy.networking.k8s.io "allow-from-openshift-ingress" deleted from lab07-web namespace
+networkpolicy.networking.k8s.io "allow-same-namespace" deleted from lab07-web namespace
+https://api.crc.testing:6443
+project.project.openshift.io "lab07-other" deleted
+```
 
 ---
 
@@ -445,7 +574,7 @@ oc delete project lab07-other
 | `Error from server (AlreadyExists): routes.route.openshift.io "hello-web" already exists` | Önceki denemeden kalmış | `oc delete route hello-web` |
 | Tarayıcıda hep aynı içerik, değişiklik görünmüyor | Tarayıcı önbelleği | Gizli pencere veya `curl` |
 | (Ek-2) `oc new-project lab07-other` → `Forbidden` | ENV-00'dasınız veya `self-provisioner` yok | Ek-2 yalnızca ENV-01 içindir |
-| (Ek-2) Politikadan sonra Route 503/zaman aşımı | Router trafiği seçicilere uymuyor; en sık neden `allow-from-openshift-ingress`'te `policy-group.network.openshift.io/host-network` maddesinin eksik olması (OpenShift Local'da router HostNetwork'tür) | `cat` ile dosyayı kontrol edin; hazır dosyayı yeniden uygulayın. Düzelmezse politikaları silin ve `field-notes.md`'ye yazın |
+| (Ek-2) Politikadan sonra Route 503/zaman aşımı | Router trafiği seçicilere uymuyor: etiket adı yanlış yazıldı, değer boş dize değil veya (başka bir kurulumda) `host-network` maddesi eksik. OpenShift Local 5.0.0'da `openshift-host-network` projesi `ingress` etiketini de taşıdığı için tek madde yeterli çıktı | `cat` ile dosyayı kontrol edin; hazır dosyayı yeniden uygulayın. Düzelmezse politikaları silin ve `field-notes.md`'ye yazın |
 | (Ek-2) `oc apply -f` → `the path "/lab-07-02/…" does not exist` | `M07_FILES` tanımlı değil (yeni terminal) veya repo klonlanmamış | Ön Koşullar'daki "Lab dosyaları" bloğunu yeniden çalıştırın |
 
 ## Temizlik
@@ -473,7 +602,16 @@ oc get route -l app=hello-web
 
 **Açıklama:** Route'lar `app=hello-web` etiketini taşıdığı için `oc delete all -l app=hello-web` de onları siler; burada Deployment ve Service'i LAB-07-03 için korumak amacıyla yalnızca Route'ları adıyla siliyoruz. Bütün M07 web lablarını bitirdiyseniz LAB-07-01'in Temizlik bölümünü uygulayın.
 
-**Temizliği doğrulama:** `oc get route -l app=hello-web` → `No resources found`; `oc get networkpolicy -l course-lab=lab-07-02` → `No resources found`; ENV-01'de `oc get project lab07-other` → `NotFound`.
+**Temizliği doğrulama:** `oc get route -l app=hello-web` → `No resources found`; `oc get networkpolicy -l course-lab=lab-07-02` → `No resources found`; ENV-01'de `developer` ile `oc get project lab07-other` → `Error from server (Forbidden)` (silinen projeyi normal kullanıcı `NotFound` değil `Forbidden` olarak görür; `oc get projects` listesinde olmaması yeterlidir).
+
+![LAB-07-02 Temizlik: politikalar, lab07-other ve Route'lar](images/LAB-07-02-temizlik.png)
+
+**Görüntüde neye bakmalısınız?** (OpenShift Local 5.0.0, crc-host, 2026-12-10; prova Ek-2'nin geri alma bloğunu ve Route temizliğini art arda çalıştırdı.)
+
+1. **1 numaralı çerçeve** — İki NetworkPolicy silindi.
+2. **2 numaralı çerçeve** — `lab07-other` projesi silindi.
+3. **3 numaralı çerçeve** — İki Route silindi; Deployment ve Service LAB-07-03 için kaldı.
+4. **4 numaralı çerçeve** — `Forbidden`: Silinen `lab07-other` projesi `developer`'a artık görünmüyor.
 
 ## Challenge
 
@@ -491,7 +629,7 @@ oc get route -l app=hello-web
 - **En çok takılınan yer:** ENV-01'de ad çözümlemesi ve yeni host için `CURL_OPTS`'u güncellemeyi unutmak. Adım 2'yi sınıfla birlikte yapın.
 - **Vurgulanacak noktalar:** (1) Route bir Service'e işaret eder, Deployment'a değil. (2) Edge + Redirect varsayılan tercihtir. (3) 503 sayfası router'ındır, uygulamanın değil: router'ın gönderecek hazır Pod'u yoktur. (4) Sandbox'taki Route internete açıktır.
 - **Sınıfa sorular:** "Kopya 0 iken 503'ü kim üretti: uygulama mı, router mı?" "Sandbox'ta başka bir öğrencinin Pod'u sizin Service'inize erişebilir mi?" Yanıtlar: `instructor/notes.md` bölüm 4.
-- **Ek adım:** Zaman yoksa Ek-1'i 3 dakikalık sınıf tartışmasına çevirin; Ek-2'yi eğitmen ENV-01'de demo olarak göstersin. Ek-2'den önce demo ortamınızda Route'un politikalarla `200` verdiğini deneyin. OpenShift Local'da router HostNetwork kipindedir (`platform: none`); isterseniz sınıfta `host-network` maddesini geçici olarak çıkarıp Route'un bozulduğunu gösterin, sonra geri ekleyin: belgelerdeki tek seçicili örneğin her ortamda yetmediğinin en iyi kanıtıdır.
+- **Ek adım:** Zaman yoksa Ek-1'i 3 dakikalık sınıf tartışmasına çevirin; Ek-2'yi eğitmen ENV-01'de demo olarak göstersin. Ek-2'den önce demo ortamınızda Route'un politikalarla `200` verdiğini deneyin. OpenShift Local'da router HostNetwork kipindedir (`platform: none`). **`host-network` maddesini çıkarıp Route'un bozulduğunu göstermeye çalışmayın:** OpenShift Local 5.0.0 provasında `openshift-host-network` projesi `policy-group.network.openshift.io/ingress` etiketini de taşıdığı için Route tek maddeyle de `200` verdi. Bunun yerine `oc get ns openshift-host-network openshift-ingress --show-labels` (yalnızca `kubeadmin`) ile iki projenin etiketlerini gösterip hangi seçicinin hangi projeyi yakaladığını tartışın.
 - **Kapsam notu:** NetworkPolicy burada yalnızca okuma ve tek bir etki gösterimi düzeyindedir; tasarım M14'tedir.
 - Ayrıntılı zaman planı: `instructor/notes.md`.
 
@@ -500,12 +638,15 @@ oc get route -l app=hello-web
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 ve ENV-01, OpenShift Local 2.64.0 / OpenShift 4.22.14) |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): ENV-01 yolu geçti (Adım 1–5, Ek-1, Ek-2, temizlik; Challenge 1–3 de denendi). Tarayıcı adımı (Mac, 443 tüneli) ve ENV-00 (Sandbox) prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `developer` (yalnızca router yayınlama stratejisi ve namespace etiketleri `kubeadmin` ile okundu) |
 | Ürün sürümleri | `route.openshift.io/v1`, `networking.k8s.io/v1`, `agnhost:2.68.0` |
-| Kanıt | — (`evidence/LAB-07-02/` henüz yok) |
-| Statik kontrol | `oc expose` ve `oc create route edge` bayrakları (`--insecure-policy`, `--service`, `--path`, `--name`) ve Route'un Service etiketlerini taşıması `openshift/oc` `release-4.22` kaynağından; `insecureEdgeTerminationPolicy` değerleri ve varsayılanı Route API başvurusundan; NetworkPolicy örnekleri `nw-networkpolicy-multitenant-isolation.adoc` ve `openshift-host-network` namespace etiketi `cluster-network-operator` `release-4.22` kaynağından doğrulandı. Ek-2 politikaları `labs/files/lab-07-02/` altında; YAML ayrıştırıcısıyla okundu (2026-12-08), `oc apply --dry-run` ve kubeconform çalıştırılmadı |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: yanıt başlıklarının tam listesi; Sandbox router sertifikası; Sandbox'ta `oc auth can-i create networkpolicies` sonucu (RBAC'a göre `yes`) ve canlı politika listesi; Ek-2 politikalarıyla Route'un canlı `200` vermesi; Route adının VM'de otomatik çözülmesi. Kaynakla kapandı: Redirect kodu `302` (router şablonu); `oc expose`'un `spec.port` yazması (`expose.go`); OpenShift Local router'ının HostNetwork olması (`platform: none` → varsayılan HostNetwork); Sandbox şablonunda 10 politika |
+| Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-07-02-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
+| Statik kontrol | `oc expose` ve `oc create route edge` bayrakları ve Route'un Service etiketlerini taşıması `openshift/oc` `release-4.22` kaynağından; `insecureEdgeTerminationPolicy` değerleri Route API başvurusundan; NetworkPolicy örnekleri `nw-networkpolicy-multitenant-isolation.adoc` ve `openshift-host-network` namespace etiketi `cluster-network-operator` `release-4.22` kaynağından |
+| Provada kapanan maddeler | Redirect yanıtının başlıkları (`302`, `content-length`, `location`, `cache-control`); Route adının VM'de kendiliğinden çözülmesi; ENV-01'de `oc auth can-i create networkpolicies` → `yes`; Ek-2 politikalarıyla başka projeden `000`, aynı projeden ve Route'tan `200`; router'ın `HostNetwork` olması; `--path=/healthz` Route'unda `/` → `503`; `insecureEdgeTerminationPolicy: None` iken HTTP → `503`; `--service=deployment/…` hata metni |
+| Provada farklı çıkan | `host-network` maddesi OpenShift Local 5.0.0'da gerekli değil: `openshift-host-network` projesi `ingress` etiketini de taşıyor; tek maddeli politikayla Route `200` verdi. Metin, Sık hatalar ve Eğitmen Notu buna göre düzeltildi |
+| Açık engeller | Doğrulanmalı (ENV-00): Sandbox router sertifikası; Sandbox'ta `oc auth can-i create networkpolicies` ve canlı politika listesi; Mac tarayıcısından edge Route'un G.6 tüneliyle açılması |
 
 ## Kaynaklar
 

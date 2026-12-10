@@ -61,7 +61,7 @@ oc tag notes-api:latest notes-api:v1
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | ENV-00 — Developer Sandbox | DOCUMENTED | Kopya sayısı kotayı tüketir; 3'ü aşmayın. İkinci terminal kendi bilgisayarınızda; Windows için PowerShell döngüsü verilmiştir. |
-| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Her iki terminal de VM'e bağlı SSH oturumu. Adımlar GCP VM'de prova edilecek. |
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Her iki terminal de VM'e bağlı SSH oturumu. Adımlar GCP VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0); ikinci terminal provada arka planda çalışan aynı döngüyle taklit edildi. |
 
 ## Senaryo
 
@@ -96,19 +96,31 @@ oc get pods -l deployment=notes-api -o wide
 - `oc annotate … kubernetes.io/change-cause=…`: Bu değişikliğin nedenini kaydeder; `oc rollout history`'nin `CHANGE-CAUSE` sütununda görünür.
 - `-l deployment=notes-api`: `oc new-app`, Deployment'ın Pod seçicisine ve Pod şablonuna `deployment=<ad>` etiketini koyar (`openshift/oc` `release-4.22`, `pkg/helpers/newapp/app/app.go`); bu etiket yalnızca bu Deployment'ın Pod'larını seçer. Deployment'ı başka bir yolla oluşturduysanız ve liste boş gelirse bu labın her yerinde `-l app=notes-api` kullanın.
 
-**Örnek çıktı (`oc get pods`):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; `oc get pods`):**
 
 ```text
-NAME                         READY   STATUS    RESTARTS   AGE   IP            NODE
-notes-api-6f8b9c7d4b-7hx2m   1/1     Running   0          40s   10.217.0.81   crc
-notes-api-6f8b9c7d4b-q9lzt   1/1     Running   0          25s   10.217.0.82   crc
+NAME                         READY   STATUS        RESTARTS   AGE     IP             NODE   NOMINATED NODE   READINESS GATES
+notes-api-5bc55857c8-dlj2c   1/1     Terminating   0          3m15s   10.217.0.117   crc    <none>           <none>
+notes-api-6c65b95986-d2zrg   1/1     Running       0          3s      10.217.0.121   crc    <none>           <none>
+notes-api-6c65b95986-xmt4c   1/1     Running       0          5s      10.217.0.120   crc    <none>           <none>
 ```
+
+`oc rollout status` bittiği anda eski Pod henüz kapanıyor olabilir (`Terminating`); birkaç saniye sonra listede yalnızca iki yeni Pod kalır.
 
 **Doğrulama:** İki Pod `1/1 Running`. Probe eklemek Pod şablonunu değiştirdiği için yeni bir revizyon oluştu; ölçekleme oluşturmadı. Kontrol edin:
 
 ```bash
 oc rollout history deployment/notes-api
 ```
+
+![LAB-07-05 Adım 1: iki kopya ve readiness probe](images/LAB-07-05-adim-1.png)
+
+**Görüntüde neye bakmalısınız?** (Tekrarlanan `Waiting for …` satırları teke indirildi.)
+
+1. **1 numaralı çerçeve** — `probes updated`: Readiness probe Pod şablonuna eklendi.
+2. **2 numaralı çerçeve** — `successfully rolled out`: Şablon değiştiği için kademeli bir geçiş yapıldı ve bitti.
+3. **3 numaralı çerçeve** — İki yeni `notes-api-6c65b95986-…` Pod'u `Running`; eski Pod `Terminating`.
+4. **4 numaralı çerçeve** — Revizyon `4 readiness probe /readyz`: Probe yeni revizyon oluşturdu; `oc scale` oluşturmadı (1–3, LAB-07-04'ten).
 
 ### Adım 2 — İkinci terminalde trafik döngüsünü başlatın
 
@@ -148,13 +160,16 @@ while ($true) {
 
 **Açıklama:** PowerShell'de `curl` bir takma ad olabileceği için gerçek programı `curl.exe` ile çağırırsınız. Döngü her turda yanıtın tamamını (JSON + durum kodu) yazar.
 
-**Örnek çıktı (bash):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; bash, ENV-01):**
 
 ```text
-10:41:02 200 "version": "v1" "hostname": "notes-api-6f8b9c7d4b-7hx2m"
-10:41:03 200 "version": "v1" "hostname": "notes-api-6f8b9c7d4b-q9lzt"
-10:41:04 200 "version": "v1" "hostname": "notes-api-6f8b9c7d4b-7hx2m"
+14:12:13 000  
+14:12:14 200 "version": "v1" "hostname": "notes-api-6c65b95986-d2zrg"
+14:12:15 200 "version": "v1" "hostname": "notes-api-6c65b95986-d2zrg"
+14:12:16 200 "version": "v1" "hostname": "notes-api-6c65b95986-xmt4c"
 ```
+
+Provada döngü, Adım 1'in eski Pod'u kapanırken başlatıldı; ilk istek 2 saniyede yanıt alamadı (`000`). Döngüyü Adım 1'deki eski Pod gittikten sonra başlatırsanız bu satırı görmezsiniz.
 
 **Doğrulama:** Her saniye bir `200` satırı; iki farklı `hostname` görüyorsunuz (istekler iki Pod'a dağılıyor). Bu terminali lab boyunca açık bırakın ve **birinci terminale** dönün.
 
@@ -173,17 +188,29 @@ oc rollout status deployment/notes-api --timeout=180s
 
 > **Not:** Gerçek bir sürüm değişikliği yeni bir image ile gelir (yeni build). Burada süreyi kısaltmak için sürümü ortam değişkeniyle değiştirirsiniz; Deployment için ikisi de aynı şeydir: Pod şablonu değişir, yeni revizyon oluşur. Kodla sürüm değiştirmek LAB-07-04 Challenge 2'de.
 
-**İkinci terminali izleyin:** Bir süre `v1` ve `v2` satırları karışık gelir, sonra yalnızca `v2` kalır. Hiç `200` dışında kod görmemelisiniz.
+**İkinci terminali izleyin:** `v1` satırları `v2`'ye döner (iki kopyada geçiş birkaç saniye sürer; `v1` ve `v2` satırlarını karışık da görebilirsiniz). Hazır olmayan Pod'a istek gönderilmez; yine de bir eski Pod kapanırken tek tük bir istek yanıtsız kalabilir.
 
-**Örnek çıktı (ikinci terminal):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ikinci terminal):**
 
 ```text
-10:43:10 200 "version": "v1" "hostname": "notes-api-6f8b9c7d4b-q9lzt"
-10:43:11 200 "version": "v2" "hostname": "notes-api-5d7c8f9b6c-r4ntk"
-10:43:12 200 "version": "v1" "hostname": "notes-api-6f8b9c7d4b-q9lzt"
-10:43:13 200 "version": "v2" "hostname": "notes-api-5d7c8f9b6c-r4ntk"
-10:43:15 200 "version": "v2" "hostname": "notes-api-5d7c8f9b6c-m8wfd"
+14:12:19 200 "version": "v1" "hostname": "notes-api-6c65b95986-xmt4c"
+14:12:20 200 "version": "v1" "hostname": "notes-api-6c65b95986-d2zrg"
+14:12:21 200 "version": "v2" "hostname": "notes-api-86d8db69fb-6nqft"
+14:12:22 200 "version": "v2" "hostname": "notes-api-86d8db69fb-6nqft"
+14:12:25 000  
+14:12:26 200 "version": "v2" "hostname": "notes-api-86d8db69fb-zrvkn"
+14:12:27 200 "version": "v2" "hostname": "notes-api-86d8db69fb-zrvkn"
 ```
+
+> **Prova gözlemi:** Geçiş 4 saniyede bitti (`oc set env` 14:12:19, `rollout status` 14:12:23). Bu sırada bir istek 2 saniyelik süre sınırında yanıt alamadı (`14:12:25 000`; satırlar arasındaki 3 saniyelik boşluk bekleyen isteğin süresidir). İstek tam o anda kapatılan eski Pod'a gitmiş görünüyor: router'ın uç nokta listesi Pod'un kapanmasından biraz sonra güncellenir. Readiness probe yeni Pod'u hazır olmadan trafiğe almamayı sağlar; eski Pod'un kapanırken yeni istek almamasını ise sağlamaz. Bunun çözümü (zarif kapanma, `preStop` beklemesi) M08'in konusudur. Kendi denemenizde hiç `000` görmeyebilirsiniz veya bir tane görebilirsiniz; ikisi de bu düzende beklenen sonuçtur.
+
+![LAB-07-05 Adım 2-3: ikinci terminalde v1'den v2'ye geçiş](images/LAB-07-05-adim-2-3-dongu.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `14:12:13 000`: Döngünün ilk isteği, Adım 1'in eski Pod'u kapanırken gitti.
+2. **2 numaralı çerçeve** — `14:12:20` → `14:12:21`: `v1`'den `v2`'ye geçiş; `hostname` yeni ReplicaSet'in (`86d8db69fb`) Pod'unu gösteriyor.
+3. **3 numaralı çerçeve** — `14:12:25 000`: Geçişte eski Pod kapanırken yanıtsız kalan tek istek (Prova gözlemi).
 
 Geçmişe ve ReplicaSet'lere bakın:
 
@@ -194,27 +221,36 @@ oc get rs -l deployment=notes-api
 
 **Açıklama:** `oc get rs` her revizyonun ReplicaSet'ini gösterir. Güncel olanın `DESIRED` değeri 2, eskilerinki 0'dır; eski ReplicaSet'ler geri dönüş için saklanır (ders notu 5.9.1).
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-deployment.apps/notes-api
+deployment.apps/notes-api 
 REVISION  CHANGE-CAUSE
 1         <none>
 2         <none>
 3         <none>
 4         readiness probe /readyz
 5         APP_VERSION=v2
+
 NAME                   DESIRED   CURRENT   READY   AGE
-notes-api-5d7c8f9b6c   2         2         2       1m
-notes-api-5f6b7c8d9    0         0         0       35m
-notes-api-6f8b9c7d4b   0         0         0       6m
-notes-api-7c9d5b8f6d   0         0         0       32m
-notes-api-84c6d9f7b5   0         0         0       14m
+notes-api-5449bf5cc5   0         0         0       5m6s
+notes-api-5bc55857c8   0         0         0       3m32s
+notes-api-6c65b95986   0         0         0       22s
+notes-api-86d8db69fb   2         2         2       9s
+notes-api-dc974fc87    0         0         0       6m11s
 ```
 
-Revizyon numaraları LAB-07-04'te kaç build yaptığınıza göre sizde farklı olabilir. Örnekte revizyon 1, `oc new-app`'in yer tutucu image'lı (`" "`) şablonudur ve hiç Pod üretmemiştir (LAB-07-04 Adım 7); 2 ve 3 iki build'in image'larıdır. Hızlı kurulumu kullandıysanız (tek build) numaralar bir eksik olur.
+Revizyon numaraları LAB-07-04'te kaç build yaptığınıza göre sizde farklı olabilir. Burada revizyon 1, `oc new-app`'in yer tutucu image'lı (`" "`) şablonudur ve hiç Pod üretmemiştir (`notes-api-dc974fc87`, LAB-07-04 Adım 7); 2 ve 3 iki build'in image'larıdır. Hızlı kurulumu kullandıysanız (tek build) numaralar bir eksik olur.
 
-**Doğrulama:** İkinci terminalde yalnızca `v2` ve `200`; geçmişte `APP_VERSION=v2` satırı.
+![LAB-07-05 Adım 3: v2 yayını, geçmiş ve ReplicaSet'ler](images/LAB-07-05-adim-3.png)
+
+**Görüntüde neye bakmalısınız?** (Tekrarlanan `Waiting for …` satırları teke indirildi.)
+
+1. **1 numaralı çerçeve** — `successfully rolled out`: `v2` yayını bitti.
+2. **2 numaralı çerçeve** — `5 APP_VERSION=v2`: Yeni revizyon, `change-cause` annotation'ındaki metinle.
+3. **3 numaralı çerçeve** — `notes-api-86d8db69fb 2 2 2`: Güncel ReplicaSet (yeni revizyon). Altındaki `notes-api-dc974fc87 0` revizyon 1'in, hiç Pod üretmemiş yer tutucu ReplicaSet'idir. Eski ReplicaSet'ler geri dönüş için saklanır.
+
+**Doğrulama:** İkinci terminalde artık yalnızca `v2` ve `200`; geçmişte `APP_VERSION=v2` satırı.
 
 **Düşünün:** Kopya sayısı 2 iken varsayılan `maxSurge` (%25 → yukarı yuvarlanır → 1) ve `maxUnavailable` (%25 → aşağı yuvarlanır → 0) ne demek? Geçiş sırasında aynı anda en çok kaç Pod vardı, en az kaçı hazırdı? (Ders notu 5.10.1.)
 
@@ -237,7 +273,7 @@ oc rollout status deployment/notes-api --timeout=60s
 - `oc rollout resume`: Birikmiş değişiklikleri **tek** bir rollout ile uygular.
 - `oc rollout status --timeout=60s`: 60 saniye bekler. Yeni Pod hiç hazır olmayacağı için komut zaman aşımıyla **başarısız** olur. Bu beklenen sonuçtur.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 deployment.apps/notes-api paused
@@ -255,18 +291,28 @@ oc get pods -l deployment=notes-api
 oc get deployment notes-api
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 NAME                         READY   STATUS             RESTARTS      AGE
-notes-api-5d7c8f9b6c-m8wfd   1/1     Running            0             4m
-notes-api-5d7c8f9b6c-r4ntk   1/1     Running            0             4m
-notes-api-9b4f6d8c7a-zt5qp   0/1     CrashLoopBackOff   3 (20s ago)   75s
+notes-api-647cbbf8b5-lzw8k   0/1     CrashLoopBackOff   3 (31s ago)   75s
+notes-api-86d8db69fb-6nqft   1/1     Running            0             85s
+notes-api-86d8db69fb-zrvkn   1/1     Running            0             83s
 NAME        READY   UP-TO-DATE   AVAILABLE   AGE
-notes-api   2/2     1            2           30m
+notes-api   2/2     1            2           7m27s
 ```
 
-**İkinci terminali izleyin:** Hâlâ yalnızca `v2` ve `200` geliyor. Kullanıcılar bozuk sürümü **hiç görmedi**.
+![LAB-07-05 Adım 4: bozuk sürümde rollout takılır](images/LAB-07-05-adim-4a.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `paused`: Deployment duraklatıldı; ardından gelen `oc set env` ve `oc annotate` rollout başlatmadı.
+2. **2 numaralı çerçeve** — `resumed`: Birikmiş iki değişiklik tek rollout'la uygulanmaya başladı.
+3. **3 numaralı çerçeve** — `error: timed out waiting for the condition`: Beklenen sonuç; yeni Pod 60 saniyede hazır olmadı.
+4. **4 numaralı çerçeve** — `0/1 CrashLoopBackOff`, `RESTARTS 3`: Yeni ReplicaSet'in (`647cbbf8b5`) tek Pod'u açılıp kapanıyor. İki eski Pod `Running`.
+5. **5 numaralı çerçeve** — `READY 2/2`, `UP-TO-DATE 1`, `AVAILABLE 2`: İstenen 2 kopyanın ikisi de hâlâ eski sürümden hizmet veriyor; yeni şablondan yalnızca bir Pod açıldı.
+
+**İkinci terminali izleyin:** Hâlâ yalnızca `v2` ve `200` geliyor. Kullanıcılar bozuk sürümü **hiç görmedi** (provada 14:12:28–14:13:44 arasındaki bütün istekler `200 v2`).
 
 **Neden?** Kopya sayısı 2 iken `maxUnavailable` 0'dır: yeni bir Pod hazır olmadan hiçbir eski Pod kapatılmaz. `maxSurge` 1 olduğu için yalnızca bir yeni Pod açıldı; o da hiç hazır olmadığı için Service'e eklenmedi ve geçiş orada durdu. Deployment bu durumda kendiliğinden geri dönmez; varsayılan 600 saniye (`progressDeadlineSeconds`) sonra `Progressing` koşulunu `False` (`ProgressDeadlineExceeded`) yapar ve bekler. Karar sizindir.
 
@@ -279,16 +325,37 @@ oc describe pod <POD_ADI> | grep -A4 'Last State'
 
 **Açıklama:** `CrashLoopBackOff`, container'ın tekrar tekrar başlayıp kapandığını ve kubelet'in yeniden başlatmalar arasında giderek daha uzun beklediğini söyler. `oc logs --previous` bir önceki (çöken) çalıştırmanın logunu gösterir; şu anki çalıştırma henüz bir şey yazmamış olabilir. `oc describe pod` çıktısındaki `Last State: Terminated` bölümü çıkış kodunu verir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-2026-12-08 10:46:31,402 ERROR notes_api: FAULT_MODE=crash: exiting on purpose to simulate a broken release
+---> Using gunicorn.conf.py
+---> Serving application with gunicorn ...
+[2026-12-10 14:13:13 +0000] [1] [INFO] Starting gunicorn 27.0.1
+[2026-12-10 14:13:13 +0000] [1] [INFO] Listening at: http://0.0.0.0:8080 (1)
+[2026-12-10 14:13:13 +0000] [1] [INFO] Using worker: gthread
+[2026-12-10 14:13:13 +0000] [9] [INFO] Booting worker with pid: 9
+2026-12-10 14:13:13,542 ERROR notes_api: FAULT_MODE=crash: exiting on purpose to simulate a broken release
+[2026-12-10 14:13:13 +0000] [9] [INFO] Worker exiting (pid: 9)
+[2026-12-10 14:13:13 +0000] [1] [ERROR] Worker (pid:9) exited with code 3.
+[2026-12-10 14:13:13 +0000] [1] [INFO] Control socket listening at /opt/app-root/src/.gunicorn/gunicorn.ctl
+[2026-12-10 14:13:13 +0000] [1] [ERROR] Shutting down: Master
+[2026-12-10 14:13:13 +0000] [1] [ERROR] Reason: Worker failed to boot.
     Last State:     Terminated
       Reason:       Error
       Exit Code:    3
+      Started:      Thu, 10 Dec 2026 14:13:13 +0000
+      Finished:     Thu, 10 Dec 2026 14:13:13 +0000
 ```
 
-Uygulama loglarını `ZAMAN DÜZEY KAYDEDİCİ: MESAJ` biçiminde yazar (`applications/notes-app/api/notes_api/app.py`, `configure_logging`); zaman damgası sizde farklıdır, önemli olan `ERROR notes_api:` önekinden sonraki metindir. Bu satırın öncesinde gunicorn'un açılış satırları da görünebilir.
+Uygulama loglarını `ZAMAN DÜZEY KAYDEDİCİ: MESAJ` biçiminde yazar (`applications/notes-app/api/notes_api/app.py`, `configure_logging`); zaman damgası sizde farklıdır, önemli olan `ERROR notes_api:` önekinden sonraki metindir. Köşeli parantezle başlayan satırlar gunicorn'undur: işçi süreç (worker) 3 koduyla çıkınca ana süreç de `Worker failed to boot` diyerek kapanır ve container biter.
+
+![LAB-07-05 Adım 4: çöken Pod'un nedeni](images/LAB-07-05-adim-4b.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `ERROR notes_api: FAULT_MODE=crash: exiting on purpose ...`: Uygulamanın kendi açıklaması; neden budur.
+2. **2 numaralı çerçeve** — `Worker (pid:9) exited with code 3.`: gunicorn işçinin çıkış kodunu bildirir.
+3. **3 numaralı çerçeve** — `Exit Code: 3`: Kubelet'in kaydettiği son çıkış kodu; logla aynı.
 
 **Doğrulama:** Yeni Pod `CrashLoopBackOff`; logda neden yazıyor; ikinci terminalde kesinti yok.
 
@@ -308,12 +375,12 @@ oc rollout history deployment/notes-api
 - `oc set env --list`: Şu anki değişkenleri gösterir; `APP_VERSION=v2` olmalı, `FAULT_MODE` olmamalı.
 - `oc rollout history`: Geri dönüş **yeni bir revizyon numarası** alır; döndüğünüz eski numara listeden kalkar (ders notu 5.9.2).
 
-**Örnek çıktı (`oc set env --list` ve `oc rollout history`):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; `oc set env --list` ve `oc rollout history`):**
 
 ```text
 # deployments/notes-api, container notes-api
 APP_VERSION=v2
-deployment.apps/notes-api
+deployment.apps/notes-api 
 REVISION  CHANGE-CAUSE
 1         <none>
 2         <none>
@@ -323,9 +390,18 @@ REVISION  CHANGE-CAUSE
 7         APP_VERSION=v2
 ```
 
-Örnekte `v2` revizyonu 5 iken undo ile 7 numarayı aldı; 5 listeden kalktı. `oc rollout undo`, döndüğü ReplicaSet'in annotation'larını (`kubernetes.io/change-cause` dahil) Deployment'a kopyaladığı için son satırda `APP_VERSION=v2` yazar (kubectl `rollback.go`).
+`v2` revizyonu 5 iken undo ile 7 numarayı aldı; 5 listeden kalktı. `oc rollout undo`, döndüğü ReplicaSet'in annotation'larını (`kubernetes.io/change-cause` dahil) Deployment'a kopyaladığı için son satırda `APP_VERSION=v2` yazar (kubectl `rollback.go`; provada da böyle çıktı).
 
-`CHANGE-CAUSE` sütununda son satırda hangi metni gördüğünüzü not edin; beklenen `APP_VERSION=v2`'dir.
+`oc rollout status` provada hemen (1 saniyede) bitti: geri dönülen ReplicaSet'in iki Pod'u zaten çalışıyordu; yalnızca çöken Pod silindi (`Terminating`).
+
+![LAB-07-05 Adım 5: oc rollout undo](images/LAB-07-05-adim-5.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `rolled back`: Deployment önceki revizyonun şablonuna döndü.
+2. **2 numaralı çerçeve** — Çöken Pod `Terminating`; iki `86d8db69fb` Pod'u hiç kesilmeden çalışmaya devam ediyor.
+3. **3 numaralı çerçeve** — `APP_VERSION=v2`: `FAULT_MODE` yok; şablonun tamamı geri geldi.
+4. **4 numaralı çerçeve** — `6 APP_VERSION=v3 FAULT_MODE=crash` ve `7 APP_VERSION=v2`: Geri dönüş yeni numara (7) aldı; 5 listeden kalktı.
 
 **Doğrulama:** İki Pod `1/1 Running`; değişkenler `v2`'nin değerleri; ikinci terminalde baştan sona `200`.
 
@@ -342,12 +418,33 @@ oc rollout history deployment/notes-api
 
 **Açıklama:** `oc scale` yalnızca `spec.replicas`'ı değiştirir. Yeni Pod hazır olunca Service'in `EndpointSlice`'ına eklenir (`ENDPOINTS` sütununda üç IP) ve ikinci terminalde üçüncü bir `hostname` görünmeye başlar. `oc rollout history` çıktısı Adım 5'tekiyle **aynıdır**: ölçekleme revizyon oluşturmaz.
 
-**Örnek çıktı (`oc get endpointslices`):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; `oc get endpointslices`):**
 
 ```text
-NAME              ADDRESSTYPE   PORTS   ENDPOINTS                             AGE
-notes-api-5kz8w   IPv4          8080    10.217.0.85,10.217.0.86,10.217.0.90   32m
+NAME              ADDRESSTYPE   PORTS   ENDPOINTS                                AGE
+notes-api-cgpm7   IPv4          8080    10.217.0.122,10.217.0.123,10.217.0.125   7m36s
 ```
+
+İkinci terminalde üçüncü `hostname` (provada `notes-api-86d8db69fb-vjldp`) `oc scale`'den yaklaşık 2 saniye sonra görünmeye başladı.
+
+![LAB-07-05 Adım 4–6: ikinci terminal, bozuk sürüm, geri dönüş ve ölçekleme boyunca](images/LAB-07-05-adim-4-6-dongu.png)
+
+**Görüntüde neye bakmalısınız?** (OpenShift Local 5.0.0, crc-host, 2026-12-10)
+
+1. **1 numaralı çerçeve** — `14:12:28 200 "v2"`: Adım 4'ün başı; iki `v2` Pod'u (`zrvkn`, `6nqft`) yanıt veriyor.
+2. **2 numaralı çerçeve** — Kısaltılan bölüm: bozuk sürüm (Adım 4) ve geri dönüş (Adım 5) boyunca bütün istekler `200` ve `v2`.
+3. **3 numaralı çerçeve** — `vjldp`: Ölçeklemeden sonra üçüncü Pod trafik almaya başladı (Adım 6).
+4. **4 numaralı çerçeve** — `vjldp` yeniden: Router istekleri artık üç Pod arasında dağıtıyor; hâlâ hepsi `200`.
+
+> **Not:** `ENDPOINTS` sütunu hazır olmayan uç noktaları da listeleyebilir. Bir Pod'un trafik alıp almadığını kesin görmek için uç noktanın `conditions.ready` alanına bakın: `oc get endpointslices -l kubernetes.io/service-name=notes-api -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{" ready="}{.conditions.ready}{"\n"}{end}'` (Challenge 3).
+
+![LAB-07-05 Adım 6: ölçekleme revizyon oluşturmaz](images/LAB-07-05-adim-6.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `scaled`: Yalnızca `spec.replicas` değişti.
+2. **2 numaralı çerçeve** — Üç IP: Yeni Pod hazır olunca `EndpointSlice`'a eklendi.
+3. **3 numaralı çerçeve** — Son revizyon hâlâ `7 APP_VERSION=v2`: Ölçekleme revizyon oluşturmadı. Görüntünün sonunda kopya sayısı 2'ye geri indiriliyor.
 
 Geri indirin:
 
@@ -366,7 +463,7 @@ oc scale deployment/notes-api --replicas=2
 | Kopya sayısı | `oc get deployment notes-api` | `2/2` |
 | Ortam değişkenleri | `oc set env deployment/notes-api --list` | `APP_VERSION=v2`, `FAULT_MODE` yok |
 | Geçmiş | `oc rollout history deployment/notes-api` | `v2`, bozuk sürüm ve geri dönüş satırları |
-| Kesintisizlik | İkinci terminal | Yayın, bozuk sürüm ve geri dönüş boyunca yalnızca `200` |
+| Kesintisizlik | İkinci terminal | Bozuk sürüm, geri dönüş ve ölçekleme boyunca yalnızca `200`; `v2` geçişinde eski Pod kapanırken en fazla tek tük `000` (Adım 3, Prova gözlemi) |
 | Neden bulma | `oc logs <POD> --previous` (Adım 4) | `… ERROR notes_api: FAULT_MODE=crash: exiting on purpose …` |
 | Notlar | Defteriniz | Adım 3'teki "Düşünün" sorusunun yanıtı |
 
@@ -378,6 +475,7 @@ oc scale deployment/notes-api --replicas=2
 | İkinci terminalde `curl: (6) Could not resolve host` veya boş `NOTES_HOST` | Değişkenler ikinci terminalde tanımlı değil veya yanlış projedesiniz | Adım 2'deki ilk iki satırı çalıştırın; `oc project -q` |
 | İkinci terminalde `000` | ENV-01'de `CURL_OPTS` eksik veya istek 2 saniyeyi aştı | ENV-01 `CURL_OPTS`'unu kullanın; Pod'ların durumuna bakın |
 | `v2` yayınında birkaç `503`/`000` | Readiness probe yok veya yanlış (Adım 1 atlandı) | `oc describe deployment notes-api \| grep -i readiness` |
+| Probe olduğu halde geçişte tek bir `000` | Eski Pod kapanırken router o Pod'a son bir istek gönderdi (provada görüldü) | Bu labda kabul edilir; çözümü (`preStop`, zarif kapanma) M08'de |
 | `oc set env` yaptım ama rollout başlamıyor | Deployment duraklatılmış (`pause` sonrası `resume` unutuldu) | `oc rollout resume deployment/notes-api` |
 | `oc logs <POD> --previous` → `previous terminated container … not found` | Container henüz bir kez bile kapanmadı veya Pod adı yanlış | Birkaç saniye bekleyin; Pod adını yeniden kopyalayın |
 | `oc rollout undo` sonrası `FAULT_MODE` hâlâ var | Bozuk sürümü iki ayrı revizyonda yaptınız (`pause` olmadan); undo yalnızca bir adım geri gitti | `oc rollout history` ile `APP_VERSION=v2` revizyonunu bulun; `oc rollout undo deployment/notes-api --to-revision=N` |
@@ -399,6 +497,15 @@ oc scale deployment/notes-api --replicas=1
 3. **M07'yi burada bitiriyorsanız:** LAB-07-04'ün Temizlik bölümünü uygulayın (`oc delete deployment,service,buildconfig,imagestream -l app=notes-api` ve `oc delete route notes-api`).
 
 **Temizliği doğrulama:** Devam ediyorsanız `oc get deployment notes-api` → `1/1`; bitiriyorsanız `oc get all,buildconfig,imagestream,route -l app=notes-api` → `No resources found`.
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; devam yolu, Challenge'lardan sonra):**
+
+```text
+lab07-notes
+deployment.apps/notes-api scaled
+NAME        READY   UP-TO-DATE   AVAILABLE   AGE
+notes-api   1/1     1            1           9m43s
+```
 
 ## Challenge
 
@@ -426,12 +533,15 @@ oc scale deployment/notes-api --replicas=1
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 ve ENV-01, OpenShift Local 2.64.0 / OpenShift 4.22.14) |
-| Ürün sürümleri | `apps/v1` Deployment; `notes-api` (`applications/notes-app/api`, `DEFAULT_APP_VERSION` `v1`) |
-| Kanıt | — (`evidence/LAB-07-05/` henüz yok) |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): ENV-01 yolu geçti (Adım 1–6, temizliğin devam yolu; Challenge 1, 3 ve 4 de denendi). İkinci terminal aynı döngüyle arka planda çalıştırıldı. ENV-00 (Sandbox) ve PowerShell döngüsü prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `developer` |
+| Ürün sürümleri | `apps/v1` Deployment; `notes-api` (`applications/notes-app/api`, `DEFAULT_APP_VERSION` `v1`; gunicorn 27.0.1) |
+| Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-07-05-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
 | Statik kontrol | `oc set probe` bayrakları `openshift/oc` `release-4.22` kaynağından; `maxSurge`/`maxUnavailable` varsayılanları ve yuvarlama belgeden; `FAULT_MODE=crash` davranışı (çıkış kodu 3 ve log satırı) uygulama kaynağından doğrulandı |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: revizyon numaralarının canlı ortamdaki sırası (yer tutucu revizyon 1 dahil); Challenge 1'de tetikleyicinin eski image'ı geri yazma süresi; Sandbox kotasının 3 kopyaya yetmesi. Kaynakla kapandı: `deployment=notes-api` etiketi (`oc` `app.go`); undo sonrası `CHANGE-CAUSE`'un `APP_VERSION=v2` olması (kubectl `rollback.go`); tetikleyicinin farklı image'ı geri yazması (`openshift-controller-manager` image trigger; belge `images-triggering-updates-imagestream-changes-kubernetes-about.adoc`) |
+| Provada kapanan maddeler | Revizyon sırası (1 yer tutucu, 2–3 build, 4 probe, 5 `v2`, 6 bozuk, 7 undo); undo sonrası `CHANGE-CAUSE` `APP_VERSION=v2`; `FAULT_MODE=crash` log satırı ve `Exit Code: 3`; bozuk sürümde kullanıcıların etkilenmemesi; ölçeklemenin revizyon oluşturmaması; Challenge 1'de tetikleyicinin eski image'ı 2 saniyeden kısa sürede `latest`'e geri yazması |
+| Provada farklı çıkan | Readiness probe'a rağmen `v2` geçişinde bir istek eski Pod kapanırken yanıtsız kaldı (`000`); metin "hiç 200 dışında kod yok" yerine bu gözleme göre düzeltildi. `ENDPOINTS` sütunu hazır olmayan Pod'un IP'sini de gösterdi (Challenge 3) |
+| Açık engeller | Doğrulanmalı (ENV-00): Sandbox kotasının 3 kopyaya yetmesi; PowerShell döngüsünün çıktısı |
 
 ## Kaynaklar
 

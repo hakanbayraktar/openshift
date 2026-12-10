@@ -26,7 +26,7 @@ Bu lab sonunda:
 
 - **Seviye:** Seviye 1 · **Tür:** rehberli
 - **Hazırlık:** 5 dk · **Uygulama:** ~23 dk · **Temizlik:** 2 dk (LAB-07-02'ye devam ediyorsanız temizlik yok) · challenge (isteğe bağlı) 10–15 dk
-- **Bekleme:** İlk image çekme 15–60 sn sürebilir (ölçülmedi).
+- **Bekleme:** İlk image çekme birkaç saniye ile bir dakika arasında sürebilir. Provada (2026-12-10, ENV-01) kurs image'ı node'da önceden çekilmiş olduğu için `oc rollout status` 1 saniyede bitti; boş bir node'da ilk çekme süresi ölçülmedi.
 
 ## Ön Koşullar
 
@@ -50,7 +50,7 @@ oc project -q
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | ENV-00 — Developer Sandbox | DOCUMENTED | Kendi `<KULLANICI>-dev` projenizde çalışırsınız. Kota için önceki lablardan kalan uygulamaları silin. |
-| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Adım 0'da `lab07-web` projesi açılır. Komutlar VM'in içinde çalıştırılır. Adımlar GCP VM'de prova edilecek. |
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Adım 0'da `lab07-web` projesi açılır. Komutlar VM'in içinde çalıştırılır. Adımlar GCP VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0). VM'de `git` kurulu değildir; `oc new-app` bu yüzden bir uyarı yazar (Adım 6), image yolunu etkilemez. |
 | ENV-01 — OpenShift Local, kendi bilgisayarınız | DOCUMENTED | GCP VM ile aynı. |
 
 ## Senaryo
@@ -89,6 +89,16 @@ oc new-project lab07-web --display-name="M07 web labs"
 **Açıklama:** `-l 'app in (a,b,c)'` küme tabanlı bir etiket seçicisidir: `app` etiketi bu değerlerden biri olan nesneleri listeler. ENV-00'da sonuç `No resources found` olmalıdır; kota satırları ne kadar yeriniz kaldığını gösterir (M06 5.8.4). ENV-01'de `oc new-project` yeni projeyi açar ve sizi oraya geçirir.
 
 **Doğrulama:** `oc project -q` → ENV-00: `<KULLANICI>-dev`; ENV-01: `lab07-web`.
+
+ENV-01'de projeyi açmadan önce `oc project -q` çalıştırırsanız `error: no project has been set` yazar: `developer` kullanıcısının henüz etkin bir projesi yoktur. Bu bir hata değildir.
+
+![LAB-07-01 Adım 0: lab07-web projesini açmak](images/LAB-07-01-adim-0.png)
+
+**Görüntüde neye bakmalısınız?** (`oc new-project`'in öneri metni kısaltıldı.)
+
+1. **1 numaralı çerçeve** — `developer`: Doğru kullanıcıyla çalışıyorsunuz, `kubeadmin` ile değil.
+2. **2 numaralı çerçeve** — `Now using project "lab07-web"`: Proje açıldı ve etkin proje oldu.
+3. **3 numaralı çerçeve** — `oc project -q` → `lab07-web`: Sonraki bütün komutlar bu projede çalışır.
 
 ### Adım 1 — Image'ı seçin
 
@@ -142,20 +152,31 @@ oc get deployment,replicaset,pods -l app=hello-web
 - `oc rollout status ... --timeout=180s`: Deployment'ın bütün kopyaları hazır olana kadar bekler; 180 saniyede bitmezse hata verir.
 - `oc get deployment,replicaset,pods -l app=hello-web`: Deployment → ReplicaSet → Pod zincirini tek komutta gösterir.
 
-Komut çıktısında `PodSecurity` ile başlayan sarı bir **uyarı (Warning)** görebilirsiniz ("would violate PodSecurity restricted…"). Bu bir hata değildir: manifest'te güvenlik alanları yazılı olmadığı için uyarı verilir, ama OpenShift'in SCC'si Pod oluşturulurken bu alanları güvenli değerlerle doldurur (M05, M06).
+Komut çıktısında `PodSecurity` ile başlayan sarı bir **uyarı (Warning)** görebilirsiniz ("would violate PodSecurity restricted…"). Bu bir hata değildir: manifest'te güvenlik alanları yazılı olmadığı için uyarı verilir, ama OpenShift'in SCC'si Pod oluşturulurken bu alanları güvenli değerlerle doldurur (M05, M06). OpenShift Local 5.0.0 provasında bu uyarı **çıkmadı**.
 
-**Örnek çıktı (son komut):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; son komut):**
 
 ```text
 NAME                        READY   UP-TO-DATE   AVAILABLE   AGE
-deployment.apps/hello-web   1/1     1            1           40s
+deployment.apps/hello-web   1/1     1            1           1s
 
 NAME                                   DESIRED   CURRENT   READY   AGE
-replicaset.apps/hello-web-6d9f8c7b5d   1         1         1       40s
+replicaset.apps/hello-web-77986b5dc5   1         1         1       1s
 
 NAME                             READY   STATUS    RESTARTS   AGE
-pod/hello-web-6d9f8c7b5d-x7k2p   1/1     Running   0          40s
+pod/hello-web-77986b5dc5-c7zft   1/1     Running   0          1s
 ```
+
+`AGE` 1 saniyedir, çünkü image provadan önce node'a çekilmişti. Boş bir node'da `Waiting for deployment ...` satırı daha uzun görünür.
+
+![LAB-07-01 Adım 1-2: APP_IMAGE ve Deployment](images/LAB-07-01-adim-1-2.png)
+
+**Görüntüde neye bakmalısınız?** (Görüntüde Yol A' seçilerek Adım 1 de çalıştırıldı.)
+
+1. **1 numaralı çerçeve** — `ghcr.io/hakanbayraktar/hello-web:v3`: `echo` değişkenin tam image adını (registry + depo + tag) taşıdığını gösterir.
+2. **2 numaralı çerçeve** — `successfully rolled out`: `oc rollout status` bütün kopyalar hazır olunca bu satırla biter.
+3. **3 numaralı çerçeve** — `deployment.apps/hello-web 1/1`: İstenen 1 kopya hazır.
+4. **4 numaralı çerçeve** — `pod/hello-web-77986b5dc5-c7zft ... Running`: Pod adının ortasındaki `77986b5dc5`, ReplicaSet adının sonekidir; zincir Deployment → ReplicaSet → Pod.
 
 **Doğrulama:** Deployment `READY 1/1`, Pod `Running`.
 
@@ -177,14 +198,25 @@ oc exec "$POD" -- id
 - `securityContext.runAsUser`: SCC'nin Pod'a atadığı UID; aralığın ilk değeri olmalıdır. Image'daki `USER` satırı (hello-web için 1001, httpd için 1001) **kullanılmaz**.
 - `oc exec POD -- id`: Container içinde `id` komutunu çalıştırır. Image'da `id` komutu yoksa ("executable file not found") bu satırı atlayın; Yol A' ve A'da Adım 5'teki yanıtın `uid:` satırı aynı bilgiyi verir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-1000680000/10000
+1001030000/10000
 restricted-v2
-1000680000
-uid=1000680000(1000680000) gid=0(root) groups=0(root),1000680000
+1001030000
+uid=1001030000(1001030000) gid=0(root) groups=0(root),1001030000
 ```
+
+UID aralığı her projede farklıdır; sizin sayınız başka olacaktır.
+
+![LAB-07-01 Adım 3: SCC ve UID](images/LAB-07-01-adim-3.png)
+
+**Görüntüde neye bakmalısınız?** (Görüntüde `echo "$POD"` ile Pod adı da yazdırıldı.)
+
+1. **1 numaralı çerçeve** — `1001030000/10000`: Projeye ayrılan UID aralığı; 1001030000'den başlayan 10000 UID.
+2. **2 numaralı çerçeve** — `restricted-v2`: Pod'u kabul eden SCC.
+3. **3 numaralı çerçeve** — `1001030000`: SCC, aralığın ilk değerini container'ın `securityContext.runAsUser` alanına yazdı. Image'daki `USER 1001` kullanılmadı.
+4. **4 numaralı çerçeve** — `uid=1001030000 ... gid=0(root)`: Container içindeki süreç aynı UID ile, birincil grubu `0` olarak çalışıyor.
 
 **Yorum:** Container root değil, projeye özel rastgele bir UID ile çalışıyor; birincil grubu `0`. Image yazacağı dizinleri root grubuna açtığı için (M03, `chgrp -R 0` + `chmod -R g=u`) bu UID ile de çalışır.
 
@@ -206,15 +238,24 @@ oc get pods -l app=hello-web -o wide
 - `oc get endpointslices -l kubernetes.io/service-name=hello-web`: Service'in arkasındaki hazır Pod IP'lerini gösterir.
 - Son komut Pod'un IP'sini gösterir; `EndpointSlice`'taki IP ile aynı olmalıdır.
 
-**Örnek çıktı (iki komut, kısaltılmış):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ikinci ve üçüncü komut):**
 
 ```text
-NAME        TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE   SELECTOR
-hello-web   ClusterIP   10.217.5.120   <none>        8080/TCP   5s    app=hello-web
+NAME        TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)    AGE   SELECTOR
+hello-web   ClusterIP   10.217.4.55   <none>        8080/TCP   3s    app=hello-web
 
-NAME              ADDRESSTYPE   PORTS   ENDPOINTS     AGE
-hello-web-8xq2t   IPv4          8080    10.217.0.73   5s
+NAME              ADDRESSTYPE   PORTS   ENDPOINTS      AGE
+hello-web-8vx9z   IPv4          8080    10.217.0.101   3s
 ```
+
+![LAB-07-01 Adım 4: Service, EndpointSlice ve Pod IP'si](images/LAB-07-01-adim-4.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `service/hello-web exposed`: `oc expose deployment` Service'i oluşturdu.
+2. **2 numaralı çerçeve** — `ClusterIP 10.217.4.55 ... 8080/TCP ... app=hello-web`: Service'in sabit iç adresi, portu ve seçicisi.
+3. **3 numaralı çerçeve** — `hello-web-8vx9z ... 10.217.0.101`: `EndpointSlice` Service'in arkasındaki hazır Pod IP'sini taşır.
+4. **4 numaralı çerçeve** — Pod satırındaki `IP` sütunu da `10.217.0.101`: İki adres aynı, yani Service doğru Pod'u seçiyor.
 
 **Doğrulama:** `EndpointSlice`'ta bir IP var ve Pod IP'siyle aynı.
 
@@ -236,19 +277,31 @@ oc exec m07-client -- curl -s -o /dev/null -w '%{http_code}\n' "http://hello-web
 - Dördüncü komut yanıtın ilk 8 satırını gösterir.
 - Son komut tam nitelikli adı (`AD.PROJE.svc.cluster.local`) dener; başka bir projeden erişirken bu biçim gerekir.
 
-**Örnek çıktı (Yol A' veya A, `hello-web:v3`):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; Yol A', `hello-web:v3`; son üç komut):**
 
 ```text
 200
 Merhaba
 version: v3
-host: hello-web-6d9f8c7b5d-x7k2p
-uid: 1000680000 gid: 0
-visits: 1
+host: hello-web-77986b5dc5-c7zft
+uid: 1001030000 gid: 0
+visits: 2
 200
 ```
 
-**Örnek çıktı (Yol B, `httpd-24`; dördüncü komut bir HTML sayfasının başını gösterir):**
+`visits` sayacı uygulamanın aldığı istek sayısıdır; bir önceki `curl` de sayıldığı için `2` yazar.
+
+![LAB-07-01 Adım 5: cluster içinden Service adına curl](images/LAB-07-01-adim-5.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `pod/m07-client condition met`: Test Pod'u hazır; `oc wait` bunu bekledi.
+2. **2 numaralı çerçeve** — `200`: Kısa adla (`hello-web:8080`) istek başarılı.
+3. **3 numaralı çerçeve** — `version: v3`, `host: ...`, `uid: 1001030000 gid: 0`: Uygulama sürümünü, yanıt veren Pod'u ve Adım 3'teki UID'yi kendisi söylüyor.
+4. **4 numaralı çerçeve** — `200`: Tam nitelikli adla (`hello-web.lab07-web.svc.cluster.local`) da başarılı.
+
+
+**Örnek çıktı (Yol B, `httpd-24`; dördüncü komut bir HTML sayfasının başını gösterir; Yol B provada çalıştırılmadı):**
 
 ```text
 200
@@ -270,6 +323,7 @@ visits: 1
 ```bash
 oc new-app "$APP_IMAGE" --name=hello-app
 oc get all -l app=hello-app
+oc get rs,pods -l deployment=hello-app
 oc get imagestream hello-app
 oc get deployment hello-app -o jsonpath='{.metadata.annotations.image\.openshift\.io/triggers}{"\n"}'
 oc get deployment hello-web -o jsonpath='{.metadata.annotations}{"\n"}'
@@ -278,41 +332,77 @@ oc get deployment hello-web -o jsonpath='{.metadata.annotations}{"\n"}'
 **Açıklama:**
 
 - `oc new-app IMAGE --name=AD`: Image'ı inceler ve tek komutla bir `ImageStream`, bir `Deployment` ve bir `Service` oluşturur. Route oluşturmaz; çıktının sonunda `oc expose service/hello-app` önerisini görürsünüz. Deployment'ın Pod seçicisine `deployment=hello-app` etiketini de koyar.
-- `oc get all -l app=hello-app`: Oluşan nesneleri gösterir. `oc new-app` nesnelere `app=hello-app` etiketini (ve `app.kubernetes.io/...` etiketlerini) koyar.
+- `oc get all -l app=hello-app`: `oc new-app`'in doğrudan oluşturduğu nesneleri gösterir. `oc new-app` bu nesnelere `app=hello-app` etiketini (ve `app.kubernetes.io/...` etiketlerini) koyar. Pod şablonuna ise yalnızca `deployment=hello-app` etiketini koyar; bu yüzden ReplicaSet'ler ve Pod'lar bu listede **görünmez**.
+- `oc get rs,pods -l deployment=hello-app`: ReplicaSet'leri ve Pod'u Pod şablonunun etiketiyle listeler.
+- Komut ENV-01 VM'inde `warning: Cannot find git. ...` uyarısıyla başlayabilir: VM'de `git` kurulu değildir. `oc new-app` Git deposu verilmediği sürece `git`'e ihtiyaç duymaz; uyarı image yolunu etkilemez.
 - `oc get imagestream hello-app`: Harici image'ı izleyen ImageStream (ders notu 5.8).
 - `image.openshift.io/triggers` annotation'ı: Deployment'ın ImageStream etiketi değişince kendini güncellemesini sağlar (ders notu 5.8.4). `hello-web`'in annotation'larında bu yoktur.
 
-**Örnek çıktı (Yol A', ilk iki komut, kısaltılmış):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; Yol A', ilk üç komut, `oc new-app`'in image açıklaması kısaltılmış):**
 
 ```text
---> Found container image 3f5e7a1 (2 hours old) from ghcr.io for "ghcr.io/hakanbayraktar/hello-web:v3"
+warning: Cannot find git. Ensure that it is installed and in your path. Git is required to work with git repositories.
+--> Found container image 5cf3fb6 (44 hours old) from ghcr.io for "ghcr.io/hakanbayraktar/hello-web:v3"
     ...
+    * An image stream tag will be created as "hello-app:v3" that will track this image
+
 --> Creating resources ...
     imagestream.image.openshift.io "hello-app" created
     deployment.apps "hello-app" created
     service "hello-app" created
 --> Success
+    Application is not exposed. You can expose services to the outside world by executing one or more of the commands below:
+     'oc expose service/hello-app' 
+    Run 'oc status' to view your app.
 
-NAME                             READY   STATUS    RESTARTS   AGE
-pod/hello-app-7f6c5d8b9c-2lmzq   1/1     Running   0          20s
-
+Warning: apps.openshift.io/v1 DeploymentConfig is deprecated in v4.14+, unavailable no sooner than v6.0+
 NAME                TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
-service/hello-app   ClusterIP   10.217.4.33    <none>        8080/TCP   21s
+service/hello-app   ClusterIP   10.217.5.121   <none>        8080/TCP   20s
 
 NAME                        READY   UP-TO-DATE   AVAILABLE   AGE
-deployment.apps/hello-app   1/1     1            1           21s
+deployment.apps/hello-app   1/1     1            1           20s
+
+NAME                                       IMAGE REPOSITORY                                                              TAGS   UPDATED
+imagestream.image.openshift.io/hello-app   default-route-openshift-image-registry.apps-crc.testing/lab07-web/hello-app   v3     18 seconds ago
 
 NAME                                   DESIRED   CURRENT   READY   AGE
-replicaset.apps/hello-app-5b8d6c4f7    0         0         0       21s
-replicaset.apps/hello-app-7f6c5d8b9c   1         1         1       20s
+replicaset.apps/hello-app-559c848d76   1         1         1       18s
+replicaset.apps/hello-app-c5db9f9b7    0         0         0       20s
 
-NAME                                       IMAGE REPOSITORY   TAGS   UPDATED
-imagestream.image.openshift.io/hello-app   ...                v3     20 seconds ago
+NAME                             READY   STATUS    RESTARTS   AGE
+pod/hello-app-559c848d76-hnwc8   1/1     Running   0          18s
 ```
 
-`oc new-app` image'ın bildirdiği bütün portlar için Service portu açar: Yol A' ve A'da yalnızca `8080/TCP` (`Containerfile.v3`'te tek `EXPOSE 8080`), Yol B'de `8080/TCP,8443/TCP` beklenir; Yol B'de ImageStream etiketi `10.3`'tür. Port adları `8080-tcp` gibi olur (doğrulanmalı).
+`Warning: ... DeploymentConfig is deprecated ...` satırı OpenShift 5.0'da `oc get all` ve `oc delete all` komutlarında her seferinde çıkar; `all` kategorisi eski `DeploymentConfig` türünü de sorgular. Hata değildir (M06, LAB-06-04).
 
-**İki ReplicaSet neden var?** `oc new-app`, image tetikleyicisi olan container'ın image alanına önce yer tutucu olarak tek bir boşluk (`" "`) yazar; gerçek image'ı tetikleyici yazar (`openshift/oc` `release-4.22`, `app.go`). Deployment denetleyicisi bu arada yer tutucu şablonla ilk ReplicaSet'i açar; boşluklu image ile Pod oluşturulamadığı için bu ReplicaSet Pod üretmez ve `0` kopyada kalır. Asıl Pod ikinci ReplicaSet'tendir (ders notu 5.9.1, Not). Tetikleyici çok hızlı davranırsa tek ReplicaSet de görebilirsiniz (doğrulanmalı).
+![LAB-07-01 Adım 6: oc new-app ile oluşan nesneler](images/LAB-07-01-adim-6a.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `warning: Cannot find git`: ENV-01 VM'inde `git` olmadığı için çıkan uyarı; bu adımda zararsız.
+2. **2 numaralı çerçeve** — Üç `created` satırı: `oc new-app` tek komutla bir ImageStream, bir Deployment ve bir Service oluşturdu. Route yok.
+3. **3 numaralı çerçeve** — `service/hello-app ... 8080/TCP`: Image'ın tek `EXPOSE 8080` portu için Service portu.
+4. **4 numaralı çerçeve** — `deployment.apps/hello-app 1/1`: Uygulama çalışıyor.
+5. **5 numaralı çerçeve** — `imagestream.image.openshift.io/hello-app ... v3`: Harici image'ı izleyen ImageStream ve `v3` etiketi. Listede ReplicaSet ve Pod yok: onlar `app=hello-app` etiketini taşımaz.
+
+![LAB-07-01 Adım 6: iki ReplicaSet ve image tetikleyicisi](images/LAB-07-01-adim-6b.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `replicaset.apps/hello-app-c5db9f9b7 0 0 0`: Yer tutucu image'la açılan ve hiç Pod üretmeyen ilk ReplicaSet (aşağıdaki "İki ReplicaSet neden var?").
+2. **2 numaralı çerçeve** — `pod/hello-app-559c848d76-hnwc8 ... Running`: Asıl Pod ikinci ReplicaSet'ten (`559c848d76`).
+3. **3 numaralı çerçeve** — `[{"from":{"kind":"ImageStreamTag","name":"hello-app:v3"},...}]`: Deployment'ın image tetikleyicisi; `hello-app:v3` değişince `hello-app` container'ının image alanı güncellenir.
+4. **4 numaralı çerçeve** — `hello-web`'in annotation'larında yalnızca `deployment.kubernetes.io/revision` var; tetikleyici yok.
+
+`oc new-app` image'ın bildirdiği bütün portlar için Service portu açar: Yol A' ve A'da yalnızca `8080/TCP` (`Containerfile.v3`'te tek `EXPOSE 8080`), Yol B'de `8080/TCP,8443/TCP` beklenir; Yol B'de ImageStream etiketi `10.3`'tür. Port adı `8080-tcp` biçimindedir (provada `oc get svc hello-app -o jsonpath='{.spec.ports}'` → `[{"name":"8080-tcp","port":8080,"protocol":"TCP","targetPort":8080}]`).
+
+**İki ReplicaSet neden var?** `oc new-app`, image tetikleyicisi olan container'ın image alanına önce yer tutucu olarak tek bir boşluk (`" "`) yazar; gerçek image'ı tetikleyici yazar (`openshift/oc` `release-4.22`, `app.go`). Deployment denetleyicisi bu arada yer tutucu şablonla ilk ReplicaSet'i açar; boşluklu image ile Pod oluşturulamadığı için bu ReplicaSet Pod üretmez ve `0` kopyada kalır. Asıl Pod ikinci ReplicaSet'tendir (ders notu 5.9.1, Not). Provada ilk ReplicaSet'in olaylarında (`oc get events --field-selector reason=FailedCreate`) şu satır tekrar tekrar göründü:
+
+```text
+Error creating: Pod "hello-app-c5db9f9b7-hhqrm" is invalid: spec.containers[0].image: Invalid value: " ": must not have leading or trailing whitespace
+```
+
+İki denemede de iki ReplicaSet oluştu.
 
 Şimdi iki yolu karşılaştırın ve tabloyu kendi notlarınıza doldurun:
 
@@ -331,13 +421,47 @@ oc delete all -l app=hello-app
 oc get all,imagestream -l app=hello-app
 ```
 
-**Açıklama:** `oc delete all -l ...` etiketli Deployment, ReplicaSet, Pod, Service ve OpenShift'te `all` kategorisine giren `ImageStream`'i siler (M06 5.6.1). İkinci komut `No resources found` yazmalıdır.
+**Açıklama:** `oc delete all -l ...` etiketli Deployment, Service ve OpenShift'te `all` kategorisine giren `ImageStream`'i siler (M06 5.6.1). ReplicaSet'ler ve Pod `app=hello-app` etiketini taşımadığı için listede görünmez; Deployment silinince sahip ilişkisiyle (owner reference) onlar da silinir. İkinci komut `No resources found` yazmalıdır.
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
+
+```text
+service "hello-app" deleted from lab07-web namespace
+deployment.apps "hello-app" deleted from lab07-web namespace
+Warning: apps.openshift.io/v1 DeploymentConfig is deprecated in v4.14+, unavailable no sooner than v6.0+
+imagestream.image.openshift.io "hello-app" deleted from lab07-web namespace
+Warning: apps.openshift.io/v1 DeploymentConfig is deprecated in v4.14+, unavailable no sooner than v6.0+
+No resources found in lab07-web namespace.
+```
+
+OpenShift 5.0'ın `oc` istemcisi silme satırlarını `... deleted from <proje> namespace` biçiminde yazar.
 
 **Doğrulama:** Tablo dolduruldu; `hello-app` nesnesi kalmadı.
 
 ### Adım 7 — (İsteğe bağlı) Console'da görün
 
-Console'da **Workloads → Topology**'yi açın (Developer görünümünde **Topology**). `hello-web` dairesine tıklayın; sağdaki panelde **Resources** sekmesinde Pod'u ve Service'i görün. Route olmadığı için dairenin köşesinde "Open URL" simgesi yoktur. `m07-client` Pod'u Deployment'a bağlı olmadığı için Topology'de ayrı görünür veya hiç görünmeyebilir (doğrulanmalı).
+Console'da **Workloads → Topology**'yi açın (Developer görünümünde **Topology**). `hello-web` dairesine tıklayın; sağdaki panelde **Resources** sekmesinde Pod'u ve Service'i görün. Route olmadığı için dairenin köşesinde "Open URL" simgesi yoktur. `m07-client` Pod'u Deployment'a bağlı olmadığı için Topology'de ayrı bir daire olarak görünür.
+
+**Console'da (OpenShift Local 5.0.0, crc-host, 2026-12-10, `kubeadmin` ile):**
+
+![LAB-07-01 Adım 7: lab07-web projesinin Topology görünümü](images/LAB-07-01-konsol-01-topology.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `Project: lab07-web`: Topology yalnızca seçili projeyi gösterir. Boş bir ekran görürseniz önce buraya bakın.
+2. **2 numaralı çerçeve** — `P m07-client`: **P** (Pod) rozetli ayrı bir daire. `oc run` ile açılan bu Pod'un üstünde Deployment yoktur, bu yüzden tek başına durur.
+3. **3 numaralı çerçeve** — `D hello-web`: **D** (Deployment) rozeti. Dairenin köşesinde **Open URL** simgesi yok, çünkü henüz Route oluşturmadınız (LAB-07-02).
+
+![LAB-07-01 Adım 7: hello-web panelinde Resources sekmesi](images/LAB-07-01-konsol-02-kaynaklar-paneli.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — **Resources** sekmesi: `hello-web` dairesine tıklayınca panel bu sekmede açılır.
+2. **2 numaralı çerçeve** — **Pods**: Deployment'ın Pod'u `Running`; **View logs** `oc logs` ile aynı logu açar.
+3. **3 numaralı çerçeve** — **Services**: `hello-web`, `Service port: TCP/8080 → Pod port: 8080` (Adım 4'teki `oc expose deployment`).
+4. **4 numaralı çerçeve** — **Routes**: `No Routes found for this resource.` Uygulama yalnızca cluster içinden erişilebilir.
+
+> **Prova gözlemi:** Panel ilk açıldığında üstte **Health checks** uyarısı çıkar ("Container hello-web does not have health checks…"). Sağlık kontrolleri M08'in konusudur; uyarıyı × ile kapatabilirsiniz.
 
 ---
 
@@ -362,7 +486,10 @@ Console'da **Workloads → Topology**'yi açın (Developer görünümünde **Top
 | `curl` → `Connection refused` veya `000` | Service portu yanlış veya Pod hazır değil | `oc get endpointslices -l kubernetes.io/service-name=hello-web` boş mu? `oc get pods` |
 | `oc run` → `pods "m07-client" already exists` | Önceki denemeden kalmış | `oc delete pod m07-client` |
 | `exceeded quota` (Sandbox) | Eski uygulamalar kotayı dolduruyor | `oc describe quota`; kullanmadıklarınızı silin |
-| Yol B'de `oc exec … id` grubunda `1000680000` yok | Normal; ek gruplar image ve sürüme göre değişir | Önemli olan UID'nin `0` olmaması |
+| Yol B'de `oc exec … id` grubunda projenin UID'si (ör. `1001030000`) yok | Normal; ek gruplar image ve sürüme göre değişir | Önemli olan UID'nin `0` olmaması |
+| `oc new-app` → `warning: Cannot find git. ...` (ENV-01 VM) | VM'de `git` kurulu değil | Image'dan dağıtımda zararsızdır; devam edin. Git deposundan build için `git` gerekmez, build cluster'da yapılır (LAB-07-04) |
+| `oc get all -l app=hello-app` listesinde Pod ve ReplicaSet yok | `oc new-app` Pod şablonuna yalnızca `deployment=hello-app` etiketini koyar | `oc get rs,pods -l deployment=hello-app` |
+| `oc get all` ve `oc delete all` her seferinde `DeploymentConfig is deprecated` uyarısı yazıyor | OpenShift 5.0'da `all` kategorisi eski `DeploymentConfig` türünü de sorgular | Uyarıdır, hata değildir; komut çalışmıştır |
 
 ## Temizlik
 
@@ -377,7 +504,7 @@ oc delete all -l 'app in (hello-web,hello-app,m07-client,root-nginx,root-free-we
 oc get all,imagestream -l 'app in (hello-web,hello-app,m07-client,root-nginx,root-free-web,broken-web,preview)'
 ```
 
-**Açıklama:** `oc delete all -l ...` labın (ve challenge'ın) uygulamalarının etiketli nesnelerini (Deployment, ReplicaSet, Pod, Service, ImageStream) siler. `m07-client` bir Pod olduğu için `all` kapsamındadır. Son komut `No resources found` yazmalıdır.
+**Açıklama:** `oc delete all -l ...` labın (ve challenge'ın) uygulamalarının etiketli nesnelerini (Deployment, ReplicaSet, Pod, Service, ImageStream) siler. `m07-client` bir Pod olduğu için `all` kapsamındadır. Son komut `No resources found` yazmalıdır. Silme sırasında ReplicaSet son bir Pod açmışsa ikinci komut birkaç saniye boyunca `Terminating` durumunda bir Pod gösterebilir; birkaç saniye sonra tekrarlayın.
 
 **ENV-01'de ek olarak (LAB-07-03'ü de bitirdiyseniz):**
 
@@ -386,7 +513,16 @@ oc whoami --show-server
 oc delete project lab07-web
 ```
 
-**Temizliği doğrulama:** `oc get all,imagestream -l 'app in (hello-web,hello-app,m07-client)'` → `No resources found`. ENV-01'de (proje silindiyse) `oc get project lab07-web` → `NotFound`.
+**Temizliği doğrulama:** `oc get all,imagestream -l 'app in (hello-web,hello-app,m07-client)'` → `No resources found`. ENV-01'de (proje silindiyse) `developer` ile `oc get project lab07-web` → `Error from server (Forbidden): ... cannot get resource "projects" ...`. Silinen bir projeyi normal kullanıcı `NotFound` olarak değil `Forbidden` olarak görür: artık üyesi olmadığı bir adı sorgulamaktadır. `oc get projects` listesinde `lab07-web` yoksa temizlik tamamdır.
+
+![LAB-07-01 Temizlik: uygulamalar ve lab07-web projesi](images/LAB-07-01-temizlik.png)
+
+**Görüntüde neye bakmalısınız?** (Prova LAB-07-02 ve LAB-07-03'ün temizliğinden sonra yapıldı.)
+
+1. **1 numaralı çerçeve** — Dört `deleted` satırı: `hello-web` Pod'u, `m07-client`, Service ve Deployment silindi.
+2. **2 numaralı çerçeve** — `Terminating`: Silme anında ReplicaSet'in açtığı son Pod kapanıyor; birkaç saniye sonra liste boşalır.
+3. **3 numaralı çerçeve** — `project.project.openshift.io "lab07-web" deleted`: Proje ve içindeki her şey silindi.
+4. **4 numaralı çerçeve** — `Forbidden`: Proje artık yok; `developer` silinen projeyi bu hatayla görür.
 
 ## Challenge
 
@@ -413,12 +549,14 @@ oc delete project lab07-web
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 ve ENV-01, OpenShift Local 2.64.0 / OpenShift 4.22.14) |
-| Ürün sürümleri | `ghcr.io/hakanbayraktar/hello-web:v3` (`applications/hello-web/Containerfile.v3`; anonim çekim 2026-12-08'de doğrulandı), `ubi10/httpd-24:10.3`, `agnhost:2.68.0` |
-| Kanıt | — (`evidence/LAB-07-01/` henüz yok) |
-| Statik kontrol | `oc new-app`'in Deployment'a `image.openshift.io/triggers` eklemesi, `--as-deployment-config` olmadan `Deployment` üretmesi, `deployment=<ad>` seçicisi ve image alanına yer tutucu `" "` yazması `openshift/oc` (`release-4.22`) kaynak kodundan doğrulandı; kurs image'ının anonim çekilebilirliği (`ghcr.io` manifest isteği `200`) 2026-12-08'de denetlendi |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: Service port adları; yer tutucu ReplicaSet'in canlı ortamda görünmesi; `restricted-v2`'nin `runAsUser`'ı container `securityContext`'ine yazması; `ghcr.io` image'ının Sandbox ve OpenShift Local'da sorunsuz çekilmesi; Topology'de tek Pod'un görünümü |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): ENV-01 yolu geçti (Adım 0–7, Yol A', temizlik; Challenge 1–3 de denendi). ENV-00 (Sandbox), Yol A ve Yol B prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0 (Kubernetes v1.36.5), `developer` |
+| Ürün sürümleri | `ghcr.io/hakanbayraktar/hello-web:v3` (`applications/hello-web/Containerfile.v3`), `ubi10/httpd-24:10.3` (Challenge 1), `agnhost:2.68.0` |
+| Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-07-01-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
+| Statik kontrol | `oc new-app`'in Deployment'a `image.openshift.io/triggers` eklemesi, `--as-deployment-config` olmadan `Deployment` üretmesi, `deployment=<ad>` seçicisi ve image alanına yer tutucu `" "` yazması `openshift/oc` (`release-4.22`) kaynak kodundan doğrulandı |
+| Provada kapanan maddeler | Kurs image'ı OpenShift Local'dan anonim çekildi; `restricted-v2` `runAsUser`'ı container `securityContext`'ine yazıyor; Service port adı `8080-tcp`; yer tutucu ReplicaSet canlıda görünüyor (`0` kopya, `FailedCreate`: `Invalid value: " "`); `oc get all -l app=hello-app` Pod ve ReplicaSet'leri listelemiyor (Adım 6 komutu buna göre düzeltildi); PodSecurity uyarısı çıkmadı; ENV-01 VM'inde `git` yokluğu uyarısı; silinen projenin `developer`'a `Forbidden` dönmesi; Topology'de tek Pod'un ayrı daire olarak görünmesi |
+| Açık engeller | Doğrulanmalı (ENV-00 Sandbox): kurs image'ının Sandbox'tan çekilmesi; boş bir node'da ilk image çekme süresi |
 
 ## Kaynaklar
 

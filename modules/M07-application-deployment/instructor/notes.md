@@ -213,7 +213,7 @@ Ayrıntılı komutlar ve konuşma metni: `demo-script.md`.
 
 - [ ] Demo ortamınızda (ENV-01 önerilir) `m07-demo` projesini açın ve D4 için `notes-api`'yi bir kez build edin (builder image'ı önbelleğe girer). Demo günü projeyi silip D4'te yeniden oluşturabilir veya hazır build'i gösterebilirsiniz (`demo-script.md`, "Demodan önce").
 - [ ] `agnhost:2.67.0` ve `2.68.0` image'larını demo cluster'ında bir kez çekin (D5).
-- [ ] D2 için `LAB-07-02` Ek-2 politikalarını demo ortamında deneyin; Route'un politikalarla `200` verdiğini doğrulayın. OpenShift Local `platform: none` ile kurulduğu için router HostNetwork kipindedir; bu yüzden `allow-from-openshift-ingress` politikasında `policy-group.network.openshift.io/host-network` seçicisi de bulunmalıdır (README 5.4.7). Yalnızca `ingress` seçicili politika bu ortamda Route'u bozar.
+- [ ] D2 için `LAB-07-02` Ek-2 politikalarını demo ortamında deneyin; Route'un politikalarla `200` verdiğini doğrulayın. OpenShift Local `platform: none` ile kurulduğu için router HostNetwork kipindedir; `allow-from-openshift-ingress` politikasında `policy-group.network.openshift.io/host-network` seçicisi de bulunur (README 5.4.7). Prova gözlemi (OpenShift Local 5.0.0, 2026-12-10): `openshift-host-network` projesi `ingress` etiketini de taşıdığı için yalnızca `ingress` seçicili politika da `200` verdi; "tek seçici Route'u bozar" demosu bu sürümde **çalışmaz**. Bunun yerine iki projenin etiketlerini gösterin (`oc get ns openshift-ingress openshift-host-network --show-labels`, yönetici).
 - [ ] Sandbox hesabınızda eski M06 uygulamalarını silin (kota).
 
 ### 6.3 Ders günü, başlamadan önce (15–20 dk önce)

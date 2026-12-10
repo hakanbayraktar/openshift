@@ -97,7 +97,7 @@ Hedef: H2 · Ders notu 5.5.3 · LAB-07-03.
 Puan: Yanlış + yer tutucu gerekçesi 4; yalnızca "Yanlış" 2.
 Hedef: H4 · Ders notu 5.9.1 (Not) · LAB-07-04 Adım 7, LAB-07-05 Challenge 1, LAB-07-01 Adım 6 ("İki ReplicaSet neden var?").
 
-**B4. Yanlış.** Router HostNetwork ile çalışıyorsa (platform `None`, bare metal, OpenShift Local) trafik Pod'lara node'un kendi ağından geliyormuş gibi görünür; OVN-Kubernetes bunu `openshift-host-network` projesi (`policy-group.network.openshift.io/host-network` etiketi) olarak değerlendirir. Yalnızca `ingress` etiketini seçen politika router'ın isteklerini reddeder; Route 503 veya zaman aşımı verir. Çözüm iki `namespaceSelector` maddesini birlikte yazmaktır.
+**B4. Yanlış.** Router HostNetwork ile çalışıyorsa (platform `None`, bare metal, OpenShift Local) trafik Pod'lara node'un kendi ağından geliyormuş gibi görünür; OVN-Kubernetes bunu `openshift-host-network` projesi (`policy-group.network.openshift.io/host-network` etiketi) olarak değerlendirir. Bu projede `ingress` etiketi yoksa (eski sürümler, OCPBUGS-29299), yalnızca `ingress` etiketini seçen politika router'ın isteklerini reddeder; Route 503 veya zaman aşımı verir. Çözüm iki `namespaceSelector` maddesini birlikte yazmaktır. Not: Kursun OpenShift Local 5.0.0 provasında proje iki etiketi de taşıyordu ve tek seçicili politika Route'u bozmadı; öğrenci bunu gerekçe gösterip "benim ortamımda çalıştı" derse, sorudaki "etiketi taşımayan" koşulunu hatırlatın.
 Puan: Yanlış + host-network gerekçesi 4; yalnızca "Yanlış" 2.
 Hedef: H7 · Ders notu 5.4.7, 9 (Güvenlik), 11 · LAB-07-02 Ek-2.
 
@@ -173,7 +173,7 @@ Hedef: H4, H5, H6 · Ders notu 5.8.4, 5.9, 5.10.1, 11, 12 · LAB-07-05 Adım 3�
 **D3. Senaryo 3 — NetworkPolicy sonrası Route çalışmıyor (H6, H7; 10 puan: a 2, b 3, c 3, d 2)**
 
 a) Aynı proje içinden `m07-client` ile `http://hello-web:8080/` isteğinin `200` dönmesi Pod'un çalıştığını, Service'in seçicisinin ve portunun doğru olduğunu ve `EndpointSlice`'ın dolu olduğunu gösterir (isteğin yolu içten dışa izlenir; içeriden sağlamsa sorun Route'ta, router'da veya ağ politikasındadır). İsterseniz `oc get endpointslices -l kubernetes.io/service-name=hello-web` ile doğrulanır.
-b) Router'ın `endpointPublishingStrategy` türü `HostNetwork`. Router trafiği Pod'lara node ağından geliyormuş gibi gelir (OVN-Kubernetes bunu `openshift-host-network` projesi sayar). Politika yalnızca `policy-group.network.openshift.io/ingress` etiketini seçtiği için router'ın bağlantıları reddedilir; aynı projeden gelen istek `allow-same-namespace` ile geçer. Sonuç Route'ta 503 (veya zaman aşımı).
+b) Router'ın `endpointPublishingStrategy` türü `HostNetwork`. Router trafiği Pod'lara node ağından geliyormuş gibi gelir (OVN-Kubernetes bunu `openshift-host-network` projesi sayar). Senaryodaki sürümde bu proje `ingress` etiketini taşımaz; politika yalnızca `policy-group.network.openshift.io/ingress` etiketini seçtiği için router'ın bağlantıları reddedilir; aynı projeden gelen istek `allow-same-namespace` ile geçer. Sonuç Route'ta 503 (veya zaman aşımı).
 c)
 ```yaml
 ingress:
