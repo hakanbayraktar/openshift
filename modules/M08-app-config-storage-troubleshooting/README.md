@@ -2,7 +2,7 @@
 
 Bu ders notu, M07'de OpenShift'e dağıttığınız `notes-api` uygulamasını "üretime yakın" hale getirir: yapılandırmayı image'ın dışına taşır, veritabanını kalıcı bir diske bağlar, sağlık kontrolleri ve kaynak sınırları ekler, uygulamayı ölçekler, aynı kurulumu Helm ve Kustomize ile tekrarlanabilir kılar ve bir şey bozulduğunda kök nedeni sırayla nasıl bulacağınızı öğretir. Modülün sonunda `notes-app`'in üç bileşeni (ön yüz, API, PostgreSQL) projenizde çalışır ve bitirme projesi CAP-01'in iskeleti hazır olur.
 
-> **Seviye:** Seviye 1 — Başlangıç · **Süre:** ~7 saat (teori 180 dk + lab 240 dk; build ve HPA beklemeleri hariç) · **Durum:** DOCUMENTED
+> **Seviye:** Seviye 1 — Başlangıç · **Süre:** ~7 saat (teori 185 dk + lab 240 dk; build ve HPA beklemeleri hariç) · **Durum:** DOCUMENTED
 > **Uyumlu ortamlar:** ENV-00 Developer Sandbox · ENV-01 OpenShift Local (kursun ana varyantı: GCP'deki RHEL 10.3 VM; kendi bilgisayarınızdaki yerel kurulum ikincil yoldur) · **Gerekli yetki:** developer (yalnızca kendi projeniz). ENV-01'de iki isteğe bağlı adım ayrıca işaretlenmiştir: LAB-08-03'teki kota nesnesini `kubeadmin` (cluster-admin) oluşturur; LAB-08-04 için izleme yığını VM'de `crc config` ile açılır.
 > **Ön koşul modüller:** M04 (ConfigMap, Secret, probe, istek/limit, PVC kavramları), M06 (`oc`, projeler, Sandbox kotaları), M07 (`notes-api`'nin Git'ten build'i, Route, rollout)
 
@@ -1093,7 +1093,7 @@ Doğrulama tarihi: **2026-12-08**. docs.redhat.com otomatik erişimde HTTP 403 d
 - [ ] `scripts/m08/break-and-fix.sh` ve LAB-08-06 manifest'leri o günkü ortamda denendi (ikisi de yazıldı ve statik olarak denetlendi; kümede çalıştırılmadı)
 - [ ] "Doğrulanmalı" maddeleri (field-notes listesi) kapatıldı
 - [ ] (İsteğe bağlı) Lablardan biri OpenShift Local 2.65.0 / OpenShift 5.0.0 ile tekrarlandı
-- [ ] Slayt taslağı, quiz ve hızlı not sayfası üretildi
+- [x] Slayt taslağı (`slides/outline.md`), quiz ve hızlı not sayfası üretildi
 - [ ] Teknik inceleme ve dil incelemesi yapıldı
 - **Durum:** `DOCUMENTED`
 

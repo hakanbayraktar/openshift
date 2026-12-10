@@ -21,7 +21,7 @@ Bu dosya, M08'i (Uygulama Yapılandırması, Kalıcı Veri ve Temel Sorun Giderm
 
 ## 1. Bölüm bazında zaman planı
 
-Modül planı **teori 3 saat (180 dk) + lab 4 saat (240 dk)** öngörür. Labların süre toplamı 240 dakikadır (`LAB-08-01` 35, `LAB-08-02` 35, `LAB-08-03` 35, `LAB-08-04` 25, `LAB-08-05` 35, `LAB-08-06` 30, `LAB-08-07` 45); `LAB-08-05`'in iki build turu yaklaşık +10 dk bekleme ekler.
+Modül planı **teori 3 saat (180 dk) + lab 4 saat (240 dk)** öngörür; bölüm 1'deki satırların toplamı teori için 185 dk'dır (Blok 1: 105, Blok 2: 80) ve deste bu değeri kullanır. Labların süre toplamı 240 dakikadır (`LAB-08-01` 35, `LAB-08-02` 35, `LAB-08-03` 35, `LAB-08-04` 25, `LAB-08-05` 35, `LAB-08-06` 30, `LAB-08-07` 45); `LAB-08-05`'in iki build turu yaklaşık +10 dk bekleme ekler.
 
 > **Not — En kritik zamanlama kararları:** (1) **LAB-08-07 kısaltılmaz**; modülün en değerli labıdır. (2) LAB-08-05'in build beklemeleri boşa geçirilmez: ilk build sırasında 5.7'nin kalanını, ikinci build sırasında Helm/Kustomize tablosunu anlatın. (3) ENV-01 sınıfında izlemenin (LAB-08-04) **ders öncesi** açılmış olması gerekir; ders sırasında açmak 10–20 dk kaybettirir.
 
@@ -63,7 +63,7 @@ Modül planı **teori 3 saat (180 dk) + lab 4 saat (240 dk)** öngörür. Lablar
 | 3:13 | 45 dk | Challenge: `CrashLoopBackOff` ve `ImagePullBackOff` avı | `LAB-08-07` | S7 | **Kısaltılmaz.** 25. dakikada 2 dk ara toplantı. |
 | 3:58 | 7 dk | Kapanış: mini proje (13) → CAP-01, quiz yönlendirmesi, `field-notes.md`, gün sonu durdurma | — | S7 | ENV-01 öğrencileriyle `crc stop` ve VM durdurmayı teyit edin. |
 
-Dağılım: teori ve demolar ~180 dk (açılış/kapanış dahil), lablar 240 dk (+~10 dk build), molalar 40 dk.
+Dağılım: teori ve demolar 185 dk (açılış/kapanış dahil), lablar 240 dk (+~10 dk build), molalar 40 dk.
 
 ### Kendi kendine çalışma temposu
 
@@ -332,7 +332,7 @@ gcloud compute instances describe "$VM_NAME" --zone="$ZONE" --format="value(stat
 
 ## 8. Ek: Plan – README – demo – slayt – lab – hedef eşlemesi
 
-Slayt taslağı (`slides/outline.md`) henüz hazırlanmamıştır; slayt sütunu modül planındaki S1–S7 bölümlemesidir.
+Slayt taslağı: [`slides/outline.md`](../slides/outline.md) (68 slayt; destedeki her slaytın konuşmacı notu vardır). Slayt sütunu bu destenin S1–S7 bölümlemesidir.
 
 | Plan konusu | README | Slayt | Demo | Lab | Hedef |
 |---|---|---|---|---|---|
