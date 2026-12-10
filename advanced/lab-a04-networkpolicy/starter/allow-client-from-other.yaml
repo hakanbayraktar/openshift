@@ -1,0 +1,24 @@
+# Allow only Pods labelled app=client in project a04-other, only to the
+# web Pods, only on TCP 8080. namespaceSelector and podSelector are in the
+# same list item, so both must match (AND).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-client-from-other
+spec:
+  podSelector:
+    matchLabels:
+      app: web
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: a04-other
+      podSelector:
+        matchLabels:
+          app: client
+    ports:
+    - protocol: TCP
+      port: 8080

@@ -1,0 +1,32 @@
+# hello-web that insists on running as root (UID 0). Neither restricted-v2
+# nor nonroot-v2 allows this; the ServiceAccount needs anyuid.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-root
+  labels:
+    app: web-root
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web-root
+  template:
+    metadata:
+      labels:
+        app: web-root
+    spec:
+      serviceAccountName: root-sa
+      containers:
+        - name: web
+          image: ghcr.io/hakanbayraktar/hello-web:v3
+          securityContext:
+            runAsUser: 0
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi

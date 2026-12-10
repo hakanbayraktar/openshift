@@ -1,0 +1,13 @@
+# One quota shared by every project labelled team=a05.
+apiVersion: quota.openshift.io/v1
+kind: ClusterResourceQuota
+metadata:
+  name: a05-team
+spec:
+  selector:
+    labels:
+      matchLabels:
+        team: a05
+  quota:
+    hard:
+      pods: "6"

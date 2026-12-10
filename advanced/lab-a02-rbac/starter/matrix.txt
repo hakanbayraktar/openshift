@@ -1,0 +1,13 @@
+# user   group     verb    resource      expected   ("-" = no group)
+ayse     -         get     pods          yes
+ayse     -         get     secrets       no
+ayse     -         delete  deployments   no
+zeynep   a02-devs  create  deployments   yes
+zeynep   a02-devs  get     secrets       yes
+zeynep   a02-devs  create  rolebindings  no
+can      -         create  rolebindings  yes
+can      -         create  resourcequotas  no
+mehmet   -         patch   deployments   yes
+mehmet   -         delete  deployments   no
+mehmet   -         get     pods/log      yes
+denetci  -         get     pods          no
