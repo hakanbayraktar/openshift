@@ -1,98 +1,115 @@
-# OpenShift Sıfırdan Uzmanlığa
+# OpenShift Labları
 
-Lab ve proje temelli, Türkçe bir Red Hat OpenShift eğitim programı. Hiçbir ön bilgi varsaymadan Linux ve container temellerinden başlar; OpenShift yönetimi, cluster kurulumu, OpenShift Virtualization (KubeVirt), platform mühendisliği, güvenlik, gözlemlenebilirlik ve felaket kurtarmaya kadar ilerler.
+Red Hat OpenShift'i temel nesnelerden uygulama dağıtımına, sorun gidermeye, küme mimarisine ve yönetici işlerine kadar sırayla uygulatan lab serisidir. Her lab kendi klasöründedir, kendi projesini açar ve kendi temizliğini yapar. Lablar üç seviyededir ve her seviye bir öncekinin konularını kullanır:
 
-Materyal hem **kendi kendine çalışma** hem de **eğitmen eşliğinde sınıf eğitimi** için tasarlanmıştır.
+```text
+Beginner → Intermediate → Advanced
+```
 
-> **Durum:** Hazırlık aşaması (Faz 0). İçerik modül modül eklenmektedir. Her lab, gerçek bir ortamda çalıştırılıp doğrulandıktan sonra "doğrulandı" olarak işaretlenir.
+Katalogda `*` ile işaretli lablar eğitimde mutlaka yapılması gereken çekirdek lablardır. Diğerleri zaman kaldıkça veya eğitimden sonra yapılabilir.
 
-## Kimler için?
+## 1. Ortam
 
-- OpenShift'e sıfırdan başlamak isteyen sistem yöneticileri ve geliştiriciler
-- Kubernetes bilen ve OpenShift yönetimine geçmek isteyenler
-- Sanal makine iş yüklerini OpenShift Virtualization üzerinde çalıştırmak isteyen altyapı ekipleri
-- Platform mühendisliği ve SRE pratiklerini öğrenmek isteyenler
+Lablar OpenShift Local 2.65.0 (OpenShift 5.0.0) üzerinde yazılmış ve çalıştırılmıştır. İki seçeneğiniz var:
 
-## Seviyeler
-
-| Seviye | Odak | Modüller |
+| Ortam | Kimler için | Kısıt |
 |---|---|---|
-| Seviye 0 — Ön Hazırlık | Linux, ağ, container (Podman), Kubernetes temel kavramları | M00–M04 |
-| Seviye 1 — Başlangıç | OpenShift'e giriş, web console ve `oc`, uygulama dağıtımı | M05–M08 |
-| Seviye 2 — Orta / Yönetici | OpenShift mimarisi ve yönetimi, ağ, depolama, kurulum, cluster yaşam döngüsü | M09–M19 |
-| Seviye 3 — İleri | KVM, KubeVirt, OpenShift Virtualization, otomasyon, CI/CD, GitOps, Developer Platform, SSO | M20–M31 |
-| Seviye 4 — Uzman | Autoscaling, güvenlik, observability ve SRE, yedekleme ve DR, sorun giderme, capstone | M32–M37 |
+| OpenShift Local | Bütün lablar | En az 4 vCPU, 10.5 GB bellek, 35 GB disk; izleme için 14 GiB bellek |
+| Developer Sandbox | Beginner labları ve bazı Intermediate lablar | Yönetici yetkisi yok, tek proje; her lab farkı kendi içinde bir cümleyle söyler |
 
-## Modül listesi
+OpenShift Local'ı kurduktan sonra izlemeyi (monitoring) ilk başlatmadan önce açın. B12 (HPA) ve Observe ekranları buna ihtiyaç duyar:
 
-Tablo modülleri kimlik sırasıyla listeler; öğretim sırası farklıdır. Öğretim sırası, süreler, ön koşullar ve lab ortamları için [Kurs Programı](docs/program.md) sayfasına bakın.
+```bash
+crc config set memory 14336
+```
 
-| ID | Modül | Seviye |
+```bash
+crc config set enable-cluster-monitoring true
+```
+
+```bash
+crc setup
+```
+
+```bash
+crc start
+```
+
+`oc` komutunu kabuğa ekleyin ve cluster'ın hazır olduğunu görün:
+
+```bash
+eval $(crc oc-env)
+```
+
+```bash
+crc status
+```
+
+Beklenen: `OpenShift: Running`.
+
+Giriş bilgileri (`developer` ve `kubeadmin`) şu komutla görünür:
+
+```bash
+crc console --credentials
+```
+
+Kurulumun ayrıntıları için [ENV-01 — OpenShift Local](environments/ENV-01-openshift-local/README.md) sayfasına bakın.
+
+## 2. Depoyu İndirme
+
+Lab klasörlerine `cd ~/openshift/...` ile geçilir; depoyu ev dizininize `openshift` adıyla indirin:
+
+```bash
+git clone -b new-openshift https://github.com/hakanbayraktar/openshift.git ~/openshift
+```
+
+```bash
+cd ~/openshift
+```
+
+## 3. Lab Kataloğu
+
+### Beginner
+
+| Lab | Konu | Öğrenilenler |
 |---|---|---|
-| M00 | Kursa Giriş ve Çalışma Ortamının Hazırlanması | 0 |
-| M01 | Linux Temelleri | 0 |
-| M02 | Ağ Temelleri | 0 |
-| M03 | Container Temelleri: Podman | 0 |
-| M04 | Kubernetes Temel Kavramları | 0 |
-| M05 | Red Hat Ekosistemi ve OpenShift'e Giriş | 1 |
-| M06 | OpenShift ile İlk Adımlar: Web Console, `oc` ve Projeler | 1 |
-| M07 | Uygulama Dağıtımı: Deployment, Service, Route ve Build | 1 |
-| M08 | Uygulama Yapılandırması, Kalıcı Veri ve Temel Sorun Giderme | 1 |
-| M09 | OpenShift Mimarisi | 2 |
-| M10 | OpenShift Yönetimi | 2 |
-| M11 | Yöneticiler için İleri Linux | 2 |
-| M12 | Altyapı Ağı | 2 |
-| M13 | Depolama Temelleri | 2 |
-| M14 | İleri OpenShift Ağı | 2 |
-| M15 | Kalıcı Depolama | 2 |
-| M16 | Kurulum Mimarisi, Yöntemleri ve Yerel Kurulum | 2 |
-| M17 | Bulut Altyapısı Sağlama ve AWS Üzerinde Kurulum | 2 |
-| M18 | Sıfırdan Cluster Kurulumu: Bare Metal ve Çok Node | 2 |
-| M19 | Cluster Yaşam Döngüsü | 2 |
-| M20 | KVM, QEMU ve Libvirt | 3 |
-| M21 | KubeVirt Mimarisi | 3 |
-| M22 | OpenShift Virtualization Kurulumu | 3 |
-| M23 | Sanal Makine Yaşam Döngüsü | 3 |
-| M24 | İleri VM Ağı | 3 |
-| M25 | VM Yüksek Erişilebilirliği ve Performansı | 3 |
-| M26 | Migration Toolkit for Virtualization | 3 |
-| M27 | Altyapı Otomasyonu: Terraform ve Ansible | 3 |
-| M28 | CI/CD: OpenShift Pipelines ve Tekton | 3 |
-| M29 | GitOps: OpenShift GitOps ve Argo CD | 3 |
-| M30 | Internal Developer Platform | 3 |
-| M31 | Identity Provider ve SSO | 3 |
-| M32 | Autoscaling ve Kapasite Yönetimi | 4 |
-| M33 | Platform Güvenliği | 4 |
-| M34 | Observability ve SRE | 4 |
-| M35 | Backup ve Disaster Recovery | 4 |
-| M36 | İleri Sorun Giderme | 4 |
-| M37 | Final Capstone Projesi | 4 |
-| M38 | Hosted Control Planes | 3 |
-| M39 | Çoklu Cluster Yönetimi: multicluster engine ve RHACM | 4 |
-| M40 | Uygulama Platformu Hizmetleri: Service Mesh ve Serverless | 3 |
-| M41 | Performans Mühendisliği ve Düşük Gecikme | 4 |
-| M42 | Edge ve Tek Node Yaşam Döngüsü | 4 |
-| M43 | Tedarik Zinciri ve Çalışma Zamanı Güvenliği: RHACS ve Quay | 4 |
-| M44 | Özel İş Yükleri | 4 |
-| M45 | Machine Config Operator ve RHCOS Yönetimi | 2 |
+| **B01\*** | [Bağlantı, Proje ve oc Temelleri](beginner/lab-b01-connect-projects-oc/README.md) | `oc login`, `whoami`, proje açma ve silme, `get`, `describe`, `api-resources`, `explain` |
+| B02 | [Web Console Turu](beginner/lab-b02-web-console-tour/README.md) | Menüler, proje seçici, arayüzden Deployment, Pod logları, olayları ve terminali (görsellerle) |
+| **B03\*** | [Console'dan İlk Uygulama](beginner/lab-b03-first-app-from-console/README.md) | Hazır örnekten uygulama, Topology'de build izleme, Route'u açma (görsellerle) |
+| **B04\*** | [Pod Çalıştırma ve İnceleme](beginner/lab-b04-pods/README.md) | `run`, `describe`, `logs`, `exec`, `rsh`, `port-forward`, çekilemeyen image'ı bulma |
+| **B05\*** | [Deployment ve Service](beginner/lab-b05-deployment-service/README.md) | Kendini yenileme, `expose`, EndpointSlice, Service adıyla erişim |
+| **B06\*** | [Route ve TLS](beginner/lab-b06-route-tls/README.md) | HTTP Route, `edge`, `passthrough` ve `reencrypt` farkı |
+| **B07\*** | [Rollout, Ölçekleme ve Geri Alma](beginner/lab-b07-rollout-rollback/README.md) | Kesintisiz sürüm yayınlama, bozuk sürüm, `rollout undo` |
+| **B08\*** | [Git'ten S2I Build](beginner/lab-b08-s2i-build/README.md) | Containerfile'sız build, BuildConfig, ImageStream, yeni build ile otomatik rollout |
+| **B09\*** | [ConfigMap ve Secret](beginner/lab-b09-configmap-secret/README.md) | `env`, `envFrom`, dosya olarak bağlama, ayar değişince rollout |
+| **B10\*** | [PVC ile Kalıcı Veri](beginner/lab-b10-pvc-storage/README.md) | Kaybolan veri, PVC bağlama, Pod ve Deployment silinince verinin kalması |
+| **B11\*** | [Probe ve Kaynak İstekleri/Limitleri](beginner/lab-b11-probes-resources/README.md) | Request, limit, QoS, startup/readiness/liveness, `OOMKilled` |
+| B12 | [Ölçekleme ve HPA](beginner/lab-b12-scaling-hpa/README.md) | HorizontalPodAutoscaler, yük altında ölçeklenme, `oc adm top` |
 
-Planlanan ek içerik: 30 sanal makine labı (`VM-01`–`VM-30`), seviye sonu capstone projeleri ve 53 sorun giderme runbook'u.
+### Intermediate
 
-## Her modülde neler var?
+| Lab | Konu | Öğrenilenler |
+|---|---|---|
+| **I01\*** | [Deployment Stratejileri](intermediate/lab-i01-deployment-strategies/README.md) | Recreate ve RollingUpdate kesinti ölçümü, blue-green, ağırlıklı canary |
+| I02 | [Template, Helm ve Kustomize](intermediate/lab-i02-templates-helm-kustomize/README.md) | `oc process`, Helm install/upgrade/rollback, Kustomize overlay |
+| **I03\*** | [Sorun Giderme: Event, Log ve oc debug](intermediate/lab-i03-troubleshooting/README.md) | Üç bozuk uygulama, `logs --previous`, `oc debug`, Console'da aynı iz (görsellerle) |
+| **I04\*** | [Cluster Mimarisi](intermediate/lab-i04-cluster-architecture/README.md) | Node rolleri, control plane, ClusterOperator, ClusterVersion |
+| I05 | [Bir İsteğin Yolculuğu](intermediate/lab-i05-journey-of-a-request/README.md) | API istekleri, Pod oluşma sırası, admission |
+| I06 | [Node İçi: RHCOS, CRI-O ve crictl](intermediate/lab-i06-inside-the-node/README.md) | `oc debug node`, değişmez işletim sistemi, kubelet, `crictl` |
+| I07 | [HTTP Olmayan Uygulamayı Dışarı Açma](intermediate/lab-i07-non-http-exposure/README.md) | Redis, `port-forward`, NodePort, SNI ile passthrough Route |
 
-- **Ders notu** — eğitmen olmadan tek başına okunabilen Türkçe konu anlatımı
-- **Lablar** — adım adım, her komutu açıklanmış uygulamalar; doğrulama ve temizlik adımlarıyla
-- **Challenge** — rehbersiz ek görevler
-- **Quiz** ve **cheat sheet** — değerlendirme ve tek sayfalık komut özeti
-- **Eğitmen notları** — zaman planı, demo senaryosu, sık yapılan hatalar
+### Advanced
 
-## İlkeler
+Advanced lablar küme yöneticisi (`kubeadmin`) ister ve OpenShift Local'da yapılır.
 
-- **Önce yerel ve ücretsiz:** Ücretsiz ve yerel ortamlarla başlanır; bulut yalnızca gerektiğinde ve maliyet kontrolüyle kullanılır.
-- **Önce elle, sonra otomasyon:** Her işlem otomasyondan önce elle öğretilir.
-- **Önce tek node, gerektiğinde ölçek:** Çok node'lu ve yüksek erişilebilir senaryolar ayrı ortam profilleriyle ele alınır.
-- **Doğrulanmış bilgi:** Sürümler, gereksinimler ve destek durumları resmî dokümantasyondan doğrulanır ve doğrulama tarihiyle kaydedilir.
+| Lab | Konu | Öğrenilenler |
+|---|---|---|
+| A01 | [HTPasswd ile Kullanıcı ve Grup](advanced/lab-a01-htpasswd-users-groups/README.md) | Kimlik sağlayıcıya kullanıcı ekleme, User, Identity, Group, eksiksiz silme ve geri yükleme |
+| **A02\*** | [RBAC ve En Az Yetki](advanced/lab-a02-rbac/README.md) | `view`, `edit`, `admin`, özel Role, `auth can-i --as`, yetki matrisi |
+| **A03\*** | [ServiceAccount, SCC ve Uygulama Güvenliği](advanced/lab-a03-serviceaccount-scc/README.md) | ServiceAccount token, `restricted-v2`, UID aralığı, en dar SCC'yi verme |
+| **A04\*** | [NetworkPolicy ile Ağ Güvenliği](advanced/lab-a04-networkpolicy/README.md) | Deny-all, aynı proje, router trafiği, projeler arası seçici erişim |
+| **A05\*** | [Quota, LimitRange ve ClusterResourceQuota](advanced/lab-a05-quota-limitrange/README.md) | Proje bütçesi, varsayılan limitler, etiketle çok projeli kota |
 
-## Lisans
+## 4. Hızlı Başvuru
 
-Lisans henüz belirlenmedi. Karar verilene kadar tüm hakları saklıdır.
+Sık kullanılan komutlar için [oc hızlı başvuru kılavuzuna](cheat-sheets/oc-hizli-basvuru.md) bakın.
