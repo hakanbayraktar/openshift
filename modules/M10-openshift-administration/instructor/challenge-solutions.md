@@ -138,13 +138,13 @@ Beklenen: `restricted-v2` ve projenin aralığından bir UID (`running as uid=10
 
 ```bash
 oc create sa fixed-uid -n m10-sa-scc
-oc adm policy scc-subject-review -z fixed-uid -n m10-sa-scc -f fixed-uid-pod.yaml
+oc adm policy scc-subject-review -u system:serviceaccount:m10-sa-scc:fixed-uid -n m10-sa-scc -f fixed-uid-pod.yaml
 oc create role use-scc-nonroot-v2 --verb=use --resource=scc --resource-name=nonroot-v2 -n m10-sa-scc
 oc create rolebinding fixed-uid-use-scc-nonroot-v2 --role=use-scc-nonroot-v2 --serviceaccount=m10-sa-scc:fixed-uid -n m10-sa-scc
-oc adm policy scc-subject-review -z fixed-uid -n m10-sa-scc -f fixed-uid-pod.yaml
+oc adm policy scc-subject-review -u system:serviceaccount:m10-sa-scc:fixed-uid -n m10-sa-scc -f fixed-uid-pod.yaml
 ```
 
-`fixed-uid-pod.yaml`: `runAsUser: 1001` ve `serviceAccountName: fixed-uid` taşıyan bir Pod. İlk `scc-subject-review` uygun SCC göstermez (`<none>` benzeri), ikincisi `nonroot-v2` gösterir (çıktı biçimi **doğrulanmalı**). Buradaki `-z` kullanımı yalnızca şablonda `serviceAccountName: fixed-uid` yazdığı için doğru sonuç verir: sunucu şablondaki SA'yı değerlendirir, `-z` çıplak adı ise gruplarsız bir kullanıcı olarak ekler (`oc` `subject_review.go`). Öğrencilere genel kural olarak `-u system:serviceaccount:m10-sa-scc:fixed-uid` biçimini gösterin. Ders: Sabit UID isteyen uygulamaya `anyuid` değil `nonroot-v2` yeter; en dar SCC seçilir.
+`fixed-uid-pod.yaml`: `runAsUser: 1001` ve `serviceAccountName: fixed-uid` taşıyan bir Pod. İlk `scc-subject-review` uygun SCC göstermez (`<none>` benzeri), ikincisi `nonroot-v2` gösterir (çıktı biçimi **doğrulanmalı**). `scc-subject-review` için `-z` kullanmayın: `oc` çıplak SA adını gruplarsız bir kullanıcı olarak ekler (`oc` `subject_review.go`); doğru biçim `-u system:serviceaccount:PROJE:SA`'dır. Ders: Sabit UID isteyen uygulamaya `anyuid` değil `nonroot-v2` yeter; en dar SCC seçilir.
 
 **Challenge 3 — Pod'a bağlı token:**
 

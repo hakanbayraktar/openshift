@@ -753,8 +753,8 @@ Bu paket M10-B'de Kustomize overlay'ine dönüşür, M29'da Git'ten yönetilir, 
 
 ## 14. Değerlendirme
 
-- **Quiz:** `quiz.md` (Blok A bölümü; henüz yazılmadı. Odak: 15 soru + 6 mülakat sorusu, plan `M10-A`).
-- **Hızlı not sayfası:** `cheatsheet.md` (Blok A sayfası; henüz yazılmadı).
+- **Quiz:** [`quiz.md`](quiz.md) (Blok A: 31 puanlı soru + 6 sözlü mülakat sorusu; 100 puan, geçme notu 70; cevap anahtarı `instructor/quiz-answers.md`. Blok B soruları Blok B ile eklenecek).
+- **Hızlı not sayfası:** [`cheatsheet.md`](cheatsheet.md) (Blok A sayfası; `(CA)` cluster-admin gerektiren komutları işaretler. Blok B sayfası Blok B ile eklenecek).
 - **Mülakat soruları (Seviye 2):** Yanıtlarınızı yazın; model yanıtlar `instructor/challenge-solutions.md` sonundadır.
   1. "`Role` ile `ClusterRole` arasındaki fark nedir? `ClusterRole` + `RoleBinding` deseni neden en sık kullanılan desendir?"
   2. "SCC ile Pod Security Admission arasındaki fark nedir? OpenShift'te ikisi nasıl birlikte çalışır?"
