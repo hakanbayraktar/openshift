@@ -1,6 +1,6 @@
 # LAB-10-08 — Challenge: Namespace-as-a-Service v1
 
-Bu challenge'da Blok A'da öğrendiğiniz her şeyi bir araya getirip yeni bir ekip (Team B) için uçtan uca bir "hizmet olarak namespace" (Namespace-as-a-Service, NaaS) kurarsınız: kullanıcılar ve gruplar, şablondan güvenli varsayılanlarla doğan iki proje, gruplara bağlı en az yetkili rol matrisi, ekip toplam kotası, CI için dar yetkili bir ServiceAccount ve varsayılan ağ politikası. Adım adım komut verilmez; **gereksinimler**, **ipuçları** ve **kabul kontrolü** verilir. Sonunda bir tasarım belgesi yazar ve Blok A'nın **tamamını** geri alırsınız.
+Bu challenge'da Blok A'da öğrendiğiniz her şeyi bir araya getirip yeni bir ekip (Team B) için uçtan uca bir "hizmet olarak namespace" (Namespace-as-a-Service, NaaS) kurarsınız: kullanıcılar ve gruplar, şablondan güvenli varsayılanlarla doğan iki proje, gruplara bağlı en az yetkili rol matrisi, ekip toplam kotası, CI için dar yetkili bir ServiceAccount ve varsayılan ağ politikası. Adım adım komut verilmez; **gereksinimler**, **ipuçları** ve **kabul kontrolü** verilir. Sonunda bir tasarım belgesi yazarsınız ve Blok A'nın **tamamını** geri alırsınız.
 
 | | |
 |---|---|
@@ -109,7 +109,7 @@ flowchart TB
 ### G2 — Self-servis
 
 - LAB-10-06'nın şablonu (`$REPO/lab-10-06/project-template.yaml`) yeniden etkin.
-- Proje açma yetkisi **yalnızca** `team-b-leads` grubunda (adı `m10-self-provisioners-b` olan, `course=m10` etiketli bir `ClusterRoleBinding`); varsayılan `self-provisioners` bağı LAB-10-06'daki gibi boşaltılmış ve `autoupdate=false`.
+- Proje açma yetkisi **yalnızca** `team-b-leads` grubunda (adı `m10-self-provisioners-b` olan, `course=m10` etiketli bir `ClusterRoleBinding`); varsayılan `self-provisioners` `ClusterRoleBinding`'i LAB-10-06'daki gibi boşaltılmış ve `autoupdate=false`.
 - Yetkisi olmayanlara bir `projectRequestMessage` gösteriliyor.
 
 > **İpucu:** LAB-10-06 Adım 4 ve 7. Şablonu etkinleştirmeden önce Adım 3'teki sınamayı yeniden yapmak zorunda değilsiniz (dosya değişmedi), ama `openshift-apiserver` yayılımını bekleyin.
@@ -118,7 +118,7 @@ flowchart TB
 
 - `deniz` gerçek girişle `m10-b-dev` ve `m10-b-prod` projelerini açar; ikisi de şablondan doğar (kota, LimitRange, `auditors-view`, dört NetworkPolicy).
 - İki proje `team=b` etiketini taşır (namespace etiketi; kimin koyabileceğini düşünün).
-- **Kişiye bağ yok:** Şablon, isteyen kullanıcıya (`deniz`) doğrudan `admin` verir. İki projede bu bağı `team-b-leads` grubuna verilen `admin` bağıyla (`team-b-leads-admin`) değiştirin. Bunu `deniz`'in kendisi yapabilmeli; sırayı düşünün (önce hangisi?).
+- **Kişiye bağ yok:** Şablon, isteyen kullanıcıya (`deniz`) doğrudan `admin` rol bağlaması (RoleBinding) verir. İki projede bu bağı `team-b-leads` grubuna verilen `admin` bağıyla (`team-b-leads-admin`) değiştirin. Bunu `deniz`'in kendisi yapabilmeli; sırayı düşünün (önce hangisi?).
 
 ### G4 — Rol matrisi
 
@@ -132,13 +132,13 @@ flowchart TB
 
 - `deployer` Role'ü LAB-10-03'tekiyle aynı kurallara sahip ama `m10-b-prod` namespace'inde.
 - Bağlar `--rolebinding-name` ile anlamlı adlar taşır; hepsi **gruplara** veya **SA'ya** verilir.
-- Bağları mümkün olduğunca `deniz` (proje `admin`'i) kurar: self-servisin amacı budur. Neyi `deniz` yapamaz, neden?
+- Bağları mümkün olduğunca `deniz` (proje `admin`'i) kurar: self-servisin amacı budur. `deniz` neyi yapamaz ve neden?
 
 > **İpucu:** LAB-10-03 Adım 3–4 (`add-role-to-group`, `--role-namespace`), LAB-10-04 Bölüm A (`-z`). `role-deployer.yaml`'daki `namespace:` satırı `m10-a-prod`'dur; ya dosyayı kopyalayıp değiştirin ya da `oc create role` kullanın.
 
 ### G5 — Sınırlar
 
-- Ekip toplam kotası: `m10-team-b` adlı, `course=m10` etiketli, `team=b` etiketli projeleri seçen bir `ClusterResourceQuota`: en fazla **12 Pod** ve **1500m** CPU isteği (iki projenin şablon kotalarının toplamından, 20 Pod / 2 CPU, küçük — neden böyle olmalı?).
+- Ekip toplam kotası: `m10-team-b` adlı, `course=m10` etiketli, `team=b` etiketli projeleri seçen bir `ClusterResourceQuota`: en fazla **12 Pod** ve **1500m** CPU isteği (bu değerler iki projenin şablon kotalarının toplamından (20 Pod / 2 CPU) küçüktür; neden böyle olmalı?).
 - `ci-deployer` için 10 dakikalık bir token üretilebiliyor ve bu token'la `m10-b-prod`'daki Deployment okunabiliyor, Secret okunamıyor. Token ekrana veya dosyaya **yazılmaz**; yalnızca kabuk değişkeninde durur.
 
 > **İpucu:** LAB-10-05 Adım 6 (`ClusterResourceQuota`), LAB-10-04 Adım 3–4 (token ve Pod içinden/dışından çağrı). Token'ı denemek için `curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" --cacert ~/m10/kc/ca.crt https://api.crc.testing:6443/apis/apps/v1/namespaces/m10-b-prod/deployments` kullanabilirsiniz.

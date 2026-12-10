@@ -1,6 +1,6 @@
 # LAB-10-07 — Pod Yerleşimi: Seçici, Taint, Affinity, Öncelik ve PDB
 
-Bu labda bir Pod'un **nereye** yerleşeceğini belirleyen araçları tek node'lu OpenShift Local'da güvenle deneyebildiğiniz ölçüde sınarsınız: eşleşmeyen `nodeSelector` ile bilerek `Pending` kalan Pod ve `FailedScheduling` olayını okuma, proje düzeyi varsayılan node seçicisi, zorunlu anti-affinity'nin tek node'da ikinci kopyayı durdurması, topology spread'in tek node'da neden "dağıtmadığı", `PriorityClass` ve `PodDisruptionBudget`. Tek node'da güvenle üretilemeyen taint ve preemption adımları **kayıtlı örnek** olarak okunur.
+Bu labda bir Pod'un **nereye** yerleşeceğini belirleyen araçları tek node'lu OpenShift Local'da güvenle deneyebildiğiniz ölçüde sınarsınız: eşleşmeyen `nodeSelector` yüzünden bilerek `Pending` kalan bir Pod ve `FailedScheduling` olayı, proje düzeyi varsayılan node seçicisi, zorunlu anti-affinity'nin tek node'da ikinci kopyayı durdurması, topology spread'in tek node'da neden "dağıtmadığı", `PriorityClass` ve `PodDisruptionBudget`. Tek node'da güvenle üretilemeyen taint ve preemption adımları **kayıtlı örnek** olarak okunur.
 
 | | |
 |---|---|
@@ -14,7 +14,7 @@ Bu labda bir Pod'un **nereye** yerleşeceğini belirleyen araçları tek node'lu
 
 > **Not — Prova durumu:** Bu lab henüz gerçek bir cluster'da çalıştırılmadı. Bütün çıktılar **örnektir**; `FailedScheduling` iletilerinin biçimi Kubernetes sürümüne göre değişebilir ve provada kesinleşecek. Çok node'lu cluster çıktıları (`ENV-07`) da henüz kaydedilmedi; o bölümlerdeki çıktılar beklenen davranışı gösteren örneklerdir.
 
-> **Uyarı — Tek node'da taint ve preemption yok:** OpenShift Local'da tek node hem kontrol düzlemi hem iş node'udur. Bu node'a `NoSchedule` taint'i koymak yeni platform Pod'larının da zamanlanmasını engelleyebilir; `NoExecute` çalışan Pod'ları **tahliye eder** ve instance'ı bozabilir. Preemption ise sizin Pod'unuzdan düşük öncelikli **platform dışı herhangi bir Pod'u** kurban seçebilir. Bu yüzden iki adım da yalnızca okunur (K-M10A-3). Komutlarını tek node'lu bir instance'ta çalıştırmayın.
+> **Uyarı — Tek node'da taint ve preemption yok:** OpenShift Local'da tek node hem kontrol düzlemi hem iş node'udur. Bu node'a `NoSchedule` taint'i koymak yeni platform Pod'larının da zamanlanmasını engelleyebilir; `NoExecute` çalışan Pod'ları **tahliye eder** ve instance'ı bozabilir. Preemption ise sizin Pod'unuzdan düşük öncelikli **platform dışı herhangi bir Pod'u** kurban seçebilir. Bu yüzden iki adım da yalnızca okunur (K-M10A-3). Bu adımların komutlarını tek node'lu bir instance'ta çalıştırmayın.
 
 ## Amaç
 

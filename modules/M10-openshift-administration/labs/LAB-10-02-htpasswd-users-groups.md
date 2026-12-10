@@ -1,6 +1,6 @@
 # LAB-10-02 — HTPasswd Kimlik Sağlayıcısı, Kullanıcılar ve Gruplar
 
-Bu labda OpenShift Local'ın mevcut HTPasswd kimlik sağlayıcısına (identity provider) **mevcut girişleri bozmadan** beş lab kullanıcısı ekler, `authentication` Operator'ının değişikliği yaymasını izler, kullanıcıların ilk girişte nasıl `User` ve `Identity` nesnesine dönüştüğünü görür ve dört grup oluşturursunuz. Ayrıca bir kullanıcıyı silmenin neden üç adım olduğunu (dosya, `User`, `Identity`) bir geçici kullanıcıyla deneyimlersiniz. M10'un sonraki bütün lablarındaki kişiler ve gruplar bu labda doğar.
+Bu labda OpenShift Local'ın mevcut HTPasswd kimlik sağlayıcısına (identity provider) **mevcut girişleri bozmadan** beş lab kullanıcısı eklersiniz, `authentication` Operator'ının değişikliği yaymasını izlersiniz, kullanıcıların ilk girişte nasıl `User` ve `Identity` nesnesine dönüştüğünü görürsünüz ve dört grup oluşturursunuz. Ayrıca bir kullanıcıyı silmenin neden üç adım olduğunu (dosya, `User`, `Identity`) bir geçici kullanıcıyla deneyimlersiniz. M10'un sonraki bütün lablarındaki kişiler ve gruplar bu labda doğar.
 
 | | |
 |---|---|
@@ -117,7 +117,7 @@ oc get clusterrolebinding kubeadmin -o jsonpath='{.roleRef.name}{" -> "}{.subjec
   - `type: HTPasswd` ve `htpasswd.fileData.name`: Parola dosyasını taşıyan Secret'ın adı. Secret `openshift-config` namespace'indedir ve dosya `htpasswd` anahtarında durur.
   - `mappingMethod: claim`: Kimlik ilk girişte aynı adlı bir `User`'a bağlanır; o ad başka bir sağlayıcıdan zaten alınmışsa giriş reddedilir.
 - `oc get users` / `identities`: Daha önce giriş yapmış kullanıcılar. Hiç giriş yapmamış biri burada **görünmez**.
-- `clusterrolebinding kubeadmin`: OpenShift Local'da `kubeadmin`'e `cluster-admin`'i veren bağ.
+- `clusterrolebinding kubeadmin`: OpenShift Local'da `kubeadmin`'e `cluster-admin`'i veren `ClusterRoleBinding`.
 
 **Örnek çıktı:**
 
@@ -132,7 +132,7 @@ developer:kubeadmin   developer   kubeadmin       kubeadmin   8a2e…
 cluster-admin -> kubeadmin
 ```
 
-Sağlayıcı adı, Secret adı ve `kubeadmin` bağı `crc-org/snc` kaynağından (`oauth_cr.yaml`, `snc.sh`) doğrulandı; `oc get` çıktıları örnektir.
+Sağlayıcı adı, Secret adı ve `kubeadmin` için `ClusterRoleBinding` `crc-org/snc` kaynağından (`oauth_cr.yaml`, `snc.sh`) doğrulandı; `oc get` çıktıları örnektir.
 
 > **Not — OpenShift Local'a özgü:** Gerçek bir kurulumda `kubeadmin` HTPasswd dosyasında değildir; parolası `kube-system/kubeadmin` Secret'ında durur ve kimliği `kube:admin`'dir (README 5.3). OpenShift Local bu Secret'ı siler, `kubeadmin`'i HTPasswd dosyasına ekler ve ona `ClusterRoleBinding` ile `cluster-admin` verir. Bu yüzden bu Secret'ı bozarsanız **`kubeadmin` girişi de bozulur**. Kurtarma yolu "Sık Karşılaşılan Hatalar"dadır.
 
@@ -192,7 +192,7 @@ wc -l ~/m10/work/users.htpasswd
 
 - `htpasswd -B -i DOSYA KULLANICI`: Kullanıcıyı **var olan** dosyaya ekler (varsa parolasını değiştirir).
   - `-B`: bcrypt özeti üretir. OpenShift'in HTPasswd sağlayıcısı bcrypt'i destekler; belge de `-bB` kullanır.
-  - `-i`: Parolayı standart girdiden okur. `printf '%s\n' "$M10_PW" |` parolayı borudan verir; böylece parola komut satırında argüman olarak görünmez (`ps` çıktısına ve kabuk geçmişine girmez). Belgedeki `htpasswd -bB dosya kullanıcı parola` biçimi parolayı argüman olarak verir; bu labda bilinçli olarak kullanmıyoruz.
+  - `-i`: Parolayı standart girdiden okur. `printf '%s\n' "$M10_PW" |` parolayı borudan verir; böylece parola komut satırında argüman olarak görünmez (`ps` çıktısına ve kabuk geçmişine girmez). Belgedeki `htpasswd -bB dosya kullanıcı parola` biçimi parolayı argüman olarak verir; bu labda bilinçli olarak kullanmazsınız.
 - **`-c` kullanmayın.** `-c` dosyayı **sıfırdan oluşturur**: mevcut `developer` ve `kubeadmin` satırları silinir. Secret'a öyle bir dosya yüklerseniz `kubeadmin` dahil herkes girişini kaybeder.
 - `wc -l`: 7 satır beklenir (2 mevcut + 5 yeni). Dosyanın son satırında satır sonu yoksa `wc -l` bir eksik sayabilir.
 
@@ -325,7 +325,7 @@ oc --kubeconfig="$HOME/m10/kc/ayse" auth can-i list pods -n default
 - `oc adm groups new GRUP [KULLANICI …]`: `user.openshift.io/v1` `Group` nesnesi oluşturur ve üyeleri ekler. Üye eklemek için kullanıcının giriş yapmış olması gerekmez; grup yalnızca **ad listesi** tutar.
 - Üye eklemek/çıkarmak: `oc adm groups add-users GRUP KULLANICI`, `oc adm groups remove-users GRUP KULLANICI`.
 - `oc label group … course=m10`: Temizlikte bu etiketle silmek için.
-- Son satır: Henüz hiçbir gruba rol bağlanmadı; `ayse` kendi kimliğiyle `default` projesinde Pod listeleyemez (`no`). Gruplar yetki **vermez**; yetkiyi RoleBinding verir (LAB-10-03).
+- Son satır: Henüz hiçbir gruba rol bağlanmadı; `ayse` kendi kimliğiyle `default` projesinde Pod listeleyemez (`no`). Gruplar yetki **vermez**; yetkiyi rol bağlaması (RoleBinding) verir (LAB-10-03).
 
 **Örnek çıktı:**
 
@@ -344,7 +344,7 @@ team-a-ops     mehmet
 no
 ```
 
-> **Not — Üretimde bu nasıl olur?** HTPasswd küçük ortamlar ve laboratuvarlar içindir. Üretimde kullanıcılar kurumsal kimlik sağlayıcıdan (LDAP, OIDC) gelir ve gruplar oradan eşitlenir (LDAP grup senkronu, OIDC `groups` claim'i; M31). Kişileri ve grupları cluster içinde elle yönetmezsiniz; RBAC bağları ise aynı kalır.
+> **Not — Üretimde bu nasıl olur?** HTPasswd küçük ortamlar ve laboratuvarlar içindir. Üretimde kullanıcılar kurumsal kimlik sağlayıcıdan (LDAP, OIDC) gelir ve gruplar oradan eşitlenir (LDAP grup senkronu, OIDC `groups` claim'i; M31). Kişileri ve grupları cluster içinde elle yönetmezsiniz; RBAC rol bağlamaları ise aynı kalır.
 
 #### Adım 8 — Mevcut girişler bozulmadı mı?
 

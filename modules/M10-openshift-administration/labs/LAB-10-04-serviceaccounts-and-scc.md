@@ -1,6 +1,6 @@
 # LAB-10-04 — ServiceAccount, Token ve SCC
 
-Bu labın iki bölümü vardır. **Bölüm A**'da bir iş yükü için kendi ServiceAccount'unu oluşturur, ona yalnızca okuma yetkisi verir, kısa ömürlü bir token üretir ve bir Pod'un içinden API'ye kendi kimliğiyle gidip izinli kaynakta `200`, izinsizde `403` alırsınız. **Bölüm B**'de root olarak çalışmak isteyen bir "eski" uygulamanın neden reddedildiğini SCC açısından okur, `scc-subject-review` ile hangi SCC'nin gerektiğini bulur ve en dar çözümü (yalnızca o uygulamanın ServiceAccount'una, yalnızca o projede, yalnızca `anyuid`) uygularsınız. `default` ServiceAccount'a SCC **verilmez**; `privileged` SCC hiçbir adımda verilmez.
+Bu labın iki bölümü vardır. **Bölüm A**'da bir iş yükü için kendi ServiceAccount'unuzu oluşturursunuz, ona yalnızca okuma yetkisi verirsiniz, kısa ömürlü bir token üretirsiniz ve bir Pod'un içinden API'ye kendi kimliğiyle gidip izinli kaynakta `200`, izinsizde `403` alırsınız. **Bölüm B**'de root olarak çalışmak isteyen bir "eski" uygulamanın neden reddedildiğini SCC açısından okursunuz, `scc-subject-review` ile hangi SCC'nin gerektiğini bulursunuz ve en dar çözümü (yalnızca o uygulamanın ServiceAccount'una, yalnızca o projede, yalnızca `anyuid`) uygularsınız. `default` ServiceAccount'a SCC **verilmez**; `privileged` SCC hiçbir adımda verilmez.
 
 | | |
 |---|---|
@@ -114,7 +114,7 @@ oc auth can-i list pods -n default --as=system:serviceaccount:$PROJECT:report-re
 **Açıklama:**
 
 - `oc create serviceaccount`: Proje içi bir kimlik oluşturur. SA'nın tam kullanıcı adı `system:serviceaccount:<proje>:<ad>` biçimindedir; grupları `system:serviceaccounts` ve `system:serviceaccounts:<proje>`'dir.
-- `add-role-to-user view -z report-reader`: `-z` "bu projedeki ServiceAccount" demektir; belge yazım hatasını önlemek için `-z` kullanılmasını önerir (`service-accounts-granting-roles.adoc`). Bağ yalnızca bu projede geçerlidir.
+- `add-role-to-user view -z report-reader`: `-z` "bu projedeki ServiceAccount" demektir; belge yazım hatasını önlemek için `-z` kullanılmasını önerir (`service-accounts-granting-roles.adoc`). Rol bağlaması yalnızca bu projede geçerlidir.
 - Üç `can-i`: Pod listeleme `yes`, Secret `no` (`view` Secret görmez), başka proje `no`.
 
 **Örnek çıktı:**
@@ -278,7 +278,7 @@ replicaset.apps/legacy-root-app-5f7c9d8b6c   1         0         0       12s
 
 İletinin tam metni örnektir; `unable to validate against any security context constraint` ifadesi ve sağlayıcı listesi biçimi provada kesinleşecek. `kubectl apply` sırasında Pod Security uyarısı (`Warning: would violate PodSecurity "restricted:latest" …`) görüp görmediğinizi not edin (**doğrulanmalı**).
 
-> **Not — `runAsUser` yazmasaydı?** M07 ve M09'daki vakalarda Pod spec'i root istemez; `restricted-v2` kabul eder, projenin aralığından bir UID atar ve uygulama **çalışırken** çöker (`CrashLoopBackOff`, logda `Permission denied` veya "must run as root"). Burada `runAsUser: 0` ile isteği açık yazdığımız için kararı uygulama değil SCC veriyor. İkisi aynı kök nedenin iki belirtisidir.
+> **Not — `runAsUser` yazmasaydı?** M07 ve M09'daki vakalarda Pod spec'i root istemez; `restricted-v2` kabul eder, projenin aralığından bir UID atar ve uygulama **çalışırken** çöker (`CrashLoopBackOff`, logda `Permission denied` veya "must run as root"). Burada `runAsUser: 0` ile isteği açıkça yazdığınız için kararı uygulama değil SCC verir. İkisi aynı kök nedenin iki belirtisidir.
 
 #### Adım 8 — Hangi SCC gerekiyor? `scc-subject-review`
 
@@ -380,7 +380,7 @@ oc get rolebinding system:openshift:scc:anyuid -n "$PROJECT" 2>&1 | tail -1
 **Açıklama:**
 
 - `add-scc-to-user anyuid -z scc-demo -n PROJE`: `oc` kaynak koduna göre (iki sürümde aynı) önce `system:openshift:scc:anyuid` adlı bir **ClusterRole** (yoksa) oluşturur (`use` fiili, `resourceNames: [anyuid]`), sonra aynı adla bir bağ oluşturur. `-n` açıkça verildiğinde bağ projedeki bir **RoleBinding**'tir.
-- **Dikkat:** `-n` verilmezse aynı komut bir **ClusterRoleBinding** oluşturur (kaynak kodda `ExplicitNamespace` denetimi). Özne yine tek SA'dır, ama bağ cluster kapsamındadır ve denetimde gözden kaçar. Belge de doğrudan SCC'ye kullanıcı/grup atamanın cluster kapsamlı kaldığını yazar. Bu labda RBAC dosyasıyla gelen yolu tercih etmemizin nedeni budur: ne oluştuğu açıktır, Git'e girer, kapsamı bellidir.
+- **Dikkat:** `-n` verilmezse aynı komut bir **ClusterRoleBinding** oluşturur (kaynak kodda `ExplicitNamespace` denetimi). Özne yine tek SA'dır, ama bağ cluster kapsamındadır ve denetimde gözden kaçar. Belge de doğrudan SCC'ye kullanıcı/grup atamanın cluster kapsamlı kaldığını yazar. Bu lab, RBAC dosyasıyla gelen yolu bu yüzden tercih eder: ne oluştuğu açıktır, Git'e girer, kapsamı bellidir.
 - `remove-scc-from-user … -n PROJE`: Özneyi aynı bağdan çıkarır; boş kalan bağ silinir (kaynaktan kapatıldı: `oc` `modify_scc.go` kaldırmayı `modify_roles.go`'ya devreder; bağ `autoupdate: "false"` taşıyorsa silinmez).
 
 **Örnek çıktı:**
@@ -465,9 +465,9 @@ rm -f ~/m10/lab-10-04/legacy.yaml
 
 Paylaşımlı cluster'da öğrenciler proje `admin`'idir, cluster-admin değildir. Bölüm A'nın tamamı öğrencinin kendi projesinde yapılabilir; Bölüm B'deki SCC yetkisi ise yetki yükseltme engeli nedeniyle yalnızca cluster yöneticisi tarafından verilebilir.
 
-- **Öğrenci yapar (kendi projesinde, kendi kullanıcısıyla):** Adım 1–5 (SA, `view` bağı, `oc create token`, Pod içinden çağrı), Adım 7 (reddi gözlemek), Adım 12.
+- **Öğrenci yapar (kendi projesinde, kendi kullanıcısıyla):** Adım 1–5 (SA, `view` rol bağlaması, `oc create token`, Pod içinden çağrı), Adım 7 (reddi gözlemek), Adım 12.
 - **Eğitmen yapar:** Adım 6'daki SCC listesini ve `scc-subject-review`'u (Adım 8) ekranından gösterir; her öğrenci projesi için `role-use-anyuid.yaml`'ı (namespace alanı değiştirilerek) uygular (Adım 9). Adım 11 yalnızca demo.
-- **Öğrenci devam eder:** Eğitmen bağı verdikten sonra `oc set serviceaccount` ve `rollout status` ile Pod'un `anyuid` aldığını kendisi doğrular.
+- **Öğrenci devam eder:** Eğitmen rol bağlamasını verdikten sonra `oc set serviceaccount` ve `rollout status` ile Pod'un `anyuid` aldığını kendisi doğrular.
 - **Sıfırlama:** Eğitmen sınıf sonunda öğrenci projelerini siler ve `system:openshift:scc:anyuid` `ClusterRoleBinding`'inde öğrenci SA'sı kalmadığını denetler.
 
 ## Challenge
@@ -483,7 +483,7 @@ Paylaşımlı cluster'da öğrenciler proje `admin`'idir, cluster-admin değildi
 - **Süre dağılımı:** Bölüm A ~18 dk, Bölüm B ~22 dk, Adım 12 ~5 dk. Token'ın 10 dakikalık asgari ömrü bir avantajdır: Bölüm B bitince süre dolmuş olur.
 - **Demo D3 ile başlayın:** Root isteyen image; kötü çözüm (`default` SA'ya `anyuid`) yalnızca **sözle ve slaytla** anlatılır, uygulanmaz; iyi çözüm canlı (demo-script D3).
 - **Atlanamaz:** Bölüm B (SCC). Zaman daralırsa Adım 11 demo olur, Adım 5 sözlü geçilir.
-- **Vurgulanacak noktalar:** (1) RBAC "API'de ne yapabilirsin"i, SCC "Pod node'da ne yapabilir"i belirler — iki ayrı eksen. (2) SCC'yi insana değil SA'ya verirsiniz; Pod SA ile çalışır. (3) `default` SA'ya asla. (4) Önce image'ı düzelt. (5) `add-scc-to-user`'da `-n` yoksa bağ cluster kapsamlıdır.
+- **Vurgulanacak noktalar:** (1) RBAC "API'de ne yapabilirsiniz?" sorusunu, SCC "Pod node'da ne yapabilir?" sorusunu yanıtlar — iki ayrı eksen. (2) SCC'yi insana değil SA'ya verirsiniz; Pod SA ile çalışır. (3) `default` SA'ya asla. (4) Önce image'ı düzeltin. (5) `add-scc-to-user`'da `-n` yoksa bağ cluster kapsamlıdır.
 - **Sınıfa soru:** "SCC'yi kime veririz: insana mı, ServiceAccount'a mı?" — "`anyuid` en hızlı çözüm; neden yanlış?"
 - **Takılma noktaları:** Hatayı Pod'da aramak (Pod yok; ReplicaSet event'i); `kubeadmin` ile doğrudan Pod oluşturup `anyuid` görmek; `oc set serviceaccount`'u unutmak.
 - **Güvenlik:** `echo "$TOKEN"` yazdırılmaz; `-v=8/9` kullanılmaz. Öğrenci token'ı ekrana döktüyse: 10 dakika içinde süresi dolar; yine de not alın.

@@ -1,6 +1,6 @@
 # M10 — OpenShift Yönetimi
 
-Bu ders notu, M09'da yapısını incelediğiniz cluster'ı **birden çok ekibin güvenle paylaştığı bir platforma** dönüştürmeyi anlatır. Modül iki bloktan oluşur. **Blok A (Kiracı Yönetimi)** bu dosyada yazılıdır: kim (kullanıcı, grup, ServiceAccount) → ne yapabilir (RBAC) → Pod'u hangi ayrıcalıkla çalışır (SCC, PSA) → ne kadar tüketebilir (kota, `LimitRange`) → nereye yerleşir (zamanlama) → bunların hepsi yeni projede hazır gelir (proje şablonu). Blok A'nın çıktısı "Namespace-as-a-Service v1"dir. **Blok B (Platform Servisleri)** bu dosyanın sonunda ayrı bir bölüm olarak yazılacaktır (bölüm 18).
+Bu ders notu, M09'da yapısını incelediğiniz cluster'ı **birden çok ekibin güvenle paylaştığı bir platforma** dönüştürmeyi anlatır. Modül iki bloktan oluşur. **Blok A (Kiracı Yönetimi)** bu dosyada yazılıdır: kim (kullanıcı, grup, ServiceAccount) → ne yapabilir (RBAC) → Pod hangi ayrıcalıkla çalışır (SCC, PSA) → ne kadar tüketebilir (kota, `LimitRange`) → nereye yerleşir (zamanlama) → bunların hepsi yeni projede hazır gelir (proje şablonu). Blok A'nın çıktısı "Namespace-as-a-Service v1"dir. **Blok B (Platform Servisleri)** bu dosyanın sonunda ayrı bir bölüm olarak yazılacaktır (bölüm 18).
 
 > **Seviye:** Seviye 2 — Orta / Yönetici · **Süre (Blok A):** ~8,5 saat (teori 180 dk + lab 330 dk; Operator yayılım beklemeleri ve molalar ayrıca, ölçülmedi). Önerilen düzen: iki ders günü (gün 1: bölüm 5.1–5.10 + LAB-10-01…04; gün 2: 5.11–5.15 + LAB-10-05…08) · **Durum:** DOCUMENTED
 > **Uyumlu ortamlar:** `ENV-01 (GCP VM)` OpenShift Local (kursun ana ortamı: GCP'deki RHEL VM `crc-host`; **deneysel — desteklenmiyor**) · `ENV-01 (yerel)` · `ENV-00` Developer Sandbox yalnızca okuma adımları için (LAB-10-01 Bölüm A, LAB-10-03 ve LAB-10-05'in okuma kısımları) · `ENV-07` yalnızca çok node'lu Pod yerleşimi için kayıtlı kanıt (M18'de kurulur)
@@ -63,10 +63,10 @@ Bu bloğun sonunda katılımcı:
 - **H2** — HTPasswd kimlik sağlayıcısını **yapılandırır**; kullanıcı, kimlik (identity) ve grup nesnelerinin ilişkisini **açıklar**; grup **oluşturur**.
 - **H3** — `Role`, `ClusterRole`, `RoleBinding`, `ClusterRoleBinding` ile **en az yetkili** erişim modeli **kurar**; varsayılan rolleri (`cluster-admin`, `admin`, `edit`, `view`, `basic-user`, `self-provisioner`) **karşılaştırır**; özel rol **yazar**.
 - **H4** — Bir rol matrisini `oc auth can-i`, `oc adm policy who-can` ve kimliğe bürünme ile **kanıtlar**; fazla yetkiyi **tespit edip geri alır**.
-- **H5** — ServiceAccount **oluşturur**, ona rol **bağlar**, kısa ömürlü token **üretir** ve bir iş yükünün API'ye kendi kimliğiyle erişimini **doğrular**.
+- **H5** — ServiceAccount **oluşturur**, ona rol **bağlar** (rol bağlaması kurar), kısa ömürlü token **üretir** ve bir iş yükünün API'ye kendi kimliğiyle erişimini **doğrular**.
 - **H6** — SCC'lerin Pod kabulündeki rolünü ve Pod Security Admission ile ilişkisini **açıklar**; root isteyen bir iş yükü için "image'ı düzelt / SA'ya dar SCC ver" seçeneklerini **gerekçelendirir** ve seçileni **uygular**.
 - **H7** — `ResourceQuota`, `LimitRange` ve `ClusterResourceQuota` **yapılandırır**; kota aşımı nedeniyle oluşmayan Pod'u **teşhis eder**.
-- **H8** — Proje şablonu ile yeni projelerin kota, sınır, rol bağı ve varsayılan NetworkPolicy ile hazır gelmesini **sağlar**; `self-provisioner` yetkisini **sınırlar**.
+- **H8** — Proje şablonu ile yeni projelerin kota, sınır, rol bağlaması ve varsayılan NetworkPolicy ile hazır gelmesini **sağlar**; `self-provisioner` yetkisini **sınırlar**.
 - **H9** — Pod yerleşimini `nodeSelector`, taint/toleration, affinity/anti-affinity, topology spread, `PriorityClass` ve `PodDisruptionBudget` ile **yönetir**; `Pending` kalan Pod'un zamanlama nedenini **teşhis eder**.
 - **H10** — Çok kiracılı bir proje modelini (kim, hangi rol, hangi sınır) **tasarlar** ve uçtan uca **sınar**.
 
@@ -100,7 +100,7 @@ Bu bloğun sonunda katılımcı:
 |---|---|---|
 | `ENV-01 (GCP VM)` — OpenShift Local 5.0.0 (2.65.0) veya 4.22.14 (2.64.0) | Bütün lablar | `kubeadmin` cluster-admin'dir; kimlik sağlayıcı, cluster rolleri, şablon ve node etiketleri değiştirilebilir |
 | `ENV-01 (yerel)` | Bütün lablar | Aynı |
-| `ENV-00` Developer Sandbox | LAB-10-01 Bölüm A; LAB-10-03 ve LAB-10-05'in okuma adımları | Kendi projenizdeki rol bağlarını, kotayı ve `LimitRange`'i okuyabilirsiniz; kullanıcı, grup, cluster rolü, `--as` yoktur |
+| `ENV-00` Developer Sandbox | LAB-10-01 Bölüm A; LAB-10-03 ve LAB-10-05'in okuma adımları | Kendi projenizdeki rol bağlamalarını, kotayı ve `LimitRange`'i okuyabilirsiniz; kullanıcı, grup, cluster rolü, `--as` yoktur |
 | `ENV-07` (çok node) | Kayıtlı kanıt: taint, topology spread, preemption | Tek node'da bu davranışlar görülemez veya güvenle üretilemez |
 
 **Öğrenci başına ortam:** Her öğrenci kendi OpenShift Local instance'ında cluster-admin'dir. LAB-10-02, LAB-10-04'ün SCC kısmı, LAB-10-06 ve LAB-10-08 cluster genelini değiştirir; paylaşımlı bir cluster'da bunların cluster genelindeki adımları eğitmen demosu olur ve öğrenciler yalnızca kendilerine atanmış projede çalışır (her labdaki "Paylaşımlı sınıf varyantı" bölümü).
@@ -128,7 +128,7 @@ Daha önce geçen terimler (`ResourceQuota`, `LimitRange`, `ClusterResourceQuota
 | `User` / `Identity` / `Group` | OpenShift'in kullanıcı kaydı / bir kullanıcının belirli bir kimlik sağlayıcıdaki karşılığı (`<sağlayıcı>:<ad>`) / kullanıcı adlarından oluşan liste. Üçü de cluster kapsamlıdır. |
 | sanal grup (virtual group) | Nesne olarak bulunmayan, sunucunun otomatik atadığı grup: `system:authenticated`, `system:authenticated:oauth`, `system:unauthenticated`, `system:serviceaccounts`. |
 | `ClusterRole` / `ClusterRoleBinding` | Cluster kapsamlı rol (kurallar listesi) / bir rolü bütün cluster'da geçerli olacak şekilde bir özneye bağlayan nesne. |
-| özne (subject) | Bir bağın yetki verdiği kimlik: `User`, `Group` veya `ServiceAccount`. |
+| özne (subject) | Bir rol bağlamasının yetki verdiği kimlik: `User`, `Group` veya `ServiceAccount`. |
 | fiil (verb) | Bir kuraldaki işlem: `get`, `list`, `watch`, `create`, `update`, `patch`, `delete`; özel fiiller `use` (SCC), `impersonate`, `escalate`, `bind`. |
 | rol birleştirme (aggregation) | Etiketli `ClusterRole`'lerin kurallarının `admin`, `edit`, `view` gibi rollere otomatik eklenmesi; yeni bir CRD gelince varsayılan roller böyle genişler. |
 | kimliğe bürünme (impersonation) | Bir isteği başka bir kullanıcı veya grup adına yapmak (`--as`, `--as-group`). Yetkilendirmeyi sınar, kimlik doğrulamayı sınamaz. |
@@ -163,7 +163,7 @@ Zamanlama (scheduler) ise kabulden **sonra**, Pod etcd'ye yazıldığında devre
 
 **En az yetkinin üç kuralı** bu blok boyunca tekrar eder:
 
-1. **Kişiye değil gruba bağlayın.** Ekibe biri katıldığında veya ayrıldığında yalnızca grup üyeliği değişir; bağlar değişmez ve denetlenebilir kalır.
+1. **Kişiye değil gruba bağlayın.** Ekibe biri katıldığında veya ayrıldığında yalnızca grup üyeliği değişir; rol bağlamaları (RoleBinding; bu notta kısaca "bağ") değişmez ve denetlenebilir kalır.
 2. **Cluster'a değil namespace'e bağlayın.** `ClusterRole`'ü bile çoğu zaman `RoleBinding` ile tek bir projeye bağlarsınız (5.5).
 3. **Kanıtlanmamış yetki modeli model değildir.** Her hücre `oc auth can-i` ile sınanır, en az bir kontrol gerçek girişle yapılır (5.6).
 
@@ -223,7 +223,7 @@ flowchart LR
     RB["RoleBinding<br/>edit → Group team-a-dev"] --> G
 ```
 
-`Group` yalnızca bir **ad listesidir**; tek başına yetki vermez. Yetki, gruba bir bağ (binding) kurulunca gelir. Grubu `oc adm groups new team-a-dev ayse zeynep`, üye eklemeyi `oc adm groups add-users`, çıkarmayı `oc adm groups remove-users` ile yaparsınız. Kurumsal ortamlarda gruplar LDAP veya OIDC'den eşitlenir (M31).
+`Group` yalnızca bir **ad listesidir**; tek başına yetki vermez. Yetki, gruba bir rol bağlaması (RoleBinding) kurulunca gelir. Grubu `oc adm groups new team-a-dev ayse zeynep`, üye eklemeyi `oc adm groups add-users`, çıkarmayı `oc adm groups remove-users` ile yaparsınız. Kurumsal ortamlarda gruplar LDAP veya OIDC'den eşitlenir (M31).
 
 **Sanal gruplar:** Her kimliği doğrulanmış isteğe `system:authenticated`, OAuth üzerinden giriş yapanlara ayrıca `system:authenticated:oauth`, kimliği doğrulanmamış isteklere `system:unauthenticated` grubu otomatik atanır. Varsayılan `self-provisioners` bağı `system:authenticated:oauth` grubuna verilmiştir: OAuth ile giriş yapan herkes proje açabilir (5.13).
 
@@ -368,7 +368,7 @@ TOKEN=$(oc create token report-reader -n m10-sa-scc --duration=10m)
 
 ### 5.9 Security context ve SCC
 
-RBAC "API'de ne yapabilirsin"i belirler; **SCC (Security Context Constraints)** ise "Pod'un node'da ne yapabilir"i. İkisi ayrı eksendir: projede `admin` olan bir kullanıcı, root olarak çalışan bir Pod'u yine de çalıştıramayabilir.
+RBAC "API'de ne yapabilirsiniz?" sorusunu yanıtlar; **SCC (Security Context Constraints)** ise "Pod, node'da ne yapabilir?" sorusunu. İkisi ayrı eksendir: projede `admin` olan bir kullanıcı, root olarak çalışan bir Pod'u yine de çalıştıramayabilir.
 
 **Pod `securityContext` alanları:** `runAsUser`, `runAsNonRoot`, `runAsGroup`, `fsGroup`, `supplementalGroups`, `capabilities` (ekle/çıkar), `allowPrivilegeEscalation`, `privileged`, `readOnlyRootFilesystem`, `seccompProfile`, `seLinuxOptions`. SCC bu alanların **izin verilen değer aralığını** tanımlar ve gerekirse Pod'a varsayılan değer yazar (mutasyon).
 

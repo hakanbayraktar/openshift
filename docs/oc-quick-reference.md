@@ -55,7 +55,7 @@ Bu sayfa kurs boyunca kullanılan `oc` komutlarını konu başlıklarına göre 
 
 | Komut | Ne yapar | Modül |
 |---|---|---|
-| `oc get KAYNAK -o wide` | Ek sütunlar (node, IP, bağ özneleri) | M04 |
+| `oc get KAYNAK -o wide` | Ek sütunlar (node, IP, rol bağlaması özneleri) | M04 |
 | `oc get KAYNAK AD -o yaml` · `-o json` | Nesnenin tamamı | M04 |
 | `oc get KAYNAK -o name` | `tür/ad` listesi (betiklerde) | M08 |
 | `oc get pods -o custom-columns='POD:.metadata.name,NODE:.spec.nodeName'` | Kendi sütunlarınız | M10 |
@@ -127,17 +127,17 @@ Bu sayfa kurs boyunca kullanılan `oc` komutlarını konu başlıklarına göre 
 | `--as=system:serviceaccount:PROJE:SA` | SA adına sor | M10 |
 | `oc adm policy who-can FİİL KAYNAK -n PROJE` | Bunu kimler yapabilir? | M10 |
 | `oc adm policy add-role-to-user ROL KULLANICI -n PROJE` | Projede `RoleBinding` | M06, M10 |
-| `oc adm policy add-role-to-group ROL GRUP -n PROJE --rolebinding-name=AD` | Gruba, adlandırılmış bağ | M10 |
+| `oc adm policy add-role-to-group ROL GRUP -n PROJE --rolebinding-name=AD` | Gruba, adlandırılmış rol bağlaması | M10 |
 | `oc adm policy add-role-to-group ROL GRUP -n PROJE --role-namespace=PROJE` | `ClusterRole` değil projedeki `Role` | M10 |
 | `oc adm policy add-role-to-user ROL -z SA -n PROJE` | SA'ya rol | M10 |
 | `oc adm policy add-cluster-role-to-user\|group ROL ÖZNE` **(CA)** | `ClusterRoleBinding`: **bütün cluster** | M10 |
-| `oc adm policy remove-role-from-user\|group ROL ÖZNE -n PROJE` | Bağdan çıkar | M10 |
-| `oc adm policy remove-cluster-role-from-user\|group ROL ÖZNE` **(CA)** | Cluster bağından çıkar | M10 |
+| `oc adm policy remove-role-from-user\|group ROL ÖZNE -n PROJE` | Rol bağlamasından çıkar | M10 |
+| `oc adm policy remove-cluster-role-from-user\|group ROL ÖZNE` **(CA)** | Cluster rol bağlamasından çıkar | M10 |
 | `oc create role AD --verb=get,list --resource=pods -n PROJE` | Proje rolü | M10 |
 | `oc create clusterrole AD --verb=get,list --resource=resourcequotas` **(CA)** | Cluster rolü | M10 |
-| `oc create rolebinding AD --clusterrole=view --group=GRUP -n PROJE` | Bağ (doğrudan) | M10 |
-| `oc get roles,rolebindings -n PROJE -o wide` | Projedeki roller ve bağlar | M06, M10 |
-| `oc get clusterroles,clusterrolebindings` **(CA)** | Cluster rolleri ve bağları | M10 |
+| `oc create rolebinding AD --clusterrole=view --group=GRUP -n PROJE` | Rol bağlaması (doğrudan) | M10 |
+| `oc get roles,rolebindings -n PROJE -o wide` | Projedeki roller ve rol bağlamaları | M06, M10 |
+| `oc get clusterroles,clusterrolebindings` **(CA)** | Cluster rolleri ve rol bağlamaları | M10 |
 | `oc describe clusterrole edit` | Rolün kuralları | M10 |
 | `oc create clusterrolebinding AD --clusterrole=sudoer --user=KULLANICI` **(CA)** | `system:admin`'e bürünme izni | M10 |
 

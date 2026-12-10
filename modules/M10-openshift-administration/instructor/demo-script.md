@@ -53,7 +53,7 @@ no
 
 ## D2 — Aynı rol, iki bağ (S3, ~8 dk)
 
-**Amaç:** Yetkinin kapsamını rol değil bağ belirler. "Hangisi en az yetki?"
+**Amaç:** Yetkinin kapsamını rolün kendisi değil rol bağlaması (RoleBinding; kısaca "bağ") belirler. "Hangisi en az yetki?"
 
 ```bash
 oc new-project m10-demo-d2
@@ -118,7 +118,7 @@ RESOURCE                         ALLOWED BY
 Deployment/legacy-root-app       <none>
 ```
 
-Ret iletisinin tam metni doğrulanmadı (provada `evidence/` çıktısıyla değiştirin). `scc-subject-review`'u `-u` ile SA adına sorduk; `-u` olmadan sorsaydınız yanıt `kubeadmin`'in gözünden `anyuid` olurdu.
+Ret iletisinin tam metni doğrulanmadı (provada `evidence/` çıktısıyla değiştirin). `scc-subject-review`'u `-u` ile SA adına sordunuz; `-u` olmadan sorsaydınız yanıt `kubeadmin`'in gözünden `anyuid` olurdu.
 
 **Söylenecekler:**
 

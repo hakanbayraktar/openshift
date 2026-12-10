@@ -1,6 +1,6 @@
 # LAB-10-06 — Project Template ile Self-Servis ve Varsayılan NetworkPolicy
 
-Bu labda yeni açılan her projenin kota, `LimitRange`, denetçi rol bağı ve varsayılan NetworkPolicy setiyle "hazır doğmasını" sağlayan bir proje şablonu (project request template) kurar, şablonun yalnızca **yeni** projeleri etkilediğini ve `oc create namespace`'in onu atladığını görür, NetworkPolicy etkisini `curl` ile sınar ve proje açma yetkisini (`self-provisioner`) yalnızca bir gruba sınırlarsınız. Lab, cluster genelindeki üç ayarı değiştirdiği için **geri alma adımı atlanamaz**.
+Bu labda yeni açılan her projenin kota, `LimitRange`, denetçi rol bağlaması ve varsayılan NetworkPolicy setiyle "hazır doğmasını" sağlayan bir proje şablonu (project request template) kurarsınız, şablonun yalnızca **yeni** projeleri etkilediğini ve `oc create namespace`'in onu atladığını görürsünüz, NetworkPolicy etkisini `curl` ile sınarsınız ve proje açma yetkisini (`self-provisioner`) yalnızca bir gruba sınırlarsınız. Lab, cluster genelindeki üç ayarı değiştirdiği için **geri alma adımı atlanamaz**.
 
 | | |
 |---|---|
@@ -54,7 +54,7 @@ oc get templates -n openshift-config
 **Açıklama:**
 
 - `oc get co openshift-apiserver`: Başlamadan önce `True False False` olmalı.
-- İki yedek dosyası: proje yapılandırması (`config.openshift.io/v1` `Project`, adı `cluster`) ve `self-provisioners` bağı. Geri almada bu dosyalarla karşılaştırırsınız. Sır içermezler.
+- İki yedek dosyası: proje yapılandırması (`config.openshift.io/v1` `Project`, adı `cluster`) ve `self-provisioners` `ClusterRoleBinding`'i. Geri almada bu dosyalarla karşılaştırırsınız. Sır içermezler.
 - `.spec`: Varsayılan cluster'da boş (`{}`) veya yalnızca birkaç alan beklenir; `projectRequestTemplate` olmamalı.
 - `self-provisioners`: Belgedeki varsayılan: `ClusterRole self-provisioner` → `Group system:authenticated:oauth`, annotation `rbac.authorization.kubernetes.io/autoupdate=true`. OAuth ile giriş yapan herkes proje açabilir.
 - `oc get templates -n openshift-config`: Önceden kalmış bir `project-request` şablonu olmamalı.
@@ -155,9 +155,9 @@ oc get namespace m10-plain -o jsonpath='{.metadata.annotations.openshift\.io/req
 
 **Açıklama:**
 
-- `oc new-project m10-before`: Varsayılan şablonla açılır: yalnızca `admin` bağı.
+- `oc new-project m10-before`: Varsayılan şablonla açılır: yalnızca `admin` rol bağlaması gelir.
 - `oc create namespace m10-plain`: Kubernetes yolu; `ProjectRequest`'ten geçmez, **hiçbir şablon uygulanmaz**, `openshift.io/requester` annotation'ı da yazılmaz. UID aralığı annotation'ı ise bir denetleyici tarafından yine eklenir.
-- `grep -vE 'system:'`: OpenShift'in her projeye koyduğu `system:image-pullers` gibi bağları gizler.
+- `grep -vE 'system:'`: OpenShift'in her projeye koyduğu `system:image-pullers` gibi rol bağlamalarını gizler.
 
 **Örnek çıktı:**
 
@@ -240,7 +240,7 @@ openshift-apiserver   5.0.0     True        False         False      30s
 
 #### Adım 5 — "Proje hazır doğdu"
 
-Ekip lideri `can` gerçek girişle bir proje açsın:
+Ekip lideri `can` olarak gerçek girişle bir proje açın:
 
 ```bash
 oc login -u can --server=https://api.crc.testing:6443 --certificate-authority="$HOME/m10/kc/ca.crt" --kubeconfig="$HOME/m10/kc/can"
@@ -254,7 +254,7 @@ for ns in m10-before m10-plain; do echo "== $ns: $(oc get quota,networkpolicy -n
 **Açıklama:**
 
 - `oc login -u can …`: LAB-10-02'deki parola. `can` şu an `system:authenticated:oauth` üyesi olarak proje açabilir (varsayılan `self-provisioners`).
-- `new-project m10-tpl-a`: İstek şablondan geçer; dört nesne türü (kota, LimitRange, iki bağ, dört NetworkPolicy) hazır gelir. `admin` bağı `can`'e (`PROJECT_ADMIN_USER`), `auditors-view` gruba.
+- `new-project m10-tpl-a`: İstek şablondan geçer; dört nesne türü (kota, LimitRange, iki rol bağlaması, dört NetworkPolicy) hazır gelir. `admin` rol bağlaması `can`'e (`PROJECT_ADMIN_USER`), `auditors-view` gruba.
 - Namespace üzerindeki `openshift.io/requester` `can`; şablondaki `Project` etiketinin (`m10.course/template: naas-v1`) namespace'e geçip geçmediği **doğrulanmalı** (LAB-10-08'de ekip kotası seçicisi olarak kullanılabilir).
 - Son satır: Şablondan **önce** açılan `m10-before` ve `oc create namespace` ile açılan `m10-plain` değişmedi (`0 objects`). Şablon geçmişe uygulanmaz.
 
@@ -298,7 +298,7 @@ echo "via router:";      curl -s -m 5 "http://$HOST/hostname"; echo
 **Açıklama:**
 
 - `netpol-test.yaml`: `agnhost netexec` sunucusu (`echo`, port 8080, `/hostname` Pod adını döndürür), Service, Route ve bir `client` Pod'u. `can` kendi projesinde `admin` olduğu için uygulayabilir; şablondaki LimitRange kaynak değeri yazmayan container'lara varsayılan ekler, kota da bu sayede onları kabul eder.
-- `oc run client … -n m10-before`: Şablonsuz projeye (`kubeadmin` olarak) ikinci bir istemci Pod'u. `agnhost` imajının varsayılan komutu `pause`'dur; Pod ayakta kalır ve içinde `curl` vardır. Pod'u `kubeadmin` doğrudan oluşturduğu için `anyuid` SCC'siyle kabul edilir (README 5.9 notu); bu sınamada önemli değildir, çünkü yalnızca ağ trafiğine bakıyoruz. SCC davranışını gözlemek isteseydiniz `--as` ile bir proje kullanıcısı adına oluştururdunuz (LAB-10-04).
+- `oc run client … -n m10-before`: Şablonsuz projeye (`kubeadmin` olarak) ikinci bir istemci Pod'u. `agnhost` imajının varsayılan komutu `pause`'dur; Pod ayakta kalır ve içinde `curl` vardır. Pod'u `kubeadmin` doğrudan oluşturduğu için `anyuid` SCC'siyle kabul edilir (README 5.9 notu); bu sınamada önemli değildir, çünkü yalnızca ağ trafiğine bakarsınız. SCC davranışını gözlemek isteseydiniz `--as` ile bir proje kullanıcısı adına oluştururdunuz (LAB-10-04).
 - Üç sınama:
   - **Aynı proje:** `allow-from-same-namespace` izin verir → Pod adı döner.
   - **Başka proje:** `m10-tpl-a`'daki politikalar yalnızca aynı namespace'e, router'a, izlemeye ve `kube-apiserver-operator`'a izin verir; `m10-before`'dan gelen trafik **düşer**. `curl -m 3` 3 saniyede vazgeçer (çıkış kodu 28).
@@ -344,7 +344,7 @@ oc auth can-i create projectrequests --as=can --as-group=team-a-leads --as-group
 - `oc patch … -p '{"subjects": null}'`: Belgedeki yol: bağ yalnızca `system:authenticated:oauth`'ı içeriyorsa öznelerini boşaltın. Bağı **silmeyin**: silinen varsayılan bağ yeniden oluşturulur.
 - `autoupdate: "false"`: Bu annotation olmadan API sunucusu varsayılan bağı başlangıçta "uzlaştırır" ve özneleri geri koyar (belge: "Automatic updates reset the cluster roles to the default state").
 - `add-cluster-role-to-group self-provisioner team-a-leads`: Proje açma yetkisini yalnızca ekip liderlerine verir (ayrı bir `ClusterRoleBinding`, etiketli).
-- `projectRequestMessage`: Yetkisi olmayana gösterilecek ileti (belge: `customizing-project-request-message.adoc`). İletide Türkçe karakter kullanmadık; terminal kodlaması farklı olsa da okunur.
+- `projectRequestMessage`: Yetkisi olmayana gösterilecek ileti (belge: `customizing-project-request-message.adoc`). İletide bilerek Türkçe karakter kullanılmadı; terminal kodlaması farklı olsa da okunur.
 - `projectRequestMessage` değişikliği de openshift-apiserver'ın yeniden yayılmasını tetikler (kaynaktan kapatıldı); Adım 4'teki gibi `oc get co openshift-apiserver` kararlı olana kadar bekleyin.
 - İki `can-i`: `denetci` → `no`, `can` → `yes`.
 
@@ -461,7 +461,7 @@ oc get projects -o name | grep -E 'm10-(tpl|before|plain|denied)' || echo "no la
 rm -f ~/m10/lab-10-06/rendered.yaml
 ```
 
-**Açıklama:** `m10-denied` hiç oluşmamış olmalı; `--ignore-not-found` hata vermesin diye. `~/m10/backup/project-config.yaml` ve `self-provisioners.yaml` LAB-10-08'in geri alması için saklanır (sır içermez). `~/m10/kc/can` kubeconfig'i blok sonuna kadar kalır; token'ı LAB-10-08'deki "Blok A tam sıfırlama" bölümünde `oc logout` ile geçersiz kılınır.
+**Açıklama:** `m10-denied` hiç oluşmamış olmalı; `--ignore-not-found` hata vermesin diye. `~/m10/backup/project-config.yaml` ve `self-provisioners.yaml` LAB-10-08'in geri alması için saklanır (sır içermez). `~/m10/kc/can` kubeconfig'i blok sonuna kadar kalır; token'ını LAB-10-08'deki "Blok A tam sıfırlama" bölümünde `oc logout` ile geçersiz kılarsınız.
 
 ## Paylaşımlı sınıf varyantı
 

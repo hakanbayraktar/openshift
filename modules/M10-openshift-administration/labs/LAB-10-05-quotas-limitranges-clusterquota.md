@@ -1,6 +1,6 @@
 # LAB-10-05 — ResourceQuota, LimitRange ve ClusterResourceQuota
 
-Bu labda iki projeye kaynak kotası (`ResourceQuota`) ve container sınırları (`LimitRange`) koyar, ikisini birlikte kapsayan bir ekip kotası (`ClusterResourceQuota`) tanımlar ve her sınırın **hangi belirtiyle** ortaya çıktığını tek tek görürsünüz: istek yazmayan Pod'un reddi, LimitRange varsayılanının eklenmesi, üst sınırı aşan Pod'un reddi, kota dolunca Deployment'ın yeni Pod'unun sessizce oluşmaması ve iki projenin toplamının ekip kotasına takılması.
+Bu labda iki projeye kaynak kotası (`ResourceQuota`) ve container sınırları (`LimitRange`) koyarsınız, ikisini birlikte kapsayan bir ekip kotası (`ClusterResourceQuota`) tanımlarsınız ve her sınırın **hangi belirtiyle** ortaya çıktığını tek tek görürsünüz: istek yazmayan Pod'un reddi, LimitRange varsayılanının eklenmesi, üst sınırı aşan Pod'un reddi, kota dolunca Deployment'ın yeni Pod'unun sessizce oluşmaması ve iki projenin toplamının ekip kotasına takılması.
 
 | | |
 |---|---|
@@ -87,7 +87,7 @@ oc auth can-i create resourcequotas -n m10-quota-a --as=kubeadmin
 **Açıklama:**
 
 - `team=a` etiketi Adım 6'daki ekip kotasının seçicisidir.
-- `edit` bağı `ayse`'nin bu projelerde iş yükü oluşturabilmesi içindir.
+- `edit` rol bağlaması (`RoleBinding`) `ayse`'nin bu projelerde iş yükü oluşturabilmesi içindir.
 - `oc get quota,limitrange`: Yeni projede ikisi de yoktur (şablon henüz özelleştirilmedi; LAB-10-06).
 - `can-i create resourcequotas`: `ayse` (`edit`) için `no`. Kota cluster yöneticisinin aracıdır; proje `admin`'i bile değiştiremez (README 5.5).
 
@@ -237,7 +237,7 @@ oc describe appliedclusterresourcequota -n m10-quota-b $AS
 
 **Açıklama:**
 
-- `oc create clusterquota AD --project-label-selector=team=a --hard=…`: Etiketi `team=a` olan **bütün projeleri** kapsayan kota (`quota.openshift.io/v1`; belge: `quotas-selecting-projects.adoc`). `--dry-run=client -o yaml` ile ürettiği nesneyi görüyoruz; dosyadaki tanım aynıdır ve `course=m10` etiketini taşır. Proje seçmenin diğer yolu `--project-annotation-selector openshift.io/requester=<kullanıcı>`'dır ("bu kullanıcının açtığı bütün projeler").
+- `oc create clusterquota AD --project-label-selector=team=a --hard=…`: Etiketi `team=a` olan **bütün projeleri** kapsayan kota (`quota.openshift.io/v1`; belge: `quotas-selecting-projects.adoc`). `--dry-run=client -o yaml` ile ürettiği nesneyi görürsünüz; dosyadaki tanım aynıdır ve `course=m10` etiketini taşır. Proje seçmenin diğer yolu `--project-annotation-selector openshift.io/requester=<kullanıcı>`'dır ("bu kullanıcının açtığı bütün projeler").
 - `oc describe clusterquota`: Seçilen namespace'ler ve toplam kullanım (`7/8` Pod).
 - `--replicas=5`: `m10-quota-b` kendi kotasında yer var (5 ≤ 6) ama ekip toplamı 4 + 5 = 9 > 8 olur; 8. Pod oluşur, 9. Pod ekip kotasına takılır.
 - `oc describe appliedclusterresourcequota -n PROJE`: Proje içinden ekip kotasını okumanın yolu (`ayse` adına). Bu görünüm salt okunurdur.
@@ -319,7 +319,7 @@ oc get clusterresourcequota -l course=m10
 oc get project m10-quota-a m10-quota-b 2>&1 | grep -cE 'NotFound|Terminating'
 ```
 
-**Açıklama:** `ClusterResourceQuota` cluster kapsamlıdır; projelerle birlikte **silinmez**, ayrıca silinir. `oc get clusterresourcequota -l course=m10` → `No resources found` beklenir. Projelerdeki kota, LimitRange, Deployment ve bağlar projeyle silinir.
+**Açıklama:** `ClusterResourceQuota` cluster kapsamlıdır; projelerle birlikte **silinmez**, ayrıca silinir. `oc get clusterresourcequota -l course=m10` → `No resources found` beklenir. Projelerdeki kota, LimitRange, Deployment ve rol bağlamaları projeyle silinir.
 
 ## Challenge
 

@@ -110,7 +110,7 @@ Ayrıntılı adımlar ve söylenecekler `demo-script.md` dosyasındadır.
 Plan'ın beş ana fikri; her birini en az iki kez, farklı bir lab üzerinden söyleyin:
 
 1. **Kişiye değil gruba, cluster'a değil namespace'e bağlayın.** (LAB-10-03 Adım 3, LAB-10-08 G3)
-2. **RBAC "API'de ne yapabilirsin"i, SCC "Pod'un node'da ne yapabileceği"ni belirler** — iki ayrı eksen. (D3, LAB-10-04)
+2. **RBAC "API'de ne yapabilirsiniz?" sorusunu, SCC "Pod, node'da ne yapabilir?" sorusunu yanıtlar** — iki ayrı eksen. (D3, LAB-10-04)
 3. **Kanıtlanmamış yetki modeli model değildir:** her hücre `can-i` ile, en az bir kontrol gerçek girişle. (LAB-10-03, LAB-10-08)
 4. **Kota ve `LimitRange` birlikte anlamlıdır.** (LAB-10-05 Adım 2–3)
 5. **Self-servis = güvenli varsayılanlarla doğan proje.** (D4, LAB-10-06)

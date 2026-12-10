@@ -56,7 +56,7 @@ Her hücreye `evet` / `hayır` yazın; son sütuna kanıt komutunu koyun.
 
 Bu bölüm zorunludur. Örnek başlıklar:
 
-- Şablonun proje isteyen kullanıcıya verdiği `admin` bağı (kişiye doğrudan bağ).
+- Şablonun proje isteyen kullanıcıya verdiği `admin` rol bağlaması (kişiye doğrudan rol bağlaması).
 - HTPasswd yerine kurumsal kimlik sağlayıcı ve IdP'den gelen gruplar (M31).
 - NetworkPolicy yalnızca giriş (ingress) yönünü sınırlıyor; çıkış (egress) yok (M14).
 - Pod Security Admission / SCC sıkılaştırması (M33-A).

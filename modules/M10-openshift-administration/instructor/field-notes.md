@@ -123,7 +123,7 @@ Bu maddeler materyalde zaten kesin dille yazılıdır; kaynakları burada toplan
 
 | # | Madde | Sonuç | İşlendi |
 |---|---|---|---|
-| L2-01 | `authentication` yayılım süresi ve `oauth-openshift` Pod etiketi | Etiket kaynaktan kapatıldı (cluster-authentication-operator `bindata/oauth-openshift/deployment.yaml`): `app=oauth-openshift`. Yayılım süresi açık (ölçülmedi) | LAB-10-02 Adım 4 |
+| L2-01 | `authentication` yayılım süresi ve `oauth-openshift` Pod etiketi | Etiket kaynaktan kapatıldı (cluster-authentication-operator `bindata/oauth-openshift/deployment.yaml`): `app=oauth-openshift`. Yayılım süresi açık (ölçülmedi) | LAB-10-02 Adım 5 |
 | L2-02 | `ca.crt`'nin kubeconfig'ten çıkarılabilmesi (`certificate-authority-data` var mı) | | |
 | L2-03 | `User` silinince mevcut token'ın geçersizleşmesi | Kaynaktan kapatıldı (oauth-apiserver `pkg/tokenvalidation/tokenauthenticator.go`, `uidvalidator.go`): token her istekte bağlı `User` nesnesiyle (ad + UID) eşleştirilir; `User` yoksa istek `Unauthorized`. Prova gözlemi: | LAB-10-02 ilgili adım ve Doğrulama Durumu |
 | L2-04 | İki sürümde aynı davranış | | |

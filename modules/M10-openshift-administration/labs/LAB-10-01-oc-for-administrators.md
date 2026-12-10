@@ -92,7 +92,7 @@ oc rollout status deployment/pause -n "$PROJECT" --timeout=180s
 
 - `oc new-project`: Projeyi açar ve sizi projenin `admin`'i yapar (M06). `ENV-00`'da bu satırı atlayın.
 - İki Deployment: UBI 10 httpd (M04–M09'daki image) ve `agnhost` (varsayılan komutu `pause`; hiçbir şey yapmadan ayakta kalır, M04).
-- `oc label deployment web tier=frontend`: Deployment nesnesine etiket ekler (Pod'lara değil). Adım 2'de etiketle süzeceğiz.
+- `oc label deployment web tier=frontend`: Deployment nesnesine etiket ekler (Pod'lara değil). Adım 2'de etiketle süzeceksiniz.
 - `oc rollout status`: Pod'lar hazır olana kadar bekler.
 
 **Örnek çıktı:**
@@ -345,7 +345,7 @@ oc get clusterrole sudoer -o jsonpath='{.rules}{"\n"}'
 
 - `--as=system:admin`: Cluster-admin'in sertifikayla tanımlanan süper kullanıcıya bürünmesi. Belge, sıradan bir kullanıcıya bu bürünme iznini vermek için `sudoer` ClusterRole'ünü önerir: `oc create clusterrolebinding <ad> --clusterrole=sudoer --user=<kullanıcı>` (`impersonation-system-admin-user.adoc`, 4.22 = 5.0). Böylece kullanıcı her gün kendi kimliğiyle çalışır, yalnızca gerektiğinde `--as=system:admin` ile yetki yükseltir ve bu her istek denetim günlüğünde iz bırakır (Linux'taki `sudo` gibi).
 - `--context=crc-developer`: Komutu bir kez `developer` context'iyle çalıştırır. `developer`'da `sudoer` yok → `cannot impersonate`. (Token süresi dolmuşsa `Unauthorized` görürsünüz; o zaman bu satırı atlayın.)
-- Bu labda `sudoer` **vermiyoruz**; yalnızca rolün kuralına bakıyoruz.
+- Bu labda `sudoer` **vermezsiniz**; yalnızca rolün kuralına bakarsınız.
 
 **Örnek çıktı:**
 

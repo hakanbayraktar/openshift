@@ -1,6 +1,6 @@
 # LAB-10-03 — RBAC: En Az Yetkili Rol Matrisi
 
-Bu labda Ekip A için iki proje (`m10-a-dev`, `m10-a-prod`) açar, dört persona için bir yetki matrisini önce **kâğıtta** tasarlar, sonra `oc adm policy` ile kurar, aynı durumu YAML'dan yeniden üretip `oc diff` ile karşılaştırır ve matrisin her hücresini `oc auth can-i` ile **kanıtlarsınız**. Son olarak bilerek bırakılmış bir fazla yetkiyi (`ClusterRoleBinding` ile `edit`) `who-can` ile bulup geri alırsınız.
+Bu labda Ekip A için iki proje (`m10-a-dev`, `m10-a-prod`) açarsınız, dört persona için bir yetki matrisini önce **kâğıtta** tasarlarsınız, sonra `oc adm policy` ile kurarsınız, aynı durumu YAML'dan yeniden üretip `oc diff` ile karşılaştırırsınız ve matrisin her hücresini `oc auth can-i` ile **kanıtlarsınız**. Son olarak bilerek bırakılmış bir fazla yetkiyi (`ClusterRoleBinding` ile `edit`) `who-can` ile bulup geri alırsınız.
 
 | | |
 |---|---|
@@ -110,9 +110,9 @@ oc describe clusterrole view | grep -E '^\s+secrets' || echo "view: no secrets r
 
 **Açıklama:**
 
-- `oc get clusterroles …`: Varsayılan rollerin var olduğunu görürsünüz. Belgedeki özetleri (README 5.5): `admin` projede kota dışında her şeyi değiştirir; `edit` çoğu nesneyi değiştirir ama rolleri ve bağları göremez; `view` çoğu nesneyi görür, değiştiremez, rolleri göremez.
-- `oc describe clusterrole edit`: Rolün kural tablosu (`Resources`, `Verbs`). `grep` ile yalnızca dört satırı süzüyoruz:
-  - `secrets`: `edit` Secret **okuyabilir ve yazabilir**. Kubernetes belgesi bunu açıkça yazar: `edit` Secret'lara erişebilir ve namespace'teki herhangi bir ServiceAccount ile Pod çalıştırabilir. Bu yüzden "geliştiriciye `edit` ver" kararı canlı ortamda düşünülerek verilir.
+- `oc get clusterroles …`: Varsayılan rollerin var olduğunu görürsünüz. Belgedeki özetler (README 5.5) şöyledir: `admin` projede kota dışında her şeyi değiştirir; `edit` çoğu nesneyi değiştirir ama rolleri ve rol bağlamalarını göremez; `view` çoğu nesneyi görür, değiştiremez, rolleri göremez.
+- `oc describe clusterrole edit`: Rolün kural tablosu (`Resources`, `Verbs`). `grep` ile yalnızca dört satırı süzersiniz:
+  - `secrets`: `edit` Secret **okuyabilir ve yazabilir**. Kubernetes belgesi bunu açıkça yazar: `edit` Secret'lara erişebilir ve namespace'teki herhangi bir ServiceAccount ile Pod çalıştırabilir. Bu yüzden "geliştiriciye `edit` vermek" canlı ortamda düşünülerek alınması gereken bir karardır.
   - `resourcequotas`: `edit` ve `admin` için yalnızca okuma fiilleri görünmelidir (kota yönetimi cluster yöneticisindedir).
   - `rolebindings`: `edit`'te yok; `admin`'de var (başkasına rol verebilir).
 - `view`'da `secrets` satırı **olmamalıdır**.
@@ -133,7 +133,7 @@ view: no secrets rule
 
 Satırlar ve fiil listeleri örnektir; matrisin "beklenen" sütununu **bu çıktıdan** doldurun, ezberden değil.
 
-**`ENV-00` Sandbox (yalnızca okuma):** `oc get rolebindings -n "$(oc project -q)"`, `oc describe rolebinding <ad>`, `oc auth can-i --list | head -20`. Size bağlı rolü ve onu veren bağı yazın; Sandbox'ta lab burada biter.
+**`ENV-00` Sandbox (yalnızca okuma):** `oc get rolebindings -n "$(oc project -q)"`, `oc describe rolebinding <ad>`, `oc auth can-i --list | head -20`. Size atanmış rolü ve onu veren rol bağlamasını yazın; Sandbox'ta lab burada biter.
 
 #### Adım 2 — Matrisi kâğıtta doldurun
 
@@ -179,9 +179,9 @@ oc get rolebindings -n m10-a-dev -o custom-columns='NAME:.metadata.name,KIND:.ro
 **Açıklama:**
 
 - `oc new-project`: `kubeadmin` iki projeyi açar; projelerde `kubeadmin`'e bağlı bir `admin` RoleBinding'i de oluşur (proje şablonundan; LAB-10-06).
-- `oc adm policy add-role-to-group ROL GRUP -n PROJE`: Bir **ClusterRole**'ü (`edit`, `admin`, `view`) bir gruba, **yalnızca o projede** geçerli bir `RoleBinding` ile bağlar. Bu, RBAC'ın en sık kullanılan desenidir: rol cluster düzeyinde bir kez tanımlanır, her projede ayrı bağlanır (README 5.5).
+- `oc adm policy add-role-to-group ROL GRUP -n PROJE`: Bir **ClusterRole**'ü (`edit`, `admin`, `view`) bir gruba, **yalnızca o projede** geçerli bir rol bağlaması (`RoleBinding`) ile bağlar. Bu, RBAC'ın en sık kullanılan desenidir: rol cluster düzeyinde bir kez tanımlanır, her projede ayrı bağlanır (README 5.5).
 - `-n` **unutulursa** bağ etkin projeye gider; yanlış projeye yetki vermek sık hatadır.
-- `--rolebinding-name=…`: Bağın adını siz belirlersiniz. Verilmezse `oc` varsayılan bir ad üretir; burada YAML dosyalarıyla aynı adları kullanıyoruz ki Adım 5'te `oc diff` aynı nesneleri karşılaştırsın.
+- `--rolebinding-name=…`: Rol bağlamasının adını siz belirlersiniz. Verilmezse `oc` varsayılan bir ad üretir; burada YAML dosyalarıyla aynı adlar kullanılır, böylece Adım 5'te `oc diff` aynı nesneleri karşılaştırır.
 - Son komut bağları `custom-columns` ile özetler: `KIND` bağın `ClusterRole`'e mi `Role`'e mi başvurduğunu, `ROLE` rolün adını gösterir. Her sütun ayrı bir JSON yoludur; iki alanı tek sütunda birleştiremezsiniz (`.roleRef.kind/.roleRef.name` gibi bir ifade boş sütun verir).
 
 **Örnek çıktı:**
@@ -217,10 +217,10 @@ oc describe role deployer -n m10-a-prod
 
 **Açıklama:**
 
-- `oc create role AD --verb=… --resource=…`: Proje içi bir `Role` üretir (belge: `rbac-creating-local-role.adoc`). `--dry-run=client -o yaml` ile yalnızca YAML'ını görüyoruz: `oc create role` tek bir kural satırı üretir; `deployer` beş kural satırı gerektirdiği için dosyadan uyguluyoruz. Dosyayı açıp okuyun: Deployment'ı **güncelleyebilir/ölçekleyebilir** ama oluşturamaz/silemez, Pod ve log okuyabilir, Secret okuyamaz.
+- `oc create role AD --verb=… --resource=…`: Proje içi bir `Role` üretir (belge: `rbac-creating-local-role.adoc`). `--dry-run=client -o yaml` ile yalnızca YAML'ını görürsünüz: `oc create role` tek bir kural satırı üretir; `deployer` beş kural satırı gerektirdiği için rolü dosyadan uygularsınız. Dosyayı açıp okuyun: Deployment'ı **güncelleyebilir/ölçekleyebilir** ama oluşturamaz/silemez, Pod ve log okuyabilir, Secret okuyamaz.
 - `add-role-to-group deployer … --role-namespace=m10-a-prod`: `--role-namespace` verildiğinde bağ bir **Role**'e (proje içi) işaret eder; verilmezse aynı adlı bir **ClusterRole** aranır (`oc` kaynak kodu). Bu bayrağı unutmak `clusterrole "deployer" not found` benzeri bir hataya veya yanlış role bağlamaya yol açar.
 - `m10-quota-viewer` bir **ClusterRole**'dür ve `ClusterRoleBinding` ile `auditors`'a bağlanır: denetçi her projedeki kota ve `LimitRange`'i okuyabilir ama başka hiçbir şeyi. Matrisin bilinçli tek cluster kapsamlı yetkisi budur.
-- Neden `ClusterRole`'ü `RoleBinding` ile bağlamıyoruz? Çünkü denetçinin **bütün** projelerin kotasını görmesi isteniyor; tek tek projelere bağ eklemek yerine dar bir rolü geniş kapsamla vermek burada daha az bağ, aynı en az yetki demektir.
+- Neden bu `ClusterRole`'ü `RoleBinding` ile bağlamazsınız? Çünkü denetçinin **bütün** projelerin kotasını görmesi istenir; tek tek projelere rol bağlaması eklemek yerine dar bir rolü geniş kapsamla vermek burada daha az bağlama, aynı en az yetki demektir.
 
 **Örnek çıktı:**
 
@@ -470,7 +470,7 @@ oc get project m10-a-dev m10-a-prod 2>&1 | grep -cE 'NotFound|Terminating'
 - **Süre dağılımı:** Kâğıt matris ~8 dk (atlanmaz; "kanıtlanmamış yetki modeli model değildir"), kurulum ~20 dk, `oc diff` ~7 dk, kanıt + av ~16 dk, gerçek giriş ~4 dk.
 - **Demo D2 ile başlayın:** `view`'i önce `RoleBinding`, sonra `ClusterRoleBinding` ile bağlayıp `can-i list secrets -A` farkı (demo-script D2).
 - **En değerli lab:** Plan bu labı (ve LAB-10-06'yı) kısaltılamaz olarak işaretler.
-- **Vurgulanacak noktalar:** (1) Kişiye değil gruba, cluster'a değil projeye bağla. (2) `edit` Secret okur. (3) `admin` kota değiştiremez ama rol dağıtabilir. (4) `who-can` listesinde kişi adı = soru işareti. (5) Önce elle, sonra YAML.
+- **Vurgulanacak noktalar:** (1) Kişiye değil gruba, cluster'a değil projeye bağlayın. (2) `edit` Secret okur. (3) `admin` kota değiştiremez ama rol dağıtabilir. (4) `who-can` listesinde kişi adı = soru işareti. (5) Önce elle, sonra YAML.
 - **Takılma noktaları:** `--as-group` unutmak; `--role-namespace`; `add-cluster-role-to-*` ile `add-role-to-*`; cluster nesnelerini temizlikte unutmak.
 - **Sınıfa soru:** "`edit` rolü Secret okuyabilir mi? Bu neden önemli?" — "Bir geliştirici kendi projesinde kendine `admin` verebilir mi?"
 - **Sınıf ortamı:** Paylaşımlı cluster'da eğitmen her öğrenciye `m10-a-dev-<no>` / `m10-a-prod-<no>` projelerini ve grupları önceden kurar; öğrenci bağları kendi projelerinde `admin` olarak kurabilir (özel `ClusterRole` ve `ClusterRoleBinding` adımlarını eğitmen gösterir), kanıtı kendi gerçek girişiyle yapar (`--as` cluster-admin ister).
