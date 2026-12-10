@@ -1,0 +1,22 @@
+# LAB-10-05: a tiny workload without resource settings, so LimitRange
+# defaults are visible. agnhost runs "pause" by default.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: filler
+  labels:
+    app: filler
+    course: m10
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: filler
+  template:
+    metadata:
+      labels:
+        app: filler
+    spec:
+      containers:
+      - name: pause
+        image: registry.k8s.io/e2e-test-images/agnhost:2.68.0

@@ -1,0 +1,22 @@
+# LAB-10-05: per-container defaults and bounds. Apply with -n <project>.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: m10-limits
+  labels:
+    course: m10
+spec:
+  limits:
+  - type: Container
+    defaultRequest:      # mutating: added when a container sets no requests
+      cpu: 100m
+      memory: 64Mi
+    default:             # mutating: added when a container sets no limits
+      cpu: 250m
+      memory: 128Mi
+    max:                 # validating: larger limits are rejected
+      cpu: 500m
+      memory: 512Mi
+    min:                 # validating: smaller requests are rejected
+      cpu: 10m
+      memory: 16Mi

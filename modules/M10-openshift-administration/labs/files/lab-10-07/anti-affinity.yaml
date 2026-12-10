@@ -1,0 +1,33 @@
+# LAB-10-07: two replicas that must never share a node (required anti-affinity
+# on kubernetes.io/hostname). On a single-node cluster the second replica
+# stays Pending - by design.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spread-me
+  labels:
+    app: spread-me
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: spread-me
+  template:
+    metadata:
+      labels:
+        app: spread-me
+    spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app: spread-me
+            topologyKey: kubernetes.io/hostname
+      containers:
+      - name: pause
+        image: registry.k8s.io/e2e-test-images/agnhost:2.68.0
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi

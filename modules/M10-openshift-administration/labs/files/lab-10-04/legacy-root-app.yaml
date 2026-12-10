@@ -1,0 +1,37 @@
+# LAB-10-04 Part B: a "legacy" workload that insists on running as root.
+# securityContext.runAsUser: 0 makes the root requirement explicit, so the
+# SCC admission plugin (not the application) decides whether the Pod may run.
+# The command double-checks the UID at runtime, like LAB-09-05 case 4.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legacy-root-app
+  labels:
+    app: legacy-root-app
+    course: m10
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: legacy-root-app
+  template:
+    metadata:
+      labels:
+        app: legacy-root-app
+    spec:
+      # serviceAccountName is set in Step 9 with "oc set serviceaccount"
+      containers:
+      - name: app
+        image: registry.access.redhat.com/ubi10/ubi-minimal:10.3
+        command: ["/bin/sh", "-c"]
+        args:
+        - 'if [ "$(id -u)" != "0" ]; then echo "ERROR: this app must run as root (uid=$(id -u))"; exit 1; fi; echo "running as uid=$(id -u)"; sleep infinity'
+        securityContext:
+          runAsUser: 0
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi

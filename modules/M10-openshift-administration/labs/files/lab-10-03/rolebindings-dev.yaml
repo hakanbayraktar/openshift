@@ -1,0 +1,50 @@
+# LAB-10-03: RoleBindings for project m10-a-dev.
+# Names match the --rolebinding-name values used in the imperative steps,
+# so "oc diff -f" compares the same objects.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: team-a-dev-edit
+  namespace: m10-a-dev
+  labels:
+    course: m10
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: edit
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: team-a-dev
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: team-a-leads-admin
+  namespace: m10-a-dev
+  labels:
+    course: m10
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: admin
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: team-a-leads
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: auditors-view
+  namespace: m10-a-dev
+  labels:
+    course: m10
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: auditors

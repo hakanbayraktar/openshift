@@ -1,0 +1,17 @@
+# LAB-10-03: custom ClusterRole for the "auditor" persona.
+# Read-only access to quota and limit objects. Bound cluster-wide with a
+# ClusterRoleBinding (see crb-auditors-quota-viewer.yaml) so auditors can
+# review quota usage in every project without seeing workloads or Secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: m10-quota-viewer
+  labels:
+    course: m10
+rules:
+- apiGroups: [""]
+  resources: ["resourcequotas", "limitranges"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["quota.openshift.io"]
+  resources: ["clusterresourcequotas", "appliedclusterresourcequotas"]
+  verbs: ["get", "list", "watch"]

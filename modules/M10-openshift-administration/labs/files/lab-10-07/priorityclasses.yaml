@@ -1,0 +1,22 @@
+# LAB-10-07: two cluster-scoped PriorityClasses for the scheduling lab.
+# Values stay far below the reserved range (>= 1000000000).
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: m10-low
+  labels:
+    course: m10
+value: 1000
+globalDefault: false
+description: "LAB-10-07 low priority workloads"
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: m10-high
+  labels:
+    course: m10
+value: 100000
+globalDefault: false
+preemptionPolicy: PreemptLowerPriority
+description: "LAB-10-07 high priority workloads"

@@ -1,0 +1,33 @@
+# LAB-10-07 (multi-node evidence only, ENV-07): spread 3 replicas evenly
+# across nodes. On a single node every replica lands on the same node,
+# because maxSkew is measured between existing topology domains.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spread-even
+  labels:
+    app: spread-even
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: spread-even
+  template:
+    metadata:
+      labels:
+        app: spread-even
+    spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app: spread-even
+      containers:
+      - name: pause
+        image: registry.k8s.io/e2e-test-images/agnhost:2.68.0
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi

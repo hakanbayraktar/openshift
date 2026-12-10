@@ -1,0 +1,16 @@
+# LAB-10-05: one quota shared by every project labelled team=a.
+apiVersion: quota.openshift.io/v1
+kind: ClusterResourceQuota
+metadata:
+  name: m10-team-a
+  labels:
+    course: m10
+spec:
+  selector:
+    labels:
+      matchLabels:
+        team: a
+  quota:
+    hard:
+      pods: "8"
+      requests.cpu: 1500m

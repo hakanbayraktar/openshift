@@ -1,0 +1,19 @@
+# user	group	verb	resource	namespace	expected
+# Lines starting with # are ignored. namespace "-A" means --all-namespaces.
+# Fill in the "expected" column on paper FIRST, then compare with this file.
+ayse	team-a-dev	create	deployments	m10-a-dev	yes
+ayse	team-a-dev	create	deployments	m10-a-prod	no
+ayse	team-a-dev	get	secrets	m10-a-dev	yes
+ayse	team-a-dev	get	secrets	m10-a-prod	no
+ayse	team-a-dev	create	rolebindings	m10-a-dev	no
+mehmet	team-a-ops	patch	deployments	m10-a-prod	yes
+mehmet	team-a-ops	delete	deployments	m10-a-prod	no
+mehmet	team-a-ops	get	pods/log	m10-a-prod	yes
+mehmet	team-a-ops	create	deployments	m10-a-dev	no
+denetci	auditors	list	pods	m10-a-prod	yes
+denetci	auditors	get	secrets	m10-a-prod	no
+denetci	auditors	list	resourcequotas	-A	yes
+can	team-a-leads	create	rolebindings	m10-a-dev	yes
+can	team-a-leads	create	resourcequotas	m10-a-dev	no
+can	team-a-leads	delete	deployments	m10-a-prod	no
+zeynep	team-a-dev	delete	deployments	m10-a-prod	no

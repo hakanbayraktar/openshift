@@ -1,0 +1,15 @@
+# LAB-10-05: per-project compute quota. Apply with -n <project>.
+# Numbers are deliberately small for a single-node OpenShift Local.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: m10-compute
+  labels:
+    course: m10
+spec:
+  hard:
+    pods: "6"
+    requests.cpu: "1"
+    requests.memory: 1Gi
+    limits.cpu: "2"
+    limits.memory: 2Gi

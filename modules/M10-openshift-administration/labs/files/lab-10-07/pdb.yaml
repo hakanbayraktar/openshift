@@ -1,0 +1,11 @@
+# LAB-10-07: keep at least 2 of the "web" Pods available during voluntary
+# disruptions (drain, eviction API). Not honoured on node failure.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web-pdb
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: web

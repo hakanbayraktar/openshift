@@ -1,0 +1,31 @@
+# LAB-10-04 Part A: a test Pod that runs as the report-reader ServiceAccount.
+# agnhost's default command is "pause"; the image ships curl, so the Pod is
+# used as an in-cluster API client with its projected ServiceAccount token.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-check
+  labels:
+    app: api-check
+    course: m10
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-check
+  template:
+    metadata:
+      labels:
+        app: api-check
+    spec:
+      serviceAccountName: report-reader
+      containers:
+      - name: client
+        image: registry.k8s.io/e2e-test-images/agnhost:2.68.0
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi

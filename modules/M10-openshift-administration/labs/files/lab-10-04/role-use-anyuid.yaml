@@ -1,0 +1,31 @@
+# LAB-10-04 Part B: the preferred way to grant an SCC - an RBAC Role with the
+# "use" verb on exactly one SCC, bound to exactly one ServiceAccount in one
+# namespace. Never bind this to the "default" ServiceAccount.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: use-scc-anyuid
+  namespace: m10-sa-scc
+  labels:
+    course: m10
+rules:
+- apiGroups: ["security.openshift.io"]
+  resources: ["securitycontextconstraints"]
+  resourceNames: ["anyuid"]
+  verbs: ["use"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: legacy-app-use-scc-anyuid
+  namespace: m10-sa-scc
+  labels:
+    course: m10
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: use-scc-anyuid
+subjects:
+- kind: ServiceAccount
+  name: legacy-app
+  namespace: m10-sa-scc
