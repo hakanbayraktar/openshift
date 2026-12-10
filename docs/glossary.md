@@ -18,6 +18,7 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | baseboard management controller (BMC) | sunucu uzaktan yönetim kartı | BMC | M16 |
 | bring your own subscription (BYOS) | kendi aboneliğini getir | BYOS | M01 |
 | command line interface (CLI) | komut satırı arayüzü | CLI | M00 |
+| composefs | composefs (RHCOS'ta salt okunur kök dosya sistemini içerik doğrulamalı biçimde bağlayan Linux mekanizması; çevrilmez) | `composefs` | M09 |
 | cost allocation tag | maliyet ayırma etiketi (bulut maliyetlerini proje veya ekip bazında gruplamak için kaynaklara eklenen etiket) | maliyet ayırma etiketi | M17 |
 | day 1 / day 2 | birinci gün / ikinci gün (kurulum anı kararları ile kurulum sonrası işletim işleri) | day 1 / day 2, birinci gün / ikinci gün | M16 |
 | destroy (cluster) | imha (`openshift-install destroy cluster` ile cluster'ın bulut kaynaklarıyla birlikte silinmesi) | imha (destroy) | M17 |
@@ -38,6 +39,7 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | inode | dosya düğümü (Kubernetes `node` = düğüm ile karıştırmayın) | inode | M01 |
 | journal (journald) | günlük (journal) | journal | M01 |
 | kernel | çekirdek | çekirdek (kernel) | M01 |
+| least privilege | en az yetki (bir kimliğe yalnızca işini yapmaya yetecek kadar izin verme ilkesi) | en az yetki | M10 |
 | log | günlük kaydı | log | M01 |
 | octal notation | sekizlik gösterim | sekizlik gösterim | M01 |
 | orphan resource | yetim kaynak (cluster silindikten sonra bulutta kalıp ücretlenmeye devam eden kaynak) | yetim kaynak | M17 |
@@ -189,6 +191,7 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | access token | erişim token'ı (kimlik doğrulama sonrası API isteklerinde kullanılan gizli belirteç; OpenShift OAuth token'ları `sha256~` ile başlar; paroladır) | erişim token'ı, token | M06 |
 | actual state | gerçek durum (cluster'da o anda olan; `status` altında görünür) | gerçek durum | M04 |
 | admission control | kabul denetimi (kimlik doğrulama ve yetkilendirme sonrası isteği doğrulayan veya değiştiren API sunucusu aşaması; kota, `LimitRange`, SCC burada devreye girer) | kabul denetimi (admission control) | M06 |
+| affinity / anti-affinity | yakınlık / karşıt yakınlık (Pod'un belirli node'lara veya başka Pod'ların yanına yerleşmesini isteme ya da bundan kaçınma kuralı) | affinity, anti-affinity | M10 |
 | aggregated API (`APIService`) | toplanmış API (kube-apiserver'ın bir API grubunu kendisi sunmak yerine başka bir API sunucusuna yönlendirmesi; `oc get apiservices`'te `Local` olmayan satırlar, ör. `route.openshift.io` → `openshift-apiserver`) | toplanmış API | M09 |
 | annotation | açıklama (seçim için kullanılmayan anahtar–değer bilgisi; metindeki "Açıklama:" paragraflarıyla karıştırmayın) | annotation | M04 |
 | API group | API grubu (ilgili kaynakların sürümlendiği ad alanı; `apps/v1`, `route.openshift.io/v1`; çekirdek grup boş adla yazılır: `v1`) | API grubu | M09 |
@@ -198,6 +201,7 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | back-off | geri çekilme beklemesi (başarısız bir denemeden sonra yeniden denemeden önce beklenen, her seferinde artan süre; `CrashLoopBackOff` ve `ImagePullBackOff` adındaki "BackOff") | back-off | M08 |
 | base (Kustomize) | temel (overlay'lerin üzerine yama yaptığı ortak manifest dizini) | base | M08 |
 | blue-green deployment | mavi-yeşil dağıtım (yeni sürümü eskisinin yanında tam kapasiteyle hazırlayıp trafiği tek hamlede çevirme; geri dönüş de tek hamledir) | mavi-yeşil | M07 |
+| bound service account token | sınırlı ServiceAccount token'ı (`oc create token` ile üretilen, süresi ve hedef kitlesi sınırlı token; sırdır) | sınırlı SA token'ı | M10 |
 | canary release | kanarya yayını (yeni sürüme trafiğin önce küçük bir payını verip ölçerek kademeli artırma) | kanarya | M07 |
 | certificate signing request (CSR) | sertifika imzalama isteği (node'un kubelet sertifikası için API'ye gönderdiği istek) | CSR | M16 |
 | chart (Helm) | Helm paketi (`Chart.yaml`, `values.yaml` ve `templates/` dizininden oluşan şablonlu manifest paketi) | chart | M08 |
@@ -205,6 +209,7 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | `ClusterIP` | `ClusterIP` (yalnızca cluster içinden erişilen sanal IP'li Service türü; varsayılan) | `ClusterIP` | M04 |
 | `ConfigMap` | yapılandırma nesnesi (gizli olmayan yapılandırmayı anahtar–değer olarak tutan nesne; Pod'a ortam değişkeni veya dosya olarak bağlanır; çevrilmez) | `ConfigMap` | M04 |
 | `configMapGenerator` | ConfigMap üreteci (Kustomize'ın ConfigMap'i değerlerden veya dosyalardan, adına içerik özeti ekleyerek üretmesi; içerik değişince ad ve dolayısıyla rollout değişir) | `configMapGenerator` | M08 |
+| configuration drift | yapılandırma sapması (çalışan sistemin, tanımlı/istenen yapılandırmadan elle değişiklikler yüzünden uzaklaşması) | yapılandırma sapması (drift) | M09 |
 | context | bağlam (kubeconfig'te cluster + kullanıcı + varsayılan namespace üçlüsü) | context | M04 |
 | controller | denetleyici | denetleyici | M04 |
 | control plane | kontrol düzlemi | control plane | M04 |
@@ -227,10 +232,12 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | Helm | Helm (Kubernetes için paket yöneticisi; manifest'leri şablon olarak paketler ve kurulumları revizyonlarla yönetir; çevrilmez) | Helm | M08 |
 | Helm release | Helm kurulumu (bir chart'ın bir projeye adlandırılmış kurulumu; her `install`, `upgrade` ve `rollback` revizyonu artırır; OpenShift'in "release image" kavramıyla karıştırmayın) | release | M08 |
 | `HorizontalPodAutoscaler` (HPA) | yatay Pod otomatik ölçekleyici (CPU, bellek gibi metriklere göre bir iş yükünün kopya sayısını değiştiren nesne) | `HorizontalPodAutoscaler` (HPA) | M08 |
+| identity provider (IdP) | kimlik sağlayıcı (OpenShift OAuth sunucusuna kullanıcıları doğrulatan kaynak: HTPasswd, LDAP, OIDC) | kimlik sağlayıcı | M10 |
 | `ImagePullBackOff` | `ImagePullBackOff` (image çekilemediği için yeniden denemeler arasında beklenen durum; çevrilmez) | `ImagePullBackOff` | M04 |
 | image pull secret | image çekme secret'ı (özel bir registry'nin kimliğini tutan `kubernetes.io/dockerconfigjson` türünde Secret; servis hesabına `oc secrets link … --for=pull` ile bağlanır) | image çekme secret'ı, pull secret | M08 |
 | immutable ConfigMap / Secret | değişmez ConfigMap / Secret (`immutable: true`; verisi değiştirilemez, ancak silinip yeniden oluşturulur) | değişmez ConfigMap | M08 |
 | imperative | buyurgan | buyurgan (imperative) | M04 |
+| impersonation | kimliğe bürünme (`--as` / `--as-group` ile bir isteği başka bir kullanıcı veya grup adına yapma; yalnızca `system:authenticated` eklenir, OpenShift grupları eklenmez) | kimliğe bürünme | M10 |
 | `IngressClass` | Ingress sınıfı (Ingress'i hangi denetleyicinin işleyeceğini belirler) | `IngressClass` | M04 |
 | Ingress controller | Ingress denetleyicisi (`Ingress` nesnelerini okuyup trafiği taşıyan yazılım) | Ingress denetleyicisi | M04 |
 | `Job` / `CronJob` | `Job` (bitip giden, tek seferlik iş) / `CronJob` (zamanlanmış olarak tekrar eden iş) | `Job`, `CronJob` | M04 |
@@ -252,6 +259,7 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | must-gather | must-gather (`oc adm must-gather`; cluster genelinde teşhis verisi toplayan araç; cluster-admin ister) | must-gather | M08 |
 | mutating admission / validating admission | değiştiren kabul denetimi (isteği değiştirir, ör. `LimitRanger` varsayılan kaynak yazar; önce çalışır) / doğrulayan kabul denetimi (isteği kabul eder veya reddeder, ör. `ResourceQuota`; sonra çalışır) | mutating admission, validating admission | M09 |
 | namespace (Kubernetes) | ad alanı | namespace | M04 |
+| Namespace-as-a-Service (NaaS) | hizmet olarak namespace (ekiplere kota, rol ve ağ politikası hazır gelen projelerin self-servis sunulması) | NaaS | M10 |
 | `NetworkPolicy` | ağ politikası (seçilen Pod'lara hangi Pod ve projelerden bağlantı gelebileceğini belirleyen nesne; politikalar toplanır, bir Pod seçildiği anda yalnızca izin verilen bağlantıları kabul eder) | `NetworkPolicy` | M07 |
 | node | düğüm | node | M04 |
 | `NodePort` | `NodePort` (her node'da 30000–32767 aralığından bir port açan Service türü) | `NodePort` | M04 |
@@ -262,23 +270,29 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | PersistentVolume (PV) | kalıcı birim | `PersistentVolume` (PV) | M04 |
 | PersistentVolumeClaim (PVC) | kalıcı birim talebi | `PersistentVolumeClaim` (PVC) | M04 |
 | placeholder | yer tutucu (gerçek değer gelene kadar alana yazılan geçici değer; ör. `oc new-app`'in tetikleyicili Deployment'ta image alanına yazdığı `" "`) | yer tutucu | M07 |
+| PodDisruptionBudget (PDB) | kesinti bütçesi (gönüllü kesintilerde, ör. node boşaltmada, aynı anda en az kaç kopyanın ayakta kalacağını belirleyen nesne) | PDB | M10 |
+| Pod Security Admission (PSA) | Pod güvenlik kabulü (namespace etiketleriyle `privileged`/`baseline`/`restricted` düzeyini uygulayan Kubernetes kabul denetimi; OpenShift'te SCC ile birlikte çalışır) | PSA | M10 |
 | Pod template | Pod şablonu (Deployment gibi iş yükü nesnelerinin `spec.template` alanı; değişince yeni rollout başlar) | Pod şablonu | M08 |
 | port-forward | port tüneli (`kubectl port-forward`; ağdaki "port yönlendirme (DNAT)" ile karıştırmayın) | `port-forward` | M04 |
+| PriorityClass / preemption | öncelik sınıfı / önalım (Pod'a öncelik veren nesne; yer yoksa düşük öncelikli Pod'ların çıkarılması) | `PriorityClass`, önalım (preemption) | M10 |
 | probe | sağlık kontrolü | probe | M04 |
 | project (OpenShift) | proje | project | M06 |
+| project request template | proje şablonu (`oc new-project` ile açılan her projeye kota, rol bağlaması ve ağ politikası ekleyen `Template`) | proje şablonu | M10 |
+| PSA label syncer | PSA etiket eşitleyici (namespace'teki SCC kullanımına göre PSA `warn`/`audit` etiketlerini yazan OpenShift denetleyicisi) | etiket eşitleyici | M10 |
 | QoS class | hizmet kalitesi sınıfı (`Guaranteed`, `Burstable`, `BestEffort`) | QoS sınıfı | M04 |
 | readiness probe | hazır olma sağlık kontrolü (başarısız olursa Pod Service'ten çıkarılır, yeniden başlatılmaz) | readiness probe | M04 |
 | `ReadWriteOncePod` (RWOP) | tek Pod yazma erişim modu (volume'ü aynı anda yalnızca tek bir Pod'un bağlayabildiği erişim modu) | `ReadWriteOncePod` | M04 |
 | reclaim policy | geri kazanma ilkesi (`reclaimPolicy`: PVC silinince PV'nin akıbetini belirler) | `reclaimPolicy` | M04 |
 | reconciliation loop | uzlaştırma döngüsü (denetleyicinin gerçek durumu istenen duruma yaklaştırma döngüsü) | uzlaştırma döngüsü | M04 |
 | Recreate strategy | yeniden oluşturma stratejisi (önce bütün eski Pod'ları kapatıp sonra yenilerini açan Deployment stratejisi; arada kesinti olur) | Recreate | M07 |
+| replica | kopya (bir iş yükünün özdeş Pod'larından her biri; `replicas` alanı kod biçiminde kalır) | kopya | M04 |
 | `ReplicaSet` | `ReplicaSet` (belirli sayıda özdeş Pod'u ayakta tutan denetleyici nesnesi) | `ReplicaSet` | M04 |
 | resource limit | kaynak sınırı | limit | M04 |
 | `ResourceQuota` | kaynak kotası (bir projedeki toplam CPU, bellek, depolama veya nesne sayısına konan üst sınır) | `ResourceQuota`, kota | M06 |
 | resource request | kaynak isteği | request | M04 |
 | revision | revizyon (Deployment'ın Pod şablonundaki her değişiklikte oluşan, bir ReplicaSet'e karşılık gelen numaralı sürüm; kopya sayısını değiştirmek revizyon oluşturmaz) | revizyon | M07 |
 | Role-Based Access Control (RBAC) | rol tabanlı erişim denetimi (kimlerin hangi kaynaklarda hangi işlemleri yapabileceğini roller ve rol bağlamalarıyla belirleyen yetkilendirme modeli) | RBAC | M06 |
-| `Role` / `RoleBinding` | rol (bir proje içindeki izin listesi) / rol bağlaması (bir rolü kullanıcıya, gruba veya servis hesabına bağlayan nesne) | `Role`, `RoleBinding` | M06 |
+| `Role` / `RoleBinding` | rol (bir proje içindeki izin listesi) / rol bağlaması (bir rolü kullanıcıya, gruba veya servis hesabına bağlayan nesne) | `Role`, `RoleBinding`, rol bağlaması (ilk kullanımdan sonra kısaca "bağ") | M06 |
 | rollback | geri dönüş (bir Deployment'ı önceki revizyonuna döndürme; `oc rollout undo`) | geri dönüş | M07 |
 | rolling update | yuvarlanan güncelleme (Pod'ların yeni sürümle kademeli değiştirilmesi) | yuvarlanan güncelleme | M04 |
 | rollout | yeni sürümün kademeli devreye alınması | rollout | M07 |
@@ -297,9 +311,13 @@ Kubernetes ve OpenShift kaynak adları (`Pod`, `Deployment`, `Route` vb.) çevri
 | static pod | statik Pod (API sunucusu yerine kubelet'in node'daki manifest dosyasından doğrudan başlattığı Pod) | statik Pod | M16 |
 | `StorageClass` | depolama sınıfı (PVC'ye göre PV'yi otomatik oluşturan depolama türü tanımı) | `StorageClass` | M04 |
 | strategic merge patch | stratejik birleştirme yaması (yalnızca yazılan alanları değiştiren, listeleri anahtar alanla birleştiren yama türü; `oc patch` ve Kustomize yamalarının varsayılanı) | stratejik birleştirme yaması | M08 |
+| taint / toleration | leke / tolerans (node'u belirli Pod'lara kapatan işaret ve Pod'un bu işarete katlanma izni) | taint, toleration | M10 |
+| tenant | kiracı (aynı cluster'ı paylaşan, birbirinden yalıtılması gereken ekip veya müşteri) | kiracı | M10 |
+| topology spread constraints | topoloji yayılım kısıtları (kopyaların node veya bölge gibi alanlara dengeli dağıtılması kuralı) | topology spread | M10 |
 | `ValidatingAdmissionPolicy` | `ValidatingAdmissionPolicy` (webhook yazmadan, CEL ifadeleriyle API sunucusunun içinde doğrulama kuralı tanımlayan kaynak; Kubernetes 1.30'dan beri kararlı) | `ValidatingAdmissionPolicy` | M09 |
 | values (Helm) | değerler (chart şablonlarına verilen ayarlar; varsayılanları `values.yaml`'dadır; `--set` veya `-f` ile ezilir) | values | M08 |
 | version skew | sürüm kayması (istemci ile API sunucusu arasındaki alt sürüm farkı; `kubectl` için en fazla 1) | sürüm kayması | M04 |
+| virtual group | sanal grup (`system:authenticated` gibi, üyesi tek tek yazılmayan ve kimlik doğrulamada otomatik eklenen grup) | sanal grup | M10 |
 | `volumeBindingMode` | bağlama modu (`StorageClass` alanı; `Immediate`: PV hemen oluşturulur; `WaitForFirstConsumer`: PVC'yi kullanan Pod zamanlanınca oluşturulur) | `volumeBindingMode` | M04 |
 | workload | iş yükü | iş yükü | M04 |
 
