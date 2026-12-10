@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: privileged
+spec:
+  containers:
+    - name: web
+      image: ghcr.io/hakanbayraktar/hello-web:v3
+      securityContext:
+        privileged: true

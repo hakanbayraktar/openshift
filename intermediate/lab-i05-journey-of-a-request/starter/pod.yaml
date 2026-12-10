@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: journey
+  labels:
+    app: journey
+spec:
+  containers:
+    - name: web
+      image: ghcr.io/hakanbayraktar/hello-web:v3
+      imagePullPolicy: Always
+      ports:
+        - containerPort: 8080
