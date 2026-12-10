@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-console
+  labels:
+    app: hello-console
+    course-lab: lab-06-01
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hello-console
+  template:
+    metadata:
+      labels:
+        app: hello-console
+        course-lab: lab-06-01
+    spec:
+      containers:
+      - name: httpd
+        image: registry.access.redhat.com/ubi10/httpd-24:10.3
+        ports:
+        - containerPort: 8080

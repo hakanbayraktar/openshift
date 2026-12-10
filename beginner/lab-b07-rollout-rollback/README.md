@@ -1,4 +1,4 @@
-# B06 — Rollout, Ölçekleme ve Geri Alma
+# B07 — Rollout, Ölçekleme ve Geri Alma
 
 | Profil / Araçlar | Açık Portlar |
 |---|---|
@@ -12,7 +12,7 @@
 
 ## Ön Koşullar
 
-- B01 tamamlanmış olmalı: `oc whoami` kullanıcı adınızı yazmalı.
+- B05 ve B06 tamamlanmış olmalı (Deployment, Service ve Route).
 - OpenShift Local'da komutları VM'de çalıştırın; Developer Sandbox'ta kendi terminalinizden.
 
 ## Mimari ve Çalışma Modeli
@@ -33,11 +33,11 @@ flowchart LR
 ### 1. Proje ve Uygulama
 
 ```bash
-cd ~/openshift/beginner/lab-b06-rollout-rollback
+cd ~/openshift/beginner/lab-b07-rollout-rollback
 ```
 
 ```bash
-oc new-project b06-rollout
+oc new-project b07-rollout
 ```
 
 Developer Sandbox'ta yeni proje açamazsınız; bu adımı atlayın, kendi projenizde (`<kullanıcı>-dev`) çalışın.
@@ -202,7 +202,7 @@ curl -sk "https://$HOST/"
 ## Temizlik
 
 ```bash
-oc delete project b06-rollout
+oc delete project b07-rollout
 ```
 
 Developer Sandbox'ta projeyi silmeyin; yalnızca bu labın nesnelerini silin:
