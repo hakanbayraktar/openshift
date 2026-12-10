@@ -43,6 +43,16 @@ oc get secret notes-db
 ls ~/openshift/applications/notes-app/deploy/helm/notes-app ~/openshift/applications/notes-app/deploy/kustomize/overlays
 ```
 
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01, LAB-08-04 sonrası; VM'deki ev dizini yolu `/home/kullaniciadi` olarak gizlendi):**
+
+![LAB-08-05 ön kontrol](images/LAB-08-05-on-kontrol.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Elle kurulmuş `notes-api` ve `notes-db` çalışıyor.
+2. **2 numaralı çerçeve** — `notes-db` Secret'ı var; Helm ve Kustomize onu kullanacak.
+3. **3 numaralı çerçeve** — Kustomize'ın iki overlay'i: `dev` ve `test`.
+
 **Başlangıç durumu:** LAB-08-04 sonrası projede `oc new-app` ile kurulmuş `notes-api` (ve onun `BuildConfig`, `ImageStream`, `Service`, Route'u), elle kurulmuş `notes-db` (Deployment, Service, PVC), `notes-api` ve belki `notes-api-files` ConfigMap'leri ve `notes-db` Secret'ı vardır. LAB-08-01…04'ü yapmadıysanız Bölüm A'yı atlayın; yalnızca projenizde `notes-*` adlı nesne olmadığından emin olun (`oc get all,configmap,pvc`).
 
 ## Uyumlu Ortamlar
@@ -50,7 +60,7 @@ ls ~/openshift/applications/notes-app/deploy/helm/notes-app ~/openshift/applicat
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | ENV-00 — Developer Sandbox | DOCUMENTED | Helm kendi kimliğinizle kendi projenize kurar; ek izin gerekmemesi beklenir (doğrulanmalı). Helm release bilgileri Secret olarak saklanır ve Secret kotasına sayılır. Builder ImageStream'i `openshift` projesinde olmalı (M07'de kullandınız). |
-| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Helm CLI VM'e kurulur (`~/bin`). İki build turu tek node'da sırayla çalışır. PVC'ler `Retain` ile silinse de PV'ler kalır. Adımlar GCP VM'de prova edilecek. |
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Helm CLI VM'e kurulur (`~/bin`). İki build turu tek node'da sırayla çalışır. PVC'ler `Retain` ile silinse de PV'ler kalır. Adım 1–11 GCP VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0, Helm 3.22.1-95). |
 | ENV-01 — OpenShift Local, kendi bilgisayarınız | DOCUMENTED | Helm CLI'ı kendi işletim sisteminize göre kurun (Adım 1). |
 
 ## Senaryo
@@ -104,11 +114,15 @@ Intel işlemcili Mac'te dosya adı `helm-darwin-amd64`'tür.
 - `chmod +x`: Dosyayı çalıştırılabilir yapar.
 - macOS'te `~/bin` varsayılan olarak `PATH`'te olmadığı için kabuk ayar dosyasına eklenir. RHEL'de `~/bin` varsayılan `PATH`'tedir; `helm version` çalışmazsa yeni bir terminal açın.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01; komutlarda `~` yerine tam yol yazıldı ve `/home/kullaniciadi` olarak gizlendi; sonuna İpucu'daki doğrulama komutları ve `file` eklendi):**
 
-```text
-version.BuildInfo{Version:"v3.22.1", GitCommit:"…", GitTreeState:"clean", GoVersion:"go1.…"}
-```
+![LAB-08-05 Adım 1: Helm 3.22.1-95 kurulumu ve SHA-256 doğrulaması](images/LAB-08-05-adim-1.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Helm kurulu değildi: `command -v helm` hiçbir şey yazmadı.
+2. **2 numaralı çerçeve** — `Version:"v3.22.1+95.el9"`: Red Hat'in derlediği 3.22.1 (`+95.el9` eki Red Hat paket numarasıdır).
+3. **3 ve 4 numaralı çerçeveler** — Aynadaki `sha256sum.txt` özetiyle indirilen dosyanın özeti aynı: dosya bozulmadan indi.
 
 > **İpucu — indirilen dosyayı doğrulamak:** Aynı klasördeki `sha256sum.txt` dosyası her dosyanın SHA-256 özetini içerir. Linux'ta: `curl -sL https://mirror.openshift.com/pub/cgw/helm/3.22.1-95/sha256sum.txt | grep 'helm-linux-amd64$'` ve `sha256sum ~/bin/helm` çıktısındaki özetler aynı olmalıdır (macOS'te `shasum -a 256`).
 
@@ -131,6 +145,14 @@ cat ~/m08/notes-export.json
 ```
 
 ENV-01'de `CURL_OPTS=()` yerine: `CURL_OPTS=(-k --resolve "$API_HOST:443:127.0.0.1")`.
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
+
+![LAB-08-05 Adım 2: notların dökümü](images/LAB-08-05-adim-2.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — LAB-08-02 ve LAB-08-04'te eklenen üç not dosyaya yazıldı.
 
 **Açıklama:** API'nin döndürdüğü not listesini (JSON) bir dosyaya kaydeder. Adım 3'te veritabanının PVC'sini sileceksiniz; bu dosya notlarınızın tek kopyası olacak.
 
@@ -158,17 +180,16 @@ oc get secret notes-db
 - `-l app.kubernetes.io/name=notes-db`: LAB-08-02'de uyguladığınız manifest'lerin etiketi; veritabanının Deployment'ı, Service'i ve PVC'si silinir.
 - Neden silmeniz gerekir? Helm, kendi oluşturmadığı aynı adlı bir nesneyi devralmaz ve kurulumu durdurur. Ayrıca `oc new-app`'in Deployment seçicisi (`deployment=notes-api`), chart'taki seçiciden (`app.kubernetes.io/name=notes-api`) farklıdır ve bir Deployment'ın seçicisi sonradan değiştirilemez.
 
-**Örnek çıktı (son iki komut):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
-```text
-NAME                                            READY   STATUS    RESTARTS   AGE
-...
-NAME                         DATA   AGE
-configmap/kube-root-ca.crt   1      3d
-configmap/openshift-service-ca.crt   1      3d
-NAME       TYPE     DATA   AGE
-notes-db   Opaque   3      2h
-```
+![LAB-08-05 Adım 3: elle kurulanlar silindi](images/LAB-08-05-adim-3.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Veritabanının PVC'si silindi; notlar artık yalnızca Adım 2'deki dosyada.
+2. **2 numaralı çerçeve** — `oc get all` OpenShift 5.0'da her seferinde `DeploymentConfig is deprecated` uyarısı yazar: `all` kısaltması `DeploymentConfig`'leri de sorgular. Uyarı bu labla ilgili değildir; görmezden gelebilirsiniz.
+3. **3 numaralı çerçeve** — Yalnızca OpenShift'in her projeye koyduğu iki ConfigMap kaldı. `BuildConfig` silinince build'lerin ConfigMap'leri (`notes-api-1-ca` vb.) de gitti. Listede bir süre `Terminating` durumunda eski Pod görebilirsiniz.
+4. **4 numaralı çerçeve** — `notes-db` Secret'ı silinmedi.
 
 Proje yalnızca OpenShift'in her projeye koyduğu iki ConfigMap'i ve `notes-db` Secret'ını içermelidir. Sandbox'ta başka modüllerden kalan nesneler görüyorsanız adlarının `notes-` ile başlamadığından emin olun.
 
@@ -200,17 +221,17 @@ helm template notes "$CHART" --set api.replicas=2 | grep -B3 -A3 'replicas: 2'
 - `grep '^kind:' | sort | uniq -c`: Üretilecek nesneleri türüne göre sayar.
 - `--set api.replicas=2`: Tek bir değeri ezer; ikinci komut bu değişikliğin üretilen YAML'da nereye düştüğünü gösterir.
 
-**Örnek çıktı (ikinci komut):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; sonuna `helm lint "$CHART"` eklendi, uzun bir annotation satırı kısaltıldı):**
 
-```text
-      2 kind: BuildConfig
-      2 kind: ConfigMap
-      3 kind: Deployment
-      2 kind: ImageStream
-      1 kind: PersistentVolumeClaim
-      1 kind: Route
-      3 kind: Service
-```
+![LAB-08-05 Adım 4: helm template ve helm lint](images/LAB-08-05-adim-4.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Chart 14 nesne üretir: 2 `BuildConfig`, 2 `ConfigMap`, 3 `Deployment`, 2 `ImageStream`, 1 `PersistentVolumeClaim`, 1 `Route`, 3 `Service`.
+2. **2 numaralı çerçeve** — `--set api.replicas=2` yalnızca `notes-api` Deployment'ının `spec.replicas` alanına düştü.
+3. **3 numaralı çerçeve** — `helm lint`: chart hatasız (yalnızca simge önerisi, `[INFO]`).
+
+> **İpucu:** `helm lint "$CHART"` chart'ın yapısını ve şablonlarını denetler; kurmadan önce çalıştırmak iyi bir alışkanlıktır.
 
 **Yorum:** Secret listede yok: chart onu bilerek oluşturmaz, `database.secretName` (`notes-db`) ile var olanı kullanır. Parola ne chart'ta ne de `values.yaml`'da bulunur.
 
@@ -230,41 +251,30 @@ oc get secret -l owner=helm
 - `helm list`: Projedeki release'leri listeler.
 - `oc get secret -l owner=helm`: Helm 3 release bilgisini projede `sh.helm.release.v1.notes.v1` adlı bir Secret'ta saklar. Her revizyon bir Secret daha ekler (Sandbox'ta Secret kotasına sayılır).
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; sonuna release Secret'ının etiketlerini gösteren `--show-labels` eklendi):**
 
-```text
-NAME: notes
-LAST DEPLOYED: Tue Dec  8 10:31:07 2026
-NAMESPACE: <PROJE>
-STATUS: deployed
-REVISION: 1
-TEST SUITE: None
-NOTES:
-notes-app v1 installed as release "notes" in namespace "<PROJE>".
+![LAB-08-05 Adım 5: helm install, helm list, release Secret'ı](images/LAB-08-05-adim-5a.png)
 
-The database Secret is not created by this chart. If it does not exist yet:
-  oc create secret generic notes-db \
-    --from-literal=database-user=notes \
-    --from-literal=database-password="$(openssl rand -base64 18)" \
-    --from-literal=database-name=notes
+**Görüntüde neye bakmalısınız?**
 
-Follow the builds:
-  oc get builds -w
-  oc logs -f bc/notes-api
-
-Open the application:
-  echo "https://$(oc get route notes-frontend -o jsonpath='{.spec.host}')"
-NAME    NAMESPACE   REVISION   UPDATED                                STATUS     CHART            APP VERSION
-notes   <PROJE>     1          2026-12-08 10:31:07.4 +0300 +03        deployed   notes-app-0.1.0  v1
-NAME                          TYPE                 DATA   AGE
-sh.helm.release.v1.notes.v1   helm.sh/release.v1   1      3s
-```
+1. **1 numaralı çerçeve** — `REVISION: 1`; altında chart'ın `NOTES.txt` yönergeleri.
+2. **2 numaralı çerçeve** — `helm list`: release `notes`, proje `lab08-notes`, durum `deployed`.
+3. **3 numaralı çerçeve** — Release bilgisi `sh.helm.release.v1.notes.v1` Secret'ında; etiketleri `name=notes,owner=helm,status=deployed,version=1`.
 
 Build'leri izleyin (iki build, toplam ~5 dk; `Ctrl+C` ile çıkın):
 
 ```bash
 oc get builds -w
 ```
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; build izlemesinde her satırın başına saat eklendi; altında build'ler sürerken çalıştırılan `oc get pods`):**
+
+![LAB-08-05 Adım 5: build'ler ve bekleme sırasında ImagePullBackOff](images/LAB-08-05-adim-5-build.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 ve 2 numaralı çerçeveler** — İki build de yaklaşık bir dakikada `Complete` oldu (`notes-frontend` 59 sn, `notes-api` 1 dk 2 sn). Sizde image önbelleğine ve ağa göre daha uzun sürebilir.
+2. **3 ve 4 numaralı çerçeveler** — Build'ler sürerken `notes-api` ve `notes-frontend` Pod'ları `ImagePullBackOff`: image henüz yok. Aşağıda açıklandığı gibi bu beklenen bir durumdur.
 
 Build'ler sürerken başka bir terminalde `oc get pods` çalıştırırsanız `notes-api` ve `notes-frontend` Pod'larını bir süre `ImagePullBackOff` görebilirsiniz. **Bu beklenen bir durumdur:** Deployment, henüz build edilmemiş `notes-api:latest` image'ını bekler; build bitince image tetikleyicisi Deployment'ı günceller (ders notu 5.11). Gerçek bir `ImagePullBackOff`'tan farkı, build bitince kendiliğinden geçmesidir.
 
@@ -283,18 +293,15 @@ ENV-01'de `CURL_OPTS=()` yerine: `CURL_OPTS=(-k --resolve "$FRONT_HOST:443:127.0
 
 **Açıklama:** Bu kurulumda API'nin kendi Route'u yoktur; ön yüz `/api/…` isteklerini `notes-api` Service'ine iletir (proxy). Bu yüzden API'yi ön yüzün adresi üzerinden çağırırsınız. Son komutun yazdığı adresi tarayıcıda açın (ENV-01'de M06'daki SSH tüneli ve `hosts` ayarı gerekir).
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
-```text
-NAME                              READY   STATUS      RESTARTS   AGE
-notes-api-1-build                 0/1     Completed   0          6m
-notes-api-6c8f7d9b5-2xk7p         1/1     Running     0          1m
-notes-db-5f7c8d6b49-q8w2n         1/1     Running     0          6m
-notes-frontend-1-build            0/1     Completed   0          6m
-notes-frontend-7b9d5c8f6-r4t2m    1/1     Running     0          1m
-{"app": "notes-api", "version": "v1", "env": "helm", "hostname": "notes-api-6c8f7d9b5-2xk7p", "store": "postgresql"}
-{"id": 1, "text": "helm ile kuruldu", "created_at": "2026-12-08T07:38:12+00:00"}
-```
+![LAB-08-05 Adım 5: build'ler bitti, uygulama Helm ile çalışıyor](images/LAB-08-05-adim-5b.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Beş Pod: iki build Pod'u `Completed`, `notes-api`, `notes-db` ve `notes-frontend` `1/1 Running`. Uygulama Pod'ları build bittikten birkaç saniye sonra doğdu (15–18 sn).
+2. **2 numaralı çerçeve** — `"env": "helm"`, `"store": "postgresql"`.
+3. **3 numaralı çerçeve** — Not kimliği `1`: yeni ve boş bir veritabanı.
 
 **Doğrulama:** Beş Pod (ikisi `Completed` build Pod'u) hazır; `/api/version` → `"env": "helm"`, `"store": "postgresql"`. Not kimliği 1'den başladı: yeni ve boş bir veritabanı.
 
@@ -315,17 +322,17 @@ curl "${CURL_OPTS[@]}" -s "https://$FRONT_HOST/api/version"; echo
 - `helm history notes`: Revizyonları, durumlarını ve açıklamalarını listeler.
 - `helm get values notes`: Bu release için **sizin verdiğiniz** değerleri gösterir (chart varsayılanlarını değil).
 
-**Örnek çıktı (`helm history` ve `helm get values`):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; provada `/api/version` iki kez çağrıldı ve sonuna aşağıdaki `checksum/config` komutu eklendi; `NOTES` bölümü kısaltıldı):**
 
-```text
-REVISION   UPDATED                    STATUS       CHART            APP VERSION   DESCRIPTION
-1          Tue Dec  8 10:31:07 2026   superseded   notes-app-0.1.0  v1            Install complete
-2          Tue Dec  8 10:41:55 2026   deployed     notes-app-0.1.0  v1            Upgrade complete
-USER-SUPPLIED VALUES:
-api:
-  replicas: 2
-appEnv: helm-v2
-```
+![LAB-08-05 Adım 6: helm upgrade, revizyon 2](images/LAB-08-05-adim-6.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `REVISION: 2`.
+2. **2 numaralı çerçeve** — `notes-api` `2/2`.
+3. **3 numaralı çerçeve** — `helm history`: revizyon 2 `deployed`, `Upgrade complete`; revizyon 1 `superseded`.
+4. **4 ve 5 numaralı çerçeveler** — `"env": "helm-v2"`. İki istek de aynı Pod'a düştü; sizde iki farklı `hostname` görebilirsiniz.
+5. **6 numaralı çerçeve** — `checksum/config` annotation'ının değeri: ConfigMap içeriğinin SHA-256 özeti.
 
 **Yorum:** `/api/version` artık `"env": "helm-v2"` döndürür ve iki farklı `hostname` görülebilir. ConfigMap değiştiği halde `oc rollout restart` yapmadınız; Pod'lar yine de yenilendi. Nedeni chart'taki `checksum/config` annotation'ıdır: değer değişince Pod şablonu değişir ve rollout kendiliğinden başlar (ders notu 5.7). Bunu görmek için:
 
@@ -348,19 +355,16 @@ curl "${CURL_OPTS[@]}" -s "https://$FRONT_HOST/api/notes"; echo
 
 **Açıklama:** `helm rollback notes 1`, revizyon 1'in manifest'lerini yeniden uygular ve bunu **yeni bir revizyon (3)** olarak kaydeder; geçmiş silinmez.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
-```text
-Rollback was a success! Happy Helming!
-REVISION   UPDATED                    STATUS       CHART            APP VERSION   DESCRIPTION
-1          Tue Dec  8 10:31:07 2026   superseded   notes-app-0.1.0  v1            Install complete
-2          Tue Dec  8 10:41:55 2026   superseded   notes-app-0.1.0  v1            Upgrade complete
-3          Tue Dec  8 10:45:20 2026   deployed     notes-app-0.1.0  v1            Rollback to 1
-NAME        READY   UP-TO-DATE   AVAILABLE   AGE
-notes-api   1/1     1            1           14m
-{"app": "notes-api", "version": "v1", "env": "helm", ...}
-[{"id": 1, "text": "helm ile kuruldu", ...}]
-```
+![LAB-08-05 Adım 7: helm rollback, revizyon 3](images/LAB-08-05-adim-7.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Revizyon 3: `Rollback to 1`. Geçmiş silinmedi; 1 ve 2 `superseded`.
+2. **2 numaralı çerçeve** — Kopya sayısı yeniden 1.
+3. **3 numaralı çerçeve** — `"env": "helm"`.
+4. **4 numaralı çerçeve** — Adım 5'te eklenen not duruyor.
 
 **Yorum:** Kopya sayısı ve `APP_ENV` geri döndü; **not ise duruyor**. Helm rollback'i Kubernetes nesnelerini geri alır, veritabanındaki veriyi geri almaz. Bir uygulama sürümünü geri almak ile veriyi geri almak ayrı işlerdir.
 
@@ -375,15 +379,17 @@ oc get pvc notes-db -o jsonpath='{.metadata.annotations.helm\.sh/resource-policy
 
 **Açıklama:** `helm uninstall` release'in oluşturduğu nesneleri ve release Secret'larını siler. Son komut PVC'deki `helm.sh/resource-policy` annotation'ını okur (noktalar JSONPath'te `\.` ile kaçırılır).
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
-```text
-release "notes" uninstalled
-...
-NAME       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   ...
-notes-db   Bound    pvc-5d1c2e7a-…                             1Gi        RWO            ...            ...
-keep
-```
+![LAB-08-05 Adım 8: helm uninstall, PVC korundu](images/LAB-08-05-adim-8.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Helm, PVC'yi kaynak politikası (`resource policy`) yüzünden bıraktığını açıkça yazıyor.
+2. **2 numaralı çerçeve** — PVC `Bound` durumda kaldı. (`CAPACITY` sütunu ENV-01'de istenen boyutu değil, hostpath diskinin boyutunu gösterir; LAB-08-02.)
+3. **3 numaralı çerçeve** — Annotation'ın değeri `keep`.
+
+Listede bir süre `Terminating` durumunda Pod'lar ve `DeploymentConfig` uyarısı görürsünüz (Adım 3).
 
 **Yorum:** PVC silinmedi: chart onu `keep` politikasıyla işaretler, böylece `helm uninstall` yanlışlıkla veri silmez. Bu PVC artık Helm'e ait değil; Bölüm C'de Kustomize onu olduğu gibi kullanacak.
 
@@ -403,25 +409,21 @@ diff <(oc kustomize "$KUST/overlays/dev") <(oc kustomize "$KUST/overlays/test")
 - `oc kustomize DİZİN`: Overlay'i base ile birleştirip sonucu ekrana yazar; kümeye dokunmaz (`helm template`'in karşılığı).
 - `diff <(…) <(…)`: İki komutun çıktısını karşılaştırır (`<(…)` bash'in süreç yerine koyma özelliğidir; çıktıyı geçici bir dosya gibi verir). `<` ile başlayan satırlar `dev`'e, `>` ile başlayanlar `test`'e aittir.
 
-**Örnek çıktı (`diff`):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
 
-```text
-7,8c7,8
-<   APP_ENV: dev
-<   LOG_LEVEL: DEBUG
----
->   APP_ENV: test
->   LOG_LEVEL: INFO
-10c10
-<   MAX_NOTE_LENGTH: "500"
----
->   MAX_NOTE_LENGTH: "280"
-...
-<   replicas: 1
----
->   replicas: 2
-...
-```
+![LAB-08-05 Adım 9: dev overlay'i ve yaması](images/LAB-08-05-adim-9a.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Overlay, `resources:` altında base'i göreli yolla gösterir.
+2. **2 numaralı çerçeve** — Yama yalnızca üç anahtarı değiştirir; geri kalanı base'den gelir.
+
+![LAB-08-05 Adım 9: oc kustomize ve dev/test farkı](images/LAB-08-05-adim-9b.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 ve 2 numaralı çerçeveler** — ConfigMap farkı: `APP_ENV`, `LOG_LEVEL`, `MAX_NOTE_LENGTH` (`<` satırları `dev`, `>` satırları `test`).
+2. **3–6 numaralı çerçeveler** — İki Deployment'ın (`notes-api` ve `notes-frontend`) kopya sayısı: 1 → 2. Nesne listesi Helm'inkiyle aynı (14 nesne).
 
 **Yorum:** İki ortam yalnızca bilinçli farklarla ayrılır; geri kalan her satır aynı base'den gelir. Satır numaraları ve sıra sizin çıktınızda farklı olabilir.
 
@@ -434,20 +436,19 @@ oc get builds -w
 
 **Açıklama:** `oc apply -k DİZİN`, `oc kustomize`'ın ürettiği YAML'ı kümeye uygular. Build'ler yeniden başlar (Helm'in BuildConfig'leri silinmişti); yaklaşık 5 dk bekleyin ve `Ctrl+C` ile çıkın.
 
-**Örnek çıktı (`oc apply -k`):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; uyarının ortası kısaltıldı):**
 
-```text
-configmap/notes-api created
-configmap/notes-frontend created
-service/notes-api created
-service/notes-db created
-service/notes-frontend created
-Warning: resource persistentvolumeclaims/notes-db is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by oc apply. oc apply should only be used on resources created declaratively by either oc create --save-config or oc apply. The missing annotation will be patched automatically.
-persistentvolumeclaim/notes-db configured
-deployment.apps/notes-api created
-...
-route.route.openshift.io/notes-frontend created
-```
+![LAB-08-05 Adım 10: oc apply -k ve PVC uyarısı](images/LAB-08-05-adim-10a.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — PVC `created` değil `configured`: Helm'den kalan PVC devralındı; eksik annotation otomatik eklendi.
+
+![LAB-08-05 Adım 10: build'ler](images/LAB-08-05-adim-10-build.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — İki build de yaklaşık bir dakikada `Complete`. (`FROM` sütunu önce dal adını, kaynak çekildikten sonra commit'in kısa kimliğini gösterir.)
 
 **Yorum:** PVC için çıkan uyarı beklenen bir durumdur: PVC'yi `oc apply` değil Helm oluşturdu. `oc apply` annotation'ı ekler ve PVC'yi olduğu gibi kullanır; silmez, yeniden oluşturmaz.
 
@@ -461,6 +462,15 @@ curl "${CURL_OPTS[@]}" -s "https://$FRONT_HOST/api/notes"; echo
 ```
 
 ENV-01'de Route adresi aynı kaldığı için `CURL_OPTS` değişmez; değiştiyse yeniden tanımlayın.
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
+
+![LAB-08-05 Adım 10: dev çalışıyor, veri aynı](images/LAB-08-05-adim-10b.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `"env": "dev"`.
+2. **2 numaralı çerçeve** — Helm ile eklenen not, Kustomize kurulumunda da var.
 
 **Doğrulama:** `"env": "dev"`; not listesinde Helm ile eklediğiniz **"helm ile kuruldu"** notu var. Uygulamayı kuran araç değişti, veri aynı PVC'de kaldı.
 
@@ -478,21 +488,18 @@ done | sort | uniq -c
 
 **Açıklama:** `test` overlay'i kopya sayısını 2 yapar ve ConfigMap'i `APP_ENV: test` olarak günceller. Döngü, API yanıtlarındaki `env` değerlerini sayar.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; sonuna `oc get pods -l app.kubernetes.io/name=notes-api` eklendi):**
 
-```text
-configmap/notes-api configured
-...
-deployment.apps/notes-api configured
-deployment.apps/notes-frontend configured
-deployment "notes-api" successfully rolled out
-NAME             READY   UP-TO-DATE   AVAILABLE   AGE
-notes-api        2/2     2            2           9m
-notes-frontend   2/2     2            2           9m
-test
-      5 "env": "dev"
-      3 "env": "test"
-```
+![LAB-08-05 Adım 11: test overlay'i, karışık env yanıtları](images/LAB-08-05-adim-11a.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — ConfigMap `configured`, geri kalan çoğu nesne `unchanged`.
+2. **2 numaralı çerçeve** — ConfigMap artık `test` diyor.
+3. **3 numaralı çerçeve** — Yanıtların yarısı `dev`, yarısı `test` (4/4).
+4. **4 numaralı çerçeve** — Nedeni Pod yaşlarında: `…-nw6l5` (23 sn) `dev` ortamında başlamıştı, `…-c8b6w` (7 sn) kopya sayısı artınca `test` ConfigMap'iyle doğdu. İkisinin ReplicaSet kısmı (`5677c697b4`) aynı: rollout olmadı.
+
+Aynı anda `notes-frontend` `1/2` görünebilir; ikinci kopya henüz hazır değildir.
 
 **Yorum:** ConfigMap `test` diyor ama yanıtların bir kısmı hâlâ `dev`: eski Pod, ConfigMap'i **başladığı anda** ortam değişkeni olarak okudu ve değişikliği görmez; yalnızca kopya sayısı arttığı için oluşan yeni Pod `test` okudu. Pod şablonu değişmediği için rollout başlamadı (ders notu 5.1.3). Helm'de bunu `checksum/config` önlüyordu; bu Kustomize yaması önlemez. Çözüm:
 
@@ -504,13 +511,14 @@ for i in $(seq 1 8); do
 done | sort | uniq -c
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; sonuna `oc get deployment` eklendi):**
 
-```text
-deployment.apps/notes-api restarted
-deployment "notes-api" successfully rolled out
-      8 "env": "test"
-```
+![LAB-08-05 Adım 11: rollout restart sonrası bütün yanıtlar test](images/LAB-08-05-adim-11b.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Sekiz yanıtın sekizi `"env": "test"`.
+2. **2 numaralı çerçeve** — `notes-api` 2/2, `notes-db` 1/1, `notes-frontend` 2/2.
 
 **Doğrulama:** Bütün yanıtlar `"env": "test"`; iki `notes-api` ve iki `notes-frontend` Pod'u `1/1`.
 
@@ -580,6 +588,7 @@ Helm CLI'ı kaldırmak isterseniz `rm ~/bin/helm`. Kursta ileride (M29, M33) yen
 ## Eğitmen Notu
 
 - **Helm kurulumunu ödev verin.** Ders sırasında Helm kurulumu işletim sistemi farkları yüzünden en çok zaman kaybettiren adımdır. Önceki derste "Adım 1'i evde yapın, `helm version` çıktısını getirin" deyin. ENV-01 VM'lerinde kurulum tek komut setidir.
+- **Provadan (ENV-01, 2026-12-10):** Bütün adımlar metindeki gibi davrandı. Build'ler yaklaşık 1 dk sürdü (ilk image çekimi önbellekteydi); öğrenci makinelerinde daha uzun olabilir. `oc get all` her seferinde `DeploymentConfig is deprecated` uyarısı yazar; sınıfa baştan söyleyin. Adım 11'de 4 `dev` / 4 `test` görüldü.
 - **Süre dağılımı:** Bölüm A 5 dk; Bölüm B 13 dk (build beklemesinde ders notu 5.7'deki tabloyu ve `helm template` çıktısını konuşun); Bölüm C 12 dk (build beklemesinde `diff` çıktısını ve Helm/Kustomize tablosunu konuşun). Build beklemelerini boşa geçirmeyin.
 - **En çok takılınan yer:** Bölüm A'da bir nesneyi silmeyi unutup `helm install`'ın `cannot be imported` hatası vermesi. Hata mesajını sınıfla birlikte okuyun: tür ve ad mesajın içindedir.
 - **Vurgulanacak noktalar:** (1) Helm rollback nesneleri geri alır, veriyi almaz (Adım 7). (2) `helm uninstall` PVC'yi korudu çünkü chart öyle yazıldı; `oc delete -k` korumaz. (3) Adım 11'deki karışık `env` yanıtları, 5.1.3'ün canlı kanıtıdır. (4) Secret hiçbir araca dahil değildir.
@@ -593,12 +602,15 @@ Helm CLI'ı kaldırmak isterseniz `rm ~/bin/helm`. Kursta ileride (M29, M33) yen
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 ve ENV-01, OpenShift Local 2.64.0 / OpenShift 4.22.14, Helm 3.22.1) |
-| Ürün sürümleri | Helm chart `apiVersion: v2` (`notes-app` 0.1.0); `kustomize.config.k8s.io/v1beta1`; `oc` 4.22 (Kustomize v5.7.1); Helm CLI 3.22.1-95 (Red Hat aynası) |
-| Kanıt | — (`evidence/LAB-08-05/` henüz yok) |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): ENV-01 yolu geçti (ön kontrol, Adım 1–11; Linux bloğu ve İpucu'daki SHA-256 doğrulaması). Adım 12 (karar notu), Challenge'lar, macOS/Windows kurulum blokları ve Helm v4 çalıştırılmadı. Temizlik, LAB-08-06'dan sonra modül sonu temizliğinde yapıldı. ENV-00 prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `developer`; Helm `v3.22.1+95.el9` |
+| Ürün sürümleri | Helm chart `apiVersion: v2` (`notes-app` 0.1.0); `kustomize.config.k8s.io/v1beta1`; Helm CLI 3.22.1-95 (Red Hat aynası) |
+| Kanıt | Lab metnindeki "Gerçek çıktı" görüntüleri `images/LAB-08-05-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
 | Statik kontrol | Helm kurulum yöntemi ve v3/v4 açıklaması `installing-helm.adoc` (`enterprise-4.22`) belgesinden; aynadaki 3.22.1-95 dosyalarının (`helm-linux-amd64`, `helm-darwin-arm64`, `helm-darwin-amd64`, `helm-windows-amd64.exe`) indirme yönlendirmesi 2026-12-08'de kontrol edildi (4.3.0 klasöründe yalnızca arşiv var); `oc` içindeki Kustomize sürümü `openshift/oc` `release-4.22` `go.mod`'undan; chart ve overlay içerikleri `notes-app` reposundan okundu |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: chart'ın `helm lint` ve `helm template` ile hatasız işlenmesi; `oc kustomize` çıktısı ve `diff` biçimi; Helm 3.22.1'in Red Hat uyumluluk matrisindeki yeri (KB makalesine erişilemedi; upstream sürüm uyumu tablosuna göre 3.22.x, Kubernetes 1.34–1.37'yi kapsar); Helm v4 arşiv içeriği; Helm'in kaldırdığı PVC'nin `oc apply -k` ile sorunsuz devralınması; Sandbox'ta Helm release kurma izni; release Secret etiketleri (`owner=helm`) |
+| Provada kapanan maddeler | Aynadaki `helm-linux-amd64` indirildi ve SHA-256 özeti `sha256sum.txt` ile eşleşti; chart `helm lint` (0 hata, yalnızca `icon` önerisi) ve `helm template` ile hatasız işlendi (14 nesne, 2 `ConfigMap`); release Secret etiketleri `owner=helm` dahil; `helm uninstall` PVC'yi `resource policy` ile korudu; `oc kustomize` çıktısı ve `diff` biçimi; Helm'in bıraktığı PVC `oc apply -k` ile uyarıyla devralındı (`configured`); Adım 3 sonrası yalnızca iki ConfigMap kaldı; Adım 11'deki karışık `env` yanıtları (4/4) |
+| Provada farklı çıkan | Build'ler ENV-01'de ~1 dk sürdü (metindeki ~5 dk tahmini üst sınır olarak kaldı); `oc get all` OpenShift 5.0'da `DeploymentConfig is deprecated` uyarısı yazar; `helm uninstall` korunan PVC'yi ayrıca listeler. Metin bunlara göre güncellendi |
+| Açık engeller | Doğrulanmalı: Helm 3.22.1'in Red Hat uyumluluk matrisindeki yeri (KB makalesine erişilemedi); Helm v4 arşiv içeriği ve komutların v4'te çalışması; Sandbox'ta Helm release kurma izni; macOS/Windows kurulum blokları; ENV-00 |
 
 ## Kaynaklar
 

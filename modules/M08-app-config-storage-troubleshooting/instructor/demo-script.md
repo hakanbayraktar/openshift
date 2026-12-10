@@ -156,10 +156,10 @@ oc rollout status deployment/d2-data --timeout=120s
 oc exec deployment/d2-data -- cat /data/kanit.txt
 ```
 
-**Örnek çıktı (sondan):**
+**Örnek çıktı (sondan; ENV-01'de `CAPACITY` istenen `1Gi` değil diskin boyutudur — LAB-08-02 VM provasında `79Gi` görüldü; öğrenci sorarsa LAB-08-02 Adım 4 notuna yönlendirin):**
 
 ```text
-d2-data   Bound    pvc-…   1Gi   RWO   crc-csi-hostpath-provisioner   40s
+d2-data   Bound    pvc-…   79Gi   RWO   crc-csi-hostpath-provisioner   40s
 Tue Dec  8 09:20:11 UTC 2026
 pod "d2-data-7c9f6d8b4-q7m2n" deleted
 deployment "d2-data" successfully rolled out

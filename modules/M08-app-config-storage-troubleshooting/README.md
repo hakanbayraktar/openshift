@@ -392,7 +392,7 @@ oc describe pvc notes-db
 oc get storageclass
 ```
 
-**Açıklama:** `oc get pvc` sütunları: `STATUS` (`Pending`/`Bound`), `VOLUME` (bağlandığı PV'nin adı), `CAPACITY`, `ACCESS MODES`, `STORAGECLASS`. `oc get storageclass` cluster genelindeki sınıfları listeler; varsayılanın yanında `(default)` yazar ve `VOLUMEBINDINGMODE` ile `RECLAIMPOLICY` sütunları önemlidir. Normal kullanıcı StorageClass'ları okuyabilir ama değiştiremez (Sandbox'ta okuma izni doğrulanmalı).
+**Açıklama:** `oc get pvc` sütunları: `STATUS` (`Pending`/`Bound`), `VOLUME` (bağlandığı PV'nin adı), `CAPACITY` (PV'nin boyutu; OpenShift Local'ın hostpath sağlayıcısı boyut sınırı uygulamadığı için burada istenen `1Gi` değil, diskin toplam boyutu görünür, ör. `79Gi`; VM provası, 2026-12-10), `ACCESS MODES`, `STORAGECLASS`. `oc get storageclass` cluster genelindeki sınıfları listeler; varsayılanın yanında `(default)` yazar ve `VOLUMEBINDINGMODE` ile `RECLAIMPOLICY` sütunları önemlidir. Normal kullanıcı StorageClass'ları okuyabilir ama değiştiremez (Sandbox'ta okuma izni doğrulanmalı).
 
 #### 5.3.2 PVC neden `Pending` kalır?
 
@@ -460,6 +460,8 @@ Readiness bir rollout'u da korur: yeni Pod hazır olmazsa RollingUpdate eski Pod
 
 Yanlış bir liveness probe (yanlış yol, yanlış port, çok kısa zaman aşımı) sağlıklı bir uygulamayı sürekli öldürür. Belirtiler: `RESTARTS` sayacı artar; event'lerde `Liveness probe failed: HTTP probe failed with statuscode: 404` ve `Container notes-api failed liveness probe, will be restarted` görürsünüz; yeniden başlatmalar arttıkça Pod `CrashLoopBackOff`'a düşebilir.
 
+> **Not:** OpenShift 5.0'da (Kubernetes 1.36) kubelet event mesajlarının başına hangi container'a ait olduklarını ekler: `spec.containers{notes-api}: Liveness probe failed: HTTP probe failed with statuscode: 404`. Bu ders notundaki ve runbook'lardaki örneklerde önek yazılmamıştır; aradığınız ifade önekten sonra gelir. `grep 'probe failed'` gibi aramalar iki biçimde de çalışır. (OpenShift Local 5.0.0'da gözlendi; 4.22'deki biçim doğrulanmalı.)
+
 > **Uyarı:** Readiness ve liveness'ı aynı ağır uç noktaya (ör. veritabanını deneyen `/readyz`) bağlamayın. Veritabanı yavaşladığında bütün API Pod'ları aynı anda yeniden başlar ve sorun büyür. Kural: liveness yalnızca "süreç yanıt veriyor mu?" sorusunu sorar; bağımlılıkları readiness dener.
 
 ### 5.5 İstek, limit, LimitRange ve kota
@@ -498,10 +500,10 @@ oc describe quota
 **Örnek çıktı** (`oc describe rs`, Events bölümü; değerler örnektir):
 
 ```text
-Warning  FailedCreate  12s (x5 over 40s)  replicaset-controller  Error creating: pods "notes-api-6d9f8b7c5-" is forbidden: exceeded quota: compute-deploy, requested: requests.cpu=4, used: requests.cpu=230m, limited: requests.cpu=3
+Warning  FailedCreate  12s  replicaset-controller  Error creating: pods "notes-api-6d9f8b7c5-x7k2q" is forbidden: exceeded quota: compute-deploy, requested: requests.cpu=4, used: requests.cpu=230m, limited: requests.cpu=3
 ```
 
-**Okuma:** Hangi kota (`compute-deploy`), hangi kalem (`requests.cpu`), ne istendi (`4`), şu an ne kullanılıyor (`230m`), sınır ne (`3`). Çözüm: isteği küçültmek, kullanılmayan iş yüklerini silmek veya (yetkiniz yoksa) yöneticiden kota artışı istemek. Kotada `requests.cpu` gibi bir kalem varsa, `resources.requests` yazılmamış Pod'lar da (LimitRange varsayılan atamıyorsa) `must specify requests.cpu` hatasıyla reddedilir.
+**Okuma:** Hangi kota (`compute-deploy`), hangi kalem (`requests.cpu`), ne istendi (`4`), şu an ne kullanılıyor (`230m`), sınır ne (`3`). Mesajdaki Pod adı hiç oluşmamış bir Pod'a aittir: ReplicaSet her denemede rastgele ekli yeni bir ad üretir ve her reddedilen deneme ayrı bir event olur; birkaç denemeden sonra event'ler `(combined from similar events)` ile birleştirilir (OpenShift Local 5.0.0'da gözlendi). Çözüm: isteği küçültmek, kullanılmayan iş yüklerini silmek veya (yetkiniz yoksa) yöneticiden kota artışı istemek. Kotada `requests.cpu` gibi bir kalem varsa, `resources.requests` yazılmamış Pod'lar da (LimitRange varsayılan atamıyorsa) `must specify requests.cpu` hatasıyla reddedilir.
 
 #### 5.5.3 Gözlem
 
@@ -510,7 +512,7 @@ oc adm top pods
 oc describe pod <pod-adı>
 ```
 
-**Açıklama:** `oc adm top pods` Pod'ların anlık CPU ve bellek kullanımını gösterir. Metrik API'sine (`metrics.k8s.io`) dayanır: OpenShift'te bu API'yi izleme yığını (`openshift-monitoring` projesindeki `metrics-server`) sunar. Sandbox'ta çalışması beklenir (doğrulanmalı); OpenShift Local'da izleme kapalıyken çalışmaz. `oc describe pod` çıktısındaki `Last State: Terminated` ve `Reason: OOMKilled` satırları bellek limitinin aşıldığını kesin olarak söyler; uygulama logunda çoğu zaman hiçbir hata görünmez çünkü süreç bir anda öldürülür.
+**Açıklama:** `oc adm top pods` Pod'ların anlık CPU ve bellek kullanımını gösterir. Metrik API'sine (`metrics.k8s.io`) dayanır: OpenShift'te bu API'yi izleme yığını (`openshift-monitoring` projesindeki `metrics-server`) sunar. Sandbox'ta çalışması beklenir (doğrulanmalı); OpenShift Local'da izleme kapalıyken çalışmaz, izleme açıkken `developer` kendi projesinde çalıştırabilir (OpenShift Local 5.0.0'da gözlendi). `oc describe pod` çıktısındaki `Last State: Terminated` ve `Reason: OOMKilled` satırları bellek limitinin aşıldığını kesin olarak söyler; uygulama logunda çoğu zaman hiçbir hata görünmez çünkü süreç bir anda öldürülür.
 
 | Belirti | Olası neden |
 |---|---|
@@ -698,7 +700,7 @@ Bir uygulama bozulduğunda ilk refleks çoğu zaman "Pod'u sil, belki düzelir" 
 
 **Önemli ayrıntılar:**
 
-- `oc logs AD` **şimdiki** container'ın logudur. `CrashLoopBackOff`'taki bir Pod'da şimdiki container ya henüz başlamamıştır ya da yeni başlamıştır; log boş görünür. Çöken **önceki** container'ın logu için `--previous` (`-p`) gerekir.
+- `oc logs AD` **şimdiki** container'ın logudur. `CrashLoopBackOff`'taki bir Pod'da şimdiki container ya henüz başlamamıştır ya da yeni başlamıştır; bu yüzden ne göreceğiniz o anki duruma bağlıdır. OpenShift Local 5.0.0 provasında, çok hızlı çöken uygulamalarda `oc logs` (bekleme sırasında son çöken container'ın logu) da tam hata satırını gösterdi; ama buna güvenmeyin. Çöken **önceki** container'ın logu için `--previous` (`-p`) kullanın. Pod tam o anda `Error` durumundaysa `--previous` kısa süre `unable to retrieve container logs for cri-o://…` diyebilir; birkaç saniye sonra tekrar deneyin veya `--previous`'suz okuyun.
 - `oc describe pod` çıktısında `State`, `Last State` (`Reason`, `Exit Code`, `Started`/`Finished`), `Restart Count` ve en alttaki `Events` en değerli satırlardır.
 - Event'ler kalıcı değildir (varsayılan olarak bir saat kadar tutulur); arızayı hemen inceleyin. `oc get events --sort-by=.lastTimestamp` projedeki bütün event'leri zamana göre sıralar.
 - `oc rsh` yalnızca **çalışan** bir container'a girer. Container birkaç saniyede bir çöküyorsa giremezsiniz; burada `oc debug` devreye girer.
@@ -972,6 +974,7 @@ Secret her iki yolda da **dışarıda** kalır ve elle oluşturulur. Helm ve Kus
 | `helm: command not found` | Helm CLI kurulu değil veya `PATH`'te değil | `command -v helm` | LAB-08-05 Adım 1 |
 | `oc apply -k` sonrası uyarı: `missing the kubectl.kubernetes.io/last-applied-configuration annotation` | Nesne daha önce `oc apply` dışında (ör. Helm ile) oluşturulmuş | — | Beklenen; annotation otomatik eklenir |
 | `oc logs` boş | Container yeni başladı veya hiç başlamadı | `oc logs --previous`; `oc describe pod` | Önceki container'ın logunu okuyun; container hiç başlamadıysa event'lere bakın |
+| `oc logs --previous` → `unable to retrieve container logs for cri-o://…` | Pod o anda `Error` durumunda; önceki container'ın kaydı o an okunamıyor | Birkaç saniye sonra tekrar; `oc logs` (`--previous`'suz) | Pod `CrashLoopBackOff`'a geçince `--previous` yeniden çalışır |
 | `oc rsh`: `container not found` / hemen düşüyor | Container çöküyor | `oc get pods` | `oc debug deployment/AD` |
 | `ImagePullBackOff` | Ad/tag, kimlik, hız sınırı, ağ | `oc describe pod` Events | `RB-019` |
 

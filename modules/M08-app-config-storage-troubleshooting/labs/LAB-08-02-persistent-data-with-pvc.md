@@ -69,7 +69,7 @@ ENV-01'de ikinci satır yerine: `CURL_OPTS=(-k --resolve "$API_HOST:443:127.0.0.
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | ENV-00 — Developer Sandbox | DOCUMENTED | Varsayılan StorageClass'ın adı, bağlama modu ve `reclaimPolicy` değeri doğrulanmalı. `storage` kotası: en fazla 10 PVC, 80 GiB (şablona göre). `registry.redhat.io` image'ının kümenin pull secret'ıyla çekilmesi beklenir (doğrulanmalı). |
-| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Sınıf `crc-csi-hostpath-provisioner`: `WaitForFirstConsumer`, `reclaimPolicy: Retain` (silinen PVC'lerin PV'leri `Released` kalır; temizlik `kubeadmin` işidir). Adımlar GCP VM'de prova edilecek. |
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Sınıf `crc-csi-hostpath-provisioner`: `WaitForFirstConsumer`, `reclaimPolicy: Retain` (silinen PVC'lerin PV'leri `Released` kalır; temizlik `kubeadmin` işidir). Adım 1–8 ve Challenge 1 GCP VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0). |
 | ENV-01 — OpenShift Local, kendi bilgisayarınız | DOCUMENTED | GCP VM ile aynı. |
 
 ## Senaryo
@@ -104,14 +104,25 @@ curl "${CURL_OPTS[@]}" -s "https://$API_HOST/api/notes"; echo
 
 **Açıklama:** Bir not ekler, API'yi yeniden başlatır ve notları listeler.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-{"id": 1, "text": "bu not kaybolacak", "created_at": "2026-12-08T11:02:10Z"}
+{"id": 1, "text": "bu not kaybolacak", "created_at": "2026-12-10T15:16:58Z"}
 deployment.apps/notes-api restarted
+Waiting for deployment "notes-api" rollout to finish: 1 old replicas are pending termination...
 deployment "notes-api" successfully rolled out
 []
 ```
+
+![LAB-08-02 Adım 1: bellek içi depo](images/LAB-08-02-adim-1.png)
+
+**Görüntüde neye bakmalısınız?** (Provada yeniden başlatmadan önce notun gerçekten eklendiğini göstermek için bir `curl … /api/notes` daha çalıştırıldı.)
+
+1. **1 numaralı çerçeve** — Not eklendi (`id: 1`).
+2. **2 numaralı çerçeve** — Yeniden başlatmadan önce liste notu içeriyor.
+3. **3 numaralı çerçeve** — Yeniden başlatmadan sonra liste boş: not eski Pod'un belleğindeydi.
+
+> **Not — Provadan:** Bu adımı LAB-08-01'in son rollout'unun hemen ardından (aynı saniyede) çalıştırırsanız ilk `curl` `503 Application is not available` HTML sayfası döndürebilir: Deployment'ta henüz readiness probe yok ve yeni Pod portunu birkaç saniye sonra açar (LAB-08-01 Başlangıç durumu notu). Birkaç saniye bekleyip tekrarlayın.
 
 **Doğrulama:** Liste boş. Bu labın sonunda aynı deneme notu kaybetmeyecek.
 
@@ -129,11 +140,11 @@ oc get pvc
 - `oc describe quota storage`: Sandbox'taki depolama kotası (PVC sayısı ve toplam istek). ENV-01'de kota yoktur; komut `NotFound` verir, bu beklenen bir durumdur.
 - `oc get pvc`: Projede hâlihazırda PVC var mı?
 
-**Örnek çıktı (ENV-01):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
 
 ```text
 NAME                                     PROVISIONER                        RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
-crc-csi-hostpath-provisioner (default)   kubevirt.io.hostpath-provisioner   Retain          WaitForFirstConsumer   false                  12d
+crc-csi-hostpath-provisioner (default)   kubevirt.io.hostpath-provisioner   Retain          WaitForFirstConsumer   false                  38d
 Error from server (NotFound): resourcequotas "storage" not found
 No resources found in lab08-notes namespace.
 ```
@@ -155,18 +166,28 @@ oc describe pvc notes-db
 
 **Açıklama:** PVC 1 GiB, `ReadWriteOnce` ister ve `storageClassName` yazmaz, yani varsayılan sınıfı kullanır. `oc describe pvc` çıktısının sonundaki **Events** bölümü PVC'nin neden o durumda olduğunu söyler.
 
-**Örnek çıktı (ENV-01):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
 
 ```text
 persistentvolumeclaim/notes-db created
 NAME       STATUS    VOLUME   CAPACITY   ACCESS MODES   STORAGECLASS                   VOLUMEATTRIBUTESCLASS   AGE
-notes-db   Pending                                      crc-csi-hostpath-provisioner   <unset>                 3s
+notes-db   Pending                                      crc-csi-hostpath-provisioner   <unset>                 0s
 ...
+Used By:       <none>
 Events:
   Type    Reason                Age   From                         Message
   ----    ------                ----  ----                         -------
-  Normal  WaitForFirstConsumer  3s    persistentvolume-controller  waiting for first consumer to be created before binding
+  Normal  WaitForFirstConsumer  0s    persistentvolume-controller  waiting for first consumer to be created before binding
 ```
+
+![LAB-08-02 Adım 2 ve 3: depolama ortamı ve PVC isteği](images/LAB-08-02-adim-2-3.png)
+
+**Görüntüde neye bakmalısınız?** (`cat` ile gösterilen PVC dosyası ve `describe` çıktısının bir kısmı yer kazanmak için gösterilmedi.)
+
+1. **1 numaralı çerçeve** — Tek sınıf ve varsayılan: `crc-csi-hostpath-provisioner`, `Retain`, `WaitForFirstConsumer`, genişletme yok (`false`).
+2. **2 numaralı çerçeve** — ENV-01'de `storage` kotası yok; `NotFound` beklenen sonuçtur.
+3. **3 numaralı çerçeve** — PVC `Pending`, `VOLUME` ve `CAPACITY` boş.
+4. **4 numaralı çerçeve** — Nedeni event'te: `WaitForFirstConsumer`, yani PVC'yi kullanacak bir Pod bekleniyor.
 
 **Yorum:** `Pending` burada bir hata değildir. Bağlama modu `WaitForFirstConsumer` olduğu için sağlayıcı, PVC'yi kullanacak Pod'un hangi node'a düşeceğini bekler; diski o node'da (veya o bölgede) oluşturur. Bağlama modu `Immediate` olan bir sınıfta PVC birkaç saniye içinde `Bound` olur.
 
@@ -195,15 +216,22 @@ oc get pods -l app.kubernetes.io/name=notes-db -w
 
 **Açıklama:** Deployment ve cluster içi Service'i oluşturur. `-w` (watch) Pod'un durum değişikliklerini canlı gösterir; `Running` ve `READY 1/1` görünce `Ctrl+C` ile çıkın. İlk açılışta image çekilir ve veritabanı ilklendirilir (`initdb`); bir iki dakika sürebilir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; aynı durumun tekrarlanan satırları teke indirildi):**
 
 ```text
-NAME                        READY   STATUS              RESTARTS   AGE
-notes-db-6c7f9d8b54-tq2vx   0/1     Pending             0          1s
-notes-db-6c7f9d8b54-tq2vx   0/1     ContainerCreating   0          4s
-notes-db-6c7f9d8b54-tq2vx   0/1     Running             0          48s
-notes-db-6c7f9d8b54-tq2vx   1/1     Running             0          61s
+NAME                       READY   STATUS    RESTARTS   AGE
+notes-db-6998d788f-ff8sn   0/1     Pending   0          0s
+notes-db-6998d788f-ff8sn   0/1     ContainerCreating   0          1s
+notes-db-6998d788f-ff8sn   0/1     Running             0          18s
+notes-db-6998d788f-ff8sn   1/1     Running             0          29s
 ```
+
+![LAB-08-02 Adım 4: veritabanı Deployment'ı ve Service'i](images/LAB-08-02-adim-4a.png)
+
+**Görüntüde neye bakmalısınız?** (İzleme `timeout 150` ile sınırlandı; siz `Ctrl+C` ile çıkarsınız.)
+
+1. **1 numaralı çerçeve** — Pod `Pending` olarak doğdu; bu anda zamanlayıcı Pod'u node'a yerleştiriyor ve `WaitForFirstConsumer` sayesinde disk o node'da oluşturuluyor.
+2. **2 numaralı çerçeve** — 18. saniyede `Running`, 29. saniyede `1/1`: image çekme 15,7 sn sürdü (`Successfully pulled image "registry.redhat.io/rhel9/postgresql-16:9.9" in 15.685s`), ilklendirme (`initdb`) ve readiness probe'u geri kalan süreyi aldı.
 
 Şimdi PVC'ye bakın:
 
@@ -213,14 +241,26 @@ oc describe pvc notes-db | tail -n 6
 oc logs deployment/notes-db | tail -n 5
 ```
 
-**Örnek çıktı (ilk komut):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ilk komut):**
 
 ```text
 NAME       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS                   VOLUMEATTRIBUTESCLASS   AGE
-notes-db   Bound    pvc-3f1c2a9e-8b7d-4c1e-9a55-0d6e2b4f7a10   1Gi        RWO            crc-csi-hostpath-provisioner   <unset>                 2m
+notes-db   Bound    pvc-c8cd796e-cebf-459d-81d8-65dd478b4bc3   79Gi       RWO            crc-csi-hostpath-provisioner   <unset>                 2m31s
 ```
 
-**Doğrulama:** PVC `Bound`, bir PV'ye bağlı; `notes-db` Pod'u `1/1 Running`. Log'un sonunda PostgreSQL'in bağlantı kabul ettiğini söyleyen bir satır görürsünüz (metin image sürümüne göre değişir).
+> **Dikkat — `CAPACITY` 1Gi değil:** PVC 1 GiB istedi ama ENV-01'de `CAPACITY` sütunu `79Gi` gösterir. OpenShift Local'ın hostpath sağlayıcısı (provisioner) her PV'yi, verinin durduğu diskin toplam boyutuyla oluşturur; boyut sınırı uygulamaz. Yani bu sütun burada "size ayrılan alan"ı değil, paylaşılan diskin boyutunu söyler (provadaki VM'de 79 GiB; sizin değeriniz diskinize göre farklıdır). Kotalar ise PVC'nin **isteğini** (`spec.resources.requests.storage: 1Gi`) sayar. Sandbox gibi gerçek bir depolama sağlayıcısında `CAPACITY` istenen boyuta eşit veya biraz büyük olur.
+
+![LAB-08-02 Adım 4: PVC bağlandı, veritabanı açıldı](images/LAB-08-02-adim-4b.png)
+
+**Görüntüde neye bakmalısınız?** (`describe` çıktısının sütunları daraltıldı, uzun ileti kısaltıldı.)
+
+1. **1 numaralı çerçeve** — PVC `Bound`, bir PV'ye (`pvc-c8cd…`) bağlı; erişim modu `RWO`. `CAPACITY` için yukarıdaki nota bakın.
+2. **2 numaralı çerçeve** — Sağlayıcı diski Pod zamanlandıktan sonra oluşturdu: `ProvisioningSucceeded`.
+3. **3 numaralı çerçeve** — Veritabanı ilk açılışta `initdb` için geçici bir sunucu açıp kapattı (`server stopped`), sonra asıl sunucuyu başlattı (`Starting server...`). Bu image sonraki logları dosyaya yazar (`redirecting log output to logging collector process`); bu yüzden `oc logs`'ta "bağlantı kabul ediyor" gibi bir satır görmezsiniz. Hazır olup olmadığını `READY 1/1` söyler.
+
+**Doğrulama:** PVC `Bound`, bir PV'ye bağlı; `notes-db` Pod'u `1/1 Running`. Logun sonunda `Starting server...` ve logların dosyaya yönlendirildiğini söyleyen satırlar var.
+
+> **Prova gözlemi (ENV-01):** Veritabanı Pod'u rastgele UID ile (`uid=1001290000`) çalıştı; `/var/lib/pgsql/data` dizini `drwxrwsr-x root 1001290000` (grup = `fsGroup`) ve içindeki `userdata` dizini Pod'un UID'sine ait. Hostpath volume'de izin sorunu çıkmadı.
 
 > **Not:** Pod `ImagePullBackOff` gösterirse `registry.redhat.io` için kimlik sorunu olabilir (`oc describe pod` event'i). Bu, ders notu 5.11'in ve `RB-019`'un konusudur; durumu `field-notes.md`'ye yazıp eğitmeninize bildirin. Pod `Pending`'de takılırsa `oc describe pod` event'ine ve PVC durumuna bakın.
 
@@ -274,21 +314,29 @@ oc set env deployment/notes-api --list
 
 - `cat > dosya <<'EOF' … EOF`: Aradaki satırları dosyaya yazar (bash ve zsh'de çalışır; Windows PowerShell kullanıyorsanız dosyayı bir metin düzenleyiciyle oluşturun). Dosyada **parola yoktur**, yalnızca Secret'ın adı ve anahtarı vardır; Git'e girse bile sır sızmaz.
 - `oc patch --patch-file`: Varsayılan yama türü stratejik birleştirmedir (`--type=strategic`). `containers` listesi `name` alanına göre birleştirilir, `env` listesi de değişken adına göre; böylece mevcut değişkenler silinmez, yalnızca üç yeni girdi eklenir.
-- `--list` artık beş ConfigMap ve üç Secret kaynaklı değişken göstermelidir.
+- `--list` artık beş ConfigMap ve üç Secret kaynaklı değişken göstermelidir. Stratejik birleştirme yeni girdileri listenin **başına** ekler; bu yüzden Secret'tan gelen üç satır üstte görünür. Sıra işlevi etkilemez.
 
-**Örnek çıktı (`--list`):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; `--list`):**
 
 ```text
 # deployments/notes-api, container notes-api
+# POSTGRESQL_USER from secret notes-db, key database-user
+# POSTGRESQL_PASSWORD from secret notes-db, key database-password
+# POSTGRESQL_DATABASE from secret notes-db, key database-name
 # APP_ENV from configmap notes-api, key APP_ENV
 # LOG_LEVEL from configmap notes-api, key LOG_LEVEL
 # MAX_NOTE_LENGTH from configmap notes-api, key MAX_NOTE_LENGTH
 # POSTGRESQL_HOST from configmap notes-api, key POSTGRESQL_HOST
 # POSTGRESQL_PORT from configmap notes-api, key POSTGRESQL_PORT
-# POSTGRESQL_USER from secret notes-db, key database-user
-# POSTGRESQL_PASSWORD from secret notes-db, key database-password
-# POSTGRESQL_DATABASE from secret notes-db, key database-name
 ```
+
+![LAB-08-02 Adım 5: değişiklikleri biriktirme](images/LAB-08-02-adim-5a.png)
+
+**Görüntüde neye bakmalısınız?** (Yama dosyasını yazan `cat > … <<'EOF'` komutunun içeriği yukarıda; görüntüde tek satıra indirildi.)
+
+1. **1 numaralı çerçeve** — `paused`: bundan sonraki değişiklikler rollout başlatmaz.
+2. **2 numaralı çerçeve** — Yamanın eklediği üç Secret değişkeni; değerleri değil, Secret adı ve anahtarı yazıyor.
+3. **3 numaralı çerçeve** — `oc set env --from`'u yeniden çalıştırdığınız için iki yeni ConfigMap anahtarı da geldi.
 
 Şimdi rollout'u devam ettirin:
 
@@ -298,13 +346,24 @@ oc rollout status deployment/notes-api --timeout=180s
 oc logs deployment/notes-api | grep -i storage
 ```
 
-**Açıklama:** `oc rollout resume` biriken değişikliklerle **tek** bir yeni ReplicaSet açar. Log satırı API'nin hangi depoyu kullandığını yazar; parola yerine yalnızca sunucu, veritabanı ve kullanıcı adı görünür.
+**Açıklama:** `oc rollout resume` biriken değişikliklerle **tek** bir yeni ReplicaSet açar. Log satırı API'nin hangi depoyu kullandığını yazar; parola yerine yalnızca sunucu, veritabanı ve kullanıcı adı görünür. Satır iki kez görünebilir: gunicorn'un iki işçi süreci (worker) uygulamayı ayrı ayrı yükler ve her biri bir satır yazar.
 
-**Örnek çıktı (son satır):**
+> **Dikkat — `Found 2 pods`:** `oc rollout status` biter bitmez `oc logs deployment/notes-api` çalıştırırsanız `Found 2 pods, using pod/…` satırını görebilirsiniz. O anda eski Pod henüz kapanmaktadır ve `oc logs deployment/…` iki Pod'dan birini seçer; provada seçilen eski Pod'du ve log `storage: in-memory` dedi. Birkaç saniye bekleyip komutu tekrarlayın; tek Pod kaldığında bu satır çıkmaz.
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; birkaç saniye sonra):**
 
 ```text
-... notes-api v1 (env=dev-2) starting on notes-api-84b6f7c9d-hx5nm; storage: postgresql (host=notes-db port=5432 dbname=notes user=notes)
+2026-12-10 15:17:07,034 INFO notes_api: notes-api v1 (env=dev-2) starting on notes-api-677bb846b8-xcltb; storage: postgresql (host=notes-db port=5432 dbname=notes user=notes)
+2026-12-10 15:17:07,071 INFO notes_api: notes-api v1 (env=dev-2) starting on notes-api-677bb846b8-xcltb; storage: postgresql (host=notes-db port=5432 dbname=notes user=notes)
 ```
+
+![LAB-08-02 Adım 5: rollout'u sürdürme ve depo türü](images/LAB-08-02-adim-5b.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `resumed`: biriken değişiklikler tek rollout'ta uygulandı.
+2. **2 numaralı çerçeve** — Hemen çalıştırılan `oc logs` kapanmakta olan eski Pod'u seçti (`Found 2 pods`) ve `storage: in-memory` gösterdi. Bu bir hata değil, zamanlama meselesidir.
+3. **3 numaralı çerçeve** — Birkaç saniye sonra tek Pod kaldı: `storage: postgresql (host=notes-db … user=notes)`. Parola logda yok.
 
 **Doğrulama:** Log `storage: postgresql` diyor; `in-memory store` uyarısı yok.
 
@@ -320,14 +379,14 @@ curl "${CURL_OPTS[@]}" -s -X POST -H 'Content-Type: application/json' \
 curl "${CURL_OPTS[@]}" -s "https://$API_HOST/api/notes"; echo
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 {"status": "ready", "store": "postgresql"}
-{"app": "notes-api", "version": "v1", "env": "dev-2", "hostname": "notes-api-84b6f7c9d-hx5nm", "store": "postgresql"}
-{"id": 1, "text": "bu not kalici", "created_at": "2026-12-08T11:15:42Z"}
-{"id": 2, "text": "ikinci kalici not", "created_at": "2026-12-08T11:15:44Z"}
-[{"id": 1, ...}, {"id": 2, ...}]
+{"app": "notes-api", "version": "v1", "env": "dev-2", "hostname": "notes-api-7dd685d97-slswm", "store": "postgresql"}
+{"id": 1, "text": "bu not kalici", "created_at": "2026-12-10T15:13:38Z"}
+{"id": 2, "text": "ikinci kalici not", "created_at": "2026-12-10T15:13:38Z"}
+[{"id": 1, "text": "bu not kalici", …}, {"id": 2, "text": "ikinci kalici not", …}]
 ```
 
 Notları veritabanının kendisinde de görün:
@@ -336,9 +395,9 @@ Notları veritabanının kendisinde de görün:
 oc exec deployment/notes-db -- bash -c 'psql -d "$POSTGRESQL_DATABASE" -c "SELECT id, text FROM notes ORDER BY id;"'
 ```
 
-**Açıklama:** `psql`'i veritabanı container'ının içinde, yerel soket üzerinden çalıştırır. Tek tırnak içindeki `$POSTGRESQL_DATABASE` sizin terminalinizde değil, container'da açılır (Secret'tan gelen değer). Kullanıcı adı vermediğiniz hâlde bağlantı çalışır: image'da `PGUSER=postgres` ortam değişkeni tanımlıdır ve image'ın yapılandırması container içindeki yerel soket bağlantısını parolasız kabul eder (sclorg `postgresql-container` kaynağından doğrulandı; canlıda henüz görülmedi).
+**Açıklama:** `psql`'i veritabanı container'ının içinde, yerel soket üzerinden çalıştırır. Tek tırnak içindeki `$POSTGRESQL_DATABASE` sizin terminalinizde değil, container'da açılır (Secret'tan gelen değer). Kullanıcı adı vermediğiniz hâlde bağlantı çalışır: image'da `PGUSER=postgres` ortam değişkeni tanımlıdır ve image'ın yapılandırması container içindeki yerel soket bağlantısını parolasız kabul eder (sclorg `postgresql-container` kaynağından; provada canlı görüldü).
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
  id |       text
@@ -347,6 +406,14 @@ oc exec deployment/notes-db -- bash -c 'psql -d "$POSTGRESQL_DATABASE" -c "SELEC
   2 | ikinci kalici not
 (2 rows)
 ```
+
+![LAB-08-02 Adım 6: uygulama veritabanını kullanıyor](images/LAB-08-02-adim-6.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `/readyz` veritabanını denedi ve `ready` döndü.
+2. **2 numaralı çerçeve** — `/api/version` `"store": "postgresql"` diyor.
+3. **3 numaralı çerçeve** — Aynı iki not veritabanının tablosunda; `psql` kullanıcı adı ve parola sormadı.
 
 **Doğrulama:** `/readyz` ve `/api/version` `postgresql` diyor; iki not hem API'de hem veritabanında görünüyor.
 
@@ -369,13 +436,23 @@ curl "${CURL_OPTS[@]}" -s "https://$API_HOST/api/notes"; echo
 oc get pvc notes-db
 ```
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-[{"id": 1, "text": "bu not kalici", ...}, {"id": 2, "text": "ikinci kalici not", ...}]
+[{"id": 1, "text": "bu not kalici", …}, {"id": 2, "text": "ikinci kalici not", …}]
 NAME       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   ...
-notes-db   Bound    pvc-3f1c2a9e-8b7d-4c1e-9a55-0d6e2b4f7a10   1Gi        RWO            ...
+notes-db   Bound    pvc-c8cd796e-cebf-459d-81d8-65dd478b4bc3   79Gi       RWO            ...
 ```
+
+![LAB-08-02 Adım 7: Pod'lar yeniden oluştu, veri kaldı](images/LAB-08-02-adim-7.png)
+
+**Görüntüde neye bakmalısınız?** (Provada PV adını önceden görmek için bir `oc get pvc … -o custom-columns` komutu eklendi; izleme `timeout 60` ile sınırlandı.)
+
+1. **1 numaralı çerçeve** — API yeniden oluşturulduktan sonra iki not duruyor.
+2. **2 numaralı çerçeve** — Silmeden önce PVC'nin bağlı olduğu PV: `pvc-c8cd…`.
+3. **3 numaralı çerçeve** — Yeni veritabanı Pod'u (`…-kbj5s`) 12 saniyede `1/1`: aynı PVC'yi bağladı, `initdb` gerekmedi.
+4. **4 numaralı çerçeve** — Veritabanı Pod'u yenilendikten sonra da iki not duruyor.
+5. **5 numaralı çerçeve** — PVC hâlâ aynı PV'ye bağlı.
 
 **Doğrulama:** İki not, hem API hem veritabanı Pod'u yeniden oluşturulduktan sonra duruyor. PVC aynı PV'ye (`VOLUME` sütunu değişmedi) bağlı.
 
@@ -389,18 +466,27 @@ oc get pods -l app.kubernetes.io/name=notes-db -w
 
 **Açıklama:** `Recreate`'te eski Pod önce `Terminating` olur ve tamamen gider; ancak ondan sonra yeni Pod `Pending`/`ContainerCreating` olarak görünür. RollingUpdate'te (M07) bunun tersini görmüştünüz: önce yeni Pod gelir. Aradaki süre veritabanının kesinti süresidir. Yeni Pod `1/1` olunca `Ctrl+C`.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; tekrarlanan satırlar teke indirildi):**
 
 ```text
 {"type":"Recreate"}
 deployment.apps/notes-db restarted
-NAME                        READY   STATUS        RESTARTS   AGE
-notes-db-6c7f9d8b54-8rmw2   1/1     Terminating   0          4m
-notes-db-6c7f9d8b54-8rmw2   0/1     Terminating   0          4m
-notes-db-7d4b9c6f85-w2n7c   0/1     Pending       0          0s
-notes-db-7d4b9c6f85-w2n7c   0/1     ContainerCreating   0    1s
-notes-db-7d4b9c6f85-w2n7c   1/1     Running       0          14s
+NAME                       READY   STATUS        RESTARTS   AGE
+notes-db-6998d788f-kbj5s   1/1     Terminating   0          72s
+notes-db-6998d788f-kbj5s   0/1     Completed     0          72s
+notes-db-c68cb7c8d-cr6c6   0/1     Pending       0          0s
+notes-db-c68cb7c8d-cr6c6   0/1     ContainerCreating   0          0s
+notes-db-c68cb7c8d-cr6c6   0/1     Running             0          1s
+notes-db-c68cb7c8d-cr6c6   1/1     Running             0          12s
 ```
+
+![LAB-08-02 Adım 8: Recreate](images/LAB-08-02-adim-8.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Strateji `Recreate`.
+2. **2 numaralı çerçeve** — Eski Pod önce `Completed` oldu (PostgreSQL düzgün kapandı), yeni Pod ancak ondan sonra `Pending` olarak doğdu.
+3. **3 numaralı çerçeve** — Yeni Pod 12 saniyede hazır; veritabanının kesintisi yaklaşık 13 saniye sürdü.
 
 **Doğrulama:** Eski ve yeni veritabanı Pod'u hiçbir an aynı anda `Running` değildi. Notlar hâlâ duruyor (`curl … /api/notes`).
 
@@ -412,7 +498,7 @@ notes-db-7d4b9c6f85-w2n7c   1/1     Running       0          14s
 
 | Kontrol | Komut | Beklenen |
 |---|---|---|
-| PVC bağlı | `oc get pvc notes-db` | `Bound`, `1Gi`, `RWO` |
+| PVC bağlı | `oc get pvc notes-db` | `Bound`, `RWO`; `CAPACITY` ENV-01'de diskin boyutunu gösterir (provada `79Gi`), gerçek sağlayıcıda `1Gi` |
 | Veritabanı hazır | `oc get pods -l app.kubernetes.io/name=notes-db` | `1/1 Running` |
 | API veritabanını kullanıyor | `curl … /api/version` | `"store": "postgresql"` |
 | Secret değişkenleri | `oc set env deployment/notes-api --list` | Üç satır `from secret notes-db` |
@@ -431,6 +517,8 @@ notes-db-7d4b9c6f85-w2n7c   1/1     Running       0          14s
 | `notes-db` Pod'u `CrashLoopBackOff`, logda veri dizini izin hatası | Depolama sağlayıcısı dizini rastgele UID'ye açmıyor | `oc logs --previous`; `field-notes.md`'ye yazın, eğitmene bildirin |
 | `/readyz` `503`, logda `cannot connect to PostgreSQL` | Veritabanı henüz açılmadı, `POSTGRESQL_HOST` yanlış veya parola uyuşmuyor | `oc get pods`; `oc set env --list`; Secret'taki parolayı değiştirip `notes-db`'yi yeniden başlatmadıysanız parola uyuşmaz: image parolayı her container başlangıcında Secret'taki değere yeniden ayarlar, yani `oc rollout restart deployment/notes-db` ve ardından `oc rollout restart deployment/notes-api` (Challenge 3) |
 | API logunda hâlâ `in-memory store` | `oc set env --from` yeniden çalıştırılmadı (yeni anahtarlar yok) veya rollout `pause`'da kaldı | `oc set env --list`; `oc rollout resume deployment/notes-api` |
+| `oc logs deployment/notes-api` önce `Found 2 pods, using pod/…` yazıyor ve log `in-memory` diyor | Rollout yeni bitti; eski Pod kapanırken `oc logs` onu seçti (provada görüldü) | Birkaç saniye bekleyip komutu tekrarlayın; `oc get pods -l deployment=notes-api` ile tek Pod kaldığını görün |
+| `oc get pvc` `CAPACITY` sütununda `1Gi` yerine çok büyük bir değer (ör. `79Gi`) | ENV-01'in hostpath sağlayıcısı PV'yi diskin boyutuyla oluşturur | Beklenen davranış (Adım 4 notu); kota isteği (`1Gi`) sayar |
 | `error: unable to parse "...patch.yaml"` | Yama dosyasında girinti hatası | Dosyayı yeniden oluşturun; boşluk kullanın, sekme değil |
 | `oc exec … psql`: `role "..." does not exist` / kimlik hatası | Image'ın yerel bağlantı ayarı beklenenden farklı | `-U "$POSTGRESQL_USER"` ekleyin; sonucu `field-notes.md`'ye yazın |
 | Secret'taki `database-user` değiştirildikten sonra `notes-db` `CrashLoopBackOff`; `oc logs --previous` içinde `role "..." does not exist` | Image yeni kullanıcıyı yalnızca **boş** veri dizininde (ilk kurulumda) oluşturur; dolu PVC ile açılışta var olmayan rolün parolasını değiştirmeye çalışır ve çıkar | Secret'taki kullanıcı adını eski değerine döndürün, `oc rollout restart deployment/notes-db` |
@@ -483,12 +571,15 @@ rm -f ~/m08/notes-api-db-env-patch.yaml
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 ve ENV-01, OpenShift Local 2.64.0 / OpenShift 4.22.14) |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): ENV-01 yolu geçti (Adım 1–8, Challenge 1). Adım 1 bir kez daha, insan hızında çalıştırıldı (ilk denemede bir önceki rollout'a çok yakın gönderilen istek `503` aldı). Challenge 2–3 ve Temizlik çalıştırılmadı (lab LAB-08-03'e devam etti; nesneler modül sonunda LAB-08-05'in Temizlik bölümüyle silindi, `lab08-notes` projesi LAB-08-06 gösterimi için bırakıldı; kalan `Released` PV'ler için `../evidence/README.md`). ENV-00 (Sandbox) prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `developer` |
 | Ürün sürümleri | `v1` `PersistentVolumeClaim`, `Secret`; `apps/v1` `Deployment`; `registry.redhat.io/rhel9/postgresql-16:9.9` |
-| Kanıt | — (`evidence/LAB-08-02/` henüz yok) |
+| Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-08-02-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
 | Statik kontrol | OpenShift Local sınıfının adı, `WaitForFirstConsumer` ve `Retain` değeri `crc-org/snc` `release-4.22` ve `release-5.0` kaynağından; `oc patch --patch-file` ve varsayılan `strategic` türü `kubectl` 1.35 kaynağından; `oc set volume` PVC bayrakları `openshift/oc` `release-4.22` kaynağından; Sandbox depolama kotası `host-operator` şablonundan doğrulandı. `notes-app` manifest'leri `STATICALLY_VALIDATED` (YAML ayrıştırma, `notes-app` README bölüm 14) |
-| Açık engeller | Bütün çıktılar örnektir. Doğrulanmalı: Sandbox'taki varsayılan StorageClass, bağlama modu ve `reclaimPolicy`; `oc get storageclass` izninin Sandbox'ta olup olmadığı; PostgreSQL image'ının Sandbox ve ENV-01'de çekilmesi ve rastgele UID ile hostpath volume'de açılması; log satırlarının tam metni. (`oc exec … psql`'in parolasız yerel bağlantısı image kaynağından doğrulandı: `PGUSER=postgres` + yerel soket.) |
+| Provada kapanan maddeler | `registry.redhat.io/rhel9/postgresql-16:9.9` kümenin pull secret'ıyla çekildi (15,7 sn); rastgele UID ile hostpath volume'de açıldı (`1/1` 29 sn); `oc exec … psql` parolasız çalıştı; API log satırının tam metni; `Recreate`'te eski Pod `Completed` olduktan sonra yeni Pod doğdu; PVC `Pending` → `Bound` event'leri |
+| Provada farklı çıkan | `oc get pvc` `CAPACITY` sütunu `1Gi` değil `79Gi` (hostpath sağlayıcısı diskin boyutunu yazar); veritabanı logunda "bağlantı kabul ediyor" satırı yok (image logları dosyaya yönlendirir); `--list` çıktısında Secret değişkenleri üstte; rollout'un hemen ardından `oc logs deployment/…` eski Pod'u seçebilir (`Found 2 pods`). Metin bunlara göre düzeltildi |
+| Açık engeller | Doğrulanmalı (ENV-00): Sandbox'taki varsayılan StorageClass, bağlama modu ve `reclaimPolicy`; `oc get storageclass` izni; PostgreSQL image'ının Sandbox'ta çekilmesi |
 
 ## Kaynaklar
 

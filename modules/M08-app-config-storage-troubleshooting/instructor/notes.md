@@ -170,6 +170,8 @@ Ayrıntılı komutlar ve konuşma metni: `demo-script.md`.
 | Limiti çok düşük verip `OOMKilled`'ı "uygulama hatası" sanmak | LAB-08-03 Adım 7 | Logda iz yok, `RESTARTS` artıyor | `oc describe pod` → `Last State` → `Reason`; 137 = 128 + 9 |
 | HPA'yı istek tanımlamadan kurmak | LAB-08-04 | `TARGETS <unknown>`, `missing request for cpu` | `oc describe hpa` → `Conditions`; `oc set resources` |
 | `oc logs` boş gelince "log yok" demek | LAB-08-06 Adım 4 | Boş çıktı | `--previous` |
+| `oc logs --previous` hata verince "log yok" demek | LAB-08-07 T3 | `unable to retrieve container logs for cri-o://…` (Pod o an `Error` durumunda; provada görüldü) | Birkaç saniye sonra tekrar veya `--previous`'suz `oc logs` |
+| Hızlı kurulumda `oc set image-lookup notes-api`'yi atlamak | LAB-08-06 | Fazladan bir `m08-diag-api` Pod'u `ImagePullBackOff` (`docker.io/library/notes-api … denied`; provada görüldü) | `oc set image-lookup notes-api`, silip Adım 1'i tekrar; ya da teşhise `CrashLoopBackOff` Pod'uyla devam (düzeltmeden sonra kendiliğinden kapanır) |
 | `ImagePullBackOff`'ta Pod'u silip yeniden denemek | LAB-08-07 T1/T2 | Aynı hata, kanıt kayboldu | Kural 3; event'teki ifadeyi okutun (RB-019 bölüm 7) |
 | Kota dolunca ReplicaSet event'ine bakmamak | LAB-08-03 Adım 8, LAB-08-07 | "Hiçbir şey olmuyor" | `oc describe rs`; `oc get events --sort-by=.lastTimestamp` |
 | Bölüm A'da bir nesneyi silmeyi unutup `helm install`'ın hata vermesi | LAB-08-05 Adım 3–5 | `exists and cannot be imported into the current release` | Hata mesajındaki tür ve adı birlikte okuyun; o nesneyi silin |
@@ -189,7 +191,7 @@ Ayrıntılı komutlar ve konuşma metni: `demo-script.md`.
 - [ ] **PostgreSQL image'ı:** `registry.redhat.io/rhel9/postgresql-16:9.9`'ın Sandbox'ta ve ENV-01'de kümenin pull secret'ıyla çekildiğini ve rastgele UID ile hostpath volume'de açıldığını görün (LAB-08-02).
 - [ ] **ENV-01 izleme:** Her ENV-01 öğrencisinin VM'inde `crc config set enable-cluster-monitoring true` + `crc stop` + `crc start` yapılmış ve `oc adm top pods` çalışıyor olmalı (LAB-08-04 ön koşulu). Bunu M08'den önceki derste ödev olarak verin; **geri alınamaz** olduğunu söyleyin. Belleğin en az 14336 MiB olduğunu (`crc config get memory`) kontrol ettirin (14336 MiB önerisi ve "açıldıktan sonra kapatılamaz" bilgisi `crc-org/docs`, `administrative-tasks.adoc`'tan doğrulandı).
 - [ ] **Helm CLI:** Öğrencilere LAB-08-05 Adım 1'i ödev olarak verin; aynadaki `3.22.1-95` klasörünün hâlâ yerinde olduğunu kontrol edin (`https://mirror.openshift.com/pub/cgw/helm/`).
-- [ ] **LAB-08-07 provası:** Betiği Sandbox'ta ve ENV-01'de `--apply` → `--status` → (çözümleri uygulayın) → `--status` → `--delete` döngüsüyle bir kez çalıştırın. Özellikle Docker Hub aynasındaki image'ın (T4) ve `quay.io` hata ifadesinin (T2) gerçek metnini `field-notes.md`'ye yazın.
+- [ ] **LAB-08-07 provası:** Betiği Sandbox'ta ve ENV-01'de `--apply` → `--status` → (çözümleri uygulayın) → `--status` → `--delete` döngüsüyle bir kez çalıştırın. Özellikle Docker Hub aynasındaki image'ın (T4) ve `quay.io` hata ifadesinin (T2) gerçek metnini `field-notes.md`'ye yazın. **ENV-01 provası yapıldı (2026-12-10, OpenShift Local 5.0.0):** döngü sorunsuz geçti, metinler `challenge-solutions.md` → "Prova" bölümünde; Sandbox döngüsü hâlâ yapılmalı.
 
 ### 6.2 Bir gün önce
 
@@ -277,7 +279,7 @@ oc --context=crc-admin get pv -o jsonpath='{range .items[?(@.status.phase=="Rele
 
 **İsteğe bağlı — disk alanı gerçekten gerekiyorsa (yalnızca eğitmen gözetiminde):**
 
-> **Uyarı (yıkıcı işlem, `cluster-admin`):** Aşağıdaki adımlar `kubeadmin` yetkisiyle önce PV nesnesini, sonra node'daki veri dizinini siler. Silinen veri geri getirilemez. Yanlış dizini silmek başka bir projenin (veya OpenShift Local'ın kendi bileşenlerinin, ör. dahili registry) verisini yok eder. Yalnızca `PROJECT` sütunu `lab08-notes` olan ve `STATUS`'u `Released` olan PV'ler için, tek tek uygulayın. Dizin adının PV adıyla eşleştiği canlı provada henüz doğrulanmadı; `ls` çıktısında PV adını görmeden `rm` çalıştırmayın.
+> **Uyarı (yıkıcı işlem, `cluster-admin`):** Aşağıdaki adımlar `kubeadmin` yetkisiyle önce PV nesnesini, sonra node'daki veri dizinini siler. Silinen veri geri getirilemez. Yanlış dizini silmek başka bir projenin (veya OpenShift Local'ın kendi bileşenlerinin, ör. dahili registry) verisini yok eder. Yalnızca `PROJECT` sütunu `lab08-notes` olan ve `STATUS`'u `Released` olan PV'ler için, tek tek uygulayın. 2026-12-10 VM provasında (OpenShift Local 5.0.0) `ls` çıktısındaki dizin adları PV adlarıyla birebir aynıydı (`pvc-<uid>`, grup sahibi projenin UID'si); yine de `ls` çıktısında PV adını görmeden `rm` çalıştırmayın.
 
 ```bash
 PV=PV_ADI

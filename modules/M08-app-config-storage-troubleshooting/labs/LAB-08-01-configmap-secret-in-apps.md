@@ -76,12 +76,24 @@ oc rollout status deployment/notes-api --timeout=300s
 
 **Açıklama:** `notes-app` README bölüm 7.1'in aynısıdır (M07 LAB-07-04). `oc logs -f bc/notes-api` build bitene kadar logu izler (2–5 dk). `python:3.12-ubi9` etiketi kümenizde yoksa README'deki builder image'ı doğrudan veren komutu kullanın.
 
+![LAB-08-01 Başlangıç durumu: yeni proje ve hızlı kurulum](images/LAB-08-01-baslangic.png)
+
+**Görüntüde neye bakmalısınız?** (OpenShift Local 5.0.0, crc-host, 2026-12-10; `oc new-app` çıktısının ortası ve build logu yer kazanmak için gösterilmedi.)
+
+1. **1 numaralı çerçeve** — `oc new-project` projeyi oluşturdu ve sizi ona geçirdi. Hemen üstteki `error: no project has been set` normaldir: o anda henüz bir proje seçili değildi.
+2. **2 numaralı çerçeve** — VM'de `git` kurulu olmadığı için `oc new-app` iki uyarı yazar. Bu uyarılar zararsızdır: kaynak kodu `oc` değil, cluster'daki build Pod'u çeker. Build yine de tamamlandı (provada 50 sn).
+3. **3 numaralı çerçeve** — `oc new-app` dört nesne oluşturdu: ImageStream, BuildConfig, Deployment, Service. Route'u siz ayrıca oluşturdunuz.
+4. **4 numaralı çerçeve** — Build bitince image tetikleyicisi Deployment'ı güncelledi ve rollout tamamlandı.
+5. **5 numaralı çerçeve** — Uygulama Pod'u `1/1 Running`; `notes-api-1-build` Pod'u işini bitirmiş (`Completed`).
+
+> **Not — Provadan: rollout biter bitmez `503`.** Bu Deployment'ta henüz hazır olma kontrolü (readiness probe) yoktur. `oc rollout status` "successfully rolled out" dediği anda container başlamıştır ama uygulama (gunicorn) 8080 portunu bir iki saniye sonra açar. Provada, rollout'tan hemen sonra (aynı saniyede) çalıştırılan `curl` komutları Route'tan `503 Application is not available` aldı; birkaç saniye sonra aynı komutlar `200` verdi. Siz de bir rollout'un hemen ardından `503` görürseniz birkaç saniye bekleyip komutu tekrarlayın. Bu boşluğu readiness probe'un nasıl kapattığını LAB-08-03'te göreceksiniz.
+
 ## Uyumlu Ortamlar
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
 | ENV-00 — Developer Sandbox | DOCUMENTED | ConfigMap ve Secret sayısı kotası 100'er (şablona göre; doğrulanmalı). Route internete açıktır. |
-| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | `curl` VM'in içinde; Route için `--resolve` ve `-k`. Adımlar GCP VM'de prova edilecek. |
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | `curl` VM'in içinde; Route için `--resolve` ve `-k`. Başlangıç durumu ve Adım 1–8 GCP VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0); sonuçlar aşağıdaki "Gerçek çıktı" bloklarında ve görüntülerde. |
 | ENV-01 — OpenShift Local, kendi bilgisayarınız | DOCUMENTED | Route adının doğrudan çözülmesi beklenir (doğrulanmalı). |
 
 ## Senaryo
@@ -137,12 +149,19 @@ oc set env deployment/notes-api --list
 - `curl … /api/version`: API'nin sürüm, ortam, Pod adı ve depolama türünü yazdığı uç nokta. Sonundaki `echo` yalnızca satır sonu ekler.
 - `oc set env … --list`: Deployment'taki ortam değişkenlerini ve nereden geldiklerini listeler.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-{"app": "notes-api", "version": "v1", "env": "local", "hostname": "notes-api-7c9d5b6f4-x2k8q", "store": "memory"}
+{"app": "notes-api", "version": "v1", "env": "local", "hostname": "notes-api-7f97d6c79d-hdfg5", "store": "memory"}
 # deployments/notes-api, container notes-api
 ```
+
+![LAB-08-01 Adım 1: Route adresi ve şimdiki yapılandırma](images/LAB-08-01-adim-1.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `"env": "local"` koddaki varsayılandır; `"store": "memory"` notların bellekte tutulduğunu söyler.
+2. **2 numaralı çerçeve** — `--list` yalnızca başlık satırını yazdı: Deployment'ta hiç ortam değişkeni yok.
 
 **Doğrulama:** `env` alanı `local` (koddaki varsayılan), `store` alanı `memory`. `--list` yalnızca başlık satırını yazıyor: Deployment'ta hiç ortam değişkeni yok.
 
@@ -166,13 +185,20 @@ oc get configmap notes-api -o yaml
 - `--from-file=motd.txt=$HOME/m08/motd.txt`: Anahtar adı `motd.txt`, değeri dosyanın içeriği.
 - `oc get configmap notes-api -o yaml`: `data` altında değerler düz metindir; ConfigMap gizli değildir.
 
-**Örnek çıktı (ilk `get`):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ilk `get`):**
 
 ```text
 NAME              DATA   AGE
-notes-api         3      5s
-notes-api-files   1      3s
+notes-api         3      0s
+notes-api-files   1      0s
 ```
+
+![LAB-08-01 Adım 2: iki yoldan ConfigMap](images/LAB-08-01-adim-2.png)
+
+**Görüntüde neye bakmalısınız?** (`-o yaml` çıktısının `metadata` bölümü kısaltıldı.)
+
+1. **1 numaralı çerçeve** — İki ConfigMap: `notes-api` üç anahtarlı, `notes-api-files` tek anahtarlı (`motd.txt`).
+2. **2 numaralı çerçeve** — `data` altında değerler düz metin: ConfigMap gizli değildir. `MAX_NOTE_LENGTH: "200"` tırnak içindedir, çünkü ConfigMap değerleri her zaman metindir (string).
 
 **Doğrulama:** İki ConfigMap var; `notes-api`'de `DATA` 3, `notes-api-files`'ta 1.
 
@@ -191,18 +217,19 @@ curl "${CURL_OPTS[@]}" -s "https://$API_HOST/api/version"; echo
 - `oc rollout status`: Yeni Pod hazır olana kadar bekler.
 - `--list` artık değişkenlerin bir ConfigMap'ten geldiğini yorum satırıyla gösterir.
 
-> **Not:** `oc set env --from` anahtarları ConfigMap'in iç eşlemesini (map) dolaşarak ekler; Go'da bu dolaşmanın sırası rastgeledir. Bu yüzden sizin `--list` çıktınızda üç satırın sırası aşağıdaki örnekten farklı olabilir ve aynı komutu başka bir Deployment'ta çalıştırdığınızda yine farklı çıkabilir. Bu bir hata değildir.
+> **Not:** `oc set env --from` anahtarları ConfigMap'in iç eşlemesini (map) dolaşarak ekler; Go'da bu dolaşmanın sırası rastgeledir. Bu yüzden sizin `--list` çıktınızda üç satırın sırası aşağıdaki çıktıdan farklı olabilir ve aynı komutu başka bir Deployment'ta çalıştırdığınızda yine farklı çıkabilir. Bu bir hata değildir. (Provada iki ayrı denemede iki farklı sıra görüldü: bir kez `APP_ENV, LOG_LEVEL, MAX_NOTE_LENGTH`, bir kez `LOG_LEVEL, MAX_NOTE_LENGTH, APP_ENV`.)
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 deployment.apps/notes-api updated
+Waiting for deployment "notes-api" rollout to finish: 1 old replicas are pending termination...
 deployment "notes-api" successfully rolled out
 # deployments/notes-api, container notes-api
 # APP_ENV from configmap notes-api, key APP_ENV
 # LOG_LEVEL from configmap notes-api, key LOG_LEVEL
 # MAX_NOTE_LENGTH from configmap notes-api, key MAX_NOTE_LENGTH
-{"app": "notes-api", "version": "v1", "env": "dev", "hostname": "notes-api-5f7b8d9c6-m4lpz", "store": "memory"}
+{"app": "notes-api", "version": "v1", "env": "dev", "hostname": "notes-api-65d9b546bb-84fgv", "store": "memory"}
 ```
 
 Şimdi `MAX_NOTE_LENGTH`'in gerçekten uygulandığını gösterin: önce kısa, sonra 250 karakterlik bir not ekleyin.
@@ -215,14 +242,23 @@ curl "${CURL_OPTS[@]}" -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-T
   -d "{\"text\":\"$LONG\"}" "https://$API_HOST/api/notes"
 ```
 
-**Açıklama:** `head -c 250 /dev/zero | tr '\0' 'a'` 250 tane `a` harfi üretir (macOS ve Linux'ta aynı çalışır). İkinci istek sınırı aştığı için API `400` döndürmelidir.
+**Açıklama:** `head -c 250 /dev/zero | tr '\0' 'a'` 250 tane `a` harfi üretir (macOS ve Linux'ta aynı çalışır). İkinci istek sınırı aştığı için API `400` döndürmelidir. Yanıtın gövdesini görmek isterseniz aynı isteği `-o /dev/null -w …` olmadan gönderin: API `{"error": "text longer than 200 characters"}` yazar.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-{"id": 1, "text": "ilk yapilandirilmis not", "created_at": "2026-12-08T10:12:31Z"}
+{"id": 1, "text": "ilk yapilandirilmis not", "created_at": "2026-12-10T15:08:36Z"}
 400
 ```
+
+![LAB-08-01 Adım 3: ConfigMap ortam değişkeni olarak](images/LAB-08-01-adim-3.png)
+
+**Görüntüde neye bakmalısınız?** (Son komut, yanıt gövdesini göstermek için provada ayrıca çalıştırıldı.)
+
+1. **1 numaralı çerçeve** — Üç değişken de `from configmap notes-api` kaynağından geliyor.
+2. **2 numaralı çerçeve** — `"env": "dev"`: uygulama değeri ConfigMap'ten aldı; `hostname` yeni Pod'un adı.
+3. **3 numaralı çerçeve** — 250 karakterlik not `400` ile reddedildi: `MAX_NOTE_LENGTH=200` uygulanıyor.
+4. **4 numaralı çerçeve** — API'nin hata gövdesi sınırı açıkça söylüyor.
 
 **Doğrulama:** `/api/version` çıktısında `"env": "dev"`; 250 karakterlik not `400` ile reddedildi. Uygulama artık yapılandırmasını ConfigMap'ten alıyor.
 
@@ -236,12 +272,12 @@ curl "${CURL_OPTS[@]}" -s "https://$API_HOST/api/version"; echo
 
 **Açıklama:** `oc set data` ConfigMap'teki tek bir anahtarı değiştirir. İkinci komut ConfigMap'in gerçekten değiştiğini gösterir. Üçüncü komut uygulamaya sorar.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 configmap/notes-api data updated
 dev-2
-{"app": "notes-api", "version": "v1", "env": "dev", "hostname": "notes-api-5f7b8d9c6-m4lpz", "store": "memory"}
+{"app": "notes-api", "version": "v1", "env": "dev", "hostname": "notes-api-65d9b546bb-84fgv", "store": "memory"}
 ```
 
 **Yorum:** ConfigMap `dev-2` diyor, uygulama hâlâ `dev`. Ortam değişkenleri container başlarken oluşturulur; çalışan süreç için bir dakika, bir saat beklemeniz bir şey değiştirmez. Ama container herhangi bir nedenle yeniden başlarsa (liveness, `OOMKilled`, çökme; aynı Pod içinde bile) kubelet değişkenleri yeniden üretir ve yeni değer gelir. Bu, bazı kopyaların yeni, bazılarının eski değerle çalışmasına yol açabilir. Değişikliği bütün kopyalara bilinçli ve tutarlı biçimde uygulamak için Pod'ları yenileyin:
@@ -255,14 +291,24 @@ curl "${CURL_OPTS[@]}" -s "https://$API_HOST/api/notes"; echo
 
 **Açıklama:** `oc rollout restart` Pod şablonuna bir zaman damgası annotation'ı ekler ve yeni Pod'lar başlatır; image aynı kalır. Son komut notları listeler.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 deployment.apps/notes-api restarted
+Waiting for deployment "notes-api" rollout to finish: 1 old replicas are pending termination...
 deployment "notes-api" successfully rolled out
-{"app": "notes-api", "version": "v1", "env": "dev-2", "hostname": "notes-api-6b8c7d5f9-q7wrt", "store": "memory"}
+{"app": "notes-api", "version": "v1", "env": "dev-2", "hostname": "notes-api-5d9878bc94-jqrfn", "store": "memory"}
 []
 ```
+
+![LAB-08-01 Adım 4: ConfigMap değişti, ortam değişkeni değişmedi](images/LAB-08-01-adim-4.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — ConfigMap'teki değer artık `dev-2`.
+2. **2 numaralı çerçeve** — Uygulama hâlâ `"env": "dev"` diyor ve `hostname` aynı Pod (`…-84fgv`): çalışan süreç ortam değişkenini yeniden okumaz.
+3. **3 numaralı çerçeve** — `oc rollout restart` sonrası yeni Pod (`…-jqrfn`) `dev-2` okudu.
+4. **4 numaralı çerçeve** — Not listesi boş: Adım 3'teki not eski Pod'un belleğiyle gitti.
 
 **Doğrulama:** `env` artık `dev-2`, `hostname` yeni bir Pod adı. Notlar listesi **boş**: Adım 3'te eklediğiniz not, eski Pod'un belleğiyle birlikte gitti. Bu, LAB-08-02'de veritabanı eklemenizin nedenidir.
 
@@ -281,7 +327,14 @@ oc exec deployment/notes-api -- cat /etc/notes-api/motd.txt
 
 - `oc set volume --add`: Pod şablonuna `motd` adlı, `notes-api-files` ConfigMap'inden beslenen bir volume ekler ve container'da `/etc/notes-api` dizinine bağlar. `--name`, volume'ü sonra kaldırırken kullanacağınız addır.
 - `oc exec deployment/notes-api -- …`: Deployment'ın Pod'larından birinde komut çalıştırır.
-- `ls -l` çıktısında `motd.txt`'nin bir sembolik bağlantı (`..data/motd.txt`) olduğunu görürsünüz: kubelet güncellemeyi bu bağlantıyı atomik olarak değiştirerek yapar.
+- `ls -l` çıktısında `motd.txt`'nin bir sembolik bağlantı (`..data/motd.txt`) olduğunu görürsünüz: kubelet güncellemeyi bu bağlantıyı atomik olarak değiştirerek yapar. (`ls -la` ile bakarsanız `..data`'nın da zaman damgalı bir dizine, ör. `..2026_12_10_15_08_43.1486354423`, bağlantı olduğunu görürsünüz.)
+
+![LAB-08-01 Adım 5: ConfigMap dosya olarak](images/LAB-08-01-adim-5a.png)
+
+**Görüntüde neye bakmalısınız?** (OpenShift Local 5.0.0, crc-host, 2026-12-10)
+
+1. **1 numaralı çerçeve** — `motd.txt -> ..data/motd.txt`: dosya bir sembolik bağlantı; grup sütununda Pod'un `fsGroup` değeri (`1001290000`) var.
+2. **2 numaralı çerçeve** — Dosyanın içeriği ConfigMap'teki ilk sürüm.
 
 > **Not:** `notes-api` bu dosyayı okumaz; volume'ü yalnızca güncelleme davranışını gözlemek için bağlarsınız. Gerçek uygulamalarda bu yol nginx.conf, application.properties gibi yapılandırma dosyaları içindir.
 
@@ -293,7 +346,7 @@ oc create configmap notes-api-files --from-file=motd.txt=$HOME/m08/motd.txt --dr
 oc exec deployment/notes-api -- cat /etc/notes-api/motd.txt
 ```
 
-**Açıklama:** `--dry-run=client -o yaml` ConfigMap'i kümeye göndermeden YAML olarak üretir; `oc apply -f -` bu YAML'ı uygular ve var olan ConfigMap'i günceller ("already exists" hatası olmadan). Bir uyarı satırı (`missing the kubectl.kubernetes.io/last-applied-configuration annotation`) görürseniz beklenen bir durumdur: ConfigMap ilk kez `oc create` ile oluşturulmuştu.
+**Açıklama:** `--dry-run=client -o yaml` ConfigMap'i kümeye göndermeden YAML olarak üretir; `oc apply -f -` bu YAML'ı uygular ve var olan ConfigMap'i günceller ("already exists" hatası olmadan). Şu uyarı satırı beklenen bir durumdur, çünkü ConfigMap ilk kez `oc create` ile oluşturulmuştu (provada görülen metin): `Warning: resource configmaps/notes-api-files is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by oc apply. … The missing annotation will be patched automatically.`
 
 İlk `cat` büyük olasılıkla hâlâ "surum 1" yazar. 30 saniyede bir tekrar deneyin:
 
@@ -303,17 +356,33 @@ for i in 1 2 3 4 5 6; do sleep 20; date +%T; oc exec deployment/notes-api -- cat
 
 **Açıklama:** Döngü iki dakika boyunca 20 saniyede bir dosyayı okur. Değişiklik bir süre sonra (kubelet eşitleme aralığı + önbellek süresi; genellikle bir dakika civarı) görünür. Aynı Pod'dur: `oc get pods` ile Pod adının ve `RESTARTS`'ın değişmediğini kontrol edebilirsiniz.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ConfigMap 15:08:45'te güncellendi):**
 
 ```text
-10:20:11
+15:09:05
 Hos geldiniz: notes-api dev ortami (surum 1)
-10:20:32
+15:09:25
 Hos geldiniz: notes-api dev ortami (surum 1)
-10:20:53
+15:09:46
+Hos geldiniz: notes-api dev ortami (surum 1)
+15:10:06
 Hos geldiniz: notes-api dev ortami (surum 2)
-...
+15:10:26
+Hos geldiniz: notes-api dev ortami (surum 2)
+15:10:46
+Hos geldiniz: notes-api dev ortami (surum 2)
 ```
+
+![LAB-08-01 Adım 5: volume güncellemesini izleme](images/LAB-08-01-adim-5b.png)
+
+**Görüntüde neye bakmalısınız?** (Provada saati kaydetmek için `oc apply`'dan önce bir `date +%T` ve döngüden sonra bir `oc get pods` eklendi.)
+
+1. **1 numaralı çerçeve** — `15:08:45`: ConfigMap'in güncellendiği an.
+2. **2 numaralı çerçeve** — `oc apply`'ın beklenen `last-applied-configuration` uyarısı.
+3. **3 numaralı çerçeve** — `15:10:06`: dosya ilk kez "surum 2" yazdı. Gecikme 61–81 saniye arasında (bir önceki okuma 15:09:46'da hâlâ "surum 1" idi).
+4. **4 numaralı çerçeve** — Aynı Pod, `RESTARTS` 0, yaşı 2 dakika: dosya Pod yeniden başlamadan değişti.
+
+> **Prova gözlemi:** İki ayrı denemede gecikme aynı aralıkta çıktı (61–81 sn). Kendi ortamınızda bu süre kubelet ayarlarına göre değişebilir.
 
 **Doğrulama:** Dosya, Pod yeniden başlamadan güncellendi. Adım 4'teki ortam değişkeniyle karşılaştırın: **volume çalışan Pod'da güncellenir, ortam değişkeni çalışan süreçte güncellenmez.** Gerçek gecikmeyi `field-notes.md`'ye yazın.
 
@@ -334,11 +403,14 @@ oc describe secret notes-db
 - `openssl rand -base64 18`: Güçlü bir rastgele parola üretir; `$(…)` çıktıyı yerinde kullanır, parola ekrana veya bir dosyaya yazılmaz. (Windows PowerShell'de `openssl` yoksa bu adımı Git Bash'te veya ENV-01 VM'inde çalıştırın.)
 - `oc describe secret`: Anahtarları ve **bayt sayılarını** gösterir, değerleri göstermez.
 
-**Örnek çıktı (`describe`):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; `describe`):**
 
 ```text
 Name:         notes-db
 Namespace:    lab08-notes
+Labels:       <none>
+Annotations:  <none>
+
 Type:  Opaque
 
 Data
@@ -360,7 +432,7 @@ oc extract secret/notes-db --keys=database-user --to=-
 
 **Açıklama:** İlk satır kaydedilmiş base64 değerini, ikincisi çözülmüş halini yazar; üçüncüsü OpenShift'in `oc extract` komutuyla aynı sonucu verir. Secret'ı okuyabilen herkes değeri görebilir; koruma RBAC'tadır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 bm90ZXM=
@@ -368,6 +440,16 @@ notes
 # database-user
 notes
 ```
+
+![LAB-08-01 Adım 6: notes-db Secret'ı ve base64](images/LAB-08-01-adim-6.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Parola komut satırında `$(openssl rand -base64 18)` olarak duruyor; değeri hiçbir yerde ekrana basılmadı.
+2. **2 numaralı çerçeve** — `describe` yalnızca anahtar adlarını ve bayt sayılarını gösterir. 18 rastgele bayt base64'te 24 karakterdir.
+3. **3 numaralı çerçeve** — Kayıtlı değer: `bm90ZXM=`.
+4. **4 numaralı çerçeve** — `base64 -d` ile çözülünce `notes`: base64 şifreleme değildir.
+5. **5 numaralı çerçeve** — `oc extract` aynı sonucu verir.
 
 > **Uyarı:** Parolayı bu yolla ekrana yazdırmayın; sınıfta ekranınız yansıtılıyor olabilir ve terminal geçmişi kaydedilebilir.
 
@@ -390,18 +472,26 @@ oc exec deployment/notes-api -- cat /etc/notes-db/database-user; echo
 - `id`: Container'daki sürecin UID'sini ve gruplarını gösterir. OpenShift rastgele bir UID (ör. `1000680000`) ve projenin aralığından bir ek grup (`fsGroup`) atar.
 - `ls -lL`: `-L` sembolik bağlantıları izler ve asıl dosyanın iznini gösterir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-uid=1000680000(1000680000) gid=0(root) groups=0(root),1000680000
+uid=1001290000(1001290000) gid=0(root) groups=0(root),1001290000
 total 12
--r--r-----. 1 root 1000680000  5 Dec  8 10:31 database-name
--r--r-----. 1 root 1000680000 24 Dec  8 10:31 database-password
--r--r-----. 1 root 1000680000  5 Dec  8 10:31 database-user
+-r--r-----. 1 root 1001290000  5 Dec 10 15:10 database-name
+-r--r-----. 1 root 1001290000 24 Dec 10 15:10 database-password
+-r--r-----. 1 root 1001290000  5 Dec 10 15:10 database-user
 notes
 ```
 
-**Yorum:** `0400` istediniz ama `-r--r-----` (`0440`) görüyorsunuz: kubelet dosyaların grubunu Pod'un `fsGroup`'u yapar ve gruba okuma izni ekler. Süreç bu gruba üye olduğu için dosyayı okuyabilir; projedeki başka hiçbir kullanıcı kimliği okuyamaz. (Bu davranış Kubernetes'in `fsGroup` işleyişinden beklenir ve kaynak kodla uyumludur; canlı kümede henüz görülmedi. Kendi ortamınızdaki gerçek izni `field-notes.md`'ye yazın.)
+**Yorum:** `0400` istediniz ama `-r--r-----` (`0440`) görüyorsunuz: kubelet dosyaların grubunu Pod'un `fsGroup`'u yapar ve gruba okuma izni ekler. Süreç bu gruba üye olduğu için dosyayı okuyabilir; projedeki başka hiçbir kullanıcı kimliği okuyamaz. (Provada iki denemede de `0440` görüldü; UID ve `fsGroup` sizin projenizde farklı bir sayı olur.)
+
+![LAB-08-01 Adım 7: Secret dosya olarak, 0400 istendi](images/LAB-08-01-adim-7.png)
+
+**Görüntüde neye bakmalısınız?** (Son komut, `fsGroup`'u göstermek için provada ayrıca çalıştırıldı.)
+
+1. **1 numaralı çerçeve** — Süreç rastgele UID `1001290000` ile çalışıyor ve aynı numaralı gruba üye.
+2. **2 numaralı çerçeve** — Üç dosyanın izni `-r--r-----` (`0440`), grubu `1001290000`.
+3. **3 numaralı çerçeve** — Pod'un `securityContext`'inde `fsGroup: 1001290000`: dosyaların grubunu bu alan belirledi. Bu değeri siz yazmadınız; `restricted-v2` SCC projenin aralığından atadı.
 
 **Doğrulama:** Üç dosya `/etc/notes-db/` altında, grup okunur ve başkalarına kapalı izinle duruyor; `database-user` dosyası `notes` içeriyor.
 
@@ -418,13 +508,21 @@ oc set volume deployment/notes-api
 
 **Açıklama:** `--remove --name=…` hem volume'ü hem container'daki bağlama noktasını kaldırır. Argümansız `oc set volume deployment/notes-api` Deployment'taki volume'leri listeler.
 
-**Örnek çıktı (son komut):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; son komut):**
 
 ```text
-Deployment notes-api
+ notes-api
 ```
 
-**Açıklama:** `oc set volume` her nesne için önce `Tür Ad` biçiminde bir başlık satırı, ardından volume'leri girintili olarak yazar. Kaynak koda göre tür alanı bazı durumlarda boş gelebilir (satır yalnızca ` notes-api` olur); gerçek biçim canlı kümede henüz görülmedi.
+**Açıklama:** `oc set volume` her nesne için önce bir başlık satırı, ardından volume'leri girintili olarak yazar. Kaynak kodda başlık `Tür Ad` biçimindedir, ama OpenShift 5.0.0'da tür alanı boş geliyor: satır bir boşlukla başlayan ` notes-api`'dir. Volume varken altında `configMap/notes-api-files as motd` ve `mounted at /etc/notes-api` gibi satırlar görünür.
+
+![LAB-08-01 Adım 8: gösterim volume'lerini kaldırma](images/LAB-08-01-adim-8.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Kaldırmadan önce: başlık ` notes-api` (tür yazmıyor) ve altında iki volume.
+2. **2 numaralı çerçeve** — Kaldırdıktan sonra: yalnızca başlık satırı.
+3. **3 numaralı çerçeve** — Ortam değişkenleri hâlâ `notes-api` ConfigMap'inden geliyor.
 
 **Doğrulama:** Başlık satırının altında volume yok; ortam değişkenleri (`oc set env deployment/notes-api --list`) hâlâ `notes-api` ConfigMap'inden geliyor. `notes-api-files` ConfigMap'i ve `notes-db` Secret'ı projede duruyor.
 
@@ -515,12 +613,15 @@ rm -f ~/m08/motd.txt
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 ve ENV-01, OpenShift Local 2.64.0 / OpenShift 4.22.14) |
-| Ürün sürümleri | `v1` `ConfigMap`, `Secret`; `apps/v1` `Deployment`; `oc` 4.22 |
-| Kanıt | — (`evidence/LAB-08-01/` henüz yok) |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): ENV-01 yolu geçti (başlangıç durumu/hızlı kurulum, Adım 1–8). Challenge'lar ve Temizlik bölümünün "modülü burada bırakıyorsanız" kısmı çalıştırılmadı (lab LAB-08-02'ye devam etti; nesneler modül sonunda LAB-08-05'in Temizlik bölümüyle silindi, `lab08-notes` projesi LAB-08-06 gösterimi için bırakıldı). ENV-00 (Sandbox) prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `developer` |
+| Ürün sürümleri | `v1` `ConfigMap`, `Secret`; `apps/v1` `Deployment`; `oc` 5.0.0 |
+| Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-08-01-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
 | Statik kontrol | `oc set env` (`--from`, `--list`, anahtardan değişken adı üretimi), `oc set volume` (`--add`, `--remove`, `--type`, `--configmap-name`, `--secret-name`, `--default-mode` biçimi ve `644` varsayılanı), `oc set data`, `oc extract --keys --to=-` `openshift/oc` `release-4.22` kaynağından; volume güncelleme gecikmesi ve ortam değişkenlerinin güncellenmemesi Kubernetes ConfigMap belgesinden doğrulandı |
-| Açık engeller | Bütün çıktılar örnektir. `oc set env --list` biçimi (`envFrom`'u göstermemesi dahil) kaynaktan, Sandbox ConfigMap/Secret kotası (100/100) Sandbox şablonundan doğrulandı. Canlıda doğrulanmalı: volume güncellemesinin gerçek gecikmesi; `--default-mode=0400` ile `fsGroup` altında görülen gerçek izin (`0440` bekleniyor); `oc apply` uyarı metni; `oc set volume` liste başlığının gerçek biçimi |
+| Provada kapanan maddeler | Volume güncellemesi 61–81 sn (iki denemede aynı); `--default-mode=0400` → `-r--r-----` (`0440`), grup = `fsGroup`; `oc apply` uyarı metni; `oc set volume` liste başlığı ` notes-api` (tür boş); `oc set env --from` sırasının denemeden denemeye değiştiği; 250 karakterlik not → `400`, gövde `{"error": "text longer than 200 characters"}` |
+| Provada farklı çıkan | Probe'suz Deployment'ta rollout'un hemen ardından gönderilen istekler birkaç saniye `503` aldı (uygulama portu henüz açmamıştı); metne not eklendi. `git`'siz VM'de `oc new-app` iki uyarı yazdı ama build sorunsuz geçti |
+| Açık engeller | Sandbox ConfigMap/Secret kotası (100/100) Sandbox şablonundan doğrulandı, canlı görülmedi. Challenge 1–3 ve ENV-00 prova edilmedi |
 
 ## Kaynaklar
 

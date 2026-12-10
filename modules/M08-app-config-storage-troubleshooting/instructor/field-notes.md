@@ -93,6 +93,8 @@ Bu dosya, M08'i (Uygulama Yapılandırması, Kalıcı Veri ve Temel Sorun Giderm
 
 İşaretlemeden önce sonucu kısa bir notla yazın; sonuç materyaldekinden farklıysa "Malzemede düzeltilmesi gerekenler" tablosuna da satır ekleyin. Canlı kanıtları arındırılmış biçimde `evidence/LAB-08-NN/` altına kaydedin.
 
+> **Not — VM provası (2026-12-10):** Aşağıdaki maddelerin bir kısmı kursun GCP VM'inde (OpenShift Local 5.0.0, Kubernetes v1.36.5, izleme açık, `crc-host`, `developer`) yapılan provada kapatıldı; her birinin sonunda "Prova gözlemi" notu ve işlendiği yer (→) yazılıdır. `[x]` yalnızca gözlemin maddeyi tamamen kapattığı yerlerde konmuştur; Sandbox (ENV-00) ve Console ile ilgili maddeler açık kalır. Bu notlar provanın kaydıdır; kendi çalışmanızda farklı bir sonuç görürseniz "Sonuç:" kısmına yazın. Prova özeti: `../evidence/README.md`.
+
 ### Kaynaktan kapatılanlar (teknik inceleme, 2026-12-08)
 
 Aşağıdaki maddeler resmî kaynak koddan veya şablondan doğrulandı ve materyalden "doğrulanmalı" ifadesi kaldırıldı. Canlı kümede **görülmediler**; ilk provada gördüğünüz değer farklıysa "Malzemede düzeltilmesi gerekenler" tablosuna yazın.
@@ -127,61 +129,74 @@ Aşağıdaki maddeler resmî kaynak koddan veya şablondan doğrulandı ve mater
 - [ ] Sandbox: `oc debug deployment/…` çalışması. Sonuç:
 - [ ] Sandbox: Helm release kurma (ek izin gerekmemesi); release Secret'larının etiketi (`owner=helm`). Sonuç:
 - [ ] Sandbox: 12 saatlik boşta bekletmeden sonra PVC ve verinin durması. Sonuç:
-- [ ] ENV-01: izlemeyi açtıktan sonra metrik API'sinin gelmesi; 24576 MiB'ın yeterliliği; bağlam adları `crc-admin`/`crc-developer`; `oc --context=crc-admin` ile kota oluşturma ve sonra `oc project -q` → `lab08-notes`. `crc-admin` token'ının süresi dolmuş muydu? Sonuç:
+- [ ] ENV-01: izlemeyi açtıktan sonra metrik API'sinin gelmesi; 24576 MiB'ın yeterliliği; bağlam adları `crc-admin`/`crc-developer`; `oc --context=crc-admin` ile kota oluşturma ve sonra `oc project -q` → `lab08-notes`. `crc-admin` token'ının süresi dolmuş muydu? Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): İzleme açık kümede `oc adm top pods` `developer` ile çalıştı; HPA metrik aldı. Bağlam adları `crc-admin` (ad alanı `default`, boş değil), `crc-developer` (ad alanı boş), `lab08-notes/api-crc-testing:6443/developer`. `oc --context=crc-admin create quota … -n lab08-notes` sonrası `oc whoami` → `developer`, `oc project -q` → `lab08-notes`. `crc-admin` token'ı geçerliydi. 24576 MiB'ın yeterliliği ölçülmedi (lab süresince küme yanıt verdi). → LAB-08-03 8-B, LAB-08-04
 
 ### ConfigMap ve Secret (README 5.1–5.2, `LAB-08-01`)
 
-- [ ] ConfigMap volume güncellemesinin gerçek gecikmesi. Sonuç:
-- [ ] `--default-mode=0400` ile `fsGroup` altında görülen gerçek izin (`0440` bekleniyor). Sonuç:
-- [ ] `oc apply` ile `last-applied-configuration` uyarısının metni. Sonuç:
-- [ ] `oc set volume deployment/AD` liste başlığının gerçek biçimi (`Deployment notes-api` mı, ` notes-api` mı?). Sonuç:
+- [x] ConfigMap volume güncellemesinin gerçek gecikmesi. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): 61–81 sn. → LAB-08-01 Adım 5
+- [x] `--default-mode=0400` ile `fsGroup` altında görülen gerçek izin (`0440` bekleniyor). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `0440` (`-r--r-----`), grup `fsGroup`. → LAB-08-01 Adım 7
+- [x] `oc apply` ile `last-applied-configuration` uyarısının metni. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `Warning: resource persistentvolumeclaims/notes-db is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by oc apply. oc apply should only be used on resources created declaratively by either oc create --save-config or oc apply. The missing annotation will be patched automatically.` (LAB-08-05 Adım 10'da görüldü). → LAB-08-05 Adım 10
+- [x] `oc set volume deployment/AD` liste başlığının gerçek biçimi (`Deployment notes-api` mı, ` notes-api` mı?). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): ` notes-api` (başta boşluk, tür boş); LAB-08-06'da ` m08-diag-worker`. → LAB-08-01, LAB-08-06 Adım 9
 
 ### PVC ve veritabanı (README 5.3, `LAB-08-02`)
 
-- [ ] PostgreSQL image'ının (`registry.redhat.io/rhel9/postgresql-16:9.9`) Sandbox ve ENV-01'de kümenin pull secret'ıyla çekilmesi. Sonuç:
-- [ ] Rastgele UID ile hostpath volume'de veritabanının açılması. Sonuç:
+- [ ] PostgreSQL image'ının (`registry.redhat.io/rhel9/postgresql-16:9.9`) Sandbox ve ENV-01'de kümenin pull secret'ıyla çekilmesi. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): ENV-01'de kümenin pull secret'ıyla çekildi (15,7 sn). Sandbox prova edilmedi. → LAB-08-02 Adım 4
+- [x] Rastgele UID ile hostpath volume'de veritabanının açılması. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `uid=1001290000`; `/var/lib/pgsql/data` `drwxrwsr-x root 1001290000`; `1/1` 29 sn. → LAB-08-02 Adım 4
 - [ ] Kullanıcı adı değişikliğinde `notes-db` logundaki tam metin (`role "..." does not exist`). Sonuç:
-- [ ] Log satırlarının tam metni (`storage: postgresql …`). Sonuç:
+- [x] Log satırlarının tam metni (`storage: postgresql …`). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `… INFO notes_api: notes-api v1 (env=dev-2) starting on …; storage: postgresql (host=notes-db port=5432 dbname=notes user=notes)`. → LAB-08-02 Adım 6
 - [ ] ENV-01: hostpath dizin adının PV adıyla eşleşmesi (`/var/lib/csi-hostpath-data/<PV>`); disk boşaltmadan önce/sonra `df` (`notes.md` §7.2). Sonuç:
 
 ### Probe'lar, kaynaklar, kota (README 5.4–5.5, `LAB-08-03`)
 
-- [ ] 32 MiB limitin `OOMKilled` üretmesi (yoksa 24 MiB). Sonuç:
-- [ ] `oc describe deployment` probe satırlarının biçimi; event metinleri (`Readiness probe failed`, `Liveness probe failed`, `Killing`, `BackOff`). Sonuç:
-- [ ] Adım 4'teki EndpointSlice jsonpath çıktısı (`<IP> ready=false`, sekmeyle ayrılmış). Sonuç:
-- [ ] 8-A/8-B `exceeded quota` mesajının tam metni; Pod adı önek biçiminde mi (`pods "notes-api-6d9f8b7c5-"`), tam ad mı? (README 5.5.2 ve LAB-08-03 önek biçimini kullanıyor.) Sonuç:
-- [ ] Python S2I image'ında `curl` bulunması (`LAB-08-03` Challenge 3). Sonuç:
+- [x] 32 MiB limitin `OOMKilled` üretmesi (yoksa 24 MiB). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): 32 MiB yetti; 2 sn'de `OOMKilled`, `Exit Code: 137`. → LAB-08-03 Adım 7
+- [x] `oc describe deployment` probe satırlarının biçimi; event metinleri (`Readiness probe failed`, `Liveness probe failed`, `Killing`, `BackOff`). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `    Liveness:   http-get http://:8080/healthz delay=0s timeout=2s period=10s #success=1 #failure=3` (iki nokta sonrası iki boşluk hizası). Kubernetes 1.36'da event mesajları `spec.containers{notes-api}:` önekiyle başlıyor; `Killing` → `Container notes-api failed liveness probe, will be restarted`; `BackOff` → `Back-off restarting failed container notes-api in pod …_lab08-notes(<uid>)`. → LAB-08-03 Adım 3, 4, 6; README 5.4.3 notu
+- [x] Adım 4'teki EndpointSlice jsonpath çıktısı (`<IP> ready=false`, sekmeyle ayrılmış). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `10.217.0.249	ready=false`; düz `oc get endpointslice` IP'yi göstermeye devam etti. → LAB-08-03 Adım 4
+- [x] 8-A/8-B `exceeded quota` mesajının tam metni; Pod adı önek biçiminde mi (`pods "notes-api-6d9f8b7c5-"`), tam ad mı? (README 5.5.2 ve LAB-08-03 önek biçimini kullanıyor.) Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Tam ad: `Error creating: pods "notes-api-5595f4656f-ms5hr" is forbidden: exceeded quota: lab08-compute, requested: requests.cpu=2, used: requests.cpu=150m, limited: requests.cpu=1`; her deneme farklı Pod adıyla ayrı event (10 sn'de 10), sonra `(combined from similar events)`. Önek biçimi yanlıştı. 8-A (Sandbox) prova edilmedi. → LAB-08-03 8-A/8-B, README 5.5.2, slides/outline.md (slayt 31)
+- [x] Python S2I image'ında `curl` bulunması (`LAB-08-03` Challenge 3). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `/usr/bin/curl` var. → LAB-08-03 İpucu 3, `challenge-solutions.md`
 
 ### Ölçekleme ve HPA (README 5.6, `LAB-08-04`)
 
-- [ ] Tek `curl` döngüsünün HPA'yı tetiklemeye yetmesi. Sonuç:
-- [ ] `oc describe hpa` koşul ve event metinleri; `<unknown>` durumundaki ifade. Sonuç:
-- [ ] Router'ın tek Service'li Route'ta istekleri dağıtma davranışı (`LAB-08-04` Adım 2). Sonuç:
+- [x] Tek `curl` döngüsünün HPA'yı tetiklemeye yetmesi. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Yetti: 26 sn'de `402%`, 1 → 3; üç kopyada ~275%. → LAB-08-04 Adım 7
+- [x] `oc describe hpa` koşul ve event metinleri; `<unknown>` durumundaki ifade. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): İlk anda `cpu: <unknown>/50%`, `REPLICAS 0`; bir dakika sonra `ValidMetricFound`; yük altında `ScaleDownStabilized`, `ScalingLimited True TooManyReplicas`; event `New size: 3; reason: cpu resource utilization (percentage of request) above target`, `New size: 1; reason: All metrics below target`. Metrik API'si olmadığındaki ifade görülmedi (izleme açıktı). → LAB-08-04 Adım 5, 7, 8
+- [x] Router'ın tek Service'li Route'ta istekleri dağıtma davranışı (`LAB-08-04` Adım 2). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): 3 kopyada 9'ar istekli iki denemede yalnızca iki Pod yanıt verdi (7/2, 5/4); yeni Pod'lar 4 sn'likti. → LAB-08-04 Adım 2
 - [ ] agnhost image'ının Sandbox'ta rastgele UID ile `curl` çalıştırması. Sonuç:
 
 ### Helm ve Kustomize (README 5.7–5.8, `LAB-08-05`)
 
 - [ ] Console'daki **Command Line Tools** bağlantısının hangi Helm sürümünü gösterdiği (`latest` mi?). Sonuç:
-- [ ] Helm v4 arşivinin içeriği ve labdaki komutların v4'te aynı çalışması. Sonuç:
-- [ ] `notes-app` chart'ının `helm lint` ve `helm template` ile hatasız işlenmesi (`2 kind: ConfigMap`). Sonuç:
-- [ ] Helm'in bıraktığı PVC'nin `oc apply -k` ile sorunsuz devralınması. Sonuç:
+- [ ] Helm v4 arşivinin içeriği ve labdaki komutların v4'te aynı çalışması. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Denenmedi (yalnızca 3.22.1-95). → —
+- [x] `notes-app` chart'ının `helm lint` ve `helm template` ile hatasız işlenmesi (`2 kind: ConfigMap`). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `helm lint`: 0 hata, `[INFO] Chart.yaml: icon is recommended`; `helm template` 14 nesne, 2 `ConfigMap`. → LAB-08-05 Adım 4
+- [x] Helm'in bıraktığı PVC'nin `oc apply -k` ile sorunsuz devralınması. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `last-applied-configuration` uyarısıyla `persistentvolumeclaim/notes-db configured`; veri korundu (`helm ile kuruldu` notu Kustomize kurulumunda da var). → LAB-08-05 Adım 10
 - [ ] `behavior: merge` sonrası gerçek sonekli ConfigMap adı (`LAB-08-05` Challenge 1). Sonuç:
 - [ ] Console'daki Helm sayfasının menü yolu (4.22 birleşik görünüm). Sonuç:
 
 ### Teşhis (README 5.9–5.11, `LAB-08-06`, `LAB-08-07`, RB-018, RB-019)
 
-- [ ] `oc rsh` hata metni çöken container'da. Sonuç:
-- [ ] Console'da önceki container logunun nasıl seçildiği. Sonuç:
-- [ ] `oc adm inspect ns/<proje>`'nin `edit` rolüyle hangi kaynaklarda yetki uyarısı verdiği. Sonuç:
-- [ ] LAB-08-06: `notes-api` açılış satırının biçimi (`2026-12-08 10:09:41,512 INFO notes_api: …`); worker'ın ilk `heartbeat` satırının 30 sn sonra gelmesi. Sonuç:
-- [ ] `break-and-fix.sh` ilk canlı çalıştırma: önizleme, `--apply`, `--status` biçimi, `--delete --yes`. Sonuç:
-- [ ] `ImagePullBackOff` event metinleri: `registry.access.redhat.com`'da var olmayan etiket (`manifest unknown`?), quay.io'da var olmayan depo (`unauthorized`?), `mirror.gcr.io` erişimi. Sonuç:
-- [ ] Resmî `httpd:2.4` image'ının rastgele UID ile hata metni (`could not bind to address [::]:80`). Sonuç:
-- [ ] T5'te arızanın ortaya çıkma süresi. Sonuç:
+- [x] `oc rsh` hata metni çöken container'da. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `error: unable to upgrade connection: container not found ("m08-diag-worker")` (iki denemede aynı). → LAB-08-06 Adım 7
+- [x] Console'da önceki container logunun nasıl seçildiği. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10, Console, `kubeadmin`): Pod → **Logs** sekmesinde sağ üstte **Current log** açılır listesi; seçenekler **Current log** ve **Previous log**. Events sekmesi aynı event'i tek kartta sayıyor ("14 times in the last 42 minutes"). → LAB-08-06 Adım 10
+- [x] `oc adm inspect ns/<proje>`'nin `edit` rolüyle hangi kaynaklarda yetki uyarısı verdiği. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `developer` ile `egressfirewalls.k8s.ovn.org`, `egressqoses.k8s.ovn.org`, `servicemonitors.monitoring.coreos.com` listelenemedi; dizin yazıldı ama komut `error: inspection completed with the errors …` ile bitti. Dökümde `core/secrets.yaml` da var (içerik açılmadı). → LAB-08-06 Adım 11
+- [x] LAB-08-06: `notes-api` açılış satırının biçimi (`2026-12-08 10:09:41,512 INFO notes_api: …`); worker'ın ilk `heartbeat` satırının 30 sn sonra gelmesi. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `2026-12-10 15:46:09,751 INFO notes_api: notes-api v1 (env=diag) starting on …; storage: in-memory (…)`; worker'ın ilk `heartbeat` satırı 30 sn sonra geldi. → LAB-08-06 Adım 5, 9
+- [x] `break-and-fix.sh` ilk canlı çalıştırma: önizleme, `--apply`, `--status` biçimi, `--delete --yes`. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Ön izleme `8 pass`, `--apply` 21 nesne ve `7 pass`; `--status` tablosu metindeki biçimde, 5/5 sağlıklıyken `exit=0`; `--delete --yes` yalnızca 21 etiketli nesneyi sildi, `4 pass`, proje kaldı. Betiğin önerdiği komutlar göreli yol (`bash scripts/m08/…`) kullanıyor. → LAB-08-07 Adım 1, Temizlik
+- [ ] `ImagePullBackOff` event metinleri: `registry.access.redhat.com`'da var olmayan etiket (`manifest unknown`?), quay.io'da var olmayan depo (`unauthorized`?), `mirror.gcr.io` erişimi. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `spec.containers{httpd}: Failed to pull image "…httpd-24:10.3.1": unable to pull image or OCI artifact: pull image err: initializing source docker://…: reading manifest 10.3.1 in registry.access.redhat.com/ubi10/httpd-24: manifest unknown; artifact err: …`; T2: `… reading manifest sha256:… in quay.io/m08-course-example/billing: unauthorized: access to the requested resource is not authorized`. `mirror.gcr.io/library/httpd:2.4` ENV-01'den çekildi. Sandbox prova edilmedi. → LAB-08-07, `challenge-solutions.md`
+- [x] Resmî `httpd:2.4` image'ının rastgele UID ile hata metni (`could not bind to address [::]:80`). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `(13)Permission denied: AH00072: make_sock: could not bind to address [::]:80`, aynısı `0.0.0.0:80` için, `no listening sockets available, shutting down`, `AH00015: Unable to open logs`; `Exit Code: 1`, SCC `restricted-v2`. → `challenge-solutions.md`
+- [x] T5'te arızanın ortaya çıkma süresi. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): İlk öldürme ~1 dk'da (3 dk'lık Pod'da `Killing (x3 over 2m10s)`); 2. dakikada `RESTARTS 2`, 3. dakikada `3`. `--status` 2. dakikada `0/1 503`, 3. dakikada `1/1 200` gösterdi. → LAB-08-07 Adım 1 Not, `challenge-solutions.md`
 - [ ] RB-018: CRI-O'da bulunamayan çalıştırılabilir dosyanın gerçek nedeni ve metni (`CreateContainerError` / `RunContainerError`, `executable file not found in $PATH`). Sonuç:
 - [ ] RB-018 geri alma: yalnızca `.data` yedeğiyle `oc set data` dönüşü. Sonuç:
 - [ ] RB-019 N8: politika engeli metinleri (`is blocked in /etc/containers/registries.conf…`, `rejected by policy`) — yalnızca yönetici izniyle, izole bir kümede. Sonuç:
 - [ ] RB-018/RB-019'daki PromQL ifadelerinin ve etiket adlarının hedef kümede çalışması. Sonuç:
+
+### Provada ortaya çıkan ek gözlemler (2026-12-10)
+
+- [x] `oc logs --previous` Pod `Error` durumundayken `unable to retrieve container logs for cri-o://…` verdi (LAB-08-07 T3); aynı Pod `CrashLoopBackOff`'tayken hem `oc logs` hem `oc logs --previous` hata satırını gösterdi. LAB-08-06'da da düz `oc logs` tam çöküş logunu gösterdi. → README 5.9 ve sorun giderme tablosu, slayt 50 notu, LAB-08-07 ipuçları ve Sık hatalar
+- [x] VM'de `skopeo` kurulu değil. `podman search --list-tags REGISTRY/DEPO` varsayılan sınırda `ubi10/httpd-24` için `10.3`'ü göstermedi; `--limit 1000` ile göründü. → LAB-08-07 İpucu A, Sık hatalar
+- [x] Düzeltilmiş `m08-orders` Pod'u `--delete`'ten sonra en az 11 sn `Terminating` kaldı (Python sunucusu `SIGTERM` işleyicisi tanımlamıyor; çıkarım). → LAB-08-07 Temizlik
+- [x] LAB-08-07 T4 katmanlı: image düzelince Route `503`, EndpointSlice portu `80`; Service `targetPort` 8080 yapılınca `200`. → `challenge-solutions.md`
+- [x] Probe'ların tek başına sıfır kesinti sağlamadığı: RollingUpdate sırasında 78 istekte 2, 82 istekte 2 hata; `preStop` ile 0/92 ve 0/96. → LAB-08-03 Ek bölümü
+- [x] Rollout'un hemen ardından `{.items[0]}` ve `oc logs deployment/AD` eski Pod'u seçebiliyor (`Found 2 pods, using pod/…`). → LAB-08-02, LAB-08-03, LAB-08-07 Sık hatalar
+- [x] `oc status --suggest` çöken her Pod için `oc adm policy add-scc-to-user anyuid` önerisi ekliyor; öğrenciye bunun çözüm olmadığı söylenmeli. → LAB-08-06 Uyarı
+- [x] `oc get all` ve `oc status` OpenShift 5.0'da `apps.openshift.io/v1 DeploymentConfig is deprecated in v4.14+, unavailable no sooner than v6.0+` uyarısı yazıyor. → LAB-08-05, LAB-08-07 Temizlik
+- [x] LAB-08-06 hızlı kurulumu (`oc new-build`) ENV-01'de 1 dk sürdü; nesnelerde `build=notes-api` etiketi var. `oc new-build`'in ImageStream'inde `lookupPolicy.local` kapalı olduğu için Adım 1'den sonra ilk ReplicaSet `notes-api:latest` adıyla bir Pod açtı (`docker.io/library/notes-api: requested access to the resource is denied`, `ImagePullBackOff`) ve bu Pod yeni ReplicaSet hazır olmadığı için kapanmadı (iki denemede aynı). `oc set image-lookup notes-api` sonrası tek Pod. → LAB-08-06 hızlı kurulum İpucu, Sık hatalar
+- [x] Kubernetes 1.36 event mesajları `spec.containers{AD}: ` önekiyle başlıyor. RB-018/RB-019 tabloları ve quiz örnekleri öneksiz bırakıldı (anahtar ifadeler aynı). → README 5.4.3 notu
 
 ### Demolar (`demo-script.md`)
 
@@ -192,6 +207,8 @@ Aşağıdaki maddeler resmî kaynak koddan veya şablondan doğrulandı ve mater
 ## Gerçek çıktıyla değiştirilecek örnek çıktılar
 
 Canlı provadan sonra şu "Örnek çıktı" bloklarını gerçek (arındırılmış) çıktılarla değiştirin veya örnek olarak bırakıp `evidence/` bağlantısı ekleyin:
+
+> **Not — Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10):** Lab metinlerindeki ENV-01 çıktıları "Gerçek çıktı" görüntüleriyle değiştirildi (her labın Doğrulama Durumu tablosu ve `../evidence/README.md`). ENV-00'a özgü örnek bloklar (ör. LAB-08-03 8-A) ile RB-018/RB-019 tabloları örnek olarak kaldı.
 
 - `LAB-08-02` Adım 2–3 (`oc get storageclass`, PVC `Pending` event'i)
 - `LAB-08-03` Adım 1 (`LimitRange`, kota), Adım 7 (`OOMKilled`), Adım 8-A (`exceeded quota`)

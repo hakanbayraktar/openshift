@@ -10,7 +10,7 @@ Bu challenge'da bir betik projenize beş bozuk iş yükü kurar. Hangisinin nede
 | **Uyumlu ortamlar** | ENV-00 Developer Sandbox · ENV-01 OpenShift Local (GCP RHEL 10.3 VM; yerel kurulum ikincil) |
 | **Gerekli yetki** | developer (kendi projeniz) |
 | **Öğrenci başına ortam** | Kendi Sandbox projesi veya kendi OpenShift Local'ı |
-| **Doğrulama durumu** | DOCUMENTED |
+| **Doğrulama durumu** | DOCUMENTED (VM'de prova edildi, 2026-12-10) |
 
 ## Amaç
 
@@ -41,12 +41,23 @@ oc get pods
 bash ~/openshift/scripts/m08/break-and-fix.sh --help
 ```
 
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; `--help`'in seçenekler bölümü kısaltıldı, ev dizini `/home/kullaniciadi` olarak gizlendi):**
+
+![LAB-08-07 ön kontrol: kullanıcı, proje, mevcut Pod'lar ve betiğin yardım metni](images/LAB-08-07-on-kontrol.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. `developer`: yönetici olmayan kullanıcıyla çalışıyorsunuz.
+2. `lab08-notes`: etkin proje. ENV-00'da burada `<KULLANICI>-dev` görürsünüz.
+3. Provada LAB-08-05'ten kalan `notes-*` Pod'ları hâlâ çalışıyordu. ENV-01'de kota olmadığı için sorun olmadı; Sandbox'ta önce LAB-08-05'in Temizlik bölümünü uygulayın.
+4. `Usage:` satırı betiğin bulunduğunu ve çalıştığını gösterir. Yardım metni beş kipi listeler: ön izleme, `--apply`, `--status`, `--delete`, `--help`.
+
 ## Uyumlu Ortamlar
 
 | Ortam | Durum | Bilinen kısıtlar |
 |---|---|---|
-| ENV-00 — Developer Sandbox | DOCUMENTED | Betik yalnızca herkese açık image'lar kullanır, Secret oluşturmaz; beş iş yükü kotaya sığacak biçimde küçük kaynak istekleriyle gelir. Beş Route oluşturur (Route kotası 30). Bir image Docker Hub'ın bir aynasından (`mirror.gcr.io`) çekilir; kümeden erişim canlı doğrulanmalı. Ağınız engelliyorsa betiğin `--help`'indeki `--legacy-image` seçeneği kullanılır. |
-| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Kısıt yok. Kendi `curl` komutlarınız için `--resolve` gerekir (aşağıda); betiğin `--status`'u bunu `*.apps-crc.testing` adresleri için kendisi ekler (IP varsayılan `127.0.0.1`, farklıysa `--resolve-ip IP`). Adımlar GCP VM'de prova edilecek. |
+| ENV-00 — Developer Sandbox | DOCUMENTED | Betik yalnızca herkese açık image'lar kullanır, Secret oluşturmaz; beş iş yükü kotaya sığacak biçimde küçük kaynak istekleriyle gelir. Beş Route oluşturur (Route kotası 30). Bir image Docker Hub'ın bir aynasından (`mirror.gcr.io`) çekilir; ENV-01'den çekilebildiği görüldü (2026-12-10), Sandbox'tan erişim doğrulanmalı. Ağınız engelliyorsa betiğin `--help`'indeki `--legacy-image` seçeneği kullanılır. |
+| ENV-01 — OpenShift Local, GCP RHEL 10.3 VM | DOCUMENTED | Kısıt yok. Kendi `curl` komutlarınız için `--resolve` gerekir (aşağıda); betiğin `--status`'u bunu `*.apps-crc.testing` adresleri için kendisi ekler (IP varsayılan `127.0.0.1`, farklıysa `--resolve-ip IP`). VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): kurulum, beş arıza, düzeltmeler, Doğrulama ve Temizlik çalıştı. `skopeo` VM'de kurulu değil (İpucu A'daki `podman` yolu). |
 | ENV-01 — OpenShift Local, kendi bilgisayarınız | DOCUMENTED | GCP VM ile aynı. |
 
 ## Senaryo
@@ -88,6 +99,24 @@ bash ~/openshift/scripts/m08/break-and-fix.sh --apply
 - Seçeneksiz çalıştırma yalnızca **ön izleme** yapar: hangi projeye, hangi adlarla, kaç nesne kurulacağını yazar, hiçbir şey oluşturmaz.
 - `--apply`: Beş iş yükünü (her biri Deployment, Service ve edge Route; bazılarında ConfigMap) etkin projeye kurar. Bütün nesneler `course-lab=lab-08-07` etiketini taşır. Betik `cluster-admin` oturumunu ve sistem projelerini (`default`, `openshift-*`, `kube-*`) reddeder.
 
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; boş satırlar çıkarıldı, ön izlemedeki uzun nesne satırları kısaltıldı):**
+
+![LAB-08-07 Adım 1: ön izleme](images/LAB-08-07-adim-1a.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. `Mode: PREVIEW`: bu çalıştırma hiçbir nesne oluşturmaz.
+2. Kurulacaklar: 21 nesne, Secret yok; Pod başına istek 10m CPU / 32Mi, limit 200m CPU / 128Mi.
+3. Betiğin önerdiği komutlar repo köküne göre göreli yol kullanır (`bash scripts/m08/…`). Ev dizininden çalışıyorsanız `bash ~/openshift/scripts/m08/…` yazın.
+4. `8 pass, 0 warn, 0 fail`: yetki denetimleri dahil hepsi geçti.
+
+![LAB-08-07 Adım 1: --apply](images/LAB-08-07-adim-1b.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. `can create …` satırları: betik kurmadan önce `oc auth can-i` ile yetkinizi denetler.
+2. 21 nesne `created`; betik iki dakika beklemenizi söyler ve `7 pass` ile biter. Çıktıda hiçbir arızanın adı geçmez.
+
 İki dakika bekleyin, sonra genel durumu görün:
 
 ```bash
@@ -97,32 +126,19 @@ oc get pods -l course-lab=lab-08-07
 
 **Açıklama:** `--status` her iş yükü için hazır Pod sayısını, yeniden başlatma sayısını ve Route'un döndürdüğü HTTP kodunu tablo halinde yazar; arızanın nedenini söylemez. Düzeltmelerinizi doğrulamak için de aynı komutu kullanacaksınız.
 
-**Örnek çıktı (`--status`):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; `--apply`'dan iki dakika sonra; sonda aşağıdaki `curl` denemesi; boş satırlar çıkarıldı):**
 
-```text
-== LAB-08-07 break-and-fix (status) ==
-Server:  https://api.crc.testing:6443
-User:    developer
-Project: lab08-notes
-Label:   course-lab=lab-08-07
+![LAB-08-07 Adım 1: iki dakika sonra --status, Pod listesi ve curl](images/LAB-08-07-adim-1c.png)
 
-PASS  project 'lab08-notes' is not a default/system project
-PASS  user 'developer' is not a cluster-admin
-PASS  cluster is OpenShift (route.openshift.io available)
+**Görüntüde neye bakmalısınız?**
 
-APP           READY   RESTARTS   HTTP
-m08-catalog   0/1     0          503
-m08-billing   0/1     0          503
-m08-orders    0/1     4          503
-m08-legacy    0/1     4          503
-m08-reports   1/1     2          200
-
-== Summary: 1 of 5 workloads READY with HTTP 200 ==
-```
+1. Tablo: beş iş yükünün hiçbiri hazır değil, hepsi `503`; son satır `0 of 5`.
+2. Pod listesinde iki ayrı grup var: `RESTARTS` sütunu `0` olanlar (container hiç başlamadı) ve sayısı artanlar (container başlayıp çıkıyor). Teşhise bu ayrımla başlayın. Aynı arıza farklı anlarda farklı durum adıyla görünebilir (`ErrImagePull` ↔ `ImagePullBackOff`, `CrashLoopBackOff` ↔ `Error`).
+3. `curl` ile aynı sonuç: Route `503` döndürüyor, çünkü arkasında hazır Pod yok.
 
 **Okuma:** Üstteki `PASS` satırları betiğin güvenlik denetimleridir (doğru proje, yönetici olmayan kullanıcı, OpenShift kümesi). Asıl bilgi tablodadır. `HTTP` sütununda `000` bağlantı kurulamadı, `-` Route yok, `n/a` `curl` kurulu değil demektir. Son satır, beş iş yükünden kaçının hem hazır hem `200` döndürdüğünü sayar; beşi de sağlıklıysa betik `0` çıkış koduyla biter.
 
-> **Not:** `m08-reports` o an `1/1` ve `200` görünebilir. Ticket'ı okuyun: arıza zamanla ortaya çıkıyor. Birkaç dakika sonra tekrar bakın.
+> **Not:** `m08-reports` o an `1/1` ve `200` görünebilir. Ticket'ı okuyun: arıza zamanla ortaya çıkıyor. Provada bu iş yükü 2. dakikada `0/1`, `503`, 3. dakikada ise `1/1`, `200` göründü; `RESTARTS` ise her ölçümde artmıştı. Tek bir ölçüme güvenmeyin, birkaç dakika sonra tekrar bakın.
 
 `curl` ile kendiniz denemek isterseniz:
 
@@ -140,7 +156,7 @@ Ticket'ları istediğiniz sırayla çalışın. Her biri için rapor tablosunun 
 
 **Genel ipuçları:**
 
-- İlk ayrım: container **hiç başlamadı mı** (`ErrImagePull`, `ImagePullBackOff`, `CreateContainerConfigError`) yoksa **başlayıp çıkıyor mu** (`CrashLoopBackOff`, `RESTARTS` artıyor)? İlk gruptaysanız loglar boştur; cevap `oc describe pod`'un Events bölümündedir (RB-019). İkinci gruptaysanız `Last State`, `Exit Code` ve `oc logs --previous` (RB-018).
+- İlk ayrım: container **hiç başlamadı mı** (`ErrImagePull`, `ImagePullBackOff`, `CreateContainerConfigError`) yoksa **başlayıp çıkıyor mu** (`CrashLoopBackOff`, `RESTARTS` artıyor)? İlk gruptaysanız loglar boştur; cevap `oc describe pod`'un Events bölümündedir (RB-019). İkinci gruptaysanız `Last State`, `Exit Code` ve `oc logs --previous` (RB-018). Pod tam o anda `Error` durumundaysa `--previous` `unable to retrieve container logs` diyebilir; o zaman `--previous`'suz `oc logs` deneyin veya birkaç saniye sonra tekrarlayın.
 - Event'teki image adını **tam olarak** kopyalayın ve kendi bilgisayarınızdan deneyin: `podman pull` veya `skopeo inspect docker://AD` (M03). Hata ifadesinin (`manifest unknown`, `unauthorized`, `not found`) ne dediği nedeni ayırır.
 - `RESTARTS` artıyor ama uygulama logunda hata yoksa: kubelet'in container'ı neden öldürdüğünü Events söyler.
 - Bir container çok hızlı çöküyorsa içeri `oc rsh` ile giremezsiniz: `oc debug deployment/AD`.
@@ -151,7 +167,7 @@ Ticket'ları istediğiniz sırayla çalışın. Her biri için rapor tablosunun 
 <details>
 <summary>İpucu A — image ile ilgili ticket'lar</summary>
 
-Image adı üç parçadır: registry, depo, etiket (tag). Event'te hangisinin yanlış olduğunu söyleyen bir ifade vardır. Registry'deki gerçek etiketleri kendiniz listeleyebilirsiniz: `skopeo list-tags docker://REGISTRY/DEPO`. Bir Deployment'ın image'ını değiştirmek için container adını bilmeniz gerekir: `oc get deployment AD -o jsonpath='{.spec.template.spec.containers[*].name}'`.
+Image adı üç parçadır: registry, depo, etiket (tag). Event'te hangisinin yanlış olduğunu söyleyen bir ifade vardır. Registry'deki gerçek etiketleri kendiniz listeleyebilirsiniz: `skopeo list-tags docker://REGISTRY/DEPO`. `skopeo` kurulu değilse (provadaki VM'de yoktu) `podman` de etiket listeler: `podman search --list-tags --limit 1000 REGISTRY/DEPO | grep 'ARADIĞINIZ'`. `--limit` vermezseniz liste ilk birkaç düzine etikette kesilir ve aradığınız etiket görünmeyebilir. Bir Deployment'ın image'ını değiştirmek için container adını bilmeniz gerekir: `oc get deployment AD -o jsonpath='{.spec.template.spec.containers[*].name}'`.
 
 </details>
 
@@ -205,6 +221,17 @@ Kabul ölçütleri:
 
 **Açıklama (K4):** OpenShift her Pod'a hangi güvenlik bağlamı kısıtının (Security Context Constraint, SCC) uygulandığını `openshift.io/scc` annotation'ıyla yazar. `restricted-v2`, kimlik doğrulanmış kullanıcıların varsayılanıdır: root yok, rastgele UID (M07).
 
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; beş düzeltmeden sonra; ikinci `--status` 5 dakika sonra alındı, başlığı kısaltıldı):**
+
+![LAB-08-07 Doğrulama: K1-K5](images/LAB-08-07-dogrulama.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. K1 ve K2: beş satırda da `1/1` ve `200`; özet `5 of 5 workloads READY with HTTP 200`.
+2. K4: beş Pod da `restricted-v2` ile çalışıyor; hiçbir güvenlik ayarı gevşetilmedi.
+3. K5: Deployment'ların `AGE` değeri betiğin kurulduğu andan beri geçen süre (4 dk 35 sn); hiçbiri silinip yeniden oluşturulmadı.
+4. K3: 5 dakika sonraki ikinci ölçümde `RESTARTS` hâlâ `0`; betik `0` çıkış koduyla bitti (`exit=0` satırı provada çıkış kodunu görmek için eklendi).
+
 ## Sık Karşılaşılan Hatalar
 
 | Belirti | Neden | Çözüm |
@@ -216,6 +243,9 @@ Kabul ölçütleri:
 | Düzelttim ama `--status` hâlâ `0/1` gösteriyor | Rollout bitmedi veya ikinci bir neden var | `oc rollout status deployment/AD`; teşhis sırasına baştan dönün |
 | `oc set image` "unable to find container named …" | Container adı yanlış | İpucu A'daki `jsonpath` komutu |
 | Bir arızayı düzeltince başka bir hata çıktı | Arızalar katmanlı olabilir (ör. image düzelince port sorunu görünür) | Bu normaldir; yeni belirtiyle teşhise devam edin |
+| `oc logs --previous` → `unable to retrieve container logs for cri-o://…` | Pod tam o anda `Error` durumunda; önceki container'ın kaydı o an okunamıyor (provada görüldü) | `--previous`'suz `oc logs`; birkaç saniye sonra Pod `CrashLoopBackOff`'a geçince `--previous` da çalışır |
+| `skopeo: command not found` | `skopeo` kurulu değil | `podman search --list-tags --limit 1000 REGISTRY/DEPO` (İpucu A) |
+| Düzeltmeden hemen sonra `oc logs deployment/AD` eski hatayı gösteriyor, üstte `Found 2 pods, using pod/…` | Eski Pod henüz kapanmadı; komut onu seçti | `oc rollout status deployment/AD` bittikten sonra tekrar deneyin veya yeni Pod'un adını verin |
 
 ## Temizlik
 
@@ -224,7 +254,20 @@ bash ~/openshift/scripts/m08/break-and-fix.sh --delete
 oc get all,configmap,route -l course-lab=lab-08-07
 ```
 
-**Açıklama:** `--delete` önce silinecek nesneleri listeler, onayınızı alır ve **yalnızca `course-lab=lab-08-07` etiketli** nesneleri siler; projeye ve başka nesnelere dokunmaz. Son komut `No resources found` döndürmelidir. Raporunuzu (`~/m08/lab-08-07-rapor.md`) silmeyin; mini projede kullanabilirsiniz.
+**Açıklama:** `--delete` önce silinecek nesneleri listeler, onayınızı alır ve **yalnızca `course-lab=lab-08-07` etiketli** nesneleri siler; projeye ve başka nesnelere dokunmaz. Son komut `No resources found` döndürmelidir. Hemen çalıştırırsanız bir Pod'u birkaç saniye `Terminating` görebilirsiniz; yarım dakika kadar bekleyip tekrar deneyin.
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; provada onay sorusu `--yes` ile atlandı; 21 nesnelik liste ve silme satırları kısaltıldı; son kontrol ikinci prova turundan):**
+
+![LAB-08-07 Temizlik](images/LAB-08-07-temizlik.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. `Mode: DELETE`: yalnızca etiketli nesneler silinir, `lab08-notes` projesi kalır.
+2. Betik silme sonrası kalan nesne olmadığını denetler ve Pod'ların kısa süre `Terminating` görünebileceğini hatırlatır.
+3. Silme biter bitmez `m08-orders` Pod'u `Terminating` görünüyordu; provada 11 saniye sonraki kontrolde de öyleydi. Bu bir hata değildir; Pod kapanma süresini bekliyor.
+4. İkinci turda kontrol: `No resources found in lab08-notes namespace.`. `oc get all` OpenShift 5.0'da üstte `DeploymentConfig is deprecated` uyarısını da yazar; bu lab'la ilgisi yoktur.
+
+Raporunuzu (`~/m08/lab-08-07-rapor.md`) silmeyin; mini projede kullanabilirsiniz.
 
 **Bütün M08'i bitirdiyseniz:** Projenizde `oc get all,configmap,secret,pvc` ile kalan modül nesnelerini kontrol edin ve ilgili labların Temizlik bölümlerini uygulayın. ENV-01'de `lab08-notes` projesini silebilirsiniz:
 
@@ -250,6 +293,7 @@ Bu lab zaten bir challenge'dır. Ek görevler:
 - **Ders öncesi:** Betiği her ortam türünde (Sandbox, ENV-01) bir kez `--apply` → `--status` → `--delete` döngüsüyle deneyin; özellikle T4'teki Docker Hub aynası kurum ağında engelli olabilir. Engelliyse `--apply`'ı `--legacy-image docker.io/library/httpd:2.4` ile çalıştırın (Docker Hub'daki aynı resmî image; anonim çekme hız sınırına dikkat, kalabalık sınıfta paylaşılan çıkış IP'si sınıra takılabilir). ENV-01'de Route adresleri `127.0.0.1` dışında bir IP'ye gidiyorsa `--status`'a `--resolve-ip IP` verin.
 - **Sık hatalar:** Pod silmek (kural 3); T2'de "pull secret oluşturayım" diye uydurma kimlik denemek (kural 5; ticket'taki ekip notunu okumalarını isteyin); T4'te `anyuid` aramak (kural 4); T3'te ConfigMap'i düzeltip `rollout restart` unutmak; T5'te probe'u silmek (probe'u silmek düzeltme değildir, yanlış yolu düzeltmek düzeltmedir).
 - **Değerlendirme notu:** Doğru sonuca ulaşıp raporda kanıt satırı olmayan öğrenciye tam puan vermeyin; bu labın asıl çıktısı yöntemdir.
+- **Provadan (ENV-01, 2026-12-10):** Kurulumdan düzeltmelerin sonuna kadar beş arızanın hepsi tasarlandığı gibi davrandı; eğitmen görüntüleri `instructor/images/LAB-08-07-*.png`, açıklamaları `instructor/challenge-solutions.md` → "Prova". Sınıfta işe yarayacak gözlemler: (1) T3'te Pod `Error` durumundayken `oc logs --previous` hata verebilir; öğrenci "log yok" derse `--previous`'suz denemesini isteyin. (2) T5 tek bir `--status` ölçümünde sağlıklı görünebilir; iki ölçüm arasında `RESTARTS`'ın arttığını göstermek ticket'ı anlamanın anahtarıdır. (3) T4 katmanlıdır: image düzelince Route hâlâ `503`; EndpointSlice portu `80` görünür. (4) VM'de `skopeo` yoktu; `podman search --list-tags` varsayılan sınırda `10.3`'ü göstermedi, `--limit 1000` gerekti. (5) Düzeltilmiş `m08-orders` silinirken yarım dakikaya kadar `Terminating` kalabilir.
 - Ayrıntılı zaman planı: `instructor/notes.md`.
 
 ## Doğrulama Durumu
@@ -257,12 +301,15 @@ Bu lab zaten bir challenge'dır. Ek görevler:
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (henüz çalıştırılmadı; hedef: ENV-00 ve ENV-01, OpenShift Local 2.64.0 / OpenShift 4.22.14) |
-| Ürün sürümleri | `apps/v1` `Deployment`; `v1` `Service`, `ConfigMap`; `route.openshift.io/v1` `Route`; `registry.access.redhat.com/ubi10/httpd-24:10.3`, `registry.access.redhat.com/ubi9/python-312:9.9` |
-| Kanıt | — (`evidence/LAB-08-07/` henüz yok) |
-| Statik kontrol | `ubi10/httpd-24:10.3` ve `ubi9/python-312:9.9` etiketlerinin varlığı Red Hat kataloğundan (2026-12-08); SCC annotation'ı ve `restricted-v2` M07 kaynaklarından |
-| Açık engeller | `scripts/m08/break-and-fix.sh` yazıldı ve statik olarak denetlendi (sahte `oc` ile; `STATICALLY_VALIDATED`); gerçek bir kümede henüz çalıştırılmadı. `--status` örnek çıktısı betiğin kaynağındaki biçime göre yazıldı. Bütün çıktılar örnektir. Canlıda doğrulanmalı: `mirror.gcr.io`'nun Sandbox ve ENV-01'den çekilebilmesi; event metinleri (`manifest unknown`, `unauthorized`); T5'te arızanın ortaya çıkma süresi |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): ENV-01 yolu geçti (ön kontrol, Adım 1, beş ticket'ın teşhisi ve model düzeltmeleri, Doğrulama K1–K5, Temizlik). T3 `--previous` davranışı için ikinci bir turda tekrarlandı. Adım 3 (rapor), K6, Challenge 1–2 ve `--legacy-image` seçeneği çalıştırılmadı; onay sorusu `--yes` ile atlandı. ENV-00 prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `developer`, proje `lab08-notes` |
+| Ürün sürümleri | `apps/v1` `Deployment`; `v1` `Service`, `ConfigMap`; `route.openshift.io/v1` `Route`; `registry.access.redhat.com/ubi10/httpd-24:10.3`, `registry.access.redhat.com/ubi9/python-312:9.9`, `mirror.gcr.io/library/httpd:2.4` |
+| Kanıt | Lab metnindeki "Gerçek çıktı" görüntüleri `images/LAB-08-07-*.png`; teşhis ve düzeltme görüntüleri yalnızca eğitmen dosyalarında; özet: [`../evidence/README.md`](../evidence/README.md) |
+| Statik kontrol | `ubi10/httpd-24:10.3` ve `ubi9/python-312:9.9` etiketlerinin varlığı Red Hat kataloğundan (2026-12-08); SCC annotation'ı ve `restricted-v2` M07 kaynaklarından; betik sahte `oc` ile statik olarak denetlendi |
+| Provada kapanan maddeler | `mirror.gcr.io/library/httpd:2.4` ENV-01'den çekildi; event metinleri `manifest unknown` (T1) ve `unauthorized: access to the requested resource is not authorized` (T2) görüldü (CRI-O bunları uzun bir `unable to pull image or OCI artifact: …` sarmalamasıyla yazıyor); T4 log metni birebir; T5'te ilk yeniden başlatma ~1 dk'da, 3. dakikada `RESTARTS 3`; `--status` biçimi ve `0` çıkış kodu; `--delete`'in yalnızca etiketli nesneleri silmesi |
+| Provada farklı çıkan | 2. dakikada `m08-reports` da `0/1 503` göründü (örnek çıktıda `1/1 200`); T3'te Pod `Error` durumundayken `oc logs --previous` `unable to retrieve container logs` verdi; VM'de `skopeo` yok, `podman search --list-tags` `--limit` olmadan hedef etiketi göstermedi; silmeden sonra bir Pod `Terminating` kaldı. Metin bunlara göre düzeltildi |
+| Açık engeller | Doğrulanmalı: Sandbox'tan `mirror.gcr.io` erişimi ve Sandbox kotasına sığma; `--legacy-image` yolu; ENV-00 |
 
 ## Kaynaklar
 

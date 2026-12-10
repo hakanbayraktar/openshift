@@ -753,9 +753,9 @@ Soru: PVC neden hemen Bound olmadı ve bu bir hata mıydı?
 - API'yi secretKeyRef ile veritabanına bağlayın
 - Not ekleyin, Pod'ları silin, notların kaldığını görün
 - Recreate stratejisini gözleyin
-- Başarı ölçütü: PVC Bound 1Gi RWO; API store postgresql gösterir; notlar API ve veritabanı Pod'u yenilenince duruyor; strateji Recreate.
+- Başarı ölçütü: PVC Bound, RWO (ENV-01'de CAPACITY diskin boyutunu gösterir); API store postgresql gösterir; notlar API ve veritabanı Pod'u yenilenince duruyor; strateji Recreate.
 
-**Ana mesaj:** PVC Bound 1Gi RWO; API store postgresql gösterir; notlar API ve veritabanı Pod'u yenilenince duruyor; strateji Recreate.
+**Ana mesaj:** PVC Bound, RWO (ENV-01'de CAPACITY diskin boyutunu gösterir); API store postgresql gösterir; notlar API ve veritabanı Pod'u yenilenince duruyor; strateji Recreate.
 
 ::: notes
 Süre: 35 dk lab.
@@ -938,7 +938,7 @@ Soru: Hangi limit türü uygulamayı öldürür, hangisi yalnızca yavaşlatır?
 
 - Örnek çıktı · oc describe rs · Events
 - Warning  FailedCreate  replicaset-controller
-- Error creating: pods "notes-api-6d9f8b7c5-" is forbidden:
+- Error creating: pods "notes-api-6d9f8b7c5-x7k2q" is forbidden:
 -   exceeded quota: compute-deploy,
 -   requested: requests.cpu=4,
 -   used: requests.cpu=230m,
@@ -1515,7 +1515,7 @@ Soru: Son arızanızda Pod'u sildiniz mi? Ne kaybettiniz?
 
 - Örnek çıktı · şimdiki container
 - oc logs POD
-- (boş: yeni container henüz bir şey yazmadı)
+- (boş olabilir: yeni container henüz bir şey yazmadı)
 - Örnek çıktı · önceki container
 - oc logs POD --previous
 - REPORT_TIMEZONE must be a valid zone,
@@ -1531,7 +1531,7 @@ Soru: Son arızanızda Pod'u sildiniz mi? Ne kaybettiniz?
 
 ::: notes
 Süre: 2 dk.
-oc logs şimdiki container'ın logudur. CrashLoopBackOff'taki bir Pod'da şimdiki container ya henüz başlamamıştır ya da yeni başlamıştır; log boş görünür. Çöken önceki container'ın logu için dash dash previous, kısaca dash p gerekir. Üstteki pencere şimdiki container'ı, alttaki önceki container'ı gösteriyor; çıktılar örnektir.
+oc logs şimdiki container'ın logudur. CrashLoopBackOff'taki bir Pod'da şimdiki container ya henüz başlamamıştır ya da yeni başlamıştır; log boş olabilir. OpenShift Local 5.0.0 provasında çok hızlı çöken uygulamalarda düz oc logs da son hatayı gösterdi, ama buna güvenmeyin: çöken önceki container'ın logu için dash dash previous, kısaca dash p kullanın. Pod tam o anda Error durumundaysa dash dash previous birkaç saniye unable to retrieve container logs diyebilir; tekrar deneyin. Üstteki pencere şimdiki container'ı, alttaki önceki container'ı gösteriyor; çıktılar örnektir.
 Sağdaki kutular describe'ın en değerli satırları: State ve Last State, Reason ve Exit Code, Restart Count ve en alttaki Events.
 Container hiç başlamadıysa, örneğin ImagePullBackOff'ta, log yoktur; bütün bilgi event'tedir.
 Soru: oc logs boş geldi. Bu uygulamanın bir şey yazmadığı anlamına mı gelir?

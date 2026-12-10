@@ -164,6 +164,12 @@ oc scale deployment/notes-db --replicas=1
 
 **Model yanıt:** Readiness'ın gövdesi **neden** hazır olmadığını söyler (ısınma, `FAULT_MODE`, veritabanı hatası). Kubelet yalnızca durum koduna bakar, ama teşhiste gövde ve uygulamanın `readiness check failed` log satırı doğrudan kök nedeni gösterir. (`curl` Python S2I image'ında varsa `oc exec deployment/notes-api -- curl -s localhost:8080/readyz` de olur; doğrulanmalı.) Not: `oc exec` hazır olmayan ama `Running` bir Pod'da çalışır.
 
+**Prova (VM, OpenShift Local 5.0.0, 2026-12-10):** `notes-api` image'ında `curl` var (`/usr/bin/curl`); öğrenci labdaki kısa komutu doğrudan kullanabilir. Veritabanı kapalıyken gövde:
+
+![LAB-08-03 Challenge 3: /readyz gövdesi](images/LAB-08-03-challenge-3.png)
+
+`reason` alanı bağlantı hatasının kendisini söylüyor (`server closed the connection unexpectedly`); veritabanı Service'inin IP'si de görünüyor. `curl -s` durum kodunu yazmaz; kodu görmek için `-w '%{http_code}'` ekleyin.
+
 ---
 
 ## LAB-08-04 — Elle Ölçekleme ve HPA'ya Giriş
@@ -329,6 +335,16 @@ exit
 
 **Model yanıt:** `oc debug` kabuğu uygulamayla aynı ortamı (ConfigMap'ten gelen değişkenler dahil) taşır; uygulamanın açılış kodunu elle çalıştırmak hatayı etkileşimli olarak üretir. `--previous`'tan daha kullanışlı olduğu durumlar: log çok kısa veya kesik (süreç çıktıyı yazamadan ölüyor), container çok hızlı çöktüğü için log hiç toplanamıyor, ya da düzeltmeyi (ör. farklı bir değişken değeri: `LOG_LEVEL=INFO python3 -c 'import wsgi'`) değişiklik yapmadan önce denemek istiyorsunuz. Geri alma: `oc set data configmap/m08-diag-api LOG_LEVEL=INFO` ve `oc rollout restart deployment/m08-diag-api`.
 
+**Prova (VM, OpenShift Local 5.0.0, 2026-12-10):** Etkileşimli kabuk yerine aynı şey tek komutla denendi:
+
+```bash
+oc debug deployment/m08-diag-api -- sh -c 'cd /opt/app-root/src && python3 -c "import wsgi"' 2>&1 | tail -n 8
+```
+
+![LAB-08-06 Challenge 3: oc debug ile ConfigError'ı canlı üretmek](images/LAB-08-06-challenge-3.png)
+
+Son satır beklenen hatayı veriyor; `oc debug` komut sıfırdan farklı kodla bittiği için `error: non-zero exit code from debug container` da yazar. Bu, yöntemin çalıştığının kanıtıdır, ayrı bir hata değildir.
+
 ### LAB-08-06 iş yüklerinin tanımı (altyapı şartnamesi)
 
 Dosyalar: `modules/M08-app-config-storage-troubleshooting/labs/files/lab-08-06/m08-diag-api.yaml` ve `m08-diag-worker.yaml`. Bütün nesneler `course-lab: lab-08-06` ve `app: <ad>` etiketlerini taşır. Service ve Route **yoktur**.
@@ -370,17 +386,92 @@ Dosyalar: `modules/M08-app-config-storage-troubleshooting/labs/files/lab-08-06/m
 
 | Ticket | Uygulama | Arıza (kurulan hali) | Belirti | Kanıt | Kök neden | Düzeltme |
 |---|---|---|---|---|---|---|
-| T1 | `m08-catalog` | Image `registry.access.redhat.com/ubi10/httpd-24:10.3.1` (var olmayan etiket); container `httpd`; ConfigMap `m08-catalog-site` (`index.html`) `/var/www/html`'e bağlı; readiness `GET /` 8080 | `ErrImagePull`/`ImagePullBackOff`, `RESTARTS` 0, Route `503` | `oc describe pod` → `Failed to pull image "…:10.3.1": … manifest unknown` (doğrulanmalı); `skopeo list-tags` → `10.3` var, `10.3.1` yok | Image etiketi yanlış: `10.3.1` registry'de yok | `oc set image deployment/m08-catalog httpd=registry.access.redhat.com/ubi10/httpd-24:10.3` |
-| T2 | `m08-billing` | Image `quay.io/m08-course-example/billing@sha256:<sabit, rastgele 64 hex>` (var olmayan özel depo, digest ile sabitlenmiş); container `httpd`; ConfigMap `m08-billing-site`; readiness `GET /` 8080 | `ImagePullBackOff`, `RESTARTS` 0, Route `503` | Event'te `unauthorized` / `access to the requested resource is not authorized` (quay.io'nun anonim manifest isteğine 401 ve bu metni döndürdüğü 2026-12-08'de denetlendi; CRI-O'nun event'teki tam sarmalaması canlı doğrulanmalı) | Image özel bir depodan çekilmeye çalışılıyor ve projede bu registry için kimlik (pull secret) yok | Ticket'taki ekip kararı: `oc set image deployment/m08-billing httpd=registry.access.redhat.com/ubi10/httpd-24:10.3` |
-| T3 | `m08-orders` | Image `registry.access.redhat.com/ubi9/python-312:9.9`; `command: ["python3", "/opt/orders/app.py"]`; ConfigMap `m08-orders-app` (`app.py`) `/opt/orders`'a bağlı; `envFrom` ConfigMap `m08-orders-config` = `ORDER_API_URL: http://inventory.example.invalid/api` (**anahtar adı eksik `S`**); readiness `GET /` 8080 | `CrashLoopBackOff`, `RESTARTS` artıyor, `Exit Code: 1` | `oc logs --previous` → `ERROR: ORDERS_API_URL is not set; refusing to start`; `oc get cm m08-orders-config -o yaml` → `ORDER_API_URL` | Uygulama `ORDERS_API_URL` bekliyor; ConfigMap'teki anahtar `ORDER_API_URL` | `oc set data configmap/m08-orders-config ORDERS_API_URL=http://inventory.example.invalid/api ORDER_API_URL-` + `oc rollout restart deployment/m08-orders` |
+| T1 | `m08-catalog` | Image `registry.access.redhat.com/ubi10/httpd-24:10.3.1` (var olmayan etiket); container `httpd`; ConfigMap `m08-catalog-site` (`index.html`) `/var/www/html`'e bağlı; readiness `GET /` 8080 | `ErrImagePull`/`ImagePullBackOff`, `RESTARTS` 0, Route `503` | `oc describe pod` → `Failed to pull image "…:10.3.1": … reading manifest 10.3.1 in registry.access.redhat.com/ubi10/httpd-24: manifest unknown` (ENV-01 provasında görüldü); `skopeo list-tags` (veya `podman search --list-tags --limit 1000`) → `10.3` var, `10.3.1` yok | Image etiketi yanlış: `10.3.1` registry'de yok | `oc set image deployment/m08-catalog httpd=registry.access.redhat.com/ubi10/httpd-24:10.3` |
+| T2 | `m08-billing` | Image `quay.io/m08-course-example/billing@sha256:<sabit, rastgele 64 hex>` (var olmayan özel depo, digest ile sabitlenmiş); container `httpd`; ConfigMap `m08-billing-site`; readiness `GET /` 8080 | `ImagePullBackOff`, `RESTARTS` 0, Route `503` | Event'te `unauthorized` / `access to the requested resource is not authorized` (ENV-01 provasında event: `reading manifest sha256:… in quay.io/m08-course-example/billing: unauthorized: access to the requested resource is not authorized`, CRI-O'nun uzun `unable to pull image or OCI artifact: …` sarmalamasıyla) | Image özel bir depodan çekilmeye çalışılıyor ve projede bu registry için kimlik (pull secret) yok | Ticket'taki ekip kararı: `oc set image deployment/m08-billing httpd=registry.access.redhat.com/ubi10/httpd-24:10.3` |
+| T3 | `m08-orders` | Image `registry.access.redhat.com/ubi9/python-312:9.9`; `command: ["python3", "/opt/orders/app.py"]`; ConfigMap `m08-orders-app` (`app.py`) `/opt/orders`'a bağlı; `envFrom` ConfigMap `m08-orders-config` = `ORDER_API_URL: http://inventory.example.invalid/api` (**anahtar adı eksik `S`**); readiness `GET /` 8080 | `CrashLoopBackOff` (arada kısa süre `Error`), `RESTARTS` artıyor, `Exit Code: 1` | `oc logs --previous` → `ERROR: ORDERS_API_URL is not set; refusing to start` (Pod `Error` durumundayken `--previous` hata verebilir; o an `oc logs` aynı satırı gösterir); `oc get cm m08-orders-config -o yaml` → `ORDER_API_URL` | Uygulama `ORDERS_API_URL` bekliyor; ConfigMap'teki anahtar `ORDER_API_URL` | `oc set data configmap/m08-orders-config ORDERS_API_URL=http://inventory.example.invalid/api ORDER_API_URL-` + `oc rollout restart deployment/m08-orders` |
 | T4 | `m08-legacy` | Image `mirror.gcr.io/library/httpd:2.4` (root bekleyen resmî image; yedek `docker.io/library/httpd:2.4`); container `httpd`; container portu 80; Service `port: 8080`, `targetPort: 80`; ConfigMap `m08-legacy-site` (`index.html`) `/var/www/html`'e bağlı (resmî image bunu kullanmaz); readiness `tcpSocket` 8080 (düzeltilmiş image'ın portu; kırık halde zaten çalışmaz) | `CrashLoopBackOff`, `Exit Code: 1` | `oc logs --previous` → `(13)Permission denied: AH00072: make_sock: could not bind to address [::]:80` … `no listening sockets available, shutting down` | Image root olarak 80 portunu açmayı bekliyor; OpenShift rastgele, root olmayan UID ile çalıştırıyor | (1) `oc set image deployment/m08-legacy httpd=registry.access.redhat.com/ubi10/httpd-24:10.3`; (2) image 8080'i dinlediği için `oc patch service m08-legacy -p '{"spec":{"ports":[{"port":8080,"targetPort":8080}]}}'` |
-| T5 | `m08-reports` | Image `registry.access.redhat.com/ubi10/httpd-24:10.3`; ConfigMap `m08-reports-site` (`index.html`, `health` = `ok`) `/var/www/html`'e bağlı; readiness `GET /` 8080; liveness `GET /healthz` 8080, `periodSeconds: 20`, `failureThreshold: 3` (**yanlış yol**) | İlk ~1 dk `1/1`, sonra yeniden başlatma; zamanla `CrashLoopBackOff`; Route aralıklı `200`/`503` | Event'ler: `Liveness probe failed: HTTP probe failed with statuscode: 404`, `will be restarted`; logda hata yok; `oc rsh`/`oc debug` → `ls /var/www/html` → `health` | Liveness, var olmayan `/healthz`'e bakıyor; sağlık sayfası `/health` | `oc set probe deployment/m08-reports --liveness --get-url=http://:8080/health --period-seconds=20 --failure-threshold=3` |
+| T5 | `m08-reports` | Image `registry.access.redhat.com/ubi10/httpd-24:10.3`; ConfigMap `m08-reports-site` (`index.html`, `health` = `ok`) `/var/www/html`'e bağlı; readiness `GET /` 8080; liveness `GET /healthz` 8080, `periodSeconds: 20`, `failureThreshold: 3` (**yanlış yol**) | İlk ~1 dk `1/1`, sonra yeniden başlatma (provada ilk öldürme ~1 dk'da, 2. dakikada `RESTARTS 2`, 3. dakikada `3`); her yeniden başlatmadan sonra kısa süre `0/1`; Route aralıklı `200`/`503` | Event'ler: `Liveness probe failed: HTTP probe failed with statuscode: 404`, `will be restarted`; logda hata yok; `oc rsh`/`oc debug` → `ls /var/www/html` → `health` | Liveness, var olmayan `/healthz`'e bakıyor; sağlık sayfası `/health` | `oc set probe deployment/m08-reports --liveness --get-url=http://:8080/health --period-seconds=20 --failure-threshold=3` |
 
 **T3 `app.py` davranışı (altyapı):** Açılışta `ORDERS_API_URL` ortam değişkenini okur; yoksa standart hataya `ERROR: ORDERS_API_URL is not set; refusing to start` yazıp 1 ile çıkar. Varsa 8080'de bir HTTP sunucusu açar, `GET /` → `200` ve `{"service": "orders", "upstream": "<değer>"}`; başlangıçta `m08-orders started; upstream=<değer>` yazar. Upstream'e hiçbir istek göndermez (`.invalid` alan adı bilerek çözülemez).
 
 **T2 digest notu (güvenlik):** Var olmayan bir quay.io deposu ileride biri tarafından oluşturulabilir. Image'ı **etiketle değil, sabit ve rastgele bir digest'le** vermek, o depo oluşturulsa bile bu digest'e sahip bir image yüklenemeyeceği için öğrenci kümelerine beklenmedik bir image çekilmesini engeller. Betik bu digest'i sabit olarak içermelidir.
 
-**T4 notu:** Docker Hub anonim çekme hız sınırı nedeniyle `mirror.gcr.io` (Docker Hub resmî image'larının aynası) tercih edilmiştir; betik yorumuna göre 2026-12-08'de anonim çekilebilirliği HTTP düzeyinde denetlendi, kümeden çekme ve log metni canlı doğrulanmalı. Kurum ağı `mirror.gcr.io`'yu engelliyorsa betik `--legacy-image docker.io/library/httpd:2.4` seçeneğiyle Docker Hub'daki aynı image'ı kullanır (hız sınırına dikkat). Sınıfta "katmanlı arıza" örneğidir: image düzelince Route hâlâ `503` döner (Service `targetPort` 80); öğrenci EndpointSlice'a bakarak ikinci nedeni bulmalıdır.
+**T4 notu:** Docker Hub anonim çekme hız sınırı nedeniyle `mirror.gcr.io` (Docker Hub resmî image'larının aynası) tercih edilmiştir; betik yorumuna göre 2026-12-08'de anonim çekilebilirliği HTTP düzeyinde denetlendi; 2026-12-10 ENV-01 provasında kümeden çekildi ve tablodaki log metni birebir görüldü (Sandbox'tan çekme denenmedi). Kurum ağı `mirror.gcr.io`'yu engelliyorsa betik `--legacy-image docker.io/library/httpd:2.4` seçeneğiyle Docker Hub'daki aynı image'ı kullanır (hız sınırına dikkat). Sınıfta "katmanlı arıza" örneğidir: image düzelince Route hâlâ `503` döner (Service `targetPort` 80); öğrenci EndpointSlice'a bakarak ikinci nedeni bulmalıdır.
+
+### Prova (VM, OpenShift Local 5.0.0, 2026-12-10)
+
+Betik `developer` kullanıcısıyla `lab08-notes` projesinde `--apply` ile kuruldu; iki dakika sonra teşhis komutları çalıştırıldı, ardından tablodaki düzeltmeler uygulandı. T3 ayrıca ikinci bir turda (betik yeniden kurulup) `--previous` davranışı için tekrarlandı. Bütün görüntüler gerçek çıktıdır; uzun CRI-O sarmalamaları ve digest'in ortası kısaltılmıştır.
+
+**Düzeltmeden önce `--status` (yaklaşık 3. dakika):** catalog `0/1 0 503`, billing `0/1 0 503`, orders `0/1 5 503`, legacy `0/1 5 503`, reports `1/1 3 200` (`1 of 5`). İlk ölçümde (2. dakika) reports `0/1 2 503` idi: T5 iki ölçüm arasında `200`'e dönüp yine düşüyor.
+
+![LAB-08-07 T1: manifest unknown ve gerçek etiket listesi](images/LAB-08-07-t1.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. `ErrImagePull`, `RESTARTS 0`: container hiç başlamadı.
+2. Event: `reading manifest 10.3.1 in registry.access.redhat.com/ubi10/httpd-24: manifest unknown`. Registry'ye ulaşıldı, depo var, etiket yok.
+3. VM'de `skopeo` kurulu değildi; etiketler `podman search --list-tags --limit 1000 … | grep` ile listelendi: `10.3` var, `10.3.1` yok. `--limit` verilmezse liste ilk etiketlerde kesilir ve `10.3` görünmez.
+4. Container adı `httpd` (`oc set image` için gerekli).
+
+![LAB-08-07 T2: unauthorized](images/LAB-08-07-t2.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. `ImagePullBackOff`, `RESTARTS 0`.
+2. Event'te `unauthorized: access to the requested resource is not authorized`. `manifest unknown`'dan farkı budur: registry kimlik istiyor (ya da depo anonim kullanıcıya görünmüyor).
+
+![LAB-08-07 T3: Error, --previous ve ConfigMap anahtarı](images/LAB-08-07-t3.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. İlk turda Pod `Error` durumunda (`CrashLoopBackOff` ile `Error` arasında gidip gelir).
+2. `Exit Code: 1`: uygulama kendisi çıktı.
+3. Bu anda `oc logs --previous` `unable to retrieve container logs for cri-o://…` hatası verdi. Öğrenci bunu "log yok" diye yorumlayabilir; `--previous`'suz `oc logs`'u veya birkaç saniye sonra tekrar denemesini önerin.
+4. ConfigMap'teki anahtar `ORDER_API_URL` (`S` eksik).
+5. İkinci turda Pod `CrashLoopBackOff` durumundayken
+6. `oc logs` ve
+7. `oc logs --previous` aynı satırı gösterdi: `ERROR: ORDERS_API_URL is not set; refusing to start`.
+
+![LAB-08-07 T4: Permission denied ve restricted-v2](images/LAB-08-07-t4.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. `Exit Code: 1`.
+2. `(13)Permission denied: AH00072: make_sock: could not bind to address [::]:80` ve `0.0.0.0:80`, ardından `no listening sockets available, shutting down`. Image `mirror.gcr.io/library/httpd:2.4` kümeden sorunsuz çekildi.
+3. SCC `restricted-v2`: çözüm SCC değiştirmek değil, image değiştirmektir.
+
+![LAB-08-07 T5: liveness 404, logda hata yok, health dosyası](images/LAB-08-07-t5.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. `Liveness probe failed: HTTP probe failed with statuscode: 404` ve `Container httpd failed liveness probe, will be restarted`. Pod yaşı 3 dk iken öldürme sayısı 3 (`x3 over 2m10s`).
+2. Uygulama logu hatasız: `resuming normal operations`.
+3. `oc debug` içinde `/var/www/html/` listesi: `health` ve `index.html` (ConfigMap'ten gelen bağlantılar).
+4. Probe'un yolu `/healthz`.
+
+Event listesindeki `Readiness probe failed: … connect: connection refused` satırı yeniden başlatmanın yan etkisidir (httpd daha açılmamıştır); kök neden değildir.
+
+![LAB-08-07 T1-T3 düzeltmeleri](images/LAB-08-07-fix-1-3.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. – 3. Üç rollout da bitti.
+4. `oc logs deployment/m08-orders` yeni Pod'dan `m08-orders started; upstream=…` yazdı. Rollout'tan hemen sonra `Found 2 pods, using pod/…` satırı çıkabilir: eski Pod henüz kapanmadıysa komut onu seçebilir.
+
+![LAB-08-07 T4-T5 düzeltmeleri: katmanlı arıza](images/LAB-08-07-fix-4-5.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. Image düzeldikten sonra Route hâlâ `503`.
+2. EndpointSlice portu `80`.
+3. Service `targetPort: 80`.
+4. `oc patch` sonrası EndpointSlice portu `8080`.
+5. Route `200`.
+6. T5 probe düzeltmesinin rollout'u bitti.
+
+**Düzeltmeden sonra:** `--status` `5 of 5 workloads READY with HTTP 200`, çıkış kodu 0; 5 dakika sonra ikinci `--status` aynı ve `RESTARTS` hepsinde 0 (K3). K4: beş Pod da `restricted-v2`. K5: Deployment `AGE` 4m35s (betikten beri geçen süre). Öğrenci görüntüsü: `labs/images/LAB-08-07-dogrulama.png`.
+
+**Temizlikte:** `--delete --yes` biter bitmez ve 11 saniye sonraki kontrolde düzeltilmiş `m08-orders` Pod'u hâlâ `Terminating` idi (betikteki `app.py` `SIGTERM` işleyicisi tanımlamıyor; container'da PID 1 olarak çalışan bir süreç işleyicisi olmayan `SIGTERM`'i yok sayar ve kubelet varsayılan 30 sn bekleme süresinin sonunda süreci öldürür; bu bir çıkarımdır, süre ölçülmedi). İkinci turda 10 saniye sonra `No resources found`.
 
 ### Model rapor (örnek)
 
