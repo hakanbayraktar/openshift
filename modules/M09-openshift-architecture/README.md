@@ -878,8 +878,8 @@ Kendi seçtiğiniz bir uygulama için (`Deployment` + `Service` + `Route`; M07'd
 
 ## 14. Değerlendirme
 
-- **Quiz:** `quiz.md` (14 soru + 5 mülakat sorusu; hazırlanıyor).
-- **Hızlı not sayfası:** `cheatsheet.md` (hazırlanıyor).
+- **Quiz:** [`quiz.md`](quiz.md) (25 puanlı soru + 6 sözlü mülakat sorusu; 100 puan, geçme notu 70; cevap anahtarı `instructor/quiz-answers.md`).
+- **Hızlı not sayfası:** [`cheatsheet.md`](cheatsheet.md) (tek sayfa; `(CA)` cluster-admin gerektiren komutları işaretler).
 - **Mülakat soruları (Seviye 2):** Kendinizi sınamak için yanıtlarınızı yazın; model yanıtlar eğitmen dosyalarındadır.
   1. "Bir Pod `Pending` durumunda ve hiç event'i yok. Hangi bileşen henüz işini yapmadı? Nasıl kanıtlarsınız?"
   2. "etcd'yi 2 üyeyle çalıştırmak neden 1 üyeden daha güvenli değildir? 4 üye neden önerilmez?"
@@ -956,7 +956,7 @@ Resmî belgeler `openshift/openshift-docs` deposunun `enterprise-4.22` ve `enter
 - [ ] Bütün "doğrulanmalı" maddeleri kapatıldı veya `instructor/field-notes.md`'de gerekçesiyle açık bırakıldı.
 - [x] `scripts/m09/` betikleri (LAB-09-05 kurulum betiği `pod-cases.sh` zorunlu, `cluster-anatomy.sh` isteğe bağlı) yazıldı ve statik olarak doğrulandı (`STATICALLY_VALIDATED`; gerçek cluster provası T-259 ile birlikte).
 - [ ] 3 üyeli etcd ve HA `oc get nodes` "Örnek çıktı"ları ENV-07/ENV-08 kanıtıyla değiştirildi.
-- [ ] Slayt (`slides/outline.md`), quiz ve cheat sheet üretildi.
+- [ ] Slayt (`slides/outline.md`) üretildi. (Quiz ve cheat sheet hazır.)
 - [x] M16 README 3.1'deki M09 geri atfı kontrol edildi; M16'daki "M09 henüz yazılmadı" ifadeleri güncellendi (2026-12-08).
 
 | Alan | Değer |
