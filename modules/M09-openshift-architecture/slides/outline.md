@@ -1261,7 +1261,7 @@ Soru: Sarı satırdaki iki durumu bir cümleyle ayırt edin.
 ::: notes
 Süre: 1 dk.
 Capability kısa bir kutu: bazı platform bileşenleri isteğe bağlı. Console, ImageRegistry, Build, Insights, Storage ve diğerleri kurulumda baselineCapabilitySet ve additionalEnabledCapabilities ile seçilir. İki kural: capability'ler kurulumdan sonra da etkinleştirilebilir; etkinleştirilmiş bir capability devre dışı bırakılamaz.
-5.0'ın API'si iki yeni capability tanımlar: ClusterAPI ve CompatibilityRequirements; 4.22'de yok. Bu yüzden LAB-09-03 Adım 5'teki knownCapabilities listesi iki sürümde farklı çıkar.
+5.0'ın API kaynak kodu iki yeni capability adı tanımlar: ClusterAPI ve CompatibilityRequirements. Ama OpenShift Local 5.0.0 provasında knownCapabilities listesinde bu ikisi görünmedi; 4.22 ile fark prova edilmedi.
 Kapalı bir capability'nin ClusterOperator'ı oc get co'da hiç görünmez. Sık hata: eksik satırı arıza sanmak. OpenShift Local'ın kapalı capability'leri ve override'ları LAB-16-05'te; M16 bu modülden sonra öğretildiği için ileride göreceğiz deyin. spec.overrides üretimde desteklenmez.
 Soru: Listede console yok. Cluster bozuk mu?
 :::
@@ -1465,7 +1465,7 @@ değiştirmek desteklenmez
 - yeniden başlatma
 - Sorun olursa
 - tek adım geri alma
-- OpenShift Local'da kök dosya sistemi transient-ro kipinde: /usr ayrı bağlama noktası olmayabilir (findmnt -T /usr); provada doğrulanmalı.
+- OpenShift Local'da kök dosya sistemi transient-ro kipinde: /usr ayrı bağlama noktası değil, kök rw overlay (findmnt -T /usr; 5.0.0 provası).
 
 **Ana mesaj:** Denetimli değişmezlik: yerel ayar sınırlı, yönetim cluster'dan uzaktan yapılır.
 
@@ -1473,7 +1473,7 @@ değiştirmek desteklenmez
 Süre: 4 dk.
 Bu D12. RHCOS, OpenShift node'larının işletim sistemi: RHEL tabanlı, RPM paketlerinden oluşur, RHEL çekirdeği ve systemd ile açılır. Denetimli değişmezlik: yerel olarak yalnızca birkaç ayar değiştirilebilir, yönetim cluster'dan uzaktan yapılır; böylece OpenShift her node'un son durumunu bilir.
 Sol kutu: /usr işletim sistemi programları ve kütüphaneleri, salt okunur ve değiştirilmesi desteklenmez. Sağ kutu: /etc, /boot ve /var yazılabilir ama yalnızca MCO tarafından değiştirilmesi amaçlanır; /var/lib/containers image deposu. Alttaki dört kutu rpm-ostree güncellemesi: işletim sistemi paket paket değil bütün olarak güncellenir; güncelleme container image olarak gelir, diske yazılır, önyükleyici yeni sürüme yönlendirilir ve node yeniden başlar; sorun olursa tek bir geri alma ve yeniden başlatma önceki duruma döndürür. OS güncellemesi MCO ile yapılır, cluster güncellemesinin parçasıdır.
-Turuncu kutu: OpenShift Local bundle'ı 99-enable-transient-ro MachineConfig'ini uygular, composefs'i zorunlu kılar ve kök dosya sistemini transient-ro kipine alır; bu standart RHCOS'tan farklı ve üretimde desteklenmeyen bir yapılandırma; gerçek bağlama görünümü provada doğrulanmalı. 5.0'da RHCOS 10, güncelleme yolu yine rpm-ostree; bootc yalnızca Teknoloji Önizlemesi.
+Turuncu kutu: OpenShift Local bundle'ı 99-enable-transient-ro MachineConfig'ini uygular, composefs'i zorunlu kılar ve kök dosya sistemini transient-ro kipine alır; bu standart RHCOS'tan farklı ve üretimde desteklenmeyen bir yapılandırma; 5.0.0 provasında findmnt /usr boş döndü, findmnt -T /usr kökü rw overlay olarak gösterdi, yani ro görünmez. 5.0'da RHCOS 10, güncelleme yolu yine rpm-ostree; bootc yalnızca Teknoloji Önizlemesi.
 Soru: /usr'ye bir dosya yazmak neden desteklenmez?
 :::
 
@@ -1658,7 +1658,7 @@ Süre: 35 dk lab.
 Lab dosyası: labs/LAB-09-04-inside-the-node-rhcos-crio.md. Adım 6 (Ignition izi) isteğe bağlı; zaman daralırsa atlayın. Adım 3'te sandbox ile container ayrımını her masada kontrol edin.
 Uyarı kutusunu sesli okuyun: oc debug node node'un kök dosya sistemine yazma yetkisiyle bağlanır; bu labdaki hiçbir komut node'da bir şey değiştirmez, listede olmayan komut çalıştırmayın. İlk oc debug node araç image'ını çeker; ders öncesi çekilmemişse burada bekleme olur, o sırada statik Pod ile mirror Pod'u ve node'a neden SSH ile girmediğimizi anlatın.
 Sık hatalar: chroot /host yazmayı unutup crictl'i bulamamak; crictl pods çıktısındaki sandbox'ı container sanmak; kubelet'i Pod olarak aramak (systemctl is-active). Her yeni terminalde NODE değişkenini yeniden tanımlayın.
-OpenShift Local'ın composefs ve transient-ro ayarı yüzünden findmnt -T /usr çıktısı standart RHCOS'tan farklı olabilir. Çıktılar örnektir; rpm-ostree status biçimi RHCOS 10'da provada doğrulanacak.
+OpenShift Local'ın composefs ve transient-ro ayarı yüzünden findmnt -T /usr çıktısı standart RHCOS'tan farklıdır: kök rw overlay, ro yok. Lab 5.0.0'da prova edildi; rpm-ostree status aktif dağıtımı yıldızla ve image adresiyle gösterir, runc programı node'da yok, Adım 3'teki crictl filtreleri çapalıdır (console-operator'ı dışarıda bırakmak için).
 Soru: Adım 3'te aynı container kimliğini iki komutta nasıl eşleştirdiniz?
 :::
 

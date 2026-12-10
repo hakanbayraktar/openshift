@@ -2,7 +2,7 @@
 
 Bu dosya, M05'teki lab challenge'larının örnek çözümlerini, LAB-05-01 tablosunun cevap anahtarını, LAB-05-03'ün model cevaplarını, README bölüm 12'deki gerçek hayat senaryosunun ve bölüm 14'teki mülakat sorularının örnek yanıtlarını içerir. Öğrencilerle paylaşılmaz; önce lablardaki ipuçlarını kullanmalarını isteyin.
 
-Bütün çıktılar **örnek çıktıdır**; gerçek bir cluster'da çalıştırılmamıştır (durum: DOCUMENTED). UID'ler, Pod adları, Route adları ve bazı hata metinleri sizin ortamınızda farklı olacaktır. Bütün koşullar (süre, ücret, destek) README'den alınmıştır ve **2026-12-07** tarihinde doğrulanmıştır; ders öncesi yeniden doğrulamada (`notes.md` bölüm 6.1) değişen bir koşul varsa bu dosya da güncellenir. "Doğrulanmalı" diye işaretlenen davranışlar ilk provada `field-notes.md`'ye işlenecektir.
+Bölüm 4'teki (LAB-05-02 Challenge 1–4) ENV-01 çıktıları 2026-12-10'da kursun GCP VM'inde (OpenShift Local 5.0.0) yapılan provadandır ve "Gerçek çıktı" diye işaretlidir; görüntüler `images/` altındadır (öğrenci dosyasında yoktur). Diğer bütün çıktılar **örnek çıktıdır** (durum: DOCUMENTED). UID'ler, Pod adları, Route adları ve bazı hata metinleri sizin ortamınızda farklı olacaktır. Bütün koşullar (süre, ücret, destek) README'den alınmıştır ve **2026-12-07** tarihinde doğrulanmıştır; ders öncesi yeniden doğrulamada (`notes.md` bölüm 6.1) değişen bir koşul varsa bu dosya da güncellenir. "Doğrulanmalı" diye işaretlenen davranışlar ilk provada `field-notes.md`'ye işlenecektir.
 
 ## İçindekiler
 
@@ -129,18 +129,23 @@ oc get project lab05 -o jsonpath='{.metadata.annotations.openshift\.io/sa\.scc\.
 - `oc scale deployment/web --replicas=5`: Kopya sayısını 5'e çıkarır (buyurgan değişiklik; dosya hâlâ 3 der, M04 LAB-04-03).
 - `{range .items[*]}...{end}`: JSONPath'te listedeki her Pod için aradaki şablonu tekrarlar; her satıra Pod adı, sekme (`\t`) ve `runAsUser` yazılır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):** (ara bekleme satırları çıkarıldı; provada sekme yerine iki boşluk kullanıldı, aralık Adım B4'te okunmuştu: `1001240000/10000`)
 
 ```text
 deployment.apps/web scaled
 deployment "web" successfully rolled out
-web-7f9c6b5d48-5xk2p	1000680000
-web-7f9c6b5d48-hn8qd	1000680000
-web-7f9c6b5d48-q4w7m	1000680000
-web-7f9c6b5d48-x2c9r	1000680000
-web-7f9c6b5d48-zl6tc	1000680000
-1000680000/10000
+web-6bb7d85c77-68wtk  1001240000
+web-6bb7d85c77-99psw  1001240000
+web-6bb7d85c77-rxwd2  1001240000
+web-6bb7d85c77-s9d6g  1001240000
+web-6bb7d85c77-sg9hg  1001240000
 ```
+
+![LAB-05-02 Challenge 1: beş Pod, tek UID](images/LAB-05-02-challenge-1.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Beş Pod satırının hepsinde `1001240000`: Aynı projedeki bütün Pod'lar aynı UID'yi alıyor.
 
 **Beklenen yanıt:** Beş Pod'un UID'si **aynıdır**. SCC (`restricted-v2`) UID'yi Pod'dan Pod'a rastgele seçmez; projenin `openshift.io/sa.scc.uid-range` aralığının **ilk** değerini atar. "Rastgele" sözcüğü projeler arası farkı anlatır (challenge 2). Aynı projedeki bütün Pod'lar aynı UID'yi paylaştığı için, aynı kalıcı birimi kullanan kopyalar dosyalara aynı kullanıcı olarak erişir.
 
@@ -167,16 +172,29 @@ oc project lab05
 - `id -u` yalnızca sayısal UID'yi yazar.
 - Son satır sizi `lab05`'e geri döndürür. **Öğrencilerin en sık unuttuğu adımdır**; unutulursa labın sonraki komutları ve Temizlik'teki `oc delete -f` yanlış projede çalışır.
 
-**Örnek çıktı (son dört satır):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):** (provada `-n lab05b` ile ve bütün Pod'ların `runAsUser` değeriyle; `oc new-project` ipucu metni ve bekleme satırları çıkarıldı)
 
 ```text
-1000690000
-1000690000/10000
-1000680000/10000
+Now using project "lab05b" on server "https://api.crc.testing:6443".
+deployment.apps/web created
+deployment "web" successfully rolled out
+web-6bb7d85c77-5ghq6  1001270000
+web-6bb7d85c77-jrqr2  1001270000
+web-6bb7d85c77-w9wjw  1001270000
+1001270000/10000
+1001240000/10000
 Now using project "lab05" on server "https://api.crc.testing:6443".
 ```
 
-**Beklenen yanıt:** İki projenin UID aralıkları ve dolayısıyla Pod UID'leri **farklıdır**. OpenShift her projeye ayrı, çakışmayan bir aralık ayırır; aynı image farklı projelerde farklı kullanıcılarla çalışır. Bu, projeler arasında dosya sistemi düzeyinde bir yalıtım katmanıdır (ör. paylaşılan bir depolamada bir projenin dosyaları diğerinin UID'sine ait olmaz). Gerçek sayılar örnektir; aralıkların ardışık olması garanti değildir.
+![LAB-05-02 Challenge 2: iki proje, iki aralık](images/LAB-05-02-challenge-2.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `lab05b`'deki üç Pod `1001270000`: Yeni projenin UID'si.
+2. **2 numaralı çerçeve** — `1001270000/10000`: `lab05b`'nin aralığı.
+3. **3 numaralı çerçeve** — `1001240000/10000`: `lab05`'in aralığı; ikisi çakışmıyor.
+
+**Beklenen yanıt:** İki projenin UID aralıkları ve dolayısıyla Pod UID'leri **farklıdır**. OpenShift her projeye ayrı, çakışmayan bir aralık ayırır; aynı image farklı projelerde farklı kullanıcılarla çalışır. Bu, projeler arasında dosya sistemi düzeyinde bir yalıtım katmanıdır (ör. paylaşılan bir depolamada bir projenin dosyaları diğerinin UID'sine ait olmaz). Aralıkların ardışık olması garanti değildir: provada `lab05` ile `lab05b` arasında iki aralık (`1001250000`, `1001260000`) atlandı; aynı kümede o sırada başka lab'ların projeleri de oluşturuluyordu.
 
 **Temizlik:** Lab Temizlik bölümündeki `oc delete project lab05b --ignore-not-found` satırı bu projeyi siler.
 
@@ -207,15 +225,66 @@ curl -sk -o /dev/null -w '%{http_code}\n' "https://$HOST2/"
 | `metadata.name` | `web` | `web-plain` |
 | `spec.host` | `web-lab05.apps-crc.testing` | `web-plain-lab05.apps-crc.testing` |
 | `spec.tls` | `termination: edge`, `insecureEdgeTerminationPolicy: Redirect` | **Yok** |
-| `spec.port.targetPort` | `8080` (dosyada yazdık) | `oc expose`'un Service'ten aldığı değer; Service portunun adı (`http`) olması beklenir (**doğrulanmalı**) |
+| `spec.port.targetPort` | `8080` (dosyada yazdık) | `"http"`: `oc expose` Service portunun **adını** yazar (provada gözlendi; `oc get route` `PORT` sütununda `http`) |
 | `metadata.labels` | `app: web` (dosyada yazdık) | Service'in label'larının kopyalanması beklenir (**doğrulanmalı**) |
 | `metadata.uid`, `resourceVersion`, `creationTimestamp`, `status` | Her nesnede farklı | Her nesnede farklı (anlamlı fark değildir) |
 
-**Beklenen erişim:** `http://web-plain-...` bir `web-...` Pod adı döndürür. `https://web-plain-...` uygulamaya **ulaşmaz**: Route'ta TLS tanımı olmadığı için router bu adı HTTPS için eşlemez ve uygulamanın yanıtı yerine router'ın hata sayfası veya bir hata kodu döner (tam kod **doğrulanmalı**). Karşılaştırma: `web` Route'unda `http://` istekleri `Redirect` ile `https://`'e yönlendirilir.
+**Beklenen erişim:** `http://web-plain-...` bir `web-...` Pod adı döndürür. `https://web-plain-...` uygulamaya **ulaşmaz**: Route'ta TLS tanımı olmadığı için router bu adı HTTPS için eşlemez ve router'ın `503` hata sayfası döner (provada gözlendi). Karşılaştırma: `web` Route'unda `http://` istekleri `302` ile `https://`'e yönlendirilir.
+
+Provada `diff` yerine iki alan doğrudan okundu ve durum kodları ölçüldü:
+
+```bash
+oc get route web web-plain -o jsonpath='{range .items[*]}{.metadata.name}{" tls="}{.spec.tls}{" port="}{.spec.port}{"\n"}{end}'
+curl -s -o /dev/null -w '%{http_code}\n' "http://web-plain-lab05.apps-crc.testing/"
+curl -sk -o /dev/null -w '%{http_code}\n' "https://web-plain-lab05.apps-crc.testing/"
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' "http://web-lab05.apps-crc.testing/"
+```
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):** (`oc expose`'dan hemen sonra)
+
+```text
+route.route.openshift.io/web-plain exposed
+NAME        HOST/PORT                          PATH   SERVICES   PORT   TERMINATION     WILDCARD
+web         web-lab05.apps-crc.testing                web        8080   edge/Redirect   None
+web-plain   web-plain-lab05.apps-crc.testing          web        http                   None
+web tls={"insecureEdgeTerminationPolicy":"Redirect","termination":"edge"} port={"targetPort":8080}
+web-plain tls= port={"targetPort":"http"}
+503
+503
+302 https://web-lab05.apps-crc.testing/
+```
+
+**Dikkat — ilk istekler 503:** `oc expose`'dan hemen sonra `http://web-plain-…` de `503` döndü. Router yeni Route'u yapılandırmasına eklemek için kısa bir süre yeniden yüklenir; birkaç saniye sonra tekrarlanan istekte durum değişti:
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):** (birkaç saniye sonra)
+
+```text
+200
+503
+```
+
+Yani `http://` → `200` (uygulama yanıtı), `https://` → `503` (TLS tanımı yok). Öğrenci ilk denemede iki `503` görüp "Route çalışmıyor" derse birkaç saniye beklemesini söyleyin.
+
+![LAB-05-02 Challenge 3: oc expose ve erişim](images/LAB-05-02-challenge-3.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `web-plain … http  …` (`TERMINATION` boş): TLS'siz Route; port Service portunun adı.
+2. **2 numaralı çerçeve** — `web-plain tls= port={"targetPort":"http"}`: `spec.tls` yok.
+3. **3 numaralı çerçeve** — `503` (`http://web-plain`): Router henüz yeniden yüklenmedi.
+4. **4 numaralı çerçeve** — `503` (`https://web-plain`): HTTPS eşlemesi yok.
+5. **5 numaralı çerçeve** — `302 https://web-lab05…/`: `web` Route'unun `Redirect` politikası.
+
+![LAB-05-02 Challenge 3: birkaç saniye sonra](images/LAB-05-02-challenge-3b.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `200`: `http://web-plain` artık uygulamaya ulaşıyor.
+2. **2 numaralı çerçeve** — `503`: `https://web-plain` hâlâ ulaşmıyor; beklenen davranış.
 
 **Ders:** `oc expose` hızlıdır ama güvenli varsayılan vermez; dosyayla yazılan Route'ta TLS bilinçli bir seçimdir. TLS sonlandırma türleri M07'de.
 
-**Temizlik:** ENV-01'de `oc delete project lab05` Route'u da siler; projeyi silmeden önce ayrıca silmek isteyen: `oc delete route web-plain`. ENV-00'da lab Temizlik adım 4.
+**Temizlik:** ENV-01'de lab Temizlik bölümündeki `oc delete route web-plain --ignore-not-found` satırı (provada eklendi); `oc delete project lab05` de Route'u siler. ENV-00'da lab Temizlik adım 4.
 
 **ENV-00:** Console → Networking → Services → `web` → Create Route (menü adı doğrulanmalı). Ad `web-plain`, TLS seçeneği işaretsiz. Route sayfasındaki **Location** `http://` ile başlar.
 
@@ -270,17 +339,25 @@ oc exec "$(oc get pods -l app=web -o jsonpath='{.items[0].metadata.name}')" -- i
 - `seccompProfile.type: RuntimeDefault`: Container çalışma zamanının varsayılan sistem çağrısı filtresi uygulanır.
 - `runAsUser` yazılmadı: SCC onu yine projenin aralığından doldurur.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):** (bekleme satırları çıkarıldı; provada UID en yeni Pod'dan okundu: `oc get pods -l app=web --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1:].metadata.name}'`)
 
 ```text
 deployment.apps/web configured
 deployment "web" successfully rolled out
-1000680000
+1001240000
 ```
+
+![LAB-05-02 Challenge 4: securityContext'li Deployment](images/LAB-05-02-challenge-4.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `deployment.apps/web configured`: Uyarı satırı yok.
+2. **2 numaralı çerçeve** — `successfully rolled out`: Yeni ReplicaSet'le güncelleme bitti.
+3. **3 numaralı çerçeve** — `1001240000`: UID değişmedi.
 
 **Beklenen yanıt:**
 
-- `Warning: would violate PodSecurity` satırı **görünmez** (ilk uygulamada görünmüşse).
+- `Warning: would violate PodSecurity` satırı **görünmez** (provada görünmedi). Not: Provada ilk uygulamada (Adım B3) da uyarı görünmemişti (lab metnindeki açıklama); bu durumda öğrenci "uyarı kayboldu" diyemez, "uyarı yok ve dört alan yazılı" demesi yeterlidir.
 - Pod şablonu değiştiği için Deployment yeni bir ReplicaSet ile yuvarlanan güncelleme yapar; Pod adları değişir.
 - UID **değişmez**: hâlâ projenin aralığının ilk değeridir. Güvenlik alanları UID'yi belirlemez; UID'yi SCC belirler.
 

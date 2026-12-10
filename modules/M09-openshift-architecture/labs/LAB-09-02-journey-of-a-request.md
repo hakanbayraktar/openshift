@@ -12,7 +12,7 @@ Bu labda tek bir `oc create deployment` isteğini istemciden çalışan containe
 | **Öğrenci başına ortam** | Kendi OpenShift Local instance'ı; Bölüm A için kendi Sandbox hesabı da olur |
 | **Doğrulama durumu** | DOCUMENTED |
 
-> **Not — Prova durumu:** Bu lab henüz gerçek bir cluster'da çalıştırılmadı. Bütün çıktılar **örnektir**; özellikle `-v=6` log satırlarının biçimi, ret iletilerinin tam metni ve SCC seçimi ilk provada doğrulanacaktır.
+> **Not — Prova durumu:** Bu labın `ENV-01` yolu 2026-12-10'da kursun GCP VM'inde (OpenShift Local 5.0.0) baştan sona prova edildi; "Gerçek çıktı" blokları ve görüntüler bu provadandır. Proje adı provada `m09-kullaniciadi` olarak maskelendi; Pod adları, UID aralıkları ve kimlikler sizin cluster'ınızda farklı olur. `kubeadmin` adımlarında `oc login` yerine OpenShift Local'ın `crc-admin` context'i kullanıldı (aynı kimlik). `ENV-00` (Sandbox) yolu prova edilmedi; o bloklar "Örnek çıktı" olarak kaldı.
 
 > **Uyarı — Ayrıntılı log ve sırlar:** `-v=6` yalnızca istek satırını ve yanıt kodunu yazar. `-v=8` ve `-v=9` istek ve yanıt **gövdelerini** de yazar; bir Secret okuyan komutta Secret içeriği ekrana dökülür. Başlıklardaki kimlik bilgisinin maskelendiğine güvenmeyin. Bu labda `-v=6`'dan yükseğini kullanmayın; ekran görüntüsü ve `evidence/` kaydı yalnızca `-v=6` çıktısından alınır. `oc whoami -t` doğrudan token yazar; hiçbir yere kopyalamayın.
 
@@ -99,15 +99,24 @@ oc get namespace "$PROJECT" -o jsonpath='{.metadata.annotations.openshift\.io/sa
 - `oc new-project`: Projeyi açar ve sizi projenin `admin`'i yapar (M06).
 - `{.metadata.annotations.openshift\.io/sa\.scc\.uid-range}`: OpenShift'in bu projeye ayırdığı UID aralığı. Anahtardaki noktalar `jsonpath`'te `\.` ile kaçırılır. Bu aralığı Adım 5'te Pod'da yeniden göreceksiniz.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
 
 ```text
-Now using project "m09-ayse" on server "https://api.crc.testing:6443".
+Now using project "m09-kullaniciadi" on server "https://api.crc.testing:6443".
 …
-1000650000/10000
+1001170000/10000
 ```
 
-Aralık değeri örnektir. `ENV-00`'da bu adımı atlayın; ikinci komutu kendi projenizle çalıştırabilirsiniz (`oc get namespace` izniniz yoksa `Forbidden` normaldir).
+`developer`, projenin `admin`'i olduğu için kendi projesinin namespace nesnesini okuyabildi. Aralık her projede farklıdır.
+
+![LAB-09-02 Adım 1: proje ve UID aralığı](images/LAB-09-02-adim-1.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `Now using project …`: Proje açıldı ve etkin proje oldu.
+2. **2 numaralı çerçeve** — `1001170000/10000`: Bu projeye ayrılan UID aralığı (başlangıç/uzunluk). Adım 5'te Pod'da bu aralığın ilk değerini göreceksiniz.
+
+`ENV-00`'da bu adımı atlayın; ikinci komutu kendi projenizle çalıştırabilirsiniz (`oc get namespace` izniniz yoksa `Forbidden` normaldir).
 
 #### Adım 2 — İsteği gönderin ve HTTP çağrısını görün
 
@@ -121,14 +130,21 @@ oc create deployment journey --image=registry.access.redhat.com/ubi10/httpd-24:1
 - `-v=6`: `oc`'nin yaptığı her HTTP isteğini, adresini ve yanıt kodunu log olarak yazar. Bu loglar standart hataya (stderr) gider; `2>&1` onları standart çıktıya yönlendirir ki `grep` görebilsin.
 - `grep -E 'POST|deployment'`: Yalnızca oluşturma isteğini ve sonuç satırını bırakır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
 
 ```text
-I1208 10:15:02.123456   12345 round_trippers.go:…] "Response" verb="POST" url="https://api.crc.testing:6443/apis/apps/v1/namespaces/m09-ayse/deployments?fieldManager=kubectl-create&fieldValidation=Strict" status="201 Created" milliseconds=31
+I1210 14:57:40.305824   32180 round_trippers.go:632] "Response" verb="POST" url="https://api.crc.testing:6443/apis/apps/v1/namespaces/m09-kullaniciadi/deployments?fieldManager=kubectl-create&fieldValidation=Ignore" status="201 Created" milliseconds=17
 deployment.apps/journey created
 ```
 
-Log satırının biçimi `oc` sürümüne göre değişir (`round_trippers.go` satırı yapılandırılmış veya düz metin olabilir); **doğrulanmalı**. Aradığınız üç bilgi her biçimde vardır: fiil (`POST`), yol (`/apis/apps/v1/namespaces/<proje>/deployments`) ve yanıt (`201 Created`).
+`oc` 5.0.0'da log satırı yapılandırılmış biçimdedir (`"Response" verb=… url=… status=…`). `oc create deployment` isteği `fieldValidation=Ignore` ile gönderir. Aradığınız üç bilgi: fiil (`POST`), yol (`/apis/apps/v1/namespaces/<proje>/deployments`) ve yanıt (`201 Created`). `-v=6` satırında başlık veya gövde yoktur.
+
+![LAB-09-02 Adım 2: -v=6 ile POST isteği](images/LAB-09-02-adim-2.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `verb="POST"`, `/apis/apps/v1/namespaces/…/deployments`, `status="201 Created"` ve hemen altında `deployment.apps/journey created`: İstek kabul edildi ve etcd'ye yazıldı; bu anda henüz hiçbir container yok.
+
 
 **Doğrulama:** `evidence.md`'ye 1. durak için şu satırı yazın: fiil, API yolu, yanıt kodu. Yol hangi API grubunu ve sürümünü gösteriyor (README 5.5)? `201 Created` geldiği anda container çalışıyor muydu?
 
@@ -146,12 +162,22 @@ oc rollout status deployment/journey -n "$PROJECT" --timeout=180s
 - `oc expose deployment journey --port=8080`: Deployment'ın Pod'larını seçen bir `ClusterIP` Service oluşturur (M04).
 - `oc rollout status … --timeout=180s`: Deployment'ın Pod'ları hazır olana kadar bekler; 180 saniyede olmazsa hata verir. İlk image çekimi bu sürenin çoğunu alır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
 
 ```text
 service/journey exposed
+Waiting for deployment "journey" rollout to finish: 0 of 1 updated replicas are available...
 deployment "journey" successfully rolled out
 ```
+
+Provada `oc create`'ten rollout'un bitmesine kadar ~1 sn geçti, çünkü image node'da önceki lablardan kalmıştı. İlk kez çekilen bir image'da bu süre uzar.
+
+![LAB-09-02 Adım 3: Service ve rollout](images/LAB-09-02-adim-3.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `service/journey exposed`: ClusterIP Service oluşturuldu.
+2. **2 numaralı çerçeve** — `successfully rolled out`: Pod hazır.
 
 #### Adım 4 — Denetleyici zinciri ve event sırası
 
@@ -169,26 +195,37 @@ oc get events -n "$PROJECT" --field-selector involvedObject.name="$POD" --sort-b
 - `{.metadata.ownerReferences[0]…}`: Pod'un sahibi bir ReplicaSet'tir; ReplicaSet'in sahibi de Deployment'tır. Bu zinciri kube-controller-manager kurdu (5. durak). `{.spec.nodeName}`: scheduler'ın yazdığı node (6. durak).
 - `oc get events --field-selector involvedObject.name="$POD"`: Yalnızca bu Pod'un olaylarını gösterir. `FROM` sütunu olayı hangi bileşenin yazdığını söyler: `Scheduled` → scheduler; `Pulling`, `Pulled`, `Created`, `Started` → kubelet. `AddedInterface` gibi ağ olayları da görebilirsiniz.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
 
 ```text
-NAME                      READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                            SELECTOR
-deployment.apps/journey   1/1     1            1           60s   httpd-24     registry.access.redhat.com/ubi10/httpd-24:10.3    app=journey
-NAME                                 DESIRED   CURRENT   READY   AGE
-replicaset.apps/journey-6d8f7c9b5d   1         1         1       60s
-NAME                           READY   STATUS    RESTARTS   AGE   IP            NODE
-pod/journey-6d8f7c9b5d-x7k2p   1/1     Running   0          60s   10.217.0.85   crc
-ReplicaSet/journey-6d8f7c9b5d  node=crc
+NAME                      READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                           SELECTOR
+deployment.apps/journey   1/1     1            1           1s    httpd-24     registry.access.redhat.com/ubi10/httpd-24:10.3   app=journey
+
+NAME                                 DESIRED   CURRENT   READY   AGE   CONTAINERS   IMAGES                                           SELECTOR
+replicaset.apps/journey-59cb7cfdbd   1         1         1       1s    httpd-24     registry.access.redhat.com/ubi10/httpd-24:10.3   app=journey,pod-template-hash=59cb7cfdbd
+
+NAME                           READY   STATUS    RESTARTS   AGE   IP             NODE   NOMINATED NODE   READINESS GATES
+pod/journey-59cb7cfdbd-lbb58   1/1     Running   0          1s    10.217.0.187   crc    <none>           <none>
+ReplicaSet/journey-59cb7cfdbd  node=crc
 REASON           FROM                MESSAGE
-Scheduled        default-scheduler   Successfully assigned m09-ayse/journey-6d8f7c9b5d-x7k2p to crc
-AddedInterface   multus              Add eth0 [10.217.0.85/23] from ovn-kubernetes
-Pulling          kubelet             Pulling image "registry.access.redhat.com/ubi10/httpd-24:10.3"
-Pulled           kubelet             Successfully pulled image …
+Scheduled        default-scheduler   Successfully assigned m09-kullaniciadi/journey-59cb7cfdbd-lbb58 to crc
+AddedInterface   multus              Add eth0 [10.217.0.187/23] from ovn-kubernetes
+Pulled           kubelet             Container image "registry.access.redhat.com/ubi10/httpd-24:10.3" already present on machine and can be accessed by the pod
 Created          kubelet             Container created
 Started          kubelet             Container started
 ```
 
-Bütün değerler örnektir. `Created` ve `Started` olaylarının ileti metni Kubernetes 1.35/1.36 kubelet'inin biçimidir (`Container created`, `Container started`; eski sürümler `Created container <ad>` yazardı). `FROM` sütunundaki bileşen adları ve `AddedInterface` olayı provada gözlenecek.
+Image node'da zaten bulunduğu için `Pulling` olayı yok; `Pulled` olayı "already present on machine" der. Image ilk kez çekilirken önce `Pulling`, sonra `Successfully pulled image …` görürsünüz. `Created`/`Started` metinleri Kubernetes 1.36 kubelet'inin biçimidir. `AddedInterface` olayını `multus` yazar: CNI Pod'a IP verdi.
+
+![LAB-09-02 Adım 4: denetleyici zinciri ve olay sırası](images/LAB-09-02-adim-4.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `pod/journey-…  Running … crc`: Pod çalışıyor, node `crc`.
+2. **2 numaralı çerçeve** — `ReplicaSet/journey-…  node=crc`: Pod'un sahibi ReplicaSet (5. durak: denetleyiciler); `nodeName` scheduler'ın yazdığı değer (6. durak).
+3. **3 numaralı çerçeve** — `Scheduled  default-scheduler`: Olayı scheduler yazdı.
+4. **4 numaralı çerçeve** — `Started  kubelet`: Container'ı kubelet başlattı (7. durak). Aradaki `AddedInterface` (multus), `Pulled` ve `Created` satırları da sırayla görünür.
+
 
 **Doğrulama:** `evidence.md`'ye 5., 6. ve 7. duraklar için kanıt satırlarını yazın. `Scheduled` olayını kim yazdı, `Started` olayını kim?
 
@@ -211,16 +248,25 @@ oc get deployment journey -n "$PROJECT" -o jsonpath='{.spec.template.spec.contai
   - `serviceAccountName`: `ServiceAccount` eklentisinin eklediği servis hesabı (`default`).
 - İkinci komut aynı alanları **Deployment'ın şablonunda** okur. Şablonda boş olup Pod'da dolu olan her alan, Pod oluşturulurken admission tarafından eklenmiştir.
 
-**Örnek çıktı (`ENV-01`):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
 
 ```text
 scc=restricted-v2
 limit-ranger=
-runAsUser=1000650000
+runAsUser=1001170000
 resources={}
 serviceAccount=default
 |{}
 ```
+
+![LAB-09-02 Adım 5: admission izleri](images/LAB-09-02-adim-5.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `scc=restricted-v2`: SCC eklentisinin seçtiği SCC.
+2. **2 numaralı çerçeve** — `runAsUser=1001170000`: Projenin UID aralığının ilk değeri (Adım 1).
+3. **3 numaralı çerçeve** — `serviceAccount=default`: `ServiceAccount` eklentisinin eklediği hesap.
+4. **4 numaralı çerçeve** — `|{}`: Deployment şablonunda `securityContext` boş, `resources` `{}`; Pod'daki değerleri admission ekledi.
 
 **Örnek çıktı (`ENV-00` Sandbox):**
 
@@ -233,7 +279,7 @@ serviceAccount=default
 |{}
 ```
 
-Değerler örnektir. `kubernetes.io/limit-ranger` annotation'ının adı ve `LimitRanger plugin set:` ön eki Kubernetes kaynak kodundan doğrulandı; listenin tam metni **doğrulanmalı**.
+Sandbox değerleri örnektir (prova edilmedi). `kubernetes.io/limit-ranger` annotation'ının tam metni ENV-01 provasında Adım 8'de gözlendi: `LimitRanger plugin set: cpu, memory request for container httpd-24; cpu, memory limit for container httpd-24`.
 
 **Doğrulama:** `evidence.md`'ye 3. durak (admission) için en az iki iz yazın: hangi alan, hangi eklenti ekledi, mutating mi validating mi (README 5.7)?
 
@@ -249,13 +295,20 @@ oc get endpointslices -n "$PROJECT" -l kubernetes.io/service-name=journey
 - `{.status.podIP}`: CNI'ın (OVN-Kubernetes) Pod sandbox oluşturulurken verdiği IP.
 - `-l kubernetes.io/service-name=journey`: Service'e ait `EndpointSlice`'ları seçer. `ENDPOINTS` sütununda Pod'un IP'si görünmelidir; görünmesi Pod'un `Ready` olduğunu ve trafiğin artık ona gidebileceğini gösterir (son durak).
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
 
 ```text
-10.217.0.85
-NAME            ADDRESSTYPE   PORTS   ENDPOINTS     AGE
-journey-abcde   IPv4          8080    10.217.0.85   2m
+10.217.0.187
+NAME            ADDRESSTYPE   PORTS   ENDPOINTS      AGE
+journey-vhvfn   IPv4          8080    10.217.0.187   2s
 ```
+
+![LAB-09-02 Adım 6: EndpointSlice](images/LAB-09-02-adim-6.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `10.217.0.187`: Pod'un IP'si (CNI verdi).
+2. **2 numaralı çerçeve** — `journey-vhvfn … 10.217.0.187`: Aynı IP Service'in EndpointSlice'ında; trafik artık Pod'a gidebilir.
 
 **Doğrulama:** `evidence.md`'ye 8. durağı yazın. `ENV-00`'da çalışıyorsanız Bölüm A burada biter; Temizlik bölümündeki Sandbox komutlarına geçin.
 
@@ -277,15 +330,25 @@ oc get secrets -n openshift-etcd --as=developer
 - `--as=developer`: İsteği `developer` kullanıcısı **adına** yapar (kimliğe bürünme, impersonation). Bunu yalnızca cluster-admin gibi yetkili kullanıcılar yapabilir; başka bir kullanıcının ne görebildiğini sınamanın güvenli yoludur.
 - `oc get secrets -n openshift-etcd --as=developer`: İsteği gerçekten gönderir; yetkilendirme (2. durak) reddeder ve istek admission'a hiç ulaşmaz.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
 
 ```text
+kubeadmin
 yes
 no
 Error from server (Forbidden): secrets is forbidden: User "developer" cannot list resource "secrets" in API group "" in the namespace "openshift-etcd"
 ```
 
-İleti biçimi Kubernetes RBAC reddinin standart biçimidir; tam metin örnektir.
+İlk satır `oc whoami` çıktısıdır.
+
+![LAB-09-02 Adım 7: can-i ve RBAC reddi](images/LAB-09-02-adim-7.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `yes`: `developer` kendi projesinde Deployment oluşturabilir.
+2. **2 numaralı çerçeve** — `no`: `openshift-etcd`'de Secret listeleyemez.
+3. **3 numaralı çerçeve** — `cannot list resource "secrets"`: RBAC reddinin imzası; istek admission'a hiç ulaşmadı.
+
 
 **Doğrulama:** `evidence.md`'ye 2. durak (yetkilendirme) için `can-i` çıktılarını ve ret iletisini yazın. İletide hangi kelimeler "bu bir RBAC reddidir" diyor?
 
@@ -329,16 +392,26 @@ oc get deployment journey -n "$PROJECT" -o jsonpath='{"template resources="}{.sp
 - `--sort-by=.metadata.creationTimestamp` ve `{.items[-1:].metadata.name}`: Pod'ları oluşturulma zamanına göre sıralar ve **en yenisini** (listenin son elemanını) seçer. Eski Pod kapanırken (`Terminating`) listede birkaç saniye daha görünebilir ve container'ları durana kadar `status.phase` değeri hâlâ `Running`'dir; bu yüzden `--field-selector=status.phase=Running` eski Pod'u dışlamaz ve `limit-ranger` alanı boş görünebilir.
 - Son iki komut yeni Pod'daki ve Deployment şablonundaki `resources` alanlarını karşılaştırır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
 
 ```text
 limitrange/m09-limits created
 deployment.apps/journey restarted
+Waiting for deployment "journey" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "journey" rollout to finish: 1 old replicas are pending termination...
 deployment "journey" successfully rolled out
 limit-ranger=LimitRanger plugin set: cpu, memory request for container httpd-24; cpu, memory limit for container httpd-24
 resources={"limits":{"cpu":"200m","memory":"256Mi"},"requests":{"cpu":"50m","memory":"64Mi"}}
 template resources={}
 ```
+
+![LAB-09-02 Adım 8: LimitRanger varsayılanları](images/LAB-09-02-adim-8.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `limitrange/m09-limits created`: Proje kuralı eklendi.
+2. **2 numaralı çerçeve** — `limit-ranger=LimitRanger plugin set: …` ve `resources=…`: Yeni Pod'a eklenen istek ve sınırlar; değerler `LimitRange`'teki `defaultRequest` ve `default` ile aynı.
+3. **3 numaralı çerçeve** — `template resources={}`: Deployment şablonu değişmedi; değişiklik Pod oluşturulurken admission'da yapıldı.
 
 **Doğrulama:** `evidence.md`'ye yazın: Deployment şablonu aynı kaldı (`{}`), Pod değişti. Bunu hangi admission eklentisi, hangi evrede yaptı?
 
@@ -368,16 +441,22 @@ oc get pod too-big -n "$PROJECT"
 **Açıklama:**
 
 - İstek yetkilendirmeden geçer (`developer` projesinin `admin`'idir; Adım 7'deki `yes`) ama admission'ın validating evresinde `LimitRanger` reddeder. Nesne etcd'ye **yazılmaz**; ikinci komut `NotFound` döner.
-- `--as=developer`: SCC eklentisi Pod'u isteği yapan kullanıcıya göre değerlendirir. Belgeye göre cluster-admin'in SCC kümesinde `anyuid` önceliklidir; `kubeadmin` ile doğrudan oluşturulan ve `runAsUser` vermeyen bir Pod bu yüzden `anyuid` alır ve sıradan bir kullanıcının Pod'u gibi davranmaz (README 5.7 notu; provada gözlenecek). Bu adımda ret `LimitRanger`'dan geldiği için sonuç değişmez, ama alışkanlık olarak doğrudan Pod denemelerini gerçek kullanıcı adına yapın.
+- `--as=developer`: SCC eklentisi Pod'u isteği yapan kullanıcıya göre değerlendirir. Belgeye göre cluster-admin'in SCC kümesinde `anyuid` önceliklidir; `kubeadmin` ile doğrudan oluşturulan ve `runAsUser` vermeyen bir Pod bu yüzden `anyuid` alır ve sıradan bir kullanıcının Pod'u gibi davranmaz (README 5.7 notu). Provada aynı Pod manifest'i `--dry-run=server` ile denendi: `kubeadmin` adına `scc=anyuid` (ve `runAsUser` atanmadı), `--as=developer` ile `scc=restricted-v2`. Bu adımda ret `LimitRanger`'dan geldiği için sonuç değişmez, ama alışkanlık olarak doğrudan Pod denemelerini gerçek kullanıcı adına yapın.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
 
 ```text
 Error from server (Forbidden): error when creating "STDIN": pods "too-big" is forbidden: maximum cpu usage per Container is 500m, but limit is 1
 Error from server (NotFound): pods "too-big" not found
 ```
 
-İletinin `maximum cpu usage per Container is …, but limit is …` kısmı Kubernetes `LimitRanger` kaynak kodundaki şablondur; tam metin örnektir.
+![LAB-09-02 Adım 9: LimitRanger reddi](images/LAB-09-02-adim-9.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `maximum cpu usage per Container is 500m, but limit is 1`: Validating admission reddi; ileti kuralın kendisini anlatır, RBAC'tan söz etmez.
+2. **2 numaralı çerçeve** — `NotFound`: Nesne etcd'ye yazılmadı.
+
 
 **Doğrulama:** `evidence.md`'ye iki 403 iletisini alt alta yazın ve tabloyu doldurun:
 
@@ -407,24 +486,32 @@ oc debug node/"$NODE" -- chroot /host sh -c "crictl pods --namespace $PROJECT --
   - `crictl pods --namespace … --name journey`: Bu projedeki ve adı `journey` içeren **Pod sandbox**'larını listeler.
   - `crictl ps --namespace …`: Bu projedeki çalışan **container**'ları listeler. `CONTAINER` sütunu kimliğin ilk 13 karakteridir; `POD ID` sütunu sandbox kimliğidir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
 
 ```text
-3f9c2b1e-7a4d-4c8e-9b2f-1d6e5a4c3b2a
-cri-o://8e1f0a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f
-Temporary namespace openshift-debug-xxxxx is created for debugging node...
-Starting pod/crc-debug-xxxxx, command was: chroot /host sh -c crictl pods --namespace m09-ayse --name journey; crictl ps --namespace m09-ayse
+b30f9a14-091b-4cb0-a659-fcafd8eea668
+cri-o://6253c04ab4900bb553603d80e896efe1801d2f12dbba1d18db31a0a984e3a1d7
+Starting pod/crc-debug-dczs5 ...
 To use host binaries, run `chroot /host`. Instead, if you need to access host namespaces, run `nsenter -a -t 1`.
-POD ID          CREATED         STATE   NAME                       NAMESPACE   ATTEMPT   RUNTIME
-a1b2c3d4e5f6a   3 minutes ago   Ready   journey-7f9d8c6b4e-q2w3e   m09-ayse    0         (default)
-CONTAINER       IMAGE           CREATED         STATE     NAME       ATTEMPT   POD ID          POD                        NAMESPACE
-8e1f0a2b3c4d5   …               3 minutes ago   Running   httpd-24   0         a1b2c3d4e5f6a   journey-7f9d8c6b4e-q2w3e   m09-ayse
+POD ID              CREATED             STATE               NAME                       NAMESPACE           ATTEMPT             RUNTIME
+5936d59df94a2       2 seconds ago       Ready               journey-fcc5495b4-wwbbx    m09-kullaniciadi    0                   (default)
+58bf8bc09948e       5 seconds ago       NotReady            journey-59cb7cfdbd-lbb58   m09-kullaniciadi    0                   (default)
+CONTAINER           IMAGE                                                              CREATED             STATE               NAME                ATTEMPT             POD ID              POD                       NAMESPACE
+6253c04ab4900       10fc1355652ab5f0ec03753e8ed3a4c714c3be4039ca647b8a3da288fb1da2cd   2 seconds ago       Running             httpd-24            0                   5936d59df94a2       journey-fcc5495b4-wwbbx   m09-kullaniciadi
 
 Removing debug pod ...
-Temporary namespace openshift-debug-xxxxx was removed.
 ```
 
-Sütunlar `crictl` sürümüne göre değişebilir; değerler örnektir. `Temporary namespace …` satırları yalnızca etkin projede Pod Security `enforce=privileged` etiketi yoksa görünür; `oc`'nin kendi iletileri standart hataya (stderr) gider.
+Provada bu adım Adım 8'deki `rollout restart`'tan birkaç saniye sonra çalıştı; bu yüzden `crictl pods` eski Pod'un sandbox'ını da `NotReady` olarak gösteriyor (kubelet onu kısa süre sonra kaldırır). Siz daha sonra çalıştırırsanız yalnızca `Ready` satırını görürsünüz. `IMAGE` sütununda image adı değil image kimliği yazar. `Temporary namespace …` satırları görünmedi: `kubeadmin`'in etkin projesi `default` (Pod Security `enforce=privileged`) olduğu için `oc debug` Pod'u orada açıldı. `oc`'nin kendi iletileri standart hataya (stderr) gider.
+
+![LAB-09-02 Adım 10: oc ↔ crictl eşlemesi](images/LAB-09-02-adim-10.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `cri-o://6253c04ab4900…`: API'nin bildiği container kimliği.
+2. **2 numaralı çerçeve** — `crictl pods`: Yeni Pod'un sandbox'ı `Ready`; az önce kapanan eski Pod'un sandbox'ı `NotReady`.
+3. **3 numaralı çerçeve** — `crictl ps` satırı: `CONTAINER 6253c04ab4900` = `containerID`'nin ilk 13 karakteri; `POD ID 5936d59df94a2` = `Ready` sandbox'ın kimliği.
+
 
 **Doğrulama:** `evidence.md`'ye 7. durak için node kanıtını yazın: `oc`'nin `containerID`'sinin ilk 13 karakteri `crictl ps`'teki `CONTAINER` ile aynı mı? Sandbox satırı (`crictl pods`) ile container satırı (`crictl ps`) neden ayrı listeleniyor (README 5.10)?
 
@@ -442,13 +529,21 @@ oc adm node-logs "$NODE" --path=kube-apiserver/audit.log | grep '"resource":"dep
 - `grep … | grep … | grep …`: Yalnızca bu projedeki `deployments` kaynağına yapılan `create` isteklerini bırakır. `head -1` ilkini, `cut -c1-400` satırın ilk 400 karakterini gösterir.
 - Kaydın `user.username` alanı isteği kimin yaptığını, `annotations` içindeki `authorization.k8s.io/decision` yetkilendirme kararını gösterir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
 
 ```text
-{"kind":"Event","apiVersion":"audit.k8s.io/v1","level":"Metadata","auditID":"…","stage":"ResponseComplete","requestURI":"/apis/apps/v1/namespaces/m09-ayse/deployments?fieldManager=kubectl-create…","verb":"create","user":{"username":"developer",…
+{"kind":"Event","apiVersion":"audit.k8s.io/v1","level":"Metadata","auditID":"cad893ac-c0d4-4ef3-8104-06fee5aa6319","stage":"ResponseComplete","requestURI":"/apis/apps/v1/namespaces/m09-kullaniciadi/deployments?fieldManager=kubectl-create\u0026fieldValidation=Ignore","verb":"create","user":{"username":"developer","uid":"4f7eda55-9a79-4553-8bd8-fedd546d3020","groups":["system:authenticated:oauth","system:a
 ```
 
-Kayıt biçimi OpenShift'in denetim günlüğü belgesindeki örnekle aynıdır; değerler örnektir. `--path=kube-apiserver/<dosya>` yolu belgeyle doğrulandı (`nodes-nodes-audit-log-basic-viewing.adoc`); tek node'da çıktının başına node adı eklenmez. OpenShift Local'daki denetim profili **doğrulanmalı**.
+Komut ~1 sn sürdü. `--path=kube-apiserver/<dosya>` yolu belgeyle uyumlu (`nodes-nodes-audit-log-basic-viewing.adoc`); tek node'da çıktının başına node adı eklenmedi. OpenShift Local'daki denetim profili `Default`'tur (`oc get apiserver cluster -o jsonpath='{.spec.audit}'` → `{"profile":"Default"}`); bu profil kayıtları `Metadata` düzeyinde, gövdesiz yazar. JSON içinde `&` karakteri `\u0026` olarak kaçırılır.
+
+![LAB-09-02 Adım 11: denetim kaydı (satır kaydırıldı)](images/LAB-09-02-adim-11.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `"verb":"create"`, `requestURI`: Adım 2'deki isteğin kaydı, `level: Metadata`.
+2. **2 numaralı çerçeve** — `"username":"developer"`: İsteği yapan kullanıcı.
+
 
 > **Uyarı:** Denetim günlüğü kullanıcı adları, kaynak IP'leri ve istek yolları içerir. `evidence/` altına kaydetmeden önce IP adreslerini ve kişisel adları yer tutucuyla değiştirin.
 
@@ -495,6 +590,22 @@ oc get project "$PROJECT" 2>&1 | grep -E 'NotFound|not found|Terminating' || ech
 oc get namespaces | grep openshift-debug || echo "no debug namespaces left"
 ```
 
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; ENV-01):**
+
+```text
+project.project.openshift.io "m09-kullaniciadi" deleted
+Error from server (NotFound): namespaces "m09-kullaniciadi" not found
+no debug namespaces left
+```
+
+![LAB-09-02 Temizlik](images/LAB-09-02-temizlik.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `deleted`: Proje silme isteği kabul edildi.
+2. **2 numaralı çerçeve** — `NotFound`: `kubeadmin` için proje hemen görünmez oldu.
+3. **3 numaralı çerçeve** — `no debug namespaces left`: `oc debug` iz bırakmadı.
+
 **Açıklama:**
 
 - `oc delete project`: Projeyi ve içindeki bütün nesneleri siler. Silme birkaç saniye `Terminating` durumunda kalabilir.
@@ -527,6 +638,7 @@ Oturumu kapatacaksanız `crc stop` ve GCP VM'ini durdurun (ENV-01 H.2).
 - **Demo D3 ile birleştirin:** Bölüm A'dan önce iki terminalli demo (`oc get events -w` + `oc create … -v=6`) yapılırsa öğrenciler Adım 2–4'ü daha hızlı tamamlar.
 - **Vurgulanacak noktalar:** (1) `201 Created` geldiğinde henüz hiçbir container çalışmıyor. (2) Deployment şablonu boşken Pod'un dolu olması = admission. (3) İki 403'ün farkı iletide: `cannot … resource` (RBAC) ↔ `maximum … usage` (admission). (4) Aynı container, iki göz: `oc` ve `crictl`.
 - **Takılma noktaları:** `-v=6` çıktısının stderr'e gitmesi; `PROJECT`/`NODE`/`POD` değişkenlerinin yeni terminalde kaybolması; Adım 8'i `developer` ile çalıştırmak; `crictl pods` satırını container sanmak.
+- **Provadan (2026-12-10):** Image önbellekteyse `Pulling` olayı çıkmaz (öğrenci "neden Pulling yok?" diye sorarsa `Pulled … already present on machine` satırını gösterin). Adım 10'u Adım 8'den hemen sonra çalıştıranlar eski Pod'un `NotReady` sandbox'ını görür; bunu sandbox ↔ container ayrımını anlatmak için kullanın. `oc debug` `default` namespace'inde açıldığı için `Temporary namespace` satırları çıkmaz.
 - **Güvenlik:** Öğrencilerin `-v=8` veya `-v=9` denemesini ve `oc whoami -t` çıktısını ekran görüntüsüne almasını engelleyin. `evidence/` kaydında IP'ler yer tutucuyla değiştirilmeli.
 - **Sınıf ortamı:** Bölüm A paylaşımlı bir cluster'da her öğrencinin kendi projesinde yapılabilir; Bölüm B ve C cluster-admin istediği için paylaşımlı cluster'da yalnızca eğitmen demosudur. Sandbox kullanan öğrenciler Bölüm B ve C'yi eğitmenin ekranından izler.
 - Model kanıt tablosu ve challenge yanıtları: `instructor/challenge-solutions.md`.
@@ -536,11 +648,13 @@ Oturumu kapatacaksanız `crc stop` ve GCP VM'ini durdurun (ENV-01 H.2).
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (hedef: `ENV-01 (GCP VM)` 5.0.0 ve 4.22.14; Bölüm A için `ENV-00`) |
-| Kanıt | — (`evidence/LAB-09-02/` henüz yok) |
-| Statik kontrol | `LimitRange` manifest'i `v1` API'sine göre yazıldı; `--dry-run=server` ile denenmedi |
-| Gözlenmeli | `-v=6` log biçimi; event `FROM` değerleri; `kubernetes.io/limit-ranger` tam metni; `kubeadmin`'in doğrudan oluşturduğu Pod'a seçilen SCC (belgeye göre `anyuid`); `crictl pods/ps --namespace` çıktı sütunları; OpenShift Local'da denetim profili; Sandbox'taki `LimitRange` değerleri. Kaynaktan kapatıldı (2026-12-08): `restricted-v2` seçimi; kubelet olay metinleri; proje `admin`'inin `LimitRange` yazamaması; `--path=kube-apiserver/audit.log` yolu |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): `ENV-01` yolu geçti (Bölüm A, B, C, isteğe bağlı Adım 11, temizlik; Challenge 1–2 de çalıştırıldı). `ENV-00` (Sandbox) ve 4.22.14 prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0; Bölüm A `developer`, Bölüm B–C `kubeadmin` (`crc-admin` context'i) |
+| Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-09-02-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
+| Statik kontrol | `LimitRange` manifest'i `v1` API'sine göre yazıldı ve provada kabul edildi. Kaynaktan kapatıldı (2026-12-08): kubelet olay metinleri; proje `admin`'inin `LimitRange` yazamaması; `--path=kube-apiserver/audit.log` yolu |
+| Provada kapanan maddeler | `-v=6` satırı yapılandırılmış biçimde (`round_trippers.go:632] "Response" verb="POST" … status="201 Created"`); event `FROM`: `default-scheduler`, `multus`, `kubelet`; `restricted-v2` seçimi; `limit-ranger` tam metni; `LimitRanger` ret metni; `kubeadmin` adına `anyuid` (`--dry-run=server`); `crictl pods/ps` sütunları (`NAMESPACE` dahil); denetim profili `Default` |
+| Provada farklı çıkan | `fieldValidation=Ignore` (metinde `Strict` yazıyordu); image önbellekte olduğu için `Pulling` olayı yok; `oc debug` geçici namespace açmadı; Adım 10'da eski Pod'un `NotReady` sandbox'ı görüldü. Metin buna göre güncellendi |
 
 ## Kaynaklar
 

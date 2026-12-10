@@ -203,7 +203,7 @@ Uzun `jsonpath` sözdizimini birebir hatırlamayan öğrenciye (a) ve (b)'de `ra
 
 ```bash
 # a
-oc debug node/"$NODE" -- chroot /host sh -c 'grep -E "^(NAME|VERSION|RHEL_VERSION|OSTREE_VERSION)=" /etc/os-release'
+oc debug node/"$NODE" -- chroot /host sh -c 'grep -E "^(NAME|VERSION|VERSION_ID|OSTREE_VERSION)=" /etc/os-release'
 # b
 oc debug node/"$NODE" -- chroot /host sh -c 'systemctl is-active kubelet crio'
 # c

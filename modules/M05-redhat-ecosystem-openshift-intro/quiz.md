@@ -175,7 +175,7 @@ e) Aynı Deployment `kind` cluster'ında çalışsaydı `id` çıktısı ne olur
 **E2.** (H2) `developer` kullanıcısıyla `oc apply -f root-pod.yaml` çalıştırıyorsunuz. Dosyada `spec.securityContext.runAsUser: 0` yazıyor. Çıktı (Örnek çıktı, kısaltılmış):
 
 ```text
-Error from server (Forbidden): error when creating "root-pod.yaml": pods "root-test" is forbidden: unable to validate against any security context constraint: [provider "anyuid": Forbidden: not usable by user or serviceaccount, provider restricted-v2: .spec.securityContext.runAsUser: Invalid value: 0: must be in the ranges: [1000680000, 1000689999], provider restricted-v3: .spec.hostUsers: Invalid value: null: Host Users must be set to false, ...]
+Error from server (Forbidden): error when creating "root-pod.yaml": pods "root-test" is forbidden: unable to validate against any security context constraint: [provider "anyuid": Forbidden: not usable by user or serviceaccount, provider restricted-v2: .containers[0].runAsUser: Invalid value: 0: must be in the ranges: [1000680000, 1000689999], provider restricted-v3: .spec.hostUsers: Invalid value: null: Host Users must be set to false, ...]
 Error from server (NotFound): pods "root-test" not found
 ```
 

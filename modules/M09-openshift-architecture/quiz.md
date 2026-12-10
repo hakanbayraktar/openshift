@@ -156,7 +156,7 @@ d) CVO'nun hedeflediği release image adresini (`desired.image`) yazdırın.
 e) Cluster'da etkin olan capability'leri yazdırın.
 
 **C5.** (H6, H7, H9) Node'a güvenli bakış (hepsi tek seferlik komuttur):
-a) `/etc/os-release` içinden `NAME`, `VERSION`, `RHEL_VERSION` ve `OSTREE_VERSION` satırlarını okuyun.
+a) `/etc/os-release` içinden `NAME`, `VERSION`, `VERSION_ID` ve `OSTREE_VERSION` satırlarını okuyun.
 b) `kubelet` ve `crio` servislerinin `active` olup olmadığını denetleyin.
 c) CRI-O'nun journald log'unun son 5 satırını, `oc debug` kullanmadan, API üzerinden okuyun.
 d) Node'daki Pod sandbox'larını listeleyin.

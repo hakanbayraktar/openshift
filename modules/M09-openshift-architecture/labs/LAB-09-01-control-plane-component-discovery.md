@@ -12,7 +12,7 @@ Bu labda OpenShift Local'ın control plane'ini bileşen bileşen keşfeder ve bi
 | **Öğrenci başına ortam** | Kendi OpenShift Local instance'ı |
 | **Doğrulama durumu** | DOCUMENTED |
 
-> **Not — Prova durumu:** Bu lab henüz gerçek bir cluster'da çalıştırılmadı. Bütün çıktılar **örnektir**; Pod adları, container sayıları, `Lease` adları ve revizyon numaraları ilk provada (T-259) doğrulanacaktır.
+> **Not — Prova durumu:** Bu lab 2026-12-10'da kursun GCP VM'inde (OpenShift Local 5.0.0, tek node, izleme açık) baştan sona prova edildi. "Gerçek çıktı" blokları ve görüntüler bu provadan alındı; Pod adları, revizyon numaraları ve `Lease` kimlikleri sizin cluster'ınızda farklı olur. Provada `oc login -u kubeadmin` yerine OpenShift Local'ın hazır `crc-admin` kubeconfig context'i kullanıldı; ikisi aynı kimliği (`kubeadmin`) verir.
 
 > **Not — LAB-16-05 ile fark:** M16'yı daha önce çalıştıysanız aynı nesnelerin bir kısmını (statik Pod dosyaları, etcd üyeleri) LAB-16-05'te "OpenShift Local üretimden nerede ayrılır?" sorusuyla gördünüz. Bu labda soru farklıdır: **"Bu bileşen ne iş yapar, onu kim başlatır, kim yönetir?"**
 
@@ -58,12 +58,20 @@ echo "$NODE"
 - `oc whoami` → `kubeadmin` olmalı (OpenShift Local'da kubeadmin HTPasswd kullanıcısıdır; gerçek bir kurulumda `kube:admin` görürsünüz).
 - `NODE=$(…)`: Tek node'un adını bir değişkene alır. Yeni bir terminal açarsanız bu satırı tekrar çalıştırın.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 kubeadmin
 crc
 ```
+
+![LAB-09-01 Ön kontrol: kubeadmin kimliği ve node adı](images/LAB-09-01-onkontrol.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `kubeadmin`: cluster-admin kimliğiyle çalışıyorsunuz.
+2. **2 numaralı çerçeve** — `crc`: OpenShift Local'ın tek node'unun adı; `NODE` değişkeninde duruyor.
+3. **3 numaralı çerçeve** — `crc version`: OpenShift 5.0.0. Çalışma sayfasının "Oturum" tablosuna yazın.
 
 ## Uyumlu Ortamlar
 
@@ -103,22 +111,31 @@ oc version
 - `oc get nodes -o wide`: Kubernetes (`VERSION`), RHCOS (`OS-IMAGE`) ve CRI-O (`CONTAINER-RUNTIME`) sürümleri: cluster'ın **tabanı** (H9).
 - `oc version`: İstemci (`oc`), sunucu (OpenShift) ve Kubernetes sürümleri.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 readyz check passed
 ok
-NAME   STATUS   ROLES                         AGE   VERSION   INTERNAL-IP      EXTERNAL-IP   OS-IMAGE                                     KERNEL-VERSION   CONTAINER-RUNTIME
-crc    Ready    control-plane,master,worker   30d   v1.36.…   192.168.126.11   <none>        Red Hat Enterprise Linux CoreOS 10.2.… (…)   6.12.0-…         cri-o://1.36.…
+NAME   STATUS   ROLES                         AGE   VERSION   INTERNAL-IP      EXTERNAL-IP   OS-IMAGE                                                     KERNEL-VERSION                          CONTAINER-RUNTIME
+crc    Ready    control-plane,master,worker   39d   v1.36.5   192.168.126.11   <none>        Red Hat Enterprise Linux CoreOS 10.2.20261027-0 (Coughlan)   6.12.0-211.69.1.el10_2.x86_64 (amd64)   cri-o://1.36.6-202610221550.p2.g4f5848d.assembly.stream.el10
 Client Version: 5.0.0
-Kustomize Version: v5.…
+Kustomize Version: v5.8.1
 Server Version: 5.0.0
-Kubernetes Version: v1.36.…
+Kubernetes Version: v1.36.5
 ```
 
-Bütün değerler örnektir.
+`192.168.126.11`, OpenShift Local'ın kendi sanal ağındaki node adresidir; her kurulumda aynıdır. Tam `/readyz?verbose` listesi bu sürümde 44 satırdır; sağlıklı cluster'da `grep` yalnızca son satırı bırakır.
 
-**Doğrulama:** Çalışma sayfasının "Cluster tabanı" bölümüne Kubernetes, RHCOS ve CRI-O sürümlerini yazın. `CONTAINER-RUNTIME` sütunundaki CRI-O alt sürümü Kubernetes alt sürümüyle aynı mı?
+![LAB-09-01 Adım 1: API sağlığı ve cluster tabanı](images/LAB-09-01-adim-1.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `readyz check passed`: Başarısız (`[-]`) alt kontrol yok; API sunucusu istek almaya hazır.
+2. **2 numaralı çerçeve** — `ok`: `/livez` canlılık kontrolü.
+3. **3 numaralı çerçeve** — Node satırı: Kubernetes `v1.36.5`, RHCOS `10.2`, CRI-O `1.36.6`. Cluster'ın tabanı bu üç sürümdür.
+4. **4 numaralı çerçeve** — `Server Version: 5.0.0`, `Kubernetes Version: v1.36.5`: OpenShift sürümü ve içindeki Kubernetes.
+
+**Doğrulama:** Çalışma sayfasının "Cluster tabanı" bölümüne Kubernetes, RHCOS ve CRI-O sürümlerini yazın. `CONTAINER-RUNTIME` sütunundaki CRI-O alt sürümü Kubernetes alt sürümüyle aynı mı? (Provada: ikisi de `1.36`.)
 
 ### Adım 2 — Statik Pod mu, Deployment mı? Sahibine bakın
 
@@ -141,28 +158,45 @@ done
   - `ConfigMap` → `installer-*` ve `revision-pruner-*` gibi kısa ömürlü Pod'lar (Adım 3). Sahipleri `revision-status-<N>` adlı ConfigMap'tir: Operator her revizyonu API'de bu ConfigMap'le kaydeder, installer ve pruner Pod'larını da ona bağlar (`openshift/library-go` `release-4.22`, statik Pod installer ve prune denetleyicileri). Yani bir revizyon, API'de bir ConfigMap olarak yaşar.
 - `PHASE`: `Running` uzun ömürlü bileşenler, `Succeeded` (`oc get pods` çıktısında `Completed`) işini bitirmiş installer/pruner Pod'ları.
 
-**Örnek çıktı (kısaltılmış):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 == openshift-kube-apiserver
-NAME                         OWNER        PHASE
-installer-9-crc              ConfigMap    Succeeded
-kube-apiserver-crc           Node         Running
-revision-pruner-9-crc        ConfigMap    Succeeded
+NAME                 OWNER   PHASE
+kube-apiserver-crc   Node    Running
 == openshift-etcd
-NAME                         OWNER        PHASE
-etcd-crc                     Node         Running
-…
+NAME       OWNER   PHASE
+etcd-crc   Node    Running
+== openshift-kube-scheduler
+NAME                           OWNER   PHASE
+openshift-kube-scheduler-crc   Node    Running
+== openshift-kube-controller-manager
+NAME                          OWNER       PHASE
+kube-controller-manager-crc   Node        Running
+revision-pruner-7-crc         ConfigMap   Succeeded
 == openshift-apiserver
 NAME                         OWNER        PHASE
-apiserver-6f8c9b7d4-abcde    ReplicaSet   Running
+apiserver-66475fbbcc-9b6s6   ReplicaSet   Running
+== openshift-oauth-apiserver
+NAME                         OWNER        PHASE
+apiserver-67b689d4d4-wszmj   ReplicaSet   Running
 == openshift-authentication
 NAME                               OWNER        PHASE
-oauth-openshift-7c5d8f9b6-fghij    ReplicaSet   Running
-…
+oauth-openshift-5c8d86698c-jwqw7   ReplicaSet   Running
+== openshift-controller-manager
+NAME                                  OWNER        PHASE
+controller-manager-694d5494dc-gcj5m   ReplicaSet   Running
 ```
 
-Pod adları ve revizyon numaraları örnektir. Sahip türleri kaynak koddan doğrulandı: ayna Pod → `Node`, installer/pruner → `ConfigMap` (`revision-status-<N>`), Deployment Pod'u → `ReplicaSet`.
+Provada `installer-*` Pod'u hiç kalmamıştı; yalnızca `openshift-kube-controller-manager`'da bir `revision-pruner-7-crc` vardı. OpenShift Local önceden hazırlanmış bir disk görüntüsünden açıldığı için tamamlanmış installer Pod'larının çoğu görüntüde bulunmaz. Gerçek bir cluster'da, özellikle bir yapılandırma değişikliğinden sonra, `installer-<N>-<node>` Pod'larını `Completed` durumunda görürsünüz.
+
+![LAB-09-01 Adım 2: Pod sahipleri](images/LAB-09-01-adim-2.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `kube-apiserver-crc  Node`: Sahibi node olan bir ayna Pod; asıl Pod'u kubelet bir manifest dosyasından başlattı (statik Pod). `etcd-crc`, `openshift-kube-scheduler-crc` ve `kube-controller-manager-crc` da aynı biçimdedir.
+2. **2 numaralı çerçeve** — `revision-pruner-7-crc  ConfigMap  Succeeded`: Revizyon budayıcısı; sahibi bir `revision-status-<N>` ConfigMap'i, işini bitirmiş.
+3. **3 numaralı çerçeve** — `apiserver-…  ReplicaSet`: `openshift-apiserver` bir Deployment'tan gelir. OAuth sunucuları ve `controller-manager` da `ReplicaSet` sahiplidir.
 
 > **Not — Dört bileşenden fazla statik Pod:** Statik Pod yalnızca bu dört namespace'te değildir. Machine Config Operator her control plane node'una `kube-rbac-proxy-crio` adlı bir statik Pod yazar; ayna Pod'u `openshift-machine-config-operator` namespace'inde `kube-rbac-proxy-crio-<node>` adıyla, sahibi `Node` olarak görünür (README 5.3; LAB-09-04 Adım 2).
 
@@ -188,24 +222,33 @@ oc debug node/"$NODE" -- chroot /host sh -c 'ls -dv /etc/kubernetes/static-pod-r
 - `-l apiserver=true`: kube-apiserver Pod'larını etiketle seçer; `{.metadata.labels.revision}` Pod'un hangi revizyondan geldiğini gösterir. İki etiket de Operator'ın Pod şablonunda tanımlıdır (`cluster-kube-apiserver-operator` kaynak kodu). Boş dönerse etiketleri `oc get pods -n openshift-kube-apiserver --show-labels` ile görün.
 - `oc debug node/"$NODE" -- chroot /host sh -c '…'`: Node'da geçici bir teşhis Pod'u (debug Pod'u) açıp komutu node'un kendi dosya sisteminde çalıştırır (README 5.11). `ls -dv …/kube-apiserver-pod-*` installer Pod'larının yazdığı numaralı revizyon dizinlerini listeler. `-d` dizinin içini değil kendisini yazar; `-v` sayıları **sayısal** sıralar (yoksa `pod-10`, `pod-9`'dan önce gelir ve revizyon 10'u geçince son üç yanlış çıkar). `tail -3` son üçünü gösterir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-latestAvailableRevision=9
-crc current=9 target=
-kube-apiserver-crc revision=9
-Temporary namespace openshift-debug-xxxxx is created for debugging node...
-Starting pod/crc-debug-xxxxx, command was: chroot /host sh -c ls -dv /etc/kubernetes/static-pod-resources/kube-apiserver-pod-* | tail -3
+latestAvailableRevision=11
+crc current=11 target=
+kube-apiserver-crc revision=11
+Starting pod/crc-debug-zdt89 ...
 To use host binaries, run `chroot /host`. Instead, if you need to access host namespaces, run `nsenter -a -t 1`.
-/etc/kubernetes/static-pod-resources/kube-apiserver-pod-7
-/etc/kubernetes/static-pod-resources/kube-apiserver-pod-8
 /etc/kubernetes/static-pod-resources/kube-apiserver-pod-9
+/etc/kubernetes/static-pod-resources/kube-apiserver-pod-10
+/etc/kubernetes/static-pod-resources/kube-apiserver-pod-11
 
 Removing debug pod ...
-Temporary namespace openshift-debug-xxxxx was removed.
 ```
 
-Revizyon numaraları örnektir. Kararlı durumda `target=` boş görünür: kurulum bitince Operator `targetRevision`'ı 0'a çeker ve alan boşsa yazılmaz (`omitempty`; `openshift/library-go` ve `openshift/api` kaynak kodu). `oc debug` satırlarının biçimi `oc` kaynak kodundandır; `Temporary namespace …` satırları yalnızca etkin projede Pod Security `enforce=privileged` etiketi yoksa görünür. `oc`'nin kendi iletileri standart hataya (stderr) gider.
+Kararlı durumda `target=` boş görünür: kurulum bitince Operator `targetRevision`'ı 0'a çeker ve alan boşsa yazılmaz (`omitempty`; `openshift/library-go` ve `openshift/api` kaynak kodu). Revizyon 10'u geçtiği için `-v` burada gerçekten gereklidir: `pod-9`, `pod-10`, `pod-11` doğru sırada. Provada `oc debug` ilk çağrısıyla birlikte bu adım 28 saniye sürdü.
+
+`Temporary namespace …` satırları **görünmedi**: `kubeadmin`'in etkin projesi `default`'tur ve bu namespace `pod-security.kubernetes.io/enforce=privileged` etiketini taşır, bu yüzden `oc debug` Pod'u doğrudan `default`'ta açılır. `Starting pod/…` satırı da bu sürümde komutu tekrarlamadan `Starting pod/crc-debug-zdt89 ...` biçimindedir. `oc`'nin kendi iletileri standart hataya (stderr) gider.
+
+![LAB-09-01 Adım 3: revizyonun üç kanıtı](images/LAB-09-01-adim-3.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `latestAvailableRevision=11` ve `crc current=11 target=`: Operator nesnesi; node en son revizyonda, bekleyen geçiş yok.
+2. **2 numaralı çerçeve** — `kube-apiserver-crc revision=11`: Çalışan Pod aynı revizyondan gelmiş (Pod etiketi).
+3. **3 numaralı çerçeve** — `Starting pod/crc-debug-…`: `oc debug` node'da geçici bir teşhis Pod'u açtı; geçici namespace oluşturulmadı.
+4. **4 numaralı çerçeve** — `kube-apiserver-pod-11`: Node'daki en yüksek numaralı revizyon dizini. Üç kaynak aynı sayıyı söylüyor.
 
 **Doğrulama:** Üç kaynakta (Operator nesnesi, Pod etiketi, node'daki dizin) aynı numarayı görüyor musunuz? Çalışma sayfasına "kube-apiserver revizyonu: __ (üç kanıt)" yazın. Ardından şu soruyu yanıtlayın: **"`/etc/kubernetes/manifests/kube-apiserver-pod.yaml` dosyasını elle düzenleseydim ne olurdu?"** (README 5.3).
 
@@ -227,25 +270,47 @@ oc get co kube-apiserver etcd kube-scheduler kube-controller-manager openshift-a
 - `oc get deployments -n …-operator`: Operator'ın kendisi sıradan bir Deployment'tır. API isteklerinize **o** yanıt vermez; operand'ı yönetir.
 - `oc get co <ad> …`: Yalnızca adını verdiğiniz ClusterOperator'ları listeler. `authentication` ClusterOperator'ının iki operand namespace'i (`openshift-oauth-apiserver`, `openshift-authentication`) yönettiğine dikkat edin.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 NAME                      READY   UP-TO-DATE   AVAILABLE   AGE
-kube-apiserver-operator   1/1     1            1           30d
-NAME             READY   UP-TO-DATE   AVAILABLE   AGE
-etcd-operator    1/1     1            1           30d
+kube-apiserver-operator   1/1     1            1           39d
+NAME            READY   UP-TO-DATE   AVAILABLE   AGE
+etcd-operator   1/1     1            1           39d
 NAME                      READY   UP-TO-DATE   AVAILABLE   AGE
-authentication-operator   1/1     1            1           30d
+authentication-operator   1/1     1            1           39d
 NAME                           VERSION   AVAILABLE   PROGRESSING   DEGRADED   SINCE   MESSAGE
-authentication                 5.0.0     True        False         False      35m
-etcd                           5.0.0     True        False         False      30d
-kube-apiserver                 5.0.0     True        False         False      30d
-…
+kube-apiserver                 5.0.0     True        False         False      39d
+etcd                           5.0.0     True        False         False      39d
+kube-scheduler                 5.0.0     True        False         False      39d
+kube-controller-manager        5.0.0     True        False         False      39d
+openshift-apiserver            5.0.0     True        False         False      168m
+authentication                 5.0.0     True        False         False      167m
+openshift-controller-manager   5.0.0     True        False         False      167m
 ```
 
-Deployment adları Operator'ların kaynak deposundaki manifest'lerden doğrulandı (`kube-apiserver-operator`, `etcd-operator`, `authentication-operator`); diğer değerler örnektir.
+`SINCE` sütunundaki `168m` gibi değerler, instance'ın son `crc start`'ından beri geçen süredir: Deployment olarak çalışan bileşenler her açılışta yeniden koşul değiştirir.
 
-**Doğrulama:** Çalışma sayfasının "Operator namespace'i" ve "ClusterOperator" sütunlarını doldurun. Yedi bileşen var ama kaç ClusterOperator satırı? Neden?
+![LAB-09-01 Adım 4: Operator Deployment'ları ve ClusterOperator satırları](images/LAB-09-01-adim-4.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `kube-apiserver-operator`: Operator, `-operator` sonekli kendi namespace'inde tek kopyalı sıradan bir Deployment'tır.
+2. **2 numaralı çerçeve** — `etcd-operator`: Aynı kalıp etcd için.
+3. **3 numaralı çerçeve** — `authentication-operator`: OAuth bileşenlerinin Operator'ı.
+4. **4 numaralı çerçeve** — `authentication` satırı: Tek bir ClusterOperator, iki operand namespace'ini (`openshift-oauth-apiserver`, `openshift-authentication`) temsil eder.
+
+**Doğrulama:** Çalışma sayfasının "Operator namespace'i" ve "ClusterOperator" sütunlarını doldurun. Yedi bileşen (sekiz operand namespace'i) var ama kaç ClusterOperator satırı? Neden?
+
+> **Not — Bütün liste kaç satır?** `oc get co --no-headers | wc -l` provada (OpenShift Local 5.0.0, izleme açık) **25** satır verdi. Bu sayı capability'lere ve OpenShift Local'ın override'larına bağlıdır; bütün capability'leri açık gerçek bir cluster'da liste daha uzundur (LAB-09-03 Adım 5).
+>
+> ![LAB-09-01: OpenShift Local 5.0.0'da 25 ClusterOperator](images/LAB-09-01-co-sayisi.png)
+>
+> 1. **1 numaralı çerçeve** — `25`: ClusterOperator satır sayısı.
+> 2. **2 numaralı çerçeve** — `authentication`.
+> 3. **3 numaralı çerçeve** — `etcd`.
+> 4. **4 numaralı çerçeve** — `kube-apiserver`, `kube-controller-manager`, `kube-scheduler`.
+> 5. **5 numaralı çerçeve** — `openshift-apiserver`, `openshift-controller-manager`. Bu yedisi labdaki control plane ClusterOperator'larıdır; listenin geri kalanı ağ, ingress, konsol, izleme gibi platform bileşenleridir.
 
 ### Adım 5 — etcd: kaç üye, lider kim?
 
@@ -261,16 +326,25 @@ oc rsh -n openshift-etcd -c etcdctl "$ETCD_POD" etcdctl endpoint status --cluste
 - `oc rsh -n openshift-etcd -c etcdctl POD etcdctl …`: etcd Pod'undaki `etcdctl` container'ında komut çalıştırır; sertifika ortam değişkenleri orada hazırdır.
 - `endpoint status --cluster -w table`: `--cluster` üye listesinden **bütün** üyelerin uç noktalarını bulur ve her biri için durum yazar. `IS LEADER` sütunu lideri, `RAFT TERM` kaçıncı seçim döneminde olunduğunu, `DB SIZE` veritabanı boyutunu, `QUOTA` veritabanının büyüyebileceği üst sınırı gösterir. OpenShift'in varsayılan sınırı 8 GiB'tır; `etcdctl` bunu ondalık birimle `8.6 GB` yazar (README 5.14). LAB-16-05'teki `member list` / `endpoint health` "kaç üye var, sağlıklı mı?" sorusunu yanıtlıyordu; bu komut "**lider kim** ve üyeler aynı noktada mı (`RAFT INDEX`)?" sorusunu yanıtlar.
 
-**Örnek çıktı (OpenShift Local, tek üye):**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; tek üye):**
 
 ```text
 etcd-crc
 +-----------------------------+------------------+---------+-----------------+---------+--------+-----------------------+--------+-----------+------------+-----------+------------+--------------------+--------+--------------------------+-------------------+
-|           ENDPOINT          |        ID        | VERSION | STORAGE VERSION | DB SIZE | IN USE | PERCENTAGE NOT IN USE | QUOTA  | IS LEADER | IS LEARNER | RAFT TERM | RAFT INDEX | RAFT APPLIED INDEX | ERRORS | DOWNGRADE TARGET VERSION | DOWNGRADE ENABLED |
+|          ENDPOINT           |        ID        | VERSION | STORAGE VERSION | DB SIZE | IN USE | PERCENTAGE NOT IN USE | QUOTA  | IS LEADER | IS LEARNER | RAFT TERM | RAFT INDEX | RAFT APPLIED INDEX | ERRORS | DOWNGRADE TARGET VERSION | DOWNGRADE ENABLED |
 +-----------------------------+------------------+---------+-----------------+---------+--------+-----------------------+--------+-----------+------------+-----------+------------+--------------------+--------+--------------------------+-------------------+
-| https://192.168.126.11:2379 | 1a2b3c4d5e6f7a8b |   3.6.… |           3.6.… |    … MB |   … MB |                    …% | 8.6 GB |      true |      false |         … |          … |                  … |        |                          |             false |
+| https://192.168.126.11:2379 | d44fc94b15474c4c |  3.6.13 |           3.6.0 |   81 MB |  45 MB |                   45% | 8.6 GB |      true |      false |        11 |      82943 |              82943 |        |                          |             false |
 +-----------------------------+------------------+---------+-----------------+---------+--------+-----------------------+--------+-----------+------------+-----------+------------+--------------------+--------+--------------------------+-------------------+
 ```
+
+`oc rsh` etkileşimsiz bir oturumda da (TTY olmadan) sorunsuz çalıştı.
+
+![LAB-09-01 Adım 5: etcd endpoint status](images/LAB-09-01-adim-5.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `etcd-crc`: Etiketle bulunan tek etcd Pod'u.
+2. **2 numaralı çerçeve** — Tek satır: etcd `3.6.13`, `QUOTA 8.6 GB` (8 GiB varsayılan), `IS LEADER true` (tek üye kendi lideridir), `RAFT TERM 11`, `RAFT INDEX` = `RAFT APPLIED INDEX` = `82943`.
 
 **Örnek çıktı (üç control plane node'lu bir cluster — temsilîdir; ENV-07/ENV-08 kanıtı gelene kadar gerçek bir çalıştırmadan alınmamıştır):**
 
@@ -304,20 +378,28 @@ oc get lease -n kube-node-lease
 - `oc get lease -n kube-system`: kube-controller-manager'ın liderlik kaydı `kube-system/kube-controller-manager`'dır; OpenShift'in KCM Operator'ı Kubernetes'in varsayılan konumunu değiştirmez (`cluster-kube-controller-manager-operator` kaynak kodu). Bu namespace'te API sunucularının kimlik kayıtları (`apiserver-…`) da listelenir; onlar liderlik kaydı değildir.
 - `oc get lease -n kube-node-lease`: Her node için bir `Lease`; kubelet'in kalp atışı.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-NAME             HOLDER                                    AGE
-kube-scheduler   crc_1f2e3d4c-…                            30d
-NAME                      HOLDER                           AGE
-apiserver-…               apiserver-…_…                    30d
-kube-controller-manager   crc_5a6b7c8d-…                   30d
-…
+NAME                            HOLDER                                     AGE
+cert-recovery-controller-lock   crc_95d826a0-0002-4539-aa6c-ff1d838b05a6   169m
+kube-scheduler                  crc_b996934f-9aa8-41ef-8cee-520c3496e3c1   169m
+NAME                                   HOLDER                                                                      AGE
+apiserver-yz2phfmetulqy4pemhbirhdnii   apiserver-yz2phfmetulqy4pemhbirhdnii_c144d2ed-5ab8-470f-bb70-1426c2c90beb   169m
+kube-controller-manager                crc_cd9a7b58-4d59-4070-9b81-27968ab55008                                    169m
 NAME   HOLDER   AGE
-crc    crc      30d
+crc    crc      169m
 ```
 
-`Lease` adları kaynak koddan doğrulandı; `HOLDER` biçimi örnektir ve provada gözlenecek.
+`HOLDER` biçimi `<node>_<rastgele kimlik>`'tir. `openshift-kube-scheduler`'da ikinci bir kayıt da vardır: `cert-recovery-controller-lock`, scheduler Pod'u içindeki sertifika kurtarma denetleyicisinin liderlik kaydıdır; scheduler'ın kendi liderliği `kube-scheduler` kaydıdır.
+
+![LAB-09-01 Adım 6: Lease kayıtları](images/LAB-09-01-adim-6.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `kube-scheduler`: Scheduler'ın liderlik kaydı; lider, `crc` node'undaki kopya.
+2. **2 numaralı çerçeve** — `apiserver-…` ve `kube-controller-manager`: Birincisi API sunucusunun kimlik kaydıdır (liderlik değil); ikincisi KCM'nin liderlik kaydı.
+3. **3 numaralı çerçeve** — `crc  crc`: Node'un kalp atışı; kubelet bu `Lease`'i düzenli yeniler.
 
 **Doğrulama:** Tek node'da her liderlik kaydının bir tek adayı vardır. Çalışma sayfasına "Üç control plane'de kaç aday olurdu, lider düşerse ne olur?" sorusunun yanıtını yazın (README 5.8).
 
@@ -335,23 +417,38 @@ oc api-resources --api-group=route.openshift.io
 - `-o jsonpath='{.spec.service…}'`: `route.openshift.io/v1` isteklerinin hangi namespace'teki hangi Service'e aktarıldığını gösterir.
 - `oc api-resources --api-group=route.openshift.io`: Bu gruptaki kaynak türleri.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-NAME                                   SERVICE                                         AVAILABLE   AGE
-v1.apps.openshift.io                   openshift-apiserver/api                         True        30d
-v1.oauth.openshift.io                  openshift-oauth-apiserver/api                   True        30d
-v1.packages.operators.coreos.com       openshift-operator-lifecycle-manager/packageserver-service   True   30d
-v1.project.openshift.io                openshift-apiserver/api                         True        30d
-v1.route.openshift.io                  openshift-apiserver/api                         True        30d
-v1.user.openshift.io                   openshift-oauth-apiserver/api                   True        30d
-…
+NAME                                          SERVICE                                                      AVAILABLE   AGE
+v1.apps.openshift.io                          openshift-apiserver/api                                      True        39d
+v1.authorization.openshift.io                 openshift-apiserver/api                                      True        39d
+v1.build.openshift.io                         openshift-apiserver/api                                      True        39d
+v1.image.openshift.io                         openshift-apiserver/api                                      True        39d
+v1.oauth.openshift.io                         openshift-oauth-apiserver/api                                True        39d
+v1.packages.operators.coreos.com              openshift-operator-lifecycle-manager/packageserver-service   True        39d
+v1.project.openshift.io                       openshift-apiserver/api                                      True        39d
+v1.quota.openshift.io                         openshift-apiserver/api                                      True        39d
+v1.route.openshift.io                         openshift-apiserver/api                                      True        39d
+v1.security.openshift.io                      openshift-apiserver/api                                      True        39d
+v1.template.openshift.io                      openshift-apiserver/api                                      True        39d
+v1.user.openshift.io                          openshift-oauth-apiserver/api                                True        39d
+v1beta1.metrics.k8s.io                        openshift-monitoring/metrics-server                          True        165m
 openshift-apiserver/api
 NAME     SHORTNAMES   APIVERSION              NAMESPACED   KIND
 routes                route.openshift.io/v1   true         Route
 ```
 
-Liste **örnektir**; OpenShift Local'daki tam liste capability'lere bağlıdır.
+OpenShift Local 5.0.0'da (izleme açık) 13 toplanmış API vardır: 10'unu `openshift-apiserver`, 2'sini (`oauth`, `user`) `openshift-oauth-apiserver`, birini OLM'in `packageserver`'ı, birini izleme yığınının `metrics-server`'ı sunar. Liste capability'lere ve izlemenin açık olup olmamasına bağlıdır.
+
+![LAB-09-01 Adım 7: toplanmış API'ler](images/LAB-09-01-adim-7.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `v1.oauth.openshift.io` → `openshift-oauth-apiserver/api` ve `v1.packages.operators.coreos.com` → OLM'in `packageserver-service`'i: İkisi de kube-apiserver dışındaki API sunucularıdır.
+2. **2 numaralı çerçeve** — `v1.route.openshift.io` → `openshift-apiserver/api`: Route'ları ve diğer çoğu OpenShift grubunu `openshift-apiserver` sunar.
+3. **3 numaralı çerçeve** — `v1.user.openshift.io` yine OAuth API sunucusunda; `v1beta1.metrics.k8s.io` izleme yığınının `metrics-server`'ında (`oc adm top` buradan beslenir).
+4. **4 numaralı çerçeve** — `openshift-apiserver/api`: `route.openshift.io/v1` isteklerinin gittiği Service.
 
 **Doğrulama:** Çalışma sayfasına yazın: `openshift-apiserver` Pod'ları çökseydi `oc get pods` çalışır mıydı? `oc get routes`? `oc get users`? Neden? (README 5.5)
 
@@ -387,6 +484,18 @@ oc get namespaces | grep openshift-debug || echo "no debug namespaces left"
 
 **Açıklama:** Etkin projede Pod Security `enforce=privileged` etiketi yoksa `oc debug node` `openshift-debug-` ile başlayan geçici bir namespace oluşturur ve iş bitince siler. Bir namespace `Terminating` durumunda kaldıysa birkaç saniye bekleyip tekrar bakın.
 
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
+
+```text
+no debug namespaces left
+```
+
+![LAB-09-01 Temizlik: geçici namespace kalmadı](images/LAB-09-01-temizlik.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `no debug namespaces left`: `oc debug` geride namespace bırakmadı (provada zaten `default`'ta çalıştı).
+
 Oturumu kapatacaksanız `crc stop` ve GCP VM'ini durdurun (ENV-01 H.2).
 
 ## Challenge
@@ -403,6 +512,7 @@ Oturumu kapatacaksanız `crc stop` ve GCP VM'ini durdurun (ENV-01 H.2).
 - **Vurgulanacak noktalar:** (1) Sahiplik (`ownerReferences`) çalışma biçimini söyler: `Node` = statik Pod, `ReplicaSet` = Deployment. (2) Operator namespace'i ≠ operand namespace'i. (3) Revizyon üç yerde aynı numaradır: Operator nesnesi, Pod etiketi, node'daki dizin. (4) Tek üyeli etcd = HA yok.
 - **Takılma noktaları:** `NODE` ve `ETCD_POD` değişkenlerinin yeni terminalde kaybolması; `custom-columns` tırnakları; `-operator` namespace'inde operand aramak; `oc debug` içinde node'da değişiklik yapma isteği (engelleyin).
 - **3 üyeli çıktı:** Sınıfta "Örnek çıktı" etiketini sözlü olarak da vurgulayın; ENV-07/ENV-08 kanıtı gelince bu blok gerçek çıktıyla değiştirilecek.
+- **Provadan (2026-12-10):** `oc debug` `default` namespace'inde açıldığı için `Temporary namespace` satırları görünmez; öğrenci bunu sorarsa Pod Security etiketini (`oc get ns default --show-labels`) gösterin. `installer-*` Pod'u bulamayan öğrenciye OpenShift Local'ın hazır disk görüntüsünü hatırlatın; `revision-pruner-7-crc` `ConfigMap` sahipliğini göstermek için yeterlidir. İlk `oc debug` çağrısı ~28 sn sürdü.
 - **Sınıf ortamı:** Her öğrenci kendi instance'ında cluster-admin'dir. Paylaşımlı bir cluster'da bu lab yalnızca eğitmen demosu olarak yapılır; öğrenciler çalışma sayfasını eğitmenin ekranından doldurur.
 - Model çalışma sayfası ve challenge yanıtları: `instructor/challenge-solutions.md`. Zaman planı: `instructor/notes.md`.
 
@@ -411,11 +521,13 @@ Oturumu kapatacaksanız `crc stop` ve GCP VM'ini durdurun (ENV-01 H.2).
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (hedef: `ENV-01 (GCP VM)`, OpenShift Local 2.65.0 / 5.0.0 ve 2.64.0 / 4.22.14) |
-| Kanıt | — (`evidence/LAB-09-01/` henüz yok) |
-| Statik kontrol | Komutlar `oc` ve OpenShift belgelerine göre yazıldı; çalıştırılmadı |
-| Gözlenmeli | Pod adları; `static-pod-resources` dizin adları ve revizyon numaraları; `Lease` `HOLDER` biçimi; `apiservices` listesi; etcd 3.6 tablo değerleri. Kaynaktan kapatıldı (2026-12-08): installer/pruner sahibi `ConfigMap`; `apiserver=true` ve `revision` etiketleri; kararlı durumda boş `targetRevision`; `kube-system/kube-controller-manager` `Lease`'i |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): geçti (Ön kontrol, Adım 1–7, temizlik; Challenge 1–2 de çalıştırıldı). 4.22.14 ve 3 üyeli etcd prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0 (Kubernetes v1.36.5), tek node, izleme açık, `kubeadmin` (`crc-admin` context'i) |
+| Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-09-01-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
+| Statik kontrol | Komutlar `oc` ve OpenShift belgelerine göre yazıldı. Kaynaktan kapatıldı (2026-12-08): installer/pruner sahibi `ConfigMap`; `apiserver=true` ve `revision` etiketleri; kararlı durumda boş `targetRevision`; `kube-system/kube-controller-manager` `Lease`'i |
+| Provada kapanan maddeler | Node adı `crc`; Kubernetes `v1.36.5`, RHCOS `10.2.20261027-0`, CRI-O `1.36.6`; revizyon üç kaynakta 11 (`ls -dv` 9/10/11 doğru sıraladı); `target=` boş; etcd `3.6.13`, `QUOTA 8.6 GB`, tek üye lider; `HOLDER` biçimi `crc_<uuid>`; 13 toplanmış API; ClusterOperator sayısı 25 (OpenShift Local 5.0.0, izleme açık; tam cluster'da farklı) |
+| Provada farklı çıkan | `installer-*` Pod'u kalmamış (yalnızca `revision-pruner-7-crc`); `oc debug` geçici namespace açmadı (`default` privileged) ve `Starting pod/… ...` satırı komutu tekrarlamıyor; `openshift-kube-scheduler`'da ek `cert-recovery-controller-lock` `Lease`'i. Metin buna göre güncellendi |
 
 ## Kaynaklar
 

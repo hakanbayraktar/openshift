@@ -47,7 +47,7 @@ Dağılım: teori + demo 100 dk, lab 75 dk, mola 10 dk, açılış/kapanış 10 
 |---|---|---|---|---|
 | 0:00 | 5 dk | Açılış: D1'in dört komutunu herkes kendi cluster'ında çalıştırsın | S6 başı | `Progressing=True` gören olursa "instance yeni açıldı, bekleyin" — bu, günün ilk dersi olur. |
 | 0:05 | 20 dk | 5.8 uzlaştırma ve lider seçimi (D8; 1. gün S2/S4'te değinildi, burada pekiştirilir); 5.9 CVO, release image, ClusterOperator, capability + **Demo D4** | S6 | **Atlanamaz:** koşul matrisi (D10) ve "elle düzeltme geri alınır". D4 yalnızca sizin instance'ınızda. |
-| 0:25 | 30 dk | `LAB-09-03` | S6 | Adım 3 (`oc adm release info`) image çekerken bekleme noktasıdır; bu sırada CVO ↔ OLM şeridini (D9) anlatın. Çalışmazsa kayıtlı çıktıyı gösterin. |
+| 0:25 | 30 dk | `LAB-09-03` | S6 | Adım 3 (`oc adm release info`) provada (OpenShift Local 5.0.0) pull secret'sız ~3 sn sürdü; bekleme noktası değildir. CVO ↔ OLM şeridini (D9) Adım 6'dan önce anlatın. Çalışmazsa kayıtlı çıktıyı gösterin. |
 | 0:55 | 25 dk | 5.10 node'un içi, 5.11 RHCOS + **Demo D5** | S7 | İlk `oc debug node` araç image'ını çeker; ders öncesi önceden çekilmemişse burada bekleme olur. "SSH yok, paket kurma yok." |
 | 1:20 | 10 dk | Mola | | |
 | 1:30 | 10 dk | 5.12 Ignition ve MCO (kavram) | S8 | MC → rendered → MCP → node sırasını tahtaya yazın; uygulama M45'te. |
@@ -80,8 +80,9 @@ Her oturumdan önce `crc start` (~10–25 dk; ölçülmedi) ve D1'in dört komut
 
 | Bekleme | Yaklaşık | Bu sırada anlatın |
 |---|---|---|
-| İlk `oc debug node` (araç image'ı çekimi) | Ölçülmedi | Statik Pod ↔ mirror Pod; "node'a neden SSH ile girmiyoruz" |
-| LAB-09-03 Adım 3 `oc adm release info` | Ölçülmedi | Release image = platformun "malzeme listesi"; CVO ↔ OLM şeridi |
+| İlk `oc debug node` (araç image'ı çekimi) | Provada LAB-09-01 Adım 3 (ilk `oc debug` dahil) ~28 sn; image node'dayken sonraki her çağrı ~2 sn (2026-12-10) | Statik Pod ↔ mirror Pod; "node'a neden SSH ile girmiyoruz" |
+| LAB-09-03 Adım 3 `oc adm release info` | ~3 sn (provada; bekleme noktası değil) | Release image = platformun "malzeme listesi"; CVO ↔ OLM şeridi |
+| LAB-09-05 `pod-cases.sh setup` | ~3 sn (image'lar önbellekteyken; ilk çekimde daha uzun); ardından ~30 sn bekleyin | Teşhis haritası (README 5.6) |
 | `crc start` (ders başında açılmamış instance) | ~10–25 dk (tahmin) | Öğrenci sizin ekranınızdan D1'i izler |
 
 ## 2. Demo özeti
@@ -151,7 +152,7 @@ Ayrıntılı adımlar ve söylenecekler `demo-script.md` dosyasındadır.
 | 2 | `ubi10/httpd-24:10.3` ve `ubi10/ubi-minimal:10.3` etiketleri hâlâ çekilebiliyor mu? | `registry.access.redhat.com` | |
 | 3 | Varsayılan admission eklenti listesi değişti mi? | `openshift-docs` `modules/admission-plug-ins-default.adoc` (iki dal) | |
 | 4 | Capability tablosu değişti mi? | `installing/overview/cluster-capabilities.adoc` | |
-| 5 | `scripts/m09/pod-cases.sh` güncel mi (`--help`), durumu (`STATICALLY_VALIDATED` → gerçek çalıştırma) ve `field-notes.md`'de kaydı var mı? | `scripts/README.md` | |
+| 5 | `scripts/m09/pod-cases.sh` güncel mi (`--help`)? 2026-12-10'da OpenShift Local 5.0.0'da `setup`/`check`/`reset`/`reset --yes` gerçek cluster'da çalıştı (`field-notes.md` L5-01); betik değiştiyse yeniden deneyin | `scripts/README.md` | |
 | 6 | `field-notes.md` "doğrulanmalı" listesinde kapanan maddeler materyale işlendi mi? | `field-notes.md` | |
 
 ### 6.2 Eğitmen ortamı (ders günü)

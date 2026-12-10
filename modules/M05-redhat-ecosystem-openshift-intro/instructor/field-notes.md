@@ -38,7 +38,7 @@ Bu dosya, M05'i öğrenci gözüyle çalışırken aldığım notlar içindir: p
 | `crc start` (mevcut instance) | birkaç dakika | | | |
 | LAB-05-01 | 25 dk (Adım 1 ~3, 2 ~5, 3 ~3, 4 ~6, 5 ~5, 6 ~2) | | | |
 | LAB-05-01 challenge | 10 dk | | | |
-| LAB-05-02 ENV-01 | 25 dk (ön kontrol ~3, B1–B3 ~6, B4 ~4, B5 ~4, B6 ~2, B7 ~2, temizlik ~4) | | `agnhost` ilk çekme: | |
+| LAB-05-02 ENV-01 | 25 dk (ön kontrol ~3, B1–B3 ~6, B4 ~4, B5 ~4, B6 ~2, B7 ~2, temizlik ~4) | | `agnhost` ilk çekme: | Prova gözlemi (2026-12-10): B3 rollout ~2 sn (image önbellekteydi) |
 | LAB-05-02 ENV-00 | 25 dk ("biraz daha uzun") | | Sandbox açılışı: | |
 | LAB-05-02 challenge | 10 dk | | | |
 | LAB-05-03 | 15 dk (okuma ~3, yazma ~10, kontrol ~2) | | — | |
@@ -135,16 +135,18 @@ Lab bilerek menü yolu vermez. Bulduğum yolları buraya yazarım; menü değiş
 
 ### LAB-05-02 — ENV-01 (OpenShift Local)
 
-- [ ] `oc apply` sırasında `Warning: would violate PodSecurity "restricted:latest"` uyarısı görünüyor mu; tam metin? Sonuç:
-- [ ] Pod'a uygulanan SCC `restricted-v2` mi (`openshift.io/scc`)? `restricted-v3` 4.20'den beri var ve `hostUsers: false` istiyor. Sonuç:
-- [ ] `oc exec ... -- id` çıktısının biçimi: `uid=1000680000(1000680000)` mi, parantezsiz mi? Sonuç:
-- [ ] `runAsUser` değerinin projenin `openshift.io/sa.scc.uid-range` aralığının ilk değeri olması. Sonuç:
-- [ ] Node adı `crc` mi (`oc get pods -o wide`)? Sonuç:
-- [ ] Route adı (`web-lab05.apps-crc.testing`) GCP VM'inde çözülüyor mu; çözülmüyorsa `--resolve` yedeği çalışıyor mu (`getent hosts api.crc.testing` → `127.0.0.1`?) Sonuç:
-- [ ] `curl` döngüsünde birden fazla Pod adı görülüyor mu (varsayılan algoritma `random`)? Sonuç:
-- [ ] `root-test` Pod'unun hata metni (SCC listesi, `restricted-v3` satırı, sıra). Sonuç:
-- [ ] Silinmiş projeye `developer` olarak `oc get project lab05`: `NotFound` mu `Forbidden` mı? Sonuç:
-- [ ] `oc version` örnek çıktısındaki Kubernetes sürümü (5.0.0 → v1.36.5; 4.22.14 → v1.35.x). Sonuç:
+> **Not — VM provası (2026-12-10):** Yol B, kursun GCP VM'inde (OpenShift Local 5.0.0, `crc-host`, `developer`) baştan sona prova edildi. Aşağıdaki maddelerin sonundaki "Prova gözlemi" notları provanın kaydıdır ve işlendiği yer (→) yazılıdır. `[x]` yalnızca gözlemin maddeyi tamamen kapattığı yerlerde konmuştur; 4.22.14 ve ENV-00 açık kalır. Kendi çalışmanızda farklı bir sonuç görürseniz "Sonuç:" kısmına yazın. Prova özeti: `../evidence/README.md`.
+
+- [ ] `oc apply` sırasında `Warning: would violate PodSecurity "restricted:latest"` uyarısı görünüyor mu; tam metin? Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Görünmedi. Manifest'ler proje oluşturulduktan ~2 sn sonra uygulandı; projede daha sonra `pod-security.kubernetes.io/warn`/`audit` etiketleri vardı. Olası neden etiket eşitleyicisinin henüz etiketlememiş olması (doğrulanmadı). Uyarının hangi koşulda göründüğü açık. → LAB-05-02 Adım B3
+- [x] Pod'a uygulanan SCC `restricted-v2` mi (`openshift.io/scc`)? `restricted-v3` 4.20'den beri var ve `hostUsers: false` istiyor. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `restricted-v2`. → LAB-05-02 Adım B4
+- [x] `oc exec ... -- id` çıktısının biçimi: `uid=1000680000(1000680000)` mi, parantezsiz mi? Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `uid=1001240000(1001240000) gid=0(root) groups=0(root),1001240000` (parantezli, ad yerine sayı). → LAB-05-02 Adım B4
+- [x] `runAsUser` değerinin projenin `openshift.io/sa.scc.uid-range` aralığının ilk değeri olması. Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `1001240000`, aralık `1001240000/10000`. → LAB-05-02 Adım B4
+- [x] Node adı `crc` mi (`oc get pods -o wide`)? Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Evet, `crc`. → LAB-05-02 Adım B3
+- [x] Route adı (`web-lab05.apps-crc.testing`) GCP VM'inde çözülüyor mu; çözülmüyorsa `--resolve` yedeği çalışıyor mu (`getent hosts api.crc.testing` → `127.0.0.1`?) Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Ad doğrudan çözüldü: OpenShift Local Route adlarını VM'in `/etc/hosts` dosyasına `127.0.0.1` olarak ekliyor (yeni Route'un adı `oc apply`'dan hemen sonra çözülüyordu). `--resolve` yedeği de çalıştı. → LAB-05-02 Adım B5, Uyumlu Ortamlar
+- [x] `curl` döngüsünde birden fazla Pod adı görülüyor mu (varsayılan algoritma `random`)? Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Altı istekte iki farklı Pod (üçüncüsü hiç seçilmedi). → LAB-05-02 Adım B5
+- [x] `root-test` Pod'unun hata metni (SCC listesi, `restricted-v3` satırı, sıra). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Alan `.containers[0].runAsUser` (Pod düzeyinde yazılmasına rağmen); `restricted-v3` iki kez: `hostUsers` ve `must be in the ranges: [1000, 65534]`; 16 SCC listeleniyor (`nested-container` dahil). → LAB-05-02 Adım B7
+- [x] Silinmiş projeye `developer` olarak `oc get project lab05`: `NotFound` mu `Forbidden` mı? Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `Forbidden` (`User "developer" cannot get resource "projects" … in the namespace "lab05"`). → LAB-05-02 Temizlik, Sık Karşılaşılan Hatalar
+- [ ] `oc version` örnek çıktısındaki Kubernetes sürümü (5.0.0 → v1.36.5; 4.22.14 → v1.35.x). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): 5.0.0 → `v1.36.5`. `developer` için `Server Version` satırı **yok** (`kubeadmin` ile var). 4.22.14 prova edilmedi. → LAB-05-02 ön kontrol
 
 ### LAB-05-02 — ENV-00 (Developer Sandbox)
 
@@ -159,11 +161,11 @@ Lab bilerek menü yolu vermez. Bulduğum yolları buraya yazarım; menü değiş
 
 ### Challenge çözümlerindeki varsayımlar (`challenge-solutions.md`)
 
-- [ ] `oc expose service web --name web-plain` Route'unda `spec.port.targetPort` değeri (Service port adı `http` mı?) ve Service label'larının kopyalanması (bölüm 4.3). Sonuç:
-- [ ] TLS'siz Route'a `https://` ile istekte dönen yanıt ve durum kodu (bölüm 4.3). Sonuç:
-- [ ] Challenge 4'teki `securityContext` eklenince PodSecurity uyarısının kaybolması ve UID'nin değişmemesi (bölüm 4.4). Sonuç:
+- [ ] `oc expose service web --name web-plain` Route'unda `spec.port.targetPort` değeri (Service port adı `http` mı?) ve Service label'larının kopyalanması (bölüm 4.3). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `targetPort: "http"` (port adı). Label kopyalanması gözlenmedi (bakılmadı). → `challenge-solutions.md` 4.3
+- [x] TLS'siz Route'a `https://` ile istekte dönen yanıt ve durum kodu (bölüm 4.3). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `503`. `oc expose`'dan hemen sonra `http://` de `503` döndü; birkaç saniye sonra `200` (router yeniden yükleniyor). `web` Route'una `http://` → `302 https://…/`. → `challenge-solutions.md` 4.3
+- [ ] Challenge 4'teki `securityContext` eklenince PodSecurity uyarısının kaybolması ve UID'nin değişmemesi (bölüm 4.4). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `configured`, uyarı yok, UID `1001240000` (değişmedi). İlk uygulamada da uyarı görünmediği için "kaybolma" gözlenemedi. → `challenge-solutions.md` 4.4
 - [ ] Aynı `web-deploy-secure.yaml` dosyasının `kind`'da `CreateContainerConfigError` vermesi (`runAsNonRoot` + root image) (bölüm 4.4, bonus). Sonuç:
-- [ ] İki projenin UID aralıklarının farklı olması (challenge 2). Sonuç:
+- [x] İki projenin UID aralıklarının farklı olması (challenge 2). Sonuç: Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `lab05` `1001240000/10000`, `lab05b` `1001270000/10000`; Pod'lar `1001270000`. → `challenge-solutions.md` 4.2
 
 ### Demolar (`demo-script.md`)
 
@@ -181,15 +183,15 @@ Labları çalıştırdıktan sonra aşağıdaki "Örnek çıktı" bloklarının 
 |---|---|---|---|
 | 1 | LAB-05-01 Adım 1 | `uname -sm` | (sır yok; kanıt olarak doldurulmuş, arındırılmış `portal-map.md`) |
 | 2 | LAB-05-01 Adım 6 | Gizlilik kontrolü | |
-| 3 | LAB-05-02 ön kontrol | `oc whoami`, `oc version` | |
-| 4 | LAB-05-02 Adım B1 | `oc new-project`, `oc get project` | |
-| 5 | LAB-05-02 Adım B3 | `oc apply` (PodSecurity uyarısı), `rollout status`, `get pods -o wide` | |
-| 6 | LAB-05-02 Adım B4 | `id`, `runAsUser`, `openshift.io/scc`, UID aralığı | |
-| 7 | LAB-05-02 Adım B5 | `oc get route`, `curl` döngüsü (ve gerekirse `--resolve`) | |
-| 8 | LAB-05-02 Adım B6 | `oc get projects`, `oc api-resources` | |
-| 9 | LAB-05-02 Adım B7 | Root Pod `Forbidden` metni | |
-| 10 | LAB-05-02 Temizlik | `oc delete project`, `oc get projects` | |
+| 3 | LAB-05-02 ön kontrol | `oc whoami`, `oc version` | İşlendi (prova 2026-12-10): lab metni + `labs/images/LAB-05-02-onkontrol.png` |
+| 4 | LAB-05-02 Adım B1 | `oc new-project`, `oc get project` | İşlendi: `LAB-05-02-adim-b1.png` |
+| 5 | LAB-05-02 Adım B3 | `oc apply` (PodSecurity uyarısı), `rollout status`, `get pods -o wide` | İşlendi: `LAB-05-02-adim-b3.png` (uyarı görünmedi) |
+| 6 | LAB-05-02 Adım B4 | `id`, `runAsUser`, `openshift.io/scc`, UID aralığı | İşlendi: `LAB-05-02-adim-b4.png` |
+| 7 | LAB-05-02 Adım B5 | `oc get route`, `curl` döngüsü (ve gerekirse `--resolve`) | İşlendi: `LAB-05-02-adim-b5.png`, `LAB-05-02-adim-b5-yedek.png` |
+| 8 | LAB-05-02 Adım B6 | `oc get projects`, `oc api-resources` | İşlendi: `LAB-05-02-adim-b6.png` |
+| 9 | LAB-05-02 Adım B7 | Root Pod `Forbidden` metni | İşlendi: `LAB-05-02-adim-b7.png` |
+| 10 | LAB-05-02 Temizlik | `oc delete project`, `oc get projects` | İşlendi: `LAB-05-02-temizlik.png`, `LAB-05-02-temizlik-2.png` |
 | 11 | LAB-05-02 Yol A (Sandbox) | `id` (Console Terminal), Pod YAML'ındaki `runAsUser` ve `openshift.io/scc` (ekran görüntüsü yerine metin; `<SANDBOX_NS>`) | |
 | 12 | LAB-05-03 | Arındırılmış örnek karar notu | `evidence/LAB-05-03/` |
-| 13 | `challenge-solutions.md` | Bölüm 4.1–4.4 örnek çıktıları | |
+| 13 | `challenge-solutions.md` | Bölüm 4.1–4.4 örnek çıktıları | İşlendi (prova 2026-12-10): `instructor/images/LAB-05-02-challenge-*.png` |
 | 14 | `demo-script.md` | Demo B örnek çıktısı | |

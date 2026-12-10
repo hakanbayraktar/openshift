@@ -133,8 +133,8 @@ oc create deployment demo --image=registry.access.redhat.com/ubi10/httpd-24:10.3
 
 | Ekranda | Söyleyin |
 |---|---|
-| Terminal 2: `POST https://api.crc.testing:6443/apis/apps/v1/namespaces/m09-demo/deployments 201 Created` | "İstemcinin işi burada bitti: bir kayıt yazıldı. Gerisini cluster'ın içindeki bileşenler yapacak." |
-| Terminal 1: `ScalingReplicaSet` → `SuccessfulCreate` → `Scheduled` → `Pulling`/`Pulled` → `Created` → `Started` | Her satırda kaynağı söyleyin: Deployment controller → ReplicaSet controller → scheduler → kubelet. "Bu sıra, sıra şemasındaki duraklar." |
+| Terminal 2: `round_trippers.go:632] "Response" verb="POST" url="https://api.crc.testing:6443/apis/apps/v1/namespaces/m09-demo/deployments?fieldManager=kubectl-create&fieldValidation=Ignore" status="201 Created" milliseconds=…` (5.0.0'daki biçim; LAB-09-02 provası) | "İstemcinin işi burada bitti: bir kayıt yazıldı. Gerisini cluster'ın içindeki bileşenler yapacak." |
+| Terminal 1: `ScalingReplicaSet` → `SuccessfulCreate` → `Scheduled` → `AddedInterface` (multus) → `Pulling`/`Pulled` → `Created` → `Started`. Image önbellekteyse `Pulling` yoktur, `Pulled` "already present on machine" der (LAB-09-02 provası) | Her satırda kaynağı söyleyin: Deployment controller → ReplicaSet controller → scheduler → kubelet. "Bu sıra, sıra şemasındaki duraklar." |
 
 Ardından terminal 1'i `Ctrl+C` ile durdurun ve Pod YAML'ında üç alanı gösterin:
 

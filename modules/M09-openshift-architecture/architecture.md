@@ -360,7 +360,7 @@ flowchart LR
     IGN --> T1
 ```
 
-Annotation anahtarları (`machine-config-operator` `pkg/daemon/constants/constants.go`, `release-4.22` = `release-5.0`): `machineconfiguration.openshift.io/currentConfig`, `…/desiredConfig`, `…/state` (`Done`, `Working`, `Degraded`, `Rebooting`, `Unreconcilable`). Ignition'ın node'da bıraktığı iz: upstream Ignition varsayılan olarak `/etc/.ignition-result.json` yazar; RHCOS ve OpenShift Local bundle'ında varlığı **doğrulanmalı**.
+Annotation anahtarları (`machine-config-operator` `pkg/daemon/constants/constants.go`, `release-4.22` = `release-5.0`): `machineconfiguration.openshift.io/currentConfig`, `…/desiredConfig`, `…/state` (`Done`, `Working`, `Degraded`, `Rebooting`, `Unreconcilable`). Ignition'ın node'da bıraktığı iz: upstream Ignition varsayılan olarak `/etc/.ignition-result.json` yazar; OpenShift Local 5.0.0 node'unda dosya bulundu (`-rw-------`, bundle'ın ilk açılış tarihli; 2026-12-10 provası, LAB-09-04 Adım 6).
 
 ## 15. D14 — Topolojiler
 
@@ -409,12 +409,12 @@ flowchart TD
 |---|---|---|---|
 | Kubernetes | 1.35 | 1.36 | `oc get nodes` `VERSION` sütunu |
 | RHCOS | RHEL 9.8 paketleri | RHEL 10.2 paketleri (yeni kurulum varsayılanı) | `OS-IMAGE`, `/etc/os-release` |
-| OCI runtime | `crun` varsayılan | `crun` varsayılan; `runC` deprecated | LAB-09-04 Adım 4 |
+| OCI runtime | `crun` varsayılan | `crun` varsayılan; `runC` deprecated (RHCOS 10.2 node'unda `runc` programı yok; 5.0.0 provası) | LAB-09-04 Adım 4 |
 | Node teşhis aracı | `toolbox` | Toolbx | Yalnızca anlatım |
 | RHCOS 10.2 seçimi | Teknoloji Önizlemesi | Yeni kurulumların varsayılanı | Yalnızca anlatım |
 | etcd veritabanı | 8 GiB varsayılan; artırma Teknoloji Önizlemesi (8–32 GiB) | 8 GiB varsayılan, feature gate olmadan 16 GiB'a kadar seçilebilir | `endpoint status` → `QUOTA`; yalnızca anlatım |
 | `MutatingAdmissionPolicy` | Teknoloji Önizlemesi feature set'i | Varsayılan feature set'te açık (`openshift/api`) | Yalnızca anlatım |
-| Capability tanımları | — | Yeni: `ClusterAPI`, `CompatibilityRequirements` | LAB-09-03 Adım 5 `knownCapabilities` |
+| Capability tanımları | — | `openshift/api`'de yeni adlar: `ClusterAPI`, `CompatibilityRequirements` (OpenShift Local 5.0.0'ın `knownCapabilities` listesinde görünmedi; 2026-12-10 provası) | LAB-09-03 Adım 5 `knownCapabilities` |
 | Control plane bileşenleri, admission listesi, CO başvuru listesi, belgedeki capability tablosu, MCD annotation'ları | Aynı | Aynı | Komutlar iki sürümde aynı |
 
 ## 18. Slayt tasarımı için notlar

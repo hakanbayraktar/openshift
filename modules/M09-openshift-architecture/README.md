@@ -184,14 +184,14 @@ oc get nodes -o wide
 
 **Açıklama:** `VERSION` sütunu node'daki kubelet'in Kubernetes sürümünü (`v1.35.…` veya `v1.36.…`), `OS-IMAGE` RHCOS sürümünü (9.x veya 10.x), `CONTAINER-RUNTIME` CRI-O sürümünü (`cri-o://1.35.…` veya `cri-o://1.36.…`) gösterir. CRI-O'nun alt sürümü Kubernetes'in alt sürümüyle aynı numarayı taşır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-NAME   STATUS   ROLES                         AGE   VERSION   INTERNAL-IP      EXTERNAL-IP   OS-IMAGE                                          KERNEL-VERSION   CONTAINER-RUNTIME
-crc    Ready    control-plane,master,worker   30d   v1.36.…   192.168.126.11   <none>        Red Hat Enterprise Linux CoreOS 10.2.… (…)        6.12.0-…         cri-o://1.36.…
+NAME   STATUS   ROLES                         AGE   VERSION   INTERNAL-IP      EXTERNAL-IP   OS-IMAGE                                                     KERNEL-VERSION                          CONTAINER-RUNTIME
+crc    Ready    control-plane,master,worker   39d   v1.36.5   192.168.126.11   <none>        Red Hat Enterprise Linux CoreOS 10.2.20261027-0 (Coughlan)   6.12.0-211.69.1.el10_2.x86_64 (amd64)   cri-o://1.36.6-202610221550.p2.g4f5848d.assembly.stream.el10
 ```
 
-Bütün değerler örnektir; node adının `crc` olması ve sürüm dizgileri OpenShift Local bundle'ında **doğrulanmalı**.
+Node adı `crc`'dir; tek node üç rolü birden taşır. 4.22.14'teki sürüm dizgileri prova edilmedi (`v1.35.…`, RHCOS 9.8, `cri-o://1.35.…` beklenir).
 
 ### 5.2 Control plane bileşenleri
 
@@ -449,9 +449,9 @@ spec:
 
 Yukarıdaki parça **örnektir**: container adı, değerler ve UID ortama göre değişir. `kubernetes.io/limit-ranger` annotation'ının adı ve "LimitRanger plugin set:" ön eki Kubernetes kaynak kodundan doğrulandı; annotation yalnızca projede bir `LimitRange` varsa eklenir. UID, namespace'in `openshift.io/sa.scc.uid-range` annotation'ındaki aralıktan gelir (M05, M10-A).
 
-> **Not — Kim oluşturduysa SCC'si odur:** SCC eklentisi Pod'u **isteği yapan kullanıcı** ve Pod'un **servis hesabı** için izin verilen SCC'ler arasından seçer. Bir Deployment'ın Pod'larını ReplicaSet denetleyicisi oluşturduğu için onlar projenin varsayılan servis hesabıyla değerlendirilir ve genellikle `restricted-v2` alır. `kubeadmin` ile doğrudan `oc run` veya `oc apply -f pod.yaml` yaparsanız SCC seçimi cluster-admin'in SCC kümesinden yapılır. Belgeye göre cluster yöneticilerine verilen `anyuid` SCC'si bu kümede önceliklidir ("By default, the `anyuid` SCC granted to cluster administrators is given priority in their SCC set"; `security-context-constraints-about.adoc`, 4.22 = 5.0). `runAsUser` vermeyen bir Pod bu yüzden `anyuid` alır ve sıradan bir kullanıcının Pod'u gibi davranmaz. LAB-09-02'de doğrudan Pod oluşturan adımlarda bu yüzden `--as=developer` kullanılır. Davranış belgeye dayanır; OpenShift Local'da provada gözlenecek. SCC seçiminin ayrıntısı M10-A'dadır.
+> **Not — Kim oluşturduysa SCC'si odur:** SCC eklentisi Pod'u **isteği yapan kullanıcı** ve Pod'un **servis hesabı** için izin verilen SCC'ler arasından seçer. Bir Deployment'ın Pod'larını ReplicaSet denetleyicisi oluşturduğu için onlar projenin varsayılan servis hesabıyla değerlendirilir ve genellikle `restricted-v2` alır. `kubeadmin` ile doğrudan `oc run` veya `oc apply -f pod.yaml` yaparsanız SCC seçimi cluster-admin'in SCC kümesinden yapılır. Belgeye göre cluster yöneticilerine verilen `anyuid` SCC'si bu kümede önceliklidir ("By default, the `anyuid` SCC granted to cluster administrators is given priority in their SCC set"; `security-context-constraints-about.adoc`, 4.22 = 5.0). `runAsUser` vermeyen bir Pod bu yüzden `anyuid` alır ve sıradan bir kullanıcının Pod'u gibi davranmaz. LAB-09-02'de doğrudan Pod oluşturan adımlarda bu yüzden `--as=developer` kullanılır. Davranış belgeye dayanır ve 2026-12-10 provasında (OpenShift Local 5.0.0) gözlendi: aynı Pod `kubeadmin` ile `anyuid`, `--as=developer` ile `restricted-v2` aldı. SCC seçiminin ayrıntısı M10-A'dadır.
 
-> **Not — `restricted-v2` mi, `restricted-v3` mü?** 4.22 ve 5.0 belgeleri (SCC tablosu, iki dalda aynı metin) yeni kurulumlarda `restricted-v3` adlı ek bir SCC tanımlar: `restricted-v2` gibidir, ek olarak Pod'un Linux kullanıcı ad alanında (user namespace, `hostUsers: false`) çalışmasını zorunlu kılar. Belge `restricted-v2` için "used by default for authenticated users", `restricted-v3` için "the most restrictive SCC provided by a new installation and will be used by default for authenticated users" der (`security-context-constraints-about.adoc`). İkisi de `system:authenticated` grubuna bağlıdır ve OpenShift Local'da da bulunur. Kaynak kod sonucu netleştirir: SCC eşleştiricisi, `restricted-v3`'ü `hostUsers` alanı **boş veya `true`** olan Pod'a uygulamaz (varsayılan değer de atamaz). Bu yüzden `hostUsers: false` belirtmeyen sıradan bir Pod `restricted-v2` alır; `restricted-v3` yalnızca `hostUsers: false` isteyen Pod'lara uygulanır (`openshift/apiserver-library-go` `release-4.22` ve `release-5.0`, `pkg/securitycontextconstraints/sccmatching/provider.go`). Gözlem yine provada kaydedilir. Ayrıntı M10-A.
+> **Not — `restricted-v2` mi, `restricted-v3` mü?** 4.22 ve 5.0 belgeleri (SCC tablosu, iki dalda aynı metin) yeni kurulumlarda `restricted-v3` adlı ek bir SCC tanımlar: `restricted-v2` gibidir, ek olarak Pod'un Linux kullanıcı ad alanında (user namespace, `hostUsers: false`) çalışmasını zorunlu kılar. Belge `restricted-v2` için "used by default for authenticated users", `restricted-v3` için "the most restrictive SCC provided by a new installation and will be used by default for authenticated users" der (`security-context-constraints-about.adoc`). İkisi de `system:authenticated` grubuna bağlıdır ve OpenShift Local'da da bulunur. Kaynak kod sonucu netleştirir: SCC eşleştiricisi, `restricted-v3`'ü `hostUsers` alanı **boş veya `true`** olan Pod'a uygulamaz (varsayılan değer de atamaz). Bu yüzden `hostUsers: false` belirtmeyen sıradan bir Pod `restricted-v2` alır; `restricted-v3` yalnızca `hostUsers: false` isteyen Pod'lara uygulanır (`openshift/apiserver-library-go` `release-4.22` ve `release-5.0`, `pkg/securitycontextconstraints/sccmatching/provider.go`). 2026-12-10 provasında (OpenShift Local 5.0.0) `developer`'ın Pod'ları `restricted-v2` aldı. Ayrıntı M10-A.
 
 **Ret nasıl görünür?** Admission reddi de `403 Forbidden` döner ama gerekçe farklıdır:
 
@@ -631,7 +631,7 @@ oc adm node-logs <node> -u crio --tail=20
 | `/etc`, `/boot`, `/var` | Yazılabilir, ama yalnızca MCO tarafından değiştirilmesi amaçlanır. |
 | `/var/lib/containers` | Container image'larının depolandığı yer. |
 
-> **Not — OpenShift Local'da farklı:** OpenShift Local bundle'ı node'a `99-enable-transient-ro` adlı bir `MachineConfig` uygular: composefs'i zorunlu kılar ve kök dosya sistemini `transient-ro` kipine alır (`crc-org/snc` deposu, `release-4.22` ve `release-5.0` dalları). composefs açıkken `/usr` ayrı bir bağlama noktası olmayabilir; bu yüzden LAB-09-04 `/usr`'yi içeren dosya sistemine `findmnt -T /usr` ile bakar. Bu ayar OpenShift Local'ın kök dosya sistemini standart RHCOS'tan ayırır ve üretimde desteklenen bir yapılandırma değildir; gerçek bağlama görünümü provada **doğrulanmalı**.
+> **Not — OpenShift Local'da farklı:** OpenShift Local bundle'ı node'a `99-enable-transient-ro` adlı bir `MachineConfig` uygular: composefs'i zorunlu kılar ve kök dosya sistemini `transient-ro` kipine alır (`crc-org/snc` deposu, `release-4.22` ve `release-5.0` dalları). composefs açıkken `/usr` ayrı bir bağlama noktası değildir; bu yüzden LAB-09-04 `/usr`'yi içeren dosya sistemine `findmnt -T /usr` ile bakar. 2026-12-10 provasında (OpenShift Local 5.0.0) `findmnt /usr` boş döndü, `findmnt -T /usr` kökü `rw` bir overlay olarak gösterdi (`ro` yok). Bu ayar OpenShift Local'ın kök dosya sistemini standart RHCOS'tan ayırır ve üretimde desteklenen bir yapılandırma değildir; standart RHCOS'taki `ro` görünümü bu kursun ortamlarında gözlenmedi.
 
 **Neden `dnf install` yok?** Çünkü node bir sunucu değil, bir **cihaz** gibi yönetilir: hepsi aynı image'dan gelen, yapılandırması cluster'da tutulan, gerektiğinde silinip yeniden üretilebilen birimler. Node'a elle kurulan bir paket bir sonraki işletim sistemi güncellemesinde kaybolur ve node'u sürüklenmiş (drift) duruma sokar. Node'da kalıcı bir değişiklik gerekiyorsa yolu `MachineConfig`'tir (5.12, M45).
 
@@ -727,10 +727,10 @@ Yalnızca resmî kaynaktan doğrulanmış farklar:
 | etcd veritabanı boyutu | Varsayılan 8 GiB; `backendQuotaGiB` ile artırma **Teknoloji Önizlemesi** (8–32 GiB; yalnızca artırılabilir) | Varsayılan 8 GiB; feature gate gerekmeden 16 GiB'a kadar artırılabilir, sonra azaltılamaz | `etcd-increase-db.adoc` (4.22), `etcd-selectable-db.adoc` ve sürüm notları (5.0) |
 | `MutatingAdmissionPolicy` | Yalnızca Teknoloji Önizlemesi feature set'inde açık | Varsayılan feature set'te açık | `openshift/api` `features/features.go` (iki dal); belgedeki destek ifadesi doğrulanamadı |
 | cgroup | v2 | v2 | `architecture-about-cgroup-v2.adoc` (iki dalda aynı) |
-| Capability tanımları | — | API iki yeni capability tanımlar: `ClusterAPI`, `CompatibilityRequirements`; LAB-09-03 Adım 5'teki `knownCapabilities` listesi iki sürümde farklı çıkar | `openshift/api` `config/v1/types_cluster_version.go` (`release-5.0`) |
+| Capability tanımları | — | `openshift/api` iki yeni capability adı tanımlar: `ClusterAPI`, `CompatibilityRequirements`; ama OpenShift Local 5.0.0'ın `knownCapabilities` listesinde bu ikisi görünmedi (provada 17 tanınan capability). 4.22 ile fark prova edilmedi (**doğrulanmalı**) | `openshift/api` `config/v1/types_cluster_version.go` (`release-5.0`); LAB-09-03 Adım 5 provası |
 | Control plane mimarisi, admission eklenti listesi, ClusterOperator başvuru listesi, capability tablosu | — | Belgelerde iki dalda aynı | `control-plane.adoc`, `admission-plug-ins-default.adoc`, `operator-reference.adoc`, `capabilities-table.adoc` |
 
-Gerçek cluster'da görülen ClusterOperator sayısı belgeyle değil, etkin capability'lerle ve override'larla belirlenir; iki OpenShift Local sürümünde gözlenecek (LAB-09-03 challenge, **doğrulanmalı**). RHCOS 10'da da varsayılan node güncelleme yolu `rpm-ostree`'dir: 5.0'da MCO'nun `bootc` yolu (`BootcNodeManagement` feature gate'i) yalnızca Teknoloji Önizlemesi feature set'inde açıktır (`openshift/api` `release-5.0`, `features/features.go`); belgeler de iki sürümde `rpm-ostree` güncellemelerini anlatır. `rpm-ostree status` çıktısının RHCOS 10.2'deki biçimi provada gözlenecek.
+Gerçek cluster'da görülen ClusterOperator sayısı belgeyle değil, etkin capability'lerle ve override'larla belirlenir: OpenShift Local 5.0.0'da (izleme açık) `oc get co` 25 satırdır (2026-12-10 provası); tam bir cluster'da daha fazladır. 4.22.14'teki sayı gözlenmedi (**doğrulanmalı**). RHCOS 10'da da varsayılan node güncelleme yolu `rpm-ostree`'dir: 5.0'da MCO'nun `bootc` yolu (`BootcNodeManagement` feature gate'i) yalnızca Teknoloji Önizlemesi feature set'inde açıktır (`openshift/api` `release-5.0`, `features/features.go`); belgeler de iki sürümde `rpm-ostree` güncellemelerini anlatır. `rpm-ostree status` RHCOS 10.2'de dağıtımı image adresiyle gösterir (`* ostree-unverified-registry:…ocp-v5.0-art-dev@sha256:…`, `Digest`, `Version`; OpenShift Local'da ayrıca `LayeredPackages`); 2026-12-10 provasında gözlendi (LAB-09-04 Adım 1).
 
 ## 6. Mimari
 
@@ -773,7 +773,7 @@ MCO ─► MachineConfig → rendered config → MachineConfigPool → MCD (her 
 | 5.0'da karışık RHCOS 9.x / 10.2 node'lu cluster | Desteklenmez | 5.0 sürüm notları |
 | OpenShift Local'ın iç içe sanallaştırmada çalışması (`ENV-01 (GCP VM)`) | **Deneysel — desteklenmiyor** | `crc.dev/docs/installing` |
 
-**OpenShift Local'ın bu modülü etkileyen farkları:** tek node (HA yok, lider değişimi yok); bazı capability'ler kapalı ve dört bileşen override ile CVO yönetiminden çıkarılmış (`oc get co` listesi gerçek cluster'dan kısa); `platform=None` (cloud-controller-manager ve Machine API'nin oluşturacağı makine yok); cluster izleme varsayılan olarak kapalı. Kanıtları LAB-16-05'tedir.
+**OpenShift Local'ın bu modülü etkileyen farkları:** tek node (HA yok, lider değişimi yok); bazı capability'ler kapalı ve üç bileşen (`cloud-credential`, `cluster-autoscaler`, `cloud-controller-manager`) override ile CVO yönetiminden çıkarılmış (`oc get co` listesi gerçek cluster'dan kısa; 5.0.0'da 25 satır); `platform=None` (cloud-controller-manager ve Machine API'nin oluşturacağı makine yok); cluster izleme varsayılan olarak kapalı. Kanıtları LAB-16-05'tedir.
 
 ## 8. Uygulamalı Çalışma
 
@@ -818,7 +818,7 @@ Her labda iki kutu bulunur: **"Üretimde bu nasıl olur"** (tek node ↔ üç co
 **Bu modülde otomasyon uygulanmaz.** Önce elle okumayı öğrenirsiniz. Lablardaki komutları elle tamamladıktan sonra, kurs reposundaki salt okunur özet betikleriyle aynı bilgiyi tek raporda görebilirsiniz:
 
 - `scripts/m16/crc-inspect.sh --section cluster` — `ClusterVersion`, `ClusterOperator`, node, `Infrastructure`, etcd özeti (M16; mevcut).
-- `scripts/m09/pod-cases.sh` — LAB-09-05'in vakalarını kendi projenizde kuran (`setup`, cluster-admin), durumunu salt okunur denetleyen (`check`, `developer` ile de çalışır) ve projeyi silen (`reset`; varsayılan olarak yalnızca listeler, `reset --yes` proje adını yazarak onaylamanızı ister) betik. Bu bir otomasyon dersi değil, challenge'ın kurulum aracıdır. Durum: `STATICALLY_VALIDATED` (sahte `oc` ile denendi; gerçek cluster'da çalıştırılmadı).
+- `scripts/m09/pod-cases.sh` — LAB-09-05'in vakalarını kendi projenizde kuran (`setup`, cluster-admin), durumunu salt okunur denetleyen (`check`, `developer` ile de çalışır) ve projeyi silen (`reset`; varsayılan olarak yalnızca listeler, `reset --yes` proje adını yazarak onaylamanızı ister) betik. Bu bir otomasyon dersi değil, challenge'ın kurulum aracıdır. Durum: `STATICALLY_VALIDATED` (sahte `oc` ile denendi) · VM provası: geçti (2026-12-10, OpenShift Local 5.0.0).
 - `scripts/m09/cluster-anatomy.sh` — bu modülün bileşen haritasını (`ClusterVersion`, control plane ClusterOperator'ları, operand Pod'larının sahip türü ve `revision` etiketi, liderlik ve node `Lease`'leri, node'lar ve MCP'ler) tek raporda yazan isteğe bağlı salt okunur betik (`--section version|operators|pods|leases|nodes`). Durum: `STATICALLY_VALIDATED`. Ayrıntı: `scripts/README.md`.
 
 ## 11. Sık Karşılaşılan Sorunlar ve Sorun Giderme
@@ -952,9 +952,9 @@ Resmî belgeler `openshift/openshift-docs` deposunun `enterprise-4.22` ve `enter
 
 ## 16. Kabul Kriterleri ve Doğrulama Durumu
 
-- [ ] Beş labın her biri sahibi tarafından en az bir kez `ENV-01 (GCP VM)` üzerinde (5.0.0 ve mümkünse 4.22.14) çalıştırıldı; temizlenmiş çıktılar `evidence/LAB-09-NN/` altında.
+- [ ] Beş labın her biri sahibi tarafından en az bir kez `ENV-01 (GCP VM)` üzerinde (5.0.0 ve mümkünse 4.22.14) çalıştırıldı; temizlenmiş çıktılar `evidence/LAB-09-NN/` altında. (2026-12-10: beş lab da kursun VM'inde OpenShift Local 5.0.0 ile prova edildi; gerçek çıktılar lab metinlerinde, özet `evidence/README.md`. 4.22.14 ve sahibin kendi çalıştırması bekleniyor.)
 - [ ] Bütün "doğrulanmalı" maddeleri kapatıldı veya `instructor/field-notes.md`'de gerekçesiyle açık bırakıldı.
-- [x] `scripts/m09/` betikleri (LAB-09-05 kurulum betiği `pod-cases.sh` zorunlu, `cluster-anatomy.sh` isteğe bağlı) yazıldı ve statik olarak doğrulandı (`STATICALLY_VALIDATED`; gerçek cluster provası T-259 ile birlikte).
+- [x] `scripts/m09/` betikleri (LAB-09-05 kurulum betiği `pod-cases.sh` zorunlu, `cluster-anatomy.sh` isteğe bağlı) yazıldı ve statik olarak doğrulandı (`STATICALLY_VALIDATED`; `pod-cases.sh` 2026-12-10'da OpenShift Local 5.0.0'da gerçek cluster'da çalıştı).
 - [ ] 3 üyeli etcd ve HA `oc get nodes` "Örnek çıktı"ları ENV-07/ENV-08 kanıtıyla değiştirildi.
 - [x] Slayt (`slides/outline.md`), quiz ve cheat sheet üretildi.
 - [x] M16 README 3.1'deki M09 geri atfı kontrol edildi; M16'daki "M09 henüz yazılmadı" ifadeleri güncellendi (2026-12-08).
@@ -962,10 +962,11 @@ Resmî belgeler `openshift/openshift-docs` deposunun `enterprise-4.22` ve `enter
 | Alan | Değer |
 |---|---|
 | Durum | `DOCUMENTED` |
-| Tarih | 2026-12-08 |
-| Ortam | — (hedef: `ENV-01 (GCP VM)`, OpenShift Local 2.65.0 / 5.0.0 ve 2.64.0 / 4.22.14) |
-| Kanıt | — (`evidence/LAB-09-*` henüz yok) |
-| Açık engeller | Çalışan cluster provası bekleniyor (T-259). `scripts/m09/` betikleri yalnızca statik olarak doğrulandı |
+| Tarih | 2026-12-10 |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): LAB-09-01 … LAB-09-05 geçti (ayrıntı her labın "Doğrulama Durumu" tablosunda) |
+| Ortam | `ENV-01 (GCP VM)`, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, izleme açık |
+| Kanıt | Lab metinlerindeki "Gerçek çıktı" blokları ve görüntüler; özet: [`evidence/README.md`](evidence/README.md) |
+| Açık engeller | 4.22.14 (OpenShift Local 2.64.0) provası; 3 üyeli etcd ve HA çıktıları (ENV-07/ENV-08); Web Console challenge'ı (LAB-09-03 Challenge 3); `scripts/m09/cluster-anatomy.sh` gerçek cluster'da çalıştırılmadı |
 
 ## 17. Resmî Doküman Eşlemesi
 
