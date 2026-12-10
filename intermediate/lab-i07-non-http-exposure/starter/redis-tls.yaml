@@ -1,0 +1,64 @@
+# Redis with TLS only (port 6380). The certificate comes from the Secret redis-tls.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-tls
+  labels:
+    app: redis-tls
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis-tls
+  template:
+    metadata:
+      labels:
+        app: redis-tls
+    spec:
+      containers:
+        - name: redis
+          image: registry.redhat.io/rhel9/redis-7:9.7
+          # run-redis is the image's start script; extra arguments go to redis-server.
+          command: ["run-redis"]
+          args:
+            - --port
+            - "0"
+            - --tls-port
+            - "6380"
+            - --tls-cert-file
+            - /tls/tls.crt
+            - --tls-key-file
+            - /tls/tls.key
+            - --tls-auth-clients
+            - "no"
+          ports:
+            - name: tls
+              containerPort: 6380
+          volumeMounts:
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+      volumes:
+        - name: tls
+          secret:
+            secretName: redis-tls
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-tls
+  labels:
+    app: redis-tls
+spec:
+  selector:
+    app: redis-tls
+  ports:
+    - name: tls
+      port: 6380
+      targetPort: tls

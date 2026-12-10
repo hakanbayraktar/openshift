@@ -1,0 +1,84 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: hello-web
+  annotations:
+    description: hello-web with a Service and an edge Route
+parameters:
+  - name: NAME
+    description: Name of every object
+    value: tpl-web
+  - name: APP_VERSION
+    description: Version shown by the app
+    value: v1
+  - name: REPLICAS
+    description: Number of Pods
+    value: "1"
+objects:
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: ${NAME}
+      labels:
+        app: ${NAME}
+    spec:
+      replicas: ${{REPLICAS}}
+      selector:
+        matchLabels:
+          app: ${NAME}
+      template:
+        metadata:
+          labels:
+            app: ${NAME}
+        spec:
+          containers:
+            - name: web
+              image: ghcr.io/hakanbayraktar/hello-web:v3
+              env:
+                - name: APP_VERSION
+                  value: ${APP_VERSION}
+              ports:
+                - name: http
+                  containerPort: 8080
+              readinessProbe:
+                httpGet:
+                  path: /healthz
+                  port: http
+                periodSeconds: 2
+              lifecycle:
+                preStop:
+                  sleep:
+                    seconds: 5
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 64Mi
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: ${NAME}
+      labels:
+        app: ${NAME}
+    spec:
+      selector:
+        app: ${NAME}
+      ports:
+        - name: http
+          port: 8080
+          targetPort: http
+  - apiVersion: route.openshift.io/v1
+    kind: Route
+    metadata:
+      name: ${NAME}
+      labels:
+        app: ${NAME}
+    spec:
+      to:
+        kind: Service
+        name: ${NAME}
+      port:
+        targetPort: http
+      tls:
+        termination: edge

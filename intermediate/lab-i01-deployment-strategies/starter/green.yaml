@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: green
+  labels:
+    app: green
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: green
+  template:
+    metadata:
+      labels:
+        app: green
+    spec:
+      containers:
+        - name: web
+          image: ghcr.io/hakanbayraktar/hello-web:v3
+          env:
+            - name: APP_VERSION
+              value: v2
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+          # Wait 5 s before stopping, so the router can stop sending traffic first.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+---
+# The port name "http" is the same on every Service behind the Route.
+# The Route points to this name, so it fits both blue and green.
+apiVersion: v1
+kind: Service
+metadata:
+  name: green
+  labels:
+    app: green
+spec:
+  selector:
+    app: green
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

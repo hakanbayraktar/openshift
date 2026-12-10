@@ -1,0 +1,5 @@
+# Default values; override with --set key=value
+replicas: 1
+appVersion: v1
+greeting: Merhaba
+image: ghcr.io/hakanbayraktar/hello-web:v3

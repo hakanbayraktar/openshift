@@ -1,0 +1,13 @@
+# Strategic merge patch: env entries are matched by name.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  template:
+    spec:
+      containers:
+        - name: web
+          env:
+            - name: GREETING
+              value: Merhaba prod
