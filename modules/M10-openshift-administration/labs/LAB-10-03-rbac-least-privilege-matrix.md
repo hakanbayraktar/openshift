@@ -12,7 +12,7 @@ Bu labda Ekip A için iki proje (`m10-a-dev`, `m10-a-prod`) açarsınız, dört 
 | **Öğrenci başına ortam** | Kendi OpenShift Local instance'ı |
 | **Doğrulama durumu** | DOCUMENTED |
 
-> **Not — Prova durumu:** Bu lab henüz gerçek bir cluster'da çalıştırılmadı. Bütün çıktılar **örnektir**. Matrisin "beklenen" sütunu belgedeki varsayılan rol tanımlarına ve Kubernetes'in kullanıcıya dönük rol açıklamalarına dayanır; her hücre provada `oc auth can-i` ile kesinleşecek.
+> **Not — Prova durumu:** Bu lab kursun GCP VM'inde (OpenShift Local 5.0.0, `crc-host`, 2026-12-10) prova edildi; matrisin 16 hücresi `oc auth can-i` ile beklenen sonucu verdi. "Gerçek çıktı" blokları ve terminal görüntüleri bu provadan alındı. Provada yönetici adımları `oc login -u kubeadmin` yerine `crc-admin` context'inin ayrı bir kubeconfig kopyasıyla çalıştırıldı. Adım 8'deki `who-can` komutu provadan sonra değiştirildi (ilk 25 satır `zeynep`'i göstermiyordu).
 
 ## Amaç
 
@@ -47,7 +47,7 @@ mkdir -p ~/m10/lab-10-03
 
 **Açıklama:** Dört grup listelenmiyorsa önce LAB-10-02'yi yapın (ileride `scripts/m10/seed-users.sh` bu adımı kısaltacak; betik henüz hazırlanıyor). `FILES` değişkeni lab manifest'lerinin dizinidir; yeni terminalde yeniden tanımlayın.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 NAME           USERS
@@ -55,8 +55,23 @@ auditors       denetci
 team-a-dev     ayse, zeynep
 team-a-leads   can
 team-a-ops     mehmet
-check-matrix.sh  clusterrole-quota-viewer.yaml  crb-auditors-quota-viewer.yaml  rbac-matrix.tsv  role-deployer.yaml  rolebindings-dev.yaml  rolebindings-prod.yaml
+check-matrix.sh
+clusterrole-quota-viewer.yaml
+crb-auditors-quota-viewer.yaml
+rbac-matrix.tsv
+rolebindings-dev.yaml
+rolebindings-prod.yaml
+role-deployer.yaml
 ```
+
+(`ls` çıktısı, terminal yerine dosyaya yazıldığı için provada her satırda bir ad gösterdi.)
+
+![LAB-10-03 Ön kontrol: LAB-10-02'nin grupları ve lab dosyaları](images/LAB-10-03-adim-0.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Dört grup ve üyeleri: LAB-10-02 tamam; matrisin özneleri hazır.
+2. **2 numaralı çerçeve** — Lab dosyaları: Matris (`rbac-matrix.tsv`), kanıt betiği ve YAML tanımları yerinde.
 
 ## Uyumlu Ortamlar
 
@@ -117,21 +132,40 @@ oc describe clusterrole view | grep -E '^\s+secrets' || echo "view: no secrets r
   - `rolebindings`: `edit`'te yok; `admin`'de var (başkasına rol verebilir).
 - `view`'da `secrets` satırı **olmamalıdır**.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 NAME               CREATED AT
-admin              2026-11-13T09:05:12Z
-…
-  deployments.apps          []  []  [create delete deletecollection get list patch update watch]
-  secrets                   []  []  [create delete deletecollection get list patch update watch]
-  resourcequotas            []  []  [get list watch]
-  resourcequotas            []  []  [get list watch]
-  rolebindings.rbac.authorization.k8s.io  []  []  [create delete deletecollection get list patch update watch]
+admin              2026-11-01T03:48:27Z
+edit               2026-11-01T03:48:27Z
+view               2026-11-01T03:48:27Z
+basic-user         2026-11-01T03:56:59Z
+self-provisioner   2026-11-01T03:56:59Z
+cluster-admin      2026-11-01T03:48:27Z
+  secrets                      []   []   [create delete deletecollection get list patch update watch]
+  deployments.apps/scale       []   []   [create delete deletecollection patch update get list watch]
+  deployments.apps             []   []   [create delete deletecollection patch update get list watch]
+  deployments.apps/rollback    []   []   [create delete deletecollection patch update]
+  resourcequotas/status        []   []   [get list watch]
+  resourcequotas               []   []   [get list watch]
+  deployments.apps/status      []   []   [get list watch]
+  rolebindings.rbac.authorization.k8s.io   []   []   [create delete deletecollection get list patch update watch]
+  resourcequotas/status                    []   []   [get list watch]
+  resourcequotas                           []   []   [get list watch]
 view: no secrets rule
 ```
 
-Satırlar ve fiil listeleri örnektir; matrisin "beklenen" sütununu **bu çıktıdan** doldurun, ezberden değil.
+(Sütunlar burada daraltıldı.) `grep` deseni `deployments.apps` ile başlayan alt kaynakları da (`/scale`, `/rollback`, `/status`) ve `resourcequotas/status`'u yakalar; okunacak satırlar `secrets`, `resourcequotas` ve `rolebindings…`'dir. Matrisin "beklenen" sütununu **bu çıktıdan** doldurun, ezberden değil.
+
+![LAB-10-03 Adım 1: edit, admin ve view rollerinin kritik satırları](images/LAB-10-03-adim-1.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `edit` için `secrets … [create delete … get list …]`: Geliştirici rolü Secret okur ve yazar.
+2. **2 numaralı çerçeve** — `edit` için `resourcequotas [get list watch]`: Kotayı yalnızca okur.
+3. **3 numaralı çerçeve** — `admin` için `rolebindings.rbac…`: Proje yöneticisi başkalarına rol verebilir.
+4. **4 numaralı çerçeve** — `admin` için de `resourcequotas [get list watch]`: `admin` bile kotayı değiştiremez.
+5. **5 numaralı çerçeve** — `view: no secrets rule`: `view` Secret görmez.
 
 **`ENV-00` Sandbox (yalnızca okuma):** `oc get rolebindings -n "$(oc project -q)"`, `oc describe rolebinding <ad>`, `oc auth can-i --list | head -20`. Size atanmış rolü ve onu veren rol bağlamasını yazın; Sandbox'ta lab burada biter.
 
@@ -184,21 +218,42 @@ oc get rolebindings -n m10-a-dev -o custom-columns='NAME:.metadata.name,KIND:.ro
 - `--rolebinding-name=…`: Rol bağlamasının adını siz belirlersiniz. Verilmezse `oc` varsayılan bir ad üretir; burada YAML dosyalarıyla aynı adlar kullanılır, böylece Adım 5'te `oc diff` aynı nesneleri karşılaştırır.
 - Son komut bağları `custom-columns` ile özetler: `KIND` bağın `ClusterRole`'e mi `Role`'e mi başvurduğunu, `ROLE` rolün adını gösterir. Her sütun ayrı bir JSON yoludur; iki alanı tek sütunda birleştiremezsiniz (`.roleRef.kind/.roleRef.name` gibi bir ifade boş sütun verir).
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 Now using project "m10-a-dev" on server "https://api.crc.testing:6443".
 …
+Now using project "m10-a-prod" on server "https://api.crc.testing:6443".
+…
+namespace/m10-a-dev labeled
+namespace/m10-a-prod labeled
 clusterrole.rbac.authorization.k8s.io/edit added: "team-a-dev"
 clusterrole.rbac.authorization.k8s.io/admin added: "team-a-leads"
 clusterrole.rbac.authorization.k8s.io/view added: "auditors"
-…
-NAME                 KIND          ROLE    SUBJECTS
-admin                ClusterRole   admin   kubeadmin
-auditors-view        ClusterRole   view    auditors
-team-a-dev-edit      ClusterRole   edit    team-a-dev
-team-a-leads-admin   ClusterRole   admin   team-a-leads
+clusterrole.rbac.authorization.k8s.io/view added: "team-a-dev"
+clusterrole.rbac.authorization.k8s.io/view added: "team-a-leads"
+clusterrole.rbac.authorization.k8s.io/view added: "team-a-ops"
+clusterrole.rbac.authorization.k8s.io/view added: "auditors"
+NAME                    KIND          ROLE                   SUBJECTS
+admin                   ClusterRole   admin                  kubeadmin
+auditors-view           ClusterRole   view                   auditors
+system:deployers        ClusterRole   system:deployer        deployer
+system:image-builders   ClusterRole   system:image-builder   builder
+system:image-pullers    ClusterRole   system:image-puller    system:serviceaccounts:m10-a-dev
+team-a-dev-edit         ClusterRole   edit                   team-a-dev
+team-a-leads-admin      ClusterRole   admin                  team-a-leads
 ```
+
+Listede sizin kurmadığınız üç `system:` bağı da vardır: Her yeni projede OpenShift `deployer` ve `builder` ServiceAccount'larına ve projedeki bütün SA'lara (`system:serviceaccounts:m10-a-dev` grubu) image çekme yetkisi veren bağları kendisi oluşturur. Bunlar lab bağı değildir; dokunmayın.
+
+![LAB-10-03 Adım 3: projeler ve gruplara bağlanan varsayılan roller](images/LAB-10-03-adim-3.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `namespace/… labeled`: İki proje temizlikte etiketle bulunabilsin diye `course=m10` aldı.
+2. **2 numaralı çerçeve** — `clusterrole…/edit added: "team-a-dev"`: `oc adm policy` ileti biçimi; "ClusterRole `edit` bu projede `team-a-dev`'e bağlandı" demek.
+3. **3 numaralı çerçeve** — `admin  ClusterRole  admin  kubeadmin`: Projeyi açan `kubeadmin`'e proje şablonundan gelen bağ.
+4. **4 numaralı çerçeve** — `team-a-dev-edit`, `team-a-leads-admin`: Sizin kurduğunuz bağlar; adları `--rolebinding-name` ile verildi, `KIND` sütunu `ClusterRole`.
 
 > **Uyarı — `add-role-to-*` ile `add-cluster-role-to-*` farkı:** `oc adm policy add-cluster-role-to-group edit team-a-dev` komutu bir `ClusterRoleBinding` oluşturur ve `edit`'i **bütün projelerde** verir; `-n` bu komutta yok sayılır. İki komut adları yüzünden sıkça karıştırılır. Adım 8'deki "kasıtlı fazla yetki" tam olarak bu hatadır.
 
@@ -222,7 +277,7 @@ oc describe role deployer -n m10-a-prod
 - `m10-quota-viewer` bir **ClusterRole**'dür ve `ClusterRoleBinding` ile `auditors`'a bağlanır: denetçi her projedeki kota ve `LimitRange`'i okuyabilir ama başka hiçbir şeyi. Matrisin bilinçli tek cluster kapsamlı yetkisi budur.
 - Neden bu `ClusterRole`'ü `RoleBinding` ile bağlamazsınız? Çünkü denetçinin **bütün** projelerin kotasını görmesi istenir; tek tek projelere rol bağlaması eklemek yerine dar bir rolü geniş kapsamla vermek burada daha az bağlama, aynı en az yetki demektir.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 apiVersion: rbac.authorization.k8s.io/v1
@@ -237,21 +292,35 @@ rules:
   - deployments
   verbs:
   - get
-  …
+  - list
+  - watch
+  - update
+  - patch
 role.rbac.authorization.k8s.io/deployer created
 role.rbac.authorization.k8s.io/deployer added: "team-a-ops"
 clusterrole.rbac.authorization.k8s.io/m10-quota-viewer created
 clusterrolebinding.rbac.authorization.k8s.io/m10-auditors-quota-viewer created
 Name:         deployer
 Labels:       course=m10
+Annotations:  <none>
 PolicyRule:
   Resources               Non-Resource URLs  Resource Names  Verbs
   ---------               -----------------  --------------  -----
-  pods/log                []                 []              [get]
-  deployments.apps/scale  []                 []              [get update patch]
   deployments.apps        []                 []              [get list watch update patch]
-  …
+  pods                    []                 []              [get list watch]
+  replicasets.apps        []                 []              [get list watch]
+  deployments.apps/scale  []                 []              [get update patch]
+  pods/log                []                 []              [get]
 ```
+
+![LAB-10-03 Adım 4: deployer Role'ü ve m10-quota-viewer ClusterRole'ü](images/LAB-10-03-adim-4.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `kind: Role`: `oc create role --dry-run=client` tek kurallı bir Role üretti; beş kural için dosya kullanılır.
+2. **2 numaralı çerçeve** — `role…/deployer added: "team-a-ops"`: İletideki `role` (ClusterRole değil) `--role-namespace`'in işe yaradığını gösterir.
+3. **3 numaralı çerçeve** — `clusterrolebinding…/m10-auditors-quota-viewer created`: Matrisin bilinçli tek cluster kapsamlı bağı.
+4. **4 numaralı çerçeve** — `deployments.apps/scale [get update patch]`: Operatör ölçekleyebilir; listede `create` ve `delete` yok, `secrets` satırı da yok.
 
 #### Adım 5 — Önce elle, sonra bildirimsel: `oc diff`
 
@@ -268,28 +337,48 @@ oc diff -f "$FILES/rolebindings-dev.yaml" -f "$FILES/rolebindings-prod.yaml"; ec
 
 - `oc diff -f dosya`: Dosyadaki nesneleri cluster'daki halleriyle karşılaştırır ve farkı `diff` biçiminde gösterir. Çıkış kodu `0` = fark yok, `1` = fark var, `>1` = hata.
 - İlk iki komutta beklenen tek fark `labels: course: m10` satırıdır: `oc adm policy` etiket koymaz. Rol, özne ve bağ adları aynıdır; yani elle kurduğunuz durum ile bildirimsel tanım **anlamca** aynıdır.
-- `oc apply` etiketleri ekler; son `oc diff` `exit=0` vermelidir.
+- `oc apply` etiketleri ekler; son `oc diff` `exit=0` vermelidir. `oc apply` her bağ için bir kez `Warning: resource rolebindings/… is missing the kubectl.kubernetes.io/last-applied-configuration annotation …` yazar: bağlar `oc adm policy` ile (bildirimsel değil) oluşturulduğu için `oc apply`'ın sakladığı "son uygulanan" kaydı yoktur; `oc apply` bunu kendiliğinden ekler. Bir kez görülür ve zararsızdır; elle kurulandan bildirimsele geçişin doğal izidir (LAB-10-01 Adım 4'teki uyarı kutusu).
 - **Ders:** Önce `oc adm policy` ile ne yaptığınızı öğrenirsiniz; kalıcı tanım YAML'da, Git'te durur (M10-B'de Kustomize, M29'da GitOps).
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; kısaltıldı):**
 
 ```text
-diff -u -N /tmp/LIVE-…/rbac.authorization.k8s.io.v1.RoleBinding.m10-a-dev.team-a-dev-edit /tmp/MERGED-…/…
---- /tmp/LIVE-…
-+++ /tmp/MERGED-…
-@@ -3,6 +3,8 @@
+diff -u -N /tmp/LIVE-…/rbac.authorization.k8s.io.v1.RoleBinding.m10-a-dev.auditors-view /tmp/MERGED-…/…
+--- /tmp/LIVE-…/rbac.authorization.k8s.io.v1.RoleBinding.m10-a-dev.auditors-view
++++ /tmp/MERGED-…/rbac.authorization.k8s.io.v1.RoleBinding.m10-a-dev.auditors-view
+@@ -2,6 +2,8 @@
+ kind: RoleBinding
  metadata:
-   creationTimestamp: "2026-12-10T10:41:07Z"
+   creationTimestamp: "2026-12-10T15:17:53Z"
 +  labels:
 +    course: m10
-   name: team-a-dev-edit
-…
+   name: auditors-view
+   namespace: m10-a-dev
+   resourceVersion: "77303"
+… (team-a-dev-edit ve team-a-leads-admin için aynı fark)
 exit=1
-…
+… (m10-a-prod: beş bağın hepsinde yalnızca aynı labels farkı)
+exit=1
+Warning: resource rolebindings/team-a-dev-edit is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by oc apply. oc apply should only be used on resources created declaratively by either oc create --save-config or oc apply. The missing annotation will be patched automatically.
 rolebinding.rbac.authorization.k8s.io/team-a-dev-edit configured
-…
+… (aynı Warning her bağ için; toplam 8)
+rolebinding.rbac.authorization.k8s.io/team-a-leads-admin configured
+rolebinding.rbac.authorization.k8s.io/auditors-view configured
+rolebinding.rbac.authorization.k8s.io/team-a-dev-view configured
+rolebinding.rbac.authorization.k8s.io/team-a-leads-view configured
+rolebinding.rbac.authorization.k8s.io/team-a-ops-view configured
+rolebinding.rbac.authorization.k8s.io/team-a-ops-deployer configured
+rolebinding.rbac.authorization.k8s.io/auditors-view configured
 exit=0
 ```
+
+![LAB-10-03 Adım 5: elle kurulan bağlar ile YAML arasındaki tek fark](images/LAB-10-03-adim-5.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 ve 2 numaralı çerçeveler** — `+  labels: / +    course: m10`: İki projede de tek fark etiket. Rol, özne ve bağ adları aynı; elle kurulan durum ile bildirimsel tanım anlamca eş.
+2. **3 numaralı çerçeve** — `missing the kubectl.kubernetes.io/last-applied-configuration annotation`: `oc adm policy` ile kurulmuş nesneye ilk `oc apply`; uyarı beklenir, kayıt kendiliğinden eklenir.
+3. **4 numaralı çerçeve** — `exit=0`: Artık cluster ile Git'teki dosya birebir aynı.
 
 #### Adım 6 — Kasıtlı fazla yetki
 
@@ -305,14 +394,23 @@ oc auth can-i delete deployments -n m10-a-prod --as=zeynep --as-group=team-a-dev
 
 - `add-cluster-role-to-user edit zeynep`: `zeynep`'e **kişi olarak**, **bütün projelerde** `edit` verir (`ClusterRoleBinding`). İki kuralı birden çiğner: kişiye bağ ve cluster kapsamı.
 - `can-i` artık `yes` der: `zeynep` canlı projede Deployment silebilir. Matrisin 16. hücresi bozuldu.
+- `Warning: User 'zeynep' not found`: `zeynep` hiç giriş yapmadığı için `User` nesnesi yok. `oc adm policy` uyarır ama bağı yine kurar: RBAC özneleri ad olarak tutar, kullanıcının var olup olmadığına bakmaz. Yanlış yazılmış bir ad da aynı şekilde sessizce bağlanır.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
+Warning: User 'zeynep' not found
 clusterrole.rbac.authorization.k8s.io/edit added: "zeynep"
 clusterrolebinding.rbac.authorization.k8s.io/m10-oops-edit labeled
 yes
 ```
+
+![LAB-10-03 Adım 6: kişiye cluster kapsamlı edit](images/LAB-10-03-adim-6.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `Warning: User 'zeynep' not found` ve `edit added: "zeynep"`: Uyarıya rağmen `ClusterRoleBinding` kuruldu.
+2. **2 numaralı çerçeve** — `yes`: `zeynep` artık `m10-a-prod`'da Deployment silebilir.
 
 #### Adım 7 — Matrisi kanıtlayın
 
@@ -328,18 +426,37 @@ oc auth can-i create deployments -n m10-a-dev --as=ayse --as-group=team-a-dev
 - Beklenen: 15 PASS, 1 FAIL — `zeynep … delete deployments m10-a-prod` satırı (`expected=no got=yes`). Matris hatayı yakaladı.
 - Son iki satır: `--as-group` olmadan `ayse` `no` alır; çünkü yetkiyi kişi değil grup taşır ve kimliğe bürünme grup üyeliğini kendiliğinden getirmez (LAB-10-01 Adım 8).
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 PASS  ayse     team-a-dev   create  deployments     m10-a-dev    expected=yes got=yes
 PASS  ayse     team-a-dev   create  deployments     m10-a-prod   expected=no  got=no
 PASS  ayse     team-a-dev   get     secrets         m10-a-dev    expected=yes got=yes
-…
+PASS  ayse     team-a-dev   get     secrets         m10-a-prod   expected=no  got=no
+PASS  ayse     team-a-dev   create  rolebindings    m10-a-dev    expected=no  got=no
+PASS  mehmet   team-a-ops   patch   deployments     m10-a-prod   expected=yes got=yes
+PASS  mehmet   team-a-ops   delete  deployments     m10-a-prod   expected=no  got=no
+PASS  mehmet   team-a-ops   get     pods/log        m10-a-prod   expected=yes got=yes
+PASS  mehmet   team-a-ops   create  deployments     m10-a-dev    expected=no  got=no
+PASS  denetci  auditors     list    pods            m10-a-prod   expected=yes got=yes
+PASS  denetci  auditors     get     secrets         m10-a-prod   expected=no  got=no
+PASS  denetci  auditors     list    resourcequotas  -A           expected=yes got=yes
+PASS  can      team-a-leads create  rolebindings    m10-a-dev    expected=yes got=yes
+PASS  can      team-a-leads create  resourcequotas  m10-a-dev    expected=no  got=no
+PASS  can      team-a-leads delete  deployments     m10-a-prod   expected=no  got=no
 FAIL  zeynep   team-a-dev   delete  deployments     m10-a-prod   expected=no  got=yes
 PASS=15 FAIL=1 ERROR=0
 no
 yes
 ```
+
+![LAB-10-03 Adım 7: matrisin 16 hücresi ve tek FAIL](images/LAB-10-03-adim-7.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `FAIL  zeynep … expected=no got=yes` ve `PASS=15 FAIL=1 ERROR=0`: Matris, Adım 6'daki fazla yetkiyi yakaladı; diğer 15 hücre tasarımla aynı.
+2. **2 numaralı çerçeve** — `no`: `--as-group` olmadan `ayse` bir şey yapamıyor gibi görünür.
+3. **3 numaralı çerçeve** — `yes`: Grup eklenince doğru sonuç. Yetkiyi kişi değil grup taşıyor.
 
 **Doğrulama:** Kâğıttaki tahminleriniz kaç hücrede tuttu? Tutmayan hücreleri `rbac-matrix.md`'ye "neden" sütunuyla not edin.
 
@@ -348,7 +465,7 @@ yes
 Bir denetçi gibi davranın: matris FAIL vermeseydi bile fazla yetkiyi nasıl bulurdunuz?
 
 ```bash
-oc adm policy who-can delete deployments -n m10-a-prod | sed -n '1,25p'
+oc adm policy who-can delete deployments -n m10-a-prod | grep -v 'system:serviceaccount:'
 oc get clusterrolebindings -o jsonpath='{range .items[?(@.subjects[0].kind=="User")]}{.metadata.name}{"\t"}{.roleRef.name}{"\t"}{.subjects[*].name}{"\n"}{end}'
 oc adm policy remove-cluster-role-from-user edit zeynep --rolebinding-name=m10-oops-edit
 oc get clusterrolebinding m10-oops-edit 2>&1 | tail -1
@@ -357,12 +474,13 @@ bash "$FILES/check-matrix.sh" "$FILES/rbac-matrix.tsv" | tail -1
 
 **Açıklama:**
 
-- `oc adm policy who-can FİİL KAYNAK -n PROJE`: Bu işlemi yapabilen **kullanıcıları ve grupları** listeler. Beklenen: `kubeadmin` (cluster-admin), `system:admin`, platform ServiceAccount'ları, `system:cluster-admins`, `system:masters` gibi gruplar, `team-a-ops` **değil** (yalnızca patch) ve… `zeynep`. Listede bir kişi adı görmek alarm işaretidir.
-- `jsonpath` süzgeci `?(@.subjects[0].kind=="User")`: İlk öznesi **kullanıcı** olan `ClusterRoleBinding`'leri listeler (cluster kapsamında kişiye bağ avı). OpenShift Local'da `kubeadmin` satırını da görürsünüz: bu, ürünün bilinçli bir tercihidir (README 5.15). Süzgeç yalnızca ilk özneye bakar; gerçek bir denetimde bütün özneleri taramanız gerekir (Challenge 2).
+- `oc adm policy who-can FİİL KAYNAK -n PROJE`: Bu işlemi yapabilen **kullanıcıları ve grupları** listeler. Liste uzundur: provada `Users:` altında 40'tan fazla platform ServiceAccount'ı (`system:serviceaccount:…`) vardı ve alfabetik sırada en sona düşen `zeynep` ilk 25 satırda görünmüyordu. `grep -v 'system:serviceaccount:'` bu satırları gizler; geriye `kubeadmin`, `system:admin`, `system:cluster-admins` ve `system:masters` grupları ve… `zeynep` kalır. `team-a-ops` listede **yok** (yalnızca patch). Listede bir kişi adı görmek alarm işaretidir.
+- Son satırdaki `Error during evaluation, results may not be complete: clusterrole… "crc-hostpath-external-health-monitor-controller-runner" not found`: OpenShift Local'daki bir `ClusterRoleBinding` var olmayan bir `ClusterRole`'e işaret ediyor; `who-can` bu bağı değerlendiremediğini dürüstçe söylüyor. OpenShift Local'a özgü bir artıktır ve bu labın sonucunu etkilemez; ama gerçek bir denetimde "sonuç eksik olabilir" uyarısını yok saymayın.
+- `jsonpath` süzgeci `?(@.subjects[0].kind=="User")`: İlk öznesi **kullanıcı** olan `ClusterRoleBinding`'leri listeler (cluster kapsamında kişiye bağ avı). Provada 12 satır çıktı: `system:kube-apiserver`, `system:kube-scheduler` gibi sertifikayla kimlik doğrulayan platform kullanıcıları (`system:` önekli), OpenShift Local'ın `kubeadmin` bağı (ürünün bilinçli tercihi, README 5.15) ve `m10-oops-edit → zeynep`. `system:` önekli olmayan her satır gerekçe ister. Süzgeç yalnızca ilk özneye bakar; gerçek bir denetimde bütün özneleri taramanız gerekir (Challenge 2).
 - `remove-cluster-role-from-user … --rolebinding-name=m10-oops-edit`: Kullanıcıyı bağdan çıkarır; bağda başka özne kalmazsa `oc` bağı siler (`NotFound` beklenir). Kaynaktan kapatıldı: `oc` `modify_roles.go` boş kalan bağı siler; bağ `rbac.authorization.kubernetes.io/autoupdate: "false"` taşıyorsa silmez ve boş bırakır.
 - Son satır: `PASS=16 FAIL=0 ERROR=0`.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 resourceaccessreviewresponse.authorization.openshift.io/<unknown>
@@ -373,20 +491,38 @@ Resource:  deployments.apps
 
 Users:  kubeadmin
         system:admin
-        system:serviceaccount:kube-system:deployment-controller
-        …
         zeynep
-
 Groups: system:cluster-admins
         system:masters
+
+Error during evaluation, results may not be complete: clusterrole.rbac.authorization.k8s.io "crc-hostpath-external-health-monitor-controller-runner" not found
+kube-apiserver	kube-apiserver	system:kube-apiserver
 kubeadmin	cluster-admin	kubeadmin
 m10-oops-edit	edit	zeynep
+system:kube-controller-manager	system:kube-controller-manager	system:kube-controller-manager
+system:kube-scheduler	system:kube-scheduler	system:kube-scheduler
+system:node-admin	system:node-admin	system:master system:kube-apiserver system:node-admins
+system:node-admins	system:node-admin	system:master system:node-admins
+system:node-proxier	system:node-proxier	system:kube-proxy
+system:openshift:controller:kube-apiserver-check-endpoints-auth-delegator	system:auth-delegator	system:serviceaccount:openshift-kube-apiserver:check-endpoints
+system:openshift:controller:kube-apiserver-check-endpoints-crd-reader	system:openshift:controller:check-endpoints-crd-reader	system:serviceaccount:openshift-kube-apiserver:check-endpoints
+system:openshift:controller:kube-apiserver-check-endpoints-node-reader	system:openshift:controller:check-endpoints-node-reader	system:serviceaccount:openshift-kube-apiserver:check-endpoints
+system:volume-scheduler	system:volume-scheduler	system:kube-scheduler
 clusterrole.rbac.authorization.k8s.io/edit removed: "zeynep"
 Error from server (NotFound): clusterrolebindings.rbac.authorization.k8s.io "m10-oops-edit" not found
 PASS=16 FAIL=0 ERROR=0
 ```
 
-`who-can` çıktısının biçimi ve listedeki platform özneleri örnektir.
+Provada `who-can` ilk denemede `sed -n '1,25p'` ile kesilmişti ve `zeynep` görünmedi; yukarıdaki `who-can` çıktısı komut düzeltildikten sonra aynı durum (proje + `m10-oops-edit`) yeniden kurularak alındı.
+
+![LAB-10-03 Adım 8: who-can ile fazla yetkinin bulunması ve geri alınması](images/LAB-10-03-adim-8.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `zeynep`: Prod'da Deployment silebilenler arasında bir kişi adı. Diğer kullanıcılar cluster-admin ve `system:admin`.
+2. **2 numaralı çerçeve** — `m10-oops-edit  edit  zeynep`: Fazla yetkinin kaynağı: kişiye bağlanmış cluster kapsamlı `edit`.
+3. **3 numaralı çerçeve** — `NotFound`: `remove-cluster-role-from-user` bağda başka özne kalmadığı için bağı sildi.
+4. **4 numaralı çerçeve** — `PASS=16 FAIL=0 ERROR=0`: Matris yeniden tamamen yeşil.
 
 #### Adım 9 — Gerçek girişle bir hücre
 
@@ -401,7 +537,7 @@ oc --kubeconfig="$HOME/m10/kc/ayse" get secrets -n m10-a-prod
 
 **Açıklama:** `ayse` gerçek token'ıyla geldiğinde OAuth sunucusu onun `team-a-dev` üyeliğini de taşır; `--as-group` gerekmez. Dev'de oluşturma başarılı, prod'da `Forbidden`, prod'da Secret listeleme `Forbidden`. `~/m10/kc/ayse` yoksa LAB-10-02 Adım 6'daki `oc login` satırını tekrarlayın.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
 yes
@@ -410,7 +546,16 @@ error: failed to create deployment: deployments.apps is forbidden: User "ayse" c
 Error from server (Forbidden): secrets is forbidden: User "ayse" cannot list resource "secrets" in API group "" in the namespace "m10-a-prod"
 ```
 
-> **Not — Kimliği doğrulanmamış erişim:** Belge, kimliği doğrulanmamış kullanıcılara (`system:unauthenticated`) verilen cluster bağlarını ayrıca anlatır (`unauthenticated-users-cluster-role-binding-con.adoc`). Bir bakış atın: `oc get clusterrolebindings -o jsonpath='{range .items[?(@.subjects[0].name=="system:unauthenticated")]}{.metadata.name}{" -> "}{.roleRef.name}{"\n"}{end}'`. Bu bağlar sürüm keşfi gibi asgari işler içindir; değiştirmek bu modülün konusu değildir (M33-A).
+![LAB-10-03 Adım 9: ayse gerçek token'ıyla](images/LAB-10-03-adim-9.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `yes`: `ayse`'nin kendi token'ı; `--as-group` gerekmedi, çünkü OAuth girişi grup üyeliğini taşır.
+2. **2 numaralı çerçeve** — `deployment.apps/hello created`: Dev'de `edit` çalışıyor.
+3. **3 numaralı çerçeve** — Prod'da oluşturma `forbidden`: `view` yalnızca okur.
+4. **4 numaralı çerçeve** — Prod'da Secret listeleme `Forbidden`: `view` Secret göstermez.
+
+> **Not — Kimliği doğrulanmamış erişim:** Belge, kimliği doğrulanmamış kullanıcılara (`system:unauthenticated`) verilen cluster bağlarını ayrıca anlatır (`unauthenticated-users-cluster-role-binding-con.adoc`). Bir bakış atın: `oc get clusterrolebindings -o jsonpath='{range .items[?(@.subjects[0].name=="system:unauthenticated")]}{.metadata.name}{" -> "}{.roleRef.name}{"\n"}{end}'`. Bu bağlar sürüm keşfi gibi asgari işler içindir; değiştirmek bu modülün konusu değildir (M33-A). Provada (sıfırdan kurulmuş 5.0.0) bu komut **boş** çıktı verdi: README 5.7'deki "4.17'den beri `system:unauthenticated`'ın varsayılan cluster bağı yok" bilgisiyle uyumlu.
 
 ## Sonuç Doğrulaması
 
@@ -421,9 +566,40 @@ oc get rolebindings -n m10-a-dev -o name; oc get rolebindings -n m10-a-prod -o n
 oc get clusterrolebindings -l course=m10 -o name
 ```
 
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10; `who-can` listesi kısaltıldı):**
+
+```text
+PASS=16 FAIL=0 ERROR=0
+Users:  kubeadmin
+        system:admin
+        system:kube-controller-manager
+        system:serviceaccount:kube-system:generic-garbage-collector
+        …  (toplam 41 satır, hepsi kubeadmin, system:admin, system:kube-controller-manager veya system:serviceaccount:…)
+Groups: system:cluster-admins
+rolebinding.rbac.authorization.k8s.io/admin
+rolebinding.rbac.authorization.k8s.io/auditors-view
+rolebinding.rbac.authorization.k8s.io/system:deployers
+rolebinding.rbac.authorization.k8s.io/system:image-builders
+rolebinding.rbac.authorization.k8s.io/system:image-pullers
+rolebinding.rbac.authorization.k8s.io/team-a-dev-edit
+rolebinding.rbac.authorization.k8s.io/team-a-leads-admin
+rolebinding.rbac.authorization.k8s.io/admin
+rolebinding.rbac.authorization.k8s.io/auditors-view
+rolebinding.rbac.authorization.k8s.io/system:deployers
+rolebinding.rbac.authorization.k8s.io/system:image-builders
+rolebinding.rbac.authorization.k8s.io/system:image-pullers
+rolebinding.rbac.authorization.k8s.io/team-a-dev-view
+rolebinding.rbac.authorization.k8s.io/team-a-leads-view
+rolebinding.rbac.authorization.k8s.io/team-a-ops-deployer
+rolebinding.rbac.authorization.k8s.io/team-a-ops-view
+clusterrolebinding.rbac.authorization.k8s.io/m10-auditors-quota-viewer
+```
+
+`sed -n '/Users:/,/Groups:/p'` aralığı `Groups:` satırında durduğu için yalnızca ilk grup görünür; bu doğrulama için yeterlidir (aradığınız, `Users:` listesinde lab kullanıcısı olmaması).
+
 - [ ] `PASS=16 FAIL=0 ERROR=0`.
 - [ ] `who-can delete secrets -n m10-a-prod` listesinde lab kullanıcısı (`ayse`, `zeynep`, `mehmet`, `can`, `denetci`) yok.
-- [ ] Bütün lab bağlarının öznesi grup; kişiye bağ yok (projelerdeki `kubeadmin` `admin` bağı hariç — proje açılışından gelir).
+- [ ] Bütün lab bağlarının öznesi grup; kişiye bağ yok (projelerdeki `kubeadmin` `admin` bağı ve `system:deployers`, `system:image-builders`, `system:image-pullers` hariç — proje açılışından gelir).
 - [ ] Etiketli tek `ClusterRoleBinding`: `m10-auditors-quota-viewer`.
 - [ ] `rbac-matrix.md`'de tahmin ↔ sonuç ve tutmayan hücrelerin nedeni yazılı.
 
@@ -438,7 +614,10 @@ oc get clusterrolebindings -l course=m10 -o name
 | Role'e `nodes` yazdım, çalışmıyor | `Role` proje içidir; node, namespace gibi cluster kapsamlı kaynaklar `ClusterRole` + `ClusterRoleBinding` ister | `ClusterRole` kullanın |
 | `can` kotayı değiştiremiyor | Beklenen: `admin` kotayı değiştiremez | Kota cluster yöneticisinindir (LAB-10-05) |
 | `oc diff` çıkış kodu 1 ama "fark" yalnızca `creationTimestamp` | Sürüm farkı veya alan sırası | Yalnızca `labels` dışındaki gerçek farklara bakın |
-| `who-can` çok uzun | Platform özneleri | `sed -n '/Users:/,/Groups:/p'` veya `grep -vE 'system:'` |
+| `who-can` çok uzun, aranan ad görünmüyor | 40'tan fazla platform ServiceAccount'ı; liste alfabetik, kişi adları sona düşer | `grep -v 'system:serviceaccount:'` veya `sed -n '/Users:/,/Groups:/p'`; çıktıyı `head`/`sed -n '1,25p'` ile kesmeyin |
+| `who-can` sonunda `Error during evaluation, results may not be complete` | Var olmayan bir `ClusterRole`'e işaret eden bir bağ var (OpenShift Local'da `crc-hostpath-external-health-monitor-controller-runner`) | Bu labda zararsız; gerçek denetimde bağı bulup düzeltin |
+| `oc apply` her bağ için `missing the kubectl.kubernetes.io/last-applied-configuration annotation` uyarısı | Bağlar `oc adm policy` ile oluşturuldu | Beklenen; `oc apply` kaydı ekler, ikinci `oc apply`'da uyarı çıkmaz |
+| `Warning: User 'zeynep' not found` | Kullanıcı hiç giriş yapmadı (`User` nesnesi yok) | Bağ yine kurulur; adı doğru yazdığınızdan emin olun |
 
 ## Temizlik
 
@@ -449,6 +628,25 @@ oc delete clusterrole -l course=m10
 oc get clusterrolebinding,clusterrole -l course=m10
 oc get project m10-a-dev m10-a-prod 2>&1 | grep -cE 'NotFound|Terminating'
 ```
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
+
+```text
+project.project.openshift.io "m10-a-dev" deleted
+project.project.openshift.io "m10-a-prod" deleted
+clusterrolebinding.rbac.authorization.k8s.io "m10-auditors-quota-viewer" deleted
+clusterrole.rbac.authorization.k8s.io "m10-quota-viewer" deleted
+No resources found
+2
+```
+
+![LAB-10-03 Temizlik: projeler ve cluster kapsamlı nesneler silindi](images/LAB-10-03-temizlik.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 ve 2 numaralı çerçeveler** — `m10-auditors-quota-viewer` ve `m10-quota-viewer` silindi: Projeyle birlikte gitmeyen cluster kapsamlı iki nesne etiketle bulundu.
+2. **3 numaralı çerçeve** — `No resources found`: `course=m10` etiketli cluster nesnesi kalmadı.
+3. **4 numaralı çerçeve** — `2`: İki proje de `NotFound` veya `Terminating`.
 
 **Açıklama:**
 
@@ -474,6 +672,7 @@ oc get project m10-a-dev m10-a-prod 2>&1 | grep -cE 'NotFound|Terminating'
 - **Takılma noktaları:** `--as-group` unutmak; `--role-namespace`; `add-cluster-role-to-*` ile `add-role-to-*`; cluster nesnelerini temizlikte unutmak.
 - **Sınıfa soru:** "`edit` rolü Secret okuyabilir mi? Bu neden önemli?" — "Bir geliştirici kendi projesinde kendine `admin` verebilir mi?"
 - **Sınıf ortamı:** Paylaşımlı cluster'da eğitmen her öğrenciye `m10-a-dev-<no>` / `m10-a-prod-<no>` projelerini ve grupları önceden kurar; öğrenci bağları kendi projelerinde `admin` olarak kurabilir (özel `ClusterRole` ve `ClusterRoleBinding` adımlarını eğitmen gösterir), kanıtı kendi gerçek girişiyle yapar (`--as` cluster-admin ister).
+- **Provadan:** 16 hücrenin hepsi tasarımla aynı çıktı. Öğrencilerin takılacağı yerler: `who-can` listesinin uzunluğu (`zeynep` en sonda; `grep -v 'system:serviceaccount:'`), ilk `oc apply`'ın sekiz `last-applied` uyarısı ve projede kendiliğinden oluşan üç `system:` bağı. Challenge 3'ün ret iletisi: `user "can" (groups=["team-a-leads" "system:authenticated"]) is attempting to grant RBAC permissions not currently held` (`instructor/images/LAB-10-03-challenge-3.png`).
 - Model yanıtlar ve doldurulmuş matris: `instructor/challenge-solutions.md` bölüm 3.
 
 ## Doğrulama Durumu
@@ -482,10 +681,13 @@ oc get project m10-a-dev m10-a-prod 2>&1 | grep -cE 'NotFound|Terminating'
 |---|---|
 | Durum | `DOCUMENTED` |
 | Tarih | 2026-12-10 |
-| Ortam | — (hedef: `ENV-01 (GCP VM)` 5.0.0 ve 4.22.14) |
-| Kanıt | — (`evidence/LAB-10-03/` henüz yok) |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): geçti (ENV-01; ön kontrol, Adım 1 ve 3–9, Sonuç Doğrulaması, Temizlik; Challenge 2 ve 3 de çalıştırıldı). Adım 8'in `who-can` komutu provada değiştirildi (`sed -n '1,25p'` → `grep -v 'system:serviceaccount:'`) ve yeniden çalıştırıldı. ENV-00 ve Challenge 1 prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `oc` 5.0.0; yönetici adımları `crc-admin` context'inin ayrı kubeconfig kopyasıyla, Adım 9 `ayse`'nin gerçek girişiyle. 4.22.14 prova edilmedi |
+| Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-10-03-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
 | Statik kontrol | YAML'lar `rbac.authorization.k8s.io/v1` şemasına göre yazıldı; `check-matrix.sh` `bash -n` ile denetlendi (`STATICALLY_VALIDATED`); cluster'a uygulanmadı |
-| Gözlenmeli | Matrisin 16 hücresi; `oc adm policy` çıktı metinleri; `who-can` biçimi; Sandbox'taki rol. Kaynaktan kapatıldı (2026-12-10): `remove-cluster-role-from-user`'ın boş bağı silmesi (`oc` `modify_roles.go`); `custom-columns` her sütunda tek JSON yolu |
+| Provada kapanan maddeler | Matrisin 16 hücresi (15 PASS + 1 kasıtlı FAIL, düzeltince 16 PASS); `oc adm policy` ileti biçimi (`clusterrole…/edit added: "team-a-dev"`, `role…/deployer added`); `who-can` biçimi; `remove-cluster-role-from-user`'ın boş bağı silmesi (`NotFound`); `system:unauthenticated` için varsayılan cluster bağı yok (boş çıktı); Challenge 3 ret iletisi |
+| Provada farklı çıkan | `who-can` listesi ilk 25 satırda `zeynep`'i göstermedi → komut değiştirildi; listede `Error during evaluation … crc-hostpath-external-health-monitor-controller-runner not found` satırı (OpenShift Local'a özgü); `oc apply` sekiz `last-applied` uyarısı; `add-cluster-role-to-user` `Warning: User 'zeynep' not found`; projelerde `system:deployers`, `system:image-builders`, `system:image-pullers` bağları; ilk öznesi kullanıcı olan 12 `ClusterRoleBinding` (çoğu `system:` platform kullanıcısı) |
+| Gözlenmeli | Sandbox'taki rol; 4.22.14. Kaynaktan kapatıldı (2026-12-10): `remove-cluster-role-from-user`'ın boş bağı silmesi (`oc` `modify_roles.go`); `custom-columns` her sütunda tek JSON yolu |
 
 ## Kaynaklar
 

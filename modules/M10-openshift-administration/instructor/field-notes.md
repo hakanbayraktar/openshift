@@ -43,11 +43,11 @@ Dosyayı ben doldururum. Her madde modül kapanmadan önce materyale işlenir ve
 | README okuma (1–5.4) | ~45 dk | | — | |
 | README okuma (5.5–5.10) | ~60 dk | | — | |
 | README okuma (5.11–5.15, 6–14) | ~60 dk | | — | |
-| LAB-10-01 | 35 dk | | — | |
-| LAB-10-02 | 35 dk | | `authentication` yayılımı: | |
+| LAB-10-01 | 35 dk | | — | Provada (betikle, okuma süresi yok) birkaç dakika |
+| LAB-10-02 | 35 dk | | `authentication` yayılımı: | Provada her yayılım 1–3 dk (yeni Pod ~27 sn, Operator 62–181 sn; geri yüklemede 80/97 sn) |
 | LAB-10-03 | 55 dk | | — | |
-| LAB-10-04 | 45 dk | | Token dolumu (10 dk): | |
-| LAB-10-05 | 35 dk | | — | |
+| LAB-10-04 | 45 dk | | Token dolumu (10 dk): | Provada token 659. sn kabul, 669. sn ret |
+| LAB-10-05 | 35 dk | | — | Provada betikle ~3 dk (bekleme dahil) |
 | LAB-10-06 | 40 dk | | `openshift-apiserver` yayılımı (Adım 4 / 7 / 9): | |
 | LAB-10-07 | 35 dk | | — | |
 | LAB-10-08 | 50 dk | | `authentication` + `openshift-apiserver`: | |
@@ -71,8 +71,13 @@ Materyaldeki "Örnek çıktı" ile gerçek çıktının farklı olduğu yerler.
 
 | # | Lab / adım | Materyalde yazan | Gerçekte gördüğüm (sırsız, kısa) | `evidence/` bağlantısı |
 |---|---|---|---|---|
-| 1 | | | | |
-| 2 | | | | |
+| 1 | LAB-10-02 Adım 2 | Dosyaya `htpasswd -B -i` ile ekleme | Secret'taki dosya son satır sonu olmadan geliyor; ekleme son satırı bozuyor (sahte dosyada denendi). Adım 2'ye satır sonu düzeltmesi eklendi | Lab metni (Adım 2 Gerçek çıktı) |
+| 2 | LAB-10-02 Adım 9 | `User` silinince token hemen geçersiz | ~121 sn sonra `Unauthorized`; `OAuthAccessToken` kaydı kalıyor | Lab metni (Adım 9) |
+| 3 | LAB-10-01 Adım 8 | `cannot impersonate` iletisi | `cannot impersonate-on:user-info:list resource "nodes"` (Kubernetes 1.36) | Lab metni (Adım 8) |
+| 4 | LAB-10-03 Adım 8 | `who-can … \| sed -n '1,25p'` `zeynep`'i gösterir | İlk 25 satır SA'larla doldu; komut değiştirildi | Lab metni (Adım 8) |
+| 5 | LAB-10-04 Adım 1 | `oc get sa` `SECRETS` sütunu | Sütun yok | Lab metni (Adım 1) |
+| 6 | LAB-10-04 Challenge 2 | Rol bağlanınca `scc-subject-review` hemen `nonroot-v2` | İlk sorgu `<none>`, birkaç sn sonra `nonroot-v2` | `instructor/images/LAB-10-04-challenge-2.png` |
+| 7 | LAB-10-05 Adım 6 | `describe clusterquota` `Annotations: <none>` | `last-applied-configuration` satırı; Sonuç Doğrulaması'ndaki `grep` bu satırı da yakalıyor | Lab metni (Adım 6, Sonuç Doğrulaması) |
 
 ## Materyal düzeltmeleri
 
@@ -87,16 +92,18 @@ Her maddeyi ilk provada kapatın. "Sonuç" sütununa gözlemi (sırsız), "İşl
 
 > **Not — "Kaynaktan kapatıldı" ne demek?** 2026-12-10 yazımında bazı maddeler resmî belge veya kaynak kodla kesinleştirildi (lab "Doğrulama Durumu" tablolarında listeli). Bunlar **çalıştırma kanıtı değildir**: provada gözleminizi ekleyin; kaynakla çelişen bir gözlem olursa gözlem kazanır ve materyal düzeltilir.
 
+> **Not — VM provası (2026-12-10):** LAB-10-01 … LAB-10-05 kursun GCP VM'inde (OpenShift Local 5.0.0, `crc-host`) prova edildi; ilgili maddelerin "Sonuç" sütununa "Prova gözlemi" notu eklendi ve işlendiği yer yazıldı. LAB-10-06 … LAB-10-08 ertelendi (aynı cluster'ı kullanan başka çalışmalar etkilenmesin diye); onların maddeleri ve D-03, D-04, L2-04 (4.22.14) açık kalır. Prova, bu dosyanın sahibinin kendi çalıştırmasının yerini tutmaz: kendi notlarınızı yukarıdaki tablolara ekleyin.
+
 ### Ortak / ders notu
 
 | # | Madde | Nerede | Nasıl doğrulanır | Sonuç | İşlendi |
 |---|---|---|---|---|---|
-| D-01 | Kubernetes bürünmesinde (`--as`) OpenShift `Group` üyeliklerinin otomatik eklenip eklenmediği | README 5.2; LAB-10-01 Adım 8 | Gruba bağlı bir yetkiyi `--as=<üye>` ile `--as-group` vermeden sorun | Kaynaktan kapatıldı (`k8s.io/apiserver` `release-1.35` `impersonation.go`): yalnızca `system:authenticated` eklenir; OpenShift `Group` üyelikleri eklenmez. Prova gözlemi: | README 5.2; LAB-10-01 Adım 8 ve Doğrulama Durumu |
-| D-02 | Varsayılan SCC listesinin iki sürümdeki dağılımı (`restricted-v3`, `nested-container`) | README 5.9 | `oc get scc` (iki sürüm) | Kaynaktan kapatıldı (cluster-kube-apiserver-operator `bindata/bootkube/scc-manifests/`, `release-4.22` ve `release-5.0`): iki SCC de iki sürümde varsayılan; `restricted-v2`/`-v3` `groups: []`, erişim `system:openshift:scc:<scc>` CRB'si ile; `anyuid` `groups: [system:cluster-admins]`. Prova gözlemi: | README 5.9, 5.15; LAB-10-04 Adım 6; LAB-10-01 Adım 7 |
+| D-01 | Kubernetes bürünmesinde (`--as`) OpenShift `Group` üyeliklerinin otomatik eklenip eklenmediği | README 5.2; LAB-10-01 Adım 8 | Gruba bağlı bir yetkiyi `--as=<üye>` ile `--as-group` vermeden sorun | Kaynaktan kapatıldı (`k8s.io/apiserver` `release-1.35` `impersonation.go`): yalnızca `system:authenticated` eklenir; OpenShift `Group` üyelikleri eklenmez. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `oc auth can-i create projectrequests --as=developer` → `no`; `--as-group=system:authenticated:oauth` eklenince `yes` (LAB-10-01 Adım 8). Grup yetkileri LAB-10-03'te yalnızca `--as-group` ile sınandı. Kaynakla aynı. | README 5.2; LAB-10-01 Adım 8 ve Doğrulama Durumu |
+| D-02 | Varsayılan SCC listesinin iki sürümdeki dağılımı (`restricted-v3`, `nested-container`) | README 5.9 | `oc get scc` (iki sürüm) | Kaynaktan kapatıldı (cluster-kube-apiserver-operator `bindata/bootkube/scc-manifests/`, `release-4.22` ve `release-5.0`): iki SCC de iki sürümde varsayılan; `restricted-v2`/`-v3` `groups: []`, erişim `system:openshift:scc:<scc>` CRB'si ile; `anyuid` `groups: [system:cluster-admins]`. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): 16 SCC listelendi; `restricted-v3` ve `nested-container` var (LAB-10-04 Adım 6). Kaynakla aynı. | README 5.9, 5.15; LAB-10-04 Adım 6; LAB-10-01 Adım 7 |
 | D-03 | `FailedScheduling` ileti biçimi (Kubernetes 1.35 ↔ 1.36) | README 5.14; LAB-10-07 | LAB-10-07 Adım 2, 5 | | |
 | D-04 | Developer Sandbox'ta kullanıcının proje rolü (`admin` mı `edit` mi) | README 7; LAB-10-03, LAB-10-04 | Sandbox'ta `oc get rolebindings`, `oc auth can-i --list` | | |
-| D-05 | `httpd-tools` paket adının RHEL 10'da aynı olması | README 3; notes.md 6.3 | `dnf info httpd-tools` | | |
-| D-06 | `remove-role/cluster-role-from-user`'ın boş kalan bağı silmesi | README 5.6; LAB-10-03 Adım 8; demo-script D2 | `oc get clusterrolebinding <ad>` → `NotFound` | Kaynaktan kapatıldı (`openshift/oc` `pkg/cli/admin/policy/modify_roles.go`): özne listesi boşalan bağ silinir; istisna `rbac.authorization.kubernetes.io/autoupdate: "false"` taşıyan bağ (boş haliyle korunur). Prova gözlemi: | LAB-10-03 Adım 8; demo-script D2 |
+| D-05 | `httpd-tools` paket adının RHEL 10'da aynı olması | README 3; notes.md 6.3 | `dnf info httpd-tools` | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `crc-host`'ta (RHEL 10.3) `htpasswd` hazırdı, paket `httpd-tools` 2.4.63-13.el10_2.8. Paket adı aynı. | README 3; LAB-10-02 ön kontrol |
+| D-06 | `remove-role/cluster-role-from-user`'ın boş kalan bağı silmesi | README 5.6; LAB-10-03 Adım 8; demo-script D2 | `oc get clusterrolebinding <ad>` → `NotFound` | Kaynaktan kapatıldı (`openshift/oc` `pkg/cli/admin/policy/modify_roles.go`): özne listesi boşalan bağ silinir; istisna `rbac.authorization.kubernetes.io/autoupdate: "false"` taşıyan bağ (boş haliyle korunur). Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): LAB-10-03'te `remove-cluster-role-from-user` sonrası bağ `NotFound`; LAB-10-04 Adım 11'de `remove-scc-from-user` sonrası RoleBinding `NotFound`. Kaynakla aynı. | LAB-10-03 Adım 8; demo-script D2 |
 
 ### Kaynaktan kapatılan ek maddeler (2026-12-10)
 
@@ -104,63 +111,63 @@ Bu maddeler materyalde zaten kesin dille yazılıdır; kaynakları burada toplan
 
 | # | Madde | Sonuç | İşlendi |
 |---|---|---|---|
-| E-01 | `add-scc-to-user` ile RoleBinding oluşması | Kaynaktan kapatıldı (`openshift/oc` `pkg/cli/admin/policy/modify_scc.go`, `ExplicitNamespace`): `-n` açıkça verilirse o projede `system:openshift:scc:<scc>` RoleBinding'i, verilmezse aynı adlı ClusterRoleBinding oluşur. Prova gözlemi: | README 5.9; LAB-10-04 |
+| E-01 | `add-scc-to-user` ile RoleBinding oluşması | Kaynaktan kapatıldı (`openshift/oc` `pkg/cli/admin/policy/modify_scc.go`, `ExplicitNamespace`): `-n` açıkça verilirse o projede `system:openshift:scc:<scc>` RoleBinding'i, verilmezse aynı adlı ClusterRoleBinding oluşur. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `add-scc-to-user anyuid -z scc-demo -n PROJE` → `ClusterRole/system:openshift:scc:anyuid -> scc-demo` RoleBinding'i; cluster kapsamlı bağda proje öznesi yok. `-n`'siz biçim denenmedi. | README 5.9; LAB-10-04 |
 | E-02 | Bootstrap proje şablonunun parametre sırası | Kaynaktan kapatıldı (`openshift/oc` `release-4.22` `pkg/cli/admin/createbootstrapprojecttemplate/sample_template.go`): `PROJECT_NAME`, `PROJECT_DISPLAYNAME`, `PROJECT_DESCRIPTION`, `PROJECT_ADMIN_USER`, `PROJECT_REQUESTING_USER`. Prova gözlemi: | LAB-10-06 Adım 1 |
 | E-03 | `oc adm policy remove-user` komutunun varlığı | Kaynaktan kapatıldı (`openshift/oc` `pkg/cli/admin/policy/`): komut var, öznenin projedeki bütün bağlarını kaldırır. Prova gözlemi: | README 5.6 |
 | E-04 | OpenShift Local'da Build, DeploymentConfig, ImageRegistry capability'leri | Kaynaktan kapatıldı (`crc-org/snc` kurulum yapılandırması): üçü de açık. `SECRETS` sütun değeri L4-09'da açık | README 5.8; LAB-10-04 Adım 1 |
-| E-05 | OpenShift Local OAuth CR değerleri | Kaynaktan kapatıldı (`crc-org/snc` `oauth_cr.yaml`): `accessTokenMaxAgeSeconds: 31536000`, sağlayıcı adı `developer`, Secret `htpass-secret`. Prova gözlemi: | LAB-10-02 Doğrulama Durumu |
+| E-05 | OpenShift Local OAuth CR değerleri | Kaynaktan kapatıldı (`crc-org/snc` `oauth_cr.yaml`): `accessTokenMaxAgeSeconds: 31536000`, sağlayıcı adı `developer`, Secret `htpass-secret`. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `htpass-secret` ve sağlayıcı adı `developer` doğrulandı (`oc get users` → `developer:developer`, `developer:kubeadmin` kimlikleri). 365 günlük token ömrü değeri ayrıca okunmadı. | LAB-10-02 Doğrulama Durumu |
 
 ### LAB-10-01
 
 | # | Madde | Sonuç | İşlendi |
 |---|---|---|---|
-| L1-01 | OpenShift Local'daki Pod → SCC dağılımı | Kısmen kaynaktan kapatıldı: SCC adları varsayılan listeden (D-02). Sayılar açık | LAB-10-01 Adım 7 notu |
-| L1-02 | `crc-admin` / `crc-developer` context adları ve sayısı | | |
-| L1-03 | `sudoer` cluster rolünün kural metni | | |
-| L1-04 | `--as` ile `projectrequests` sorgusunda `--as-group=system:authenticated:oauth` farkı | Kaynaktan kapatıldı (`impersonation.go`; D-01): `self-provisioner` `system:authenticated:oauth`'a bağlı olduğundan `--as-group=system:authenticated:oauth` verilmeden sonuç `no` çıkar. Prova gözlemi: | LAB-10-01 Adım 8 |
+| L1-01 | OpenShift Local'daki Pod → SCC dağılımı | Kısmen kaynaktan kapatıldı: SCC adları varsayılan listeden (D-02). Sayılar açık Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Dağılım: 40 `restricted-v2`, 21 `<none>` (run-level namespace'leri), 7 `privileged` ve diğerleri (`restricted-v3`, `nonroot-v2`, `hostpath-provisioner`, `node-exporter` …); `hostmount-anyuid` görülmedi. Sayılar kuruluma göre değişir. | LAB-10-01 Adım 7 ve Doğrulama Durumu |
+| L1-02 | `crc-admin` / `crc-developer` context adları ve sayısı | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): İki hazır context: `crc-admin` (`kubeadmin/api-crc-testing:6443`) ve `crc-developer`; her `oc login`/`oc new-project` `<proje>/api-crc-testing:6443/<kullanıcı>` biçiminde yeni context ekler. | LAB-10-01 Adım 6 |
+| L1-03 | `sudoer` cluster rolünün kural metni | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): İki kural: `users` `impersonate` `resourceNames: [system:admin]` ve `groups` `impersonate` `resourceNames: [system:masters]`. | LAB-10-01 Adım 9 |
+| L1-04 | `--as` ile `projectrequests` sorgusunda `--as-group=system:authenticated:oauth` farkı | Kaynaktan kapatıldı (`impersonation.go`; D-01): `self-provisioner` `system:authenticated:oauth`'a bağlı olduğundan `--as-group=system:authenticated:oauth` verilmeden sonuç `no` çıkar. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Kaynakla aynı: `--as=developer` `projectrequests` için `no`, `--as-group=system:authenticated:oauth` eklenince `yes`. Ek gözlem: `developer`'ın kendi bürünme reddi `cannot impersonate-on:user-info:list resource "nodes"` biçiminde (Kubernetes 1.36 kısıtlı bürünme, KEP-5284). | LAB-10-01 Adım 8 |
 
 ### LAB-10-02
 
 | # | Madde | Sonuç | İşlendi |
 |---|---|---|---|
-| L2-01 | `authentication` yayılım süresi ve `oauth-openshift` Pod etiketi | Etiket kaynaktan kapatıldı (cluster-authentication-operator `bindata/oauth-openshift/deployment.yaml`): `app=oauth-openshift`. Yayılım süresi açık (ölçülmedi) | LAB-10-02 Adım 5 |
-| L2-02 | `ca.crt`'nin kubeconfig'ten çıkarılabilmesi (`certificate-authority-data` var mı) | | |
-| L2-03 | `User` silinince mevcut token'ın geçersizleşmesi | Kaynaktan kapatıldı (oauth-apiserver `pkg/tokenvalidation/tokenauthenticator.go`, `uidvalidator.go`): token her istekte bağlı `User` nesnesiyle (ad + UID) eşleştirilir; `User` yoksa istek `Unauthorized`. Prova gözlemi: | LAB-10-02 ilgili adım ve Doğrulama Durumu |
+| L2-01 | `authentication` yayılım süresi ve `oauth-openshift` Pod etiketi | Etiket kaynaktan kapatıldı (cluster-authentication-operator `bindata/oauth-openshift/deployment.yaml`): `app=oauth-openshift`. Yayılım süresi açık (ölçülmedi) Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Yeni `oauth-openshift` Pod'u ~27 sn'de; Operator 62–181 sn arasında `True False False`. Tek kopya yüzünden ~25 sn yeni giriş yok. `oc set data`'dan hemen sonra `oc get co` eski durumu (`True False False`) gösterdi; önce Pod değişimini beklemek gerekir. Blok sonu geri yüklemede eski Pod 80 sn'de gitti, Operator 97 sn'de oturdu. | LAB-10-02 Adım 5, Temizlik; README 5.4 |
+| L2-02 | `ca.crt`'nin kubeconfig'ten çıkarılabilmesi (`certificate-authority-data` var mı) | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Yöntem çalıştı: 8246 baytlık CA paketi; `oc login` sertifika sorusu sormadı. | LAB-10-02 Adım 6 |
+| L2-03 | `User` silinince mevcut token'ın geçersizleşmesi | Kaynaktan kapatıldı (oauth-apiserver `pkg/tokenvalidation/tokenauthenticator.go`, `uidvalidator.go`): token her istekte bağlı `User` nesnesiyle (ad + UID) eşleştirilir; `User` yoksa istek `Unauthorized`. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `User` silindikten sonra eski token **hemen reddedilmedi**: 10 sn aralıklı denemede 121. saniyede `Unauthorized` (token doğrulama önbelleği). Token kaydı (`OAuthAccessToken`) `User` silinince kalıyor → `oc delete oauthaccesstokens --field-selector userName=…` eklendi. | LAB-10-02 ilgili adım ve Doğrulama Durumu |
 | L2-04 | İki sürümde aynı davranış | | |
 
 ### LAB-10-03
 
 | # | Madde | Sonuç | İşlendi |
 |---|---|---|---|
-| L3-01 | Matrisin 16 hücresinin beklenen değerleri (`check-matrix.sh`) | | |
-| L3-02 | `oc adm policy` çıktı metinleri (`added:` / `removed:`) | | |
-| L3-03 | `who-can` çıktı biçimi | | |
-| L3-04 | `custom-columns` `ROLE` ifadesi | Düzeltildi: bir sütun tek JSON yolu alır; `KIND:.roleRef.kind,ROLE:.roleRef.name` olarak ikiye ayrıldı. Prova gözlemi: | LAB-10-03 ilgili adım |
+| L3-01 | Matrisin 16 hücresinin beklenen değerleri (`check-matrix.sh`) | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): 16 hücre tasarımla aynı: kasıtlı fazla yetkiyle 15 PASS / 1 FAIL, geri alınca 16 PASS. | LAB-10-03 Adım 7–9 |
+| L3-02 | `oc adm policy` çıktı metinleri (`added:` / `removed:`) | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `clusterrole.rbac.authorization.k8s.io/edit added: "team-a-dev"`, `role.rbac.authorization.k8s.io/deployer added: …`, `… removed: …`; kullanıcı yoksa `Warning: User 'zeynep' not found`. | LAB-10-03 Adım 4–6, 8 |
+| L3-03 | `who-can` çıktı biçimi | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): İlk satır `resourceaccessreviewresponse.authorization.openshift.io/<unknown>`, sonra `Namespace:`, `Verb:`, `Resource: deployments.apps` satırları ve `Users:` / `Groups:` blokları; liste çok uzun (SA'lar) ve `Error during evaluation … crc-hostpath-external-health-monitor-controller-runner not found` satırı var. Komut `grep -v 'system:serviceaccount:'` ile süzülecek biçimde değiştirildi. | LAB-10-03 Adım 8 |
+| L3-04 | `custom-columns` `ROLE` ifadesi | Düzeltildi: bir sütun tek JSON yolu alır; `KIND:.roleRef.kind,ROLE:.roleRef.name` olarak ikiye ayrıldı. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Ayrık sütunlar çalıştı. | LAB-10-03 ilgili adım |
 
 ### LAB-10-04
 
 | # | Madde | Sonuç | İşlendi |
 |---|---|---|---|
-| L4-01 | SCC reddi `FailedCreate` iletisinin tam metni | | |
-| L4-02 | PSA uyarısı (`would violate PodSecurity "restricted:latest"`) görünüp görünmediği | | |
-| L4-03 | `scc-subject-review` / `scc-review` çıktı biçimi | Davranış kaynaktan kapatıldı (`openshift/oc` `pkg/cli/admin/policy/review.go`, `subject_review.go`): `-u` verilmezse soru çağıran adına sorulur (kubeadmin → `anyuid`); `scc-subject-review -z` tam SA kimliği kurmaz, `-u system:serviceaccount:NS:SA` kullanılır. Çıktı biçimi açık | LAB-10-04 Adım 8; README teşhis komutları; demo-script D3; `docs/oc-quick-reference.md` |
-| L4-04 | `anyuid` bağından sonra PSA `warn`/`audit` etiketlerinin yeni değeri | | |
-| L4-05 | `agnhost` image'ında `sh` bulunması | | |
-| L4-06 | Projected token birim adı ve alanları | | |
-| L4-07 | `remove-scc-from-user`'ın boş bağı silmesi | Kaynaktan kapatıldı (`modify_scc.go`, kaldırmayı `modify_roles.go` yapar; D-06): boşalan bağ silinir; `system:openshift:scc:anyuid` ClusterRole'ü varsayılan nesnedir, silinmez. Prova gözlemi: | LAB-10-04 Temizlik |
-| L4-08 | 10 dakikalık token'ın dolma zamanlaması (tolerans) | Kaynaktan kapatıldı: TokenRequest en az 10 dk (`kubernetes` `release-1.35` `pkg/apis/authentication/validation/validation.go`, `MinTokenAgeSec`); JWT doğrulamasında ~60 sn saat kayması toleransı var (`pkg/serviceaccount/claims.go`, `jwt.DefaultLeeway`) → en az 11 dk beklenir. Prova gözlemi: | LAB-10-04 Adım 12; notes.md zaman tablosu |
-| L4-09 | `oc get sa` `SECRETS` sütunu (ImageRegistry açıkken) | | |
-| L4-10 | `ubi-minimal`'da `sleep infinity` | | |
+| L4-01 | SCC reddi `FailedCreate` iletisinin tam metni | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Tam metin LAB-10-04 Adım 7'de: `unable to validate against any security context constraint: [provider "anyuid": Forbidden: not usable by user or serviceaccount, provider restricted-v2: .containers[0].runAsUser: Invalid value: 0: must be in the ranges: […], provider restricted-v3: …]`. Kullanılabilen SCC'ler tırnaksız, kullanılamayanlar tırnaklı. | LAB-10-04 Adım 7 |
+| L4-02 | PSA uyarısı (`would violate PodSecurity "restricted:latest"`) görünüp görünmediği | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Göründü: `Warning: would violate PodSecurity "restricted:latest": …` (beş ihlal); Deployment yine oluştu. | LAB-10-04 Adım 7 |
+| L4-03 | `scc-subject-review` / `scc-review` çıktı biçimi | Davranış kaynaktan kapatıldı (`openshift/oc` `pkg/cli/admin/policy/review.go`, `subject_review.go`): `-u` verilmezse soru çağıran adına sorulur (kubeadmin → `anyuid`); `scc-subject-review -z` tam SA kimliği kurmaz, `-u system:serviceaccount:NS:SA` kullanılır. Çıktı biçimi açık Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `scc-subject-review` (çağıran adına) → `Deployment/legacy-root-app   anyuid`; `-u system:serviceaccount:…:default` → `<none>`; `scc-review -z default` yalnızca başlık satırı. Challenge 2'de rol bağlandıktan hemen sonra bir kez `<none>`, birkaç sn sonra `nonroot-v2` (RBAC önbelleği). | LAB-10-04 Adım 8; README teşhis komutları; demo-script D3; `docs/oc-quick-reference.md` |
+| L4-04 | `anyuid` bağından sonra PSA `warn`/`audit` etiketlerinin yeni değeri | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `warn` ve `audit` → `baseline` (Adım 9'dan ~20 sn sonra bakıldı). | LAB-10-04 Adım 10; README 5.10 |
+| L4-05 | `agnhost` image'ında `sh` bulunması | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `agnhost:2.68.0`'da `sh` ve `curl` var; Adım 4 yazıldığı gibi çalıştı. | LAB-10-04 Adım 4 |
+| L4-06 | Projected token birim adı ve alanları | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Birim adı `kube-api-access-…` (projected), token `expirationSeconds: 3607`. | LAB-10-04 Adım 4 |
+| L4-07 | `remove-scc-from-user`'ın boş bağı silmesi | Kaynaktan kapatıldı (`modify_scc.go`, kaldırmayı `modify_roles.go` yapar; D-06): boşalan bağ silinir; `system:openshift:scc:anyuid` ClusterRole'ü varsayılan nesnedir, silinmez. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Kaynakla aynı (RoleBinding `NotFound`). | LAB-10-04 Temizlik |
+| L4-08 | 10 dakikalık token'ın dolma zamanlaması (tolerans) | Kaynaktan kapatıldı: TokenRequest en az 10 dk (`kubernetes` `release-1.35` `pkg/apis/authentication/validation/validation.go`, `MinTokenAgeSec`); JWT doğrulamasında ~60 sn saat kayması toleransı var (`pkg/serviceaccount/claims.go`, `jwt.DefaultLeeway`) → en az 11 dk beklenir. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Token 659. saniyede kabul, 669. saniyede ret (tolerans ~60 sn ile uyumlu). | LAB-10-04 Adım 12; notes.md zaman tablosu |
+| L4-09 | `oc get sa` `SECRETS` sütunu (ImageRegistry açıkken) | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): 5.0.0'da `oc get sa` çıktısında `SECRETS` sütunu **yok** (yalnızca `NAME`, `AGE`); `…-dockercfg-…` Secret'ları `oc get secrets`'ta görünüyor. | LAB-10-04 Adım 1 |
+| L4-10 | `ubi-minimal`'da `sleep infinity` | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `legacy-root-app` Pod'u `anyuid` ile `Running` kaldı. | LAB-10-04 Adım 9 |
 
 ### LAB-10-05
 
 | # | Madde | Sonuç | İşlendi |
 |---|---|---|---|
-| L5-01 | `must specify …` iletisinde kaynak sırası ve tam metin | Sıra kaynaktan kapatıldı (`kubernetes` `release-1.35` `pkg/quota/v1/evaluator/core/pods.go`: `resources.List()` sıralı döner): alfabetik. Ön ekin tam metni açık | LAB-10-05 Adım 3 ve Doğrulama Durumu |
-| L5-02 | `exceeded quota` tam metni | | |
-| L5-03 | `describe clusterresourcequota` / `appliedclusterresourcequota` biçimi | | |
-| L5-04 | `edit` rolünün `appliedclusterresourcequotas` okuyabilmesi | | |
-| L5-05 | `oc run --overrides` ile kaynak değeri verme davranışı | | |
+| L5-01 | `must specify …` iletisinde kaynak sırası ve tam metin | Sıra kaynaktan kapatıldı (`kubernetes` `release-1.35` `pkg/quota/v1/evaluator/core/pods.go`: `resources.List()` sıralı döner): alfabetik. Ön ekin tam metni açık Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Tam metin: `pods "naked" is forbidden: failed quota: m10-compute: must specify limits.cpu for: naked; limits.memory for: naked; requests.cpu for: naked; requests.memory for: naked`. | LAB-10-05 Adım 3 ve Doğrulama Durumu |
+| L5-02 | `exceeded quota` tam metni | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `exceeded quota: m10-compute, requested: pods=1, used: pods=6, limited: pods=6`; ekip kotasında `exceeded quota: m10-team-a, …`; olay satırlarında `(combined from similar events)` öneki görülebilir. | LAB-10-05 Adım 4, 6 |
+| L5-03 | `describe clusterresourcequota` / `appliedclusterresourcequota` biçimi | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `Name`, `Created`, `Labels`, `Annotations` (`last-applied-configuration`), `Namespace Selector: ["m10-quota-b" "m10-quota-a"]`, `Label Selector`, `AnnotationSelector`, sekmeyle hizalı `Resource Used Hard` tablosu; `appliedclusterresourcequota` aynı biçim. | LAB-10-05 Adım 6 |
+| L5-04 | `edit` rolünün `appliedclusterresourcequotas` okuyabilmesi | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `edit` rolüyle (`--as=ayse --as-group=team-a-dev`) `oc describe appliedclusterresourcequota` çalıştı. | LAB-10-05 Adım 6 |
+| L5-05 | `oc run --overrides` ile kaynak değeri verme davranışı | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `--overrides` JSON'u container'a geçti; ret `maximum cpu usage per Container is 500m, but limit is 1`. | LAB-10-05 Adım 3 |
 
 ### LAB-10-06
 
@@ -199,11 +206,11 @@ Her lab "Örnek çıktı" blokları taşır. Gerçek çıktı `evidence/` altın
 
 | Lab / adım | Örnek çıktı bloğu | `evidence/` dosyası | Tarih | Güncellendi mi? |
 |---|---|---|---|---|
-| LAB-10-01 | Raporlar, patch, `--as` | `evidence/LAB-10-01/` | | |
-| LAB-10-02 | Yayılım, giriş, gruplar (parola ve hash **yok**) | `evidence/LAB-10-02/` | | |
-| LAB-10-03 | `check-matrix.sh`, `who-can` | `evidence/LAB-10-03/` | | |
-| LAB-10-04 | 200/403, SCC reddi, `anyuid`, PSA etiketleri (token **yok**) | `evidence/LAB-10-04/` | | |
-| LAB-10-05 | Ret iletileri, `describe quota` | `evidence/LAB-10-05/` | | |
+| LAB-10-01 | Raporlar, patch, `--as` | lab metni + `labs/images/LAB-10-01-*.png`; özet `evidence/README.md` | 2026-12-10 | evet (VM provası) |
+| LAB-10-02 | Yayılım, giriş, gruplar (parola ve hash **yok**) | lab metni + `labs/images/LAB-10-02-*.png`; özet `evidence/README.md` | 2026-12-10 | evet (VM provası) |
+| LAB-10-03 | `check-matrix.sh`, `who-can` | lab metni + `labs/images/LAB-10-03-*.png`; özet `evidence/README.md` | 2026-12-10 | evet (VM provası) |
+| LAB-10-04 | 200/403, SCC reddi, `anyuid`, PSA etiketleri (token **yok**) | lab metni + `labs/images/LAB-10-04-*.png`; özet `evidence/README.md` | 2026-12-10 | evet (VM provası) |
+| LAB-10-05 | Ret iletileri, `describe quota` | lab metni + `labs/images/LAB-10-05-*.png`; özet `evidence/README.md` | 2026-12-10 | evet (VM provası) |
 | LAB-10-06 | Doğan proje, NetworkPolicy sınaması, geri alma | `evidence/LAB-10-06/` | | |
 | LAB-10-07 | `FailedScheduling`, PDB | `evidence/LAB-10-07/` | | |
 | LAB-10-07 | Taint, spread, preemption | `ENV-07` kanıtı | | |

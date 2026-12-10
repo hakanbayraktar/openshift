@@ -7,7 +7,7 @@ Bu ders notu, M09'da yapısını incelediğiniz cluster'ı **birden çok ekibin 
 > **Gerekli yetki:** `kubeadmin` (cluster-admin). Yetki modelleri lab kullanıcılarının kimliğine bürünerek (`--as`, `--as-group`) ve gerçek girişle sınanır. Developer Sandbox'ta cluster-admin olmadığı için bu bloğun çoğu Sandbox'ta yapılamaz.
 > **Ön koşul modüller:** M09 (istek yolu: kimlik doğrulama → yetkilendirme → admission; `ClusterOperator` okuma), M06 (`oc auth can-i`, proje rolleri `admin`/`edit`/`view`, Sandbox kotası), M08 (kota aşımı hatası, istek/sınır, Secret), M04 (ServiceAccount, Deployment, Job), M07 (rastgele UID, NetworkPolicy okuma)
 
-> **Not — Doğrulama ve bakım:** Komutlar, alan adları ve kavramlar OpenShift 4.22 ve 5.0 belgelerinin kaynak deposundan (`openshift/openshift-docs`, `enterprise-4.22` ve `enterprise-5.0` dalları), `openshift/oc`, `openshift/openshift-apiserver`, `crc-org/snc`, `crc-org/crc` kaynak kodundan ve Kubernetes `release-1.35` kaynak kodu ile kubernetes.io'dan **2026-12-10** tarihinde doğrulandı. Komut çıktılarının **hiçbiri** gerçek bir çalıştırmadan alınmadı; hepsi "Örnek çıktı"dır. Doğrulanamayan maddeler **"doğrulanmalı"** diye işaretlidir ve `instructor/field-notes.md` listesindedir.
+> **Not — Doğrulama ve bakım:** Komutlar, alan adları ve kavramlar OpenShift 4.22 ve 5.0 belgelerinin kaynak deposundan (`openshift/openshift-docs`, `enterprise-4.22` ve `enterprise-5.0` dalları), `openshift/oc`, `openshift/openshift-apiserver`, `crc-org/snc`, `crc-org/crc` kaynak kodundan ve Kubernetes `release-1.35` kaynak kodu ile kubernetes.io'dan **2026-12-10** tarihinde doğrulandı. Bu ders notundaki komut çıktıları "Örnek çıktı"dır. LAB-10-01 … LAB-10-05 kursun GCP VM'inde (OpenShift Local 5.0.0, 2026-12-10) prova edildi; o lablardaki "Gerçek çıktı" blokları ve terminal görüntüleri bu provadandır ve ders notundaki ilgili açıklamalar provaya göre düzeltildi (özet: `evidence/README.md`). LAB-10-06 … LAB-10-08 henüz prova edilmedi. Doğrulanamayan maddeler **"doğrulanmalı"** diye işaretlidir ve `instructor/field-notes.md` listesindedir.
 
 > **Uyarı — Parolalar ve token'lar:** Bu blokta HTPasswd kullanıcıları, erişim token'ları ve ServiceAccount token'larıyla çalışırsınız. Parola hiçbir dosyaya, nota veya komut satırı argümanına yazılmaz; token ekrana basılmaz; `kubeadmin` parolası hiçbir adımda gösterilmez. `evidence/` altına parola dosyası, token, kubeconfig veya `-v=8` çıktısı **girmez**.
 
@@ -201,6 +201,8 @@ oc get projects -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.metadata.a
 - Kubernetes bürünülen kullanıcıya yalnızca `system:authenticated` grubunu kendiliğinden ekler; `system:authenticated:oauth` gibi OAuth gruplarını ve kullanıcının üyesi olduğu OpenShift gruplarını **eklemez**. Grup yetkisi sınıyorsanız `--as-group` verin (`k8s.io/apiserver` kaynak kodu, `release-1.35`, `impersonation.go`: bürünmede yalnızca `system:authenticated` eklenir; OpenShift `Group` üyelikleri çözülmez).
 - Bürünme **yetkilendirmeyi** sınar, **kimlik doğrulamayı** sınamaz: parola, HTPasswd satırı veya token sorunu `--as` ile görünmez. Her labda en az bir kontrol gerçek `oc login` ile yapılır.
 
+> **Not — 5.0.0'da bürünme reddi:** `impersonate` yetkisi olmayan bir kullanıcı `--as` denediğinde OpenShift 5.0.0 (Kubernetes 1.36) ret iletisinde `cannot impersonate-on:user-info:list resource "nodes"` gibi bir ifade gösterir; bu, Kubernetes'in kısıtlı bürünme (constrained impersonation, KEP-5284) denetimidir. Eski belgelerdeki `cannot impersonate resource "users"` biçimini beklemeyin (LAB-10-01 Adım 8, provada gözlendi).
+
 `system:admin`'e bürünme: Gerçek cluster'larda yöneticilerin günlük işini sıradan bir hesapla yapıp yalnızca gerektiğinde `--as=system:admin` kullanması önerilir. Bunun için `sudoer` cluster rolü verilir: `oc create clusterrolebinding <ad> --clusterrole=sudoer --user=<kullanıcı>` (belge: `impersonating-system-admin`).
 
 ### 5.3 Kimlik modeli
@@ -244,10 +246,10 @@ oc get oauth cluster -o jsonpath='{range .spec.identityProviders[*]}{.name}{"  "
 Kullanıcı ekleme/silme döngüsü (belge: `identity-provider-htpasswd-update-users`; LAB-10-02):
 
 1. **Yedek:** `oc extract secret/htpass-secret -n openshift-config --keys=htpasswd --to=<dizin>` (veya `oc get secret … -o jsonpath='{.data.htpasswd}' | base64 --decode`).
-2. **Düzenle:** `htpasswd -B -i dosya kullanıcı` (parolayı standart girdiden okur; komut satırında parola görünmez) veya silmek için `htpasswd -D dosya kullanıcı`. **Asla** `htpasswd -c` (dosyayı sıfırdan oluşturur, mevcut kullanıcıları siler).
+2. **Düzenle:** Önce dosyanın satır sonuyla bittiğinden emin olun: OpenShift Local'ın Secret'ındaki dosya son satır sonu olmadan gelir ve `htpasswd` yeni kaydı son satırın devamına yazarak o satırı bozar (provada gözlendi; LAB-10-02 Adım 2: `[ -n "$(tail -c1 dosya)" ] && echo >> dosya`). Sonra `htpasswd -B -i dosya kullanıcı` (parolayı standart girdiden okur; komut satırında parola görünmez) veya silmek için `htpasswd -D dosya kullanıcı`. **Asla** `htpasswd -c` (dosyayı sıfırdan oluşturur, mevcut kullanıcıları siler).
 3. **Uygula:** `oc set data secret/htpass-secret -n openshift-config --from-file=htpasswd=dosya`.
-4. **Bekle:** `oc get co authentication` yeniden `True False False` olana kadar.
-5. **Silmede:** Dosyadan silmek yetmez. `oc delete user <ad>` ve `oc delete identity <sağlayıcı>:<ad>`. Belge uyarır: kullanıcıyı silmezseniz mevcut token'ıyla çalışmaya devam edebilir.
+4. **Bekle:** Önce `openshift-authentication` namespace'inde yeni `oauth-openshift` Pod'unun `Running` olmasını ve eskisinin gitmesini, sonra `oc get co authentication`'ın `True False False`'a dönmesini bekleyin. `oc set data`'dan hemen sonra bakılan `oc get co` Operator değişikliği henüz fark etmediği için yanıltıcı biçimde `True False False` gösterebilir. OpenShift Local'da yayılım provada 1–3 dakika sürdü ve tek kopyalı OAuth Pod'u yüzünden ~25 saniye yeni giriş yapılamadı.
+5. **Silmede:** Dosyadan silmek yetmez. `oc delete user <ad>` ve `oc delete identity <sağlayıcı>:<ad>`; kalan token kayıtları için `oc delete oauthaccesstokens --field-selector userName=<ad>`. Belge uyarır: kullanıcıyı silmezseniz mevcut token'ıyla çalışmaya devam edebilir. Provada `User` silindikten sonra da eski token yaklaşık iki dakika kabul edildi (token doğrulama önbelleği).
 
 > **Uyarı:** HTPasswd dosyası parola özetleri taşır ve parola gibi korunur: yalnızca yerel bir dizinde (`~/m10/backup`, mod 600) durur, repoya, `evidence/` altına, sohbete veya ekran görüntüsüne girmez. Bozulan bir güncellemede kurtarma yolu OAuth'a bağlı olmayan `system:admin` kubeconfig'idir (5.15, 9).
 
@@ -359,12 +361,12 @@ Pod'lar API'ye bir ServiceAccount (SA) kimliğiyle erişir. SA proje içindedir;
 
 ```bash
 oc create sa report-reader -n m10-sa-scc
-oc policy add-role-to-user view -z report-reader -n m10-sa-scc
+oc adm policy add-role-to-user view -z report-reader -n m10-sa-scc --rolebinding-name=report-reader-view
 oc set serviceaccount deployment/api-check report-reader -n m10-sa-scc
 TOKEN=$(oc create token report-reader -n m10-sa-scc --duration=10m)
 ```
 
-**Açıklama:** `-z AD` "bu projedeki ServiceAccount" demektir. `oc set serviceaccount` Deployment'ın Pod şablonuna SA'yı yazar. Token yalnızca kabuk değişkenine alınır, **ekrana basılmaz**. SA'ya rol bağlarken de en az yetki geçerlidir: CI'ın dağıtım SA'sı yalnızca hedef projede, yalnızca gereken fiillerle (M28).
+**Açıklama:** `-z AD` "bu projedeki ServiceAccount" demektir. Proje düzeyindeki bu komutun kısa biçimi `oc policy add-role-to-user …` da 5.0.0'da vardır (provada `oc policy --help` görüldü; ekleme komutu bu biçimle ayrıca denenmedi); kurs tutarlılık için her yerde `oc adm policy` yazar (cluster düzeyindeki alt komutlar yalnızca `oc adm policy` altındadır). `oc set serviceaccount` Deployment'ın Pod şablonuna SA'yı yazar. Token yalnızca kabuk değişkenine alınır, **ekrana basılmaz**. SA'ya rol bağlarken de en az yetki geçerlidir: CI'ın dağıtım SA'sı yalnızca hedef projede, yalnızca gereken fiillerle (M28).
 
 ### 5.9 Security context ve SCC
 
@@ -423,7 +425,7 @@ Profiller: `privileged` (en serbest), `baseline` (bilinen ayrıcalık yükseltme
 
 **OpenShift'teki düzen** (belge: `security-context-constraints-psa-about`, `…-psa-synchronization`): Cluster genelinde `privileged` profili **enforce**, `restricted` profili **warn** ve **audit** için kullanılır. Namespace düzeyinde `enforce` eşitlemesini açan `OpenShiftPodSecurityAdmission` özelliği varsayılan özellik kümesinde kapalıdır (kaynaktan kapatıldı, 4.22 ve 5.0). Yani asıl engelleyici SCC'dir; PSA bu yapılandırmada uyarı ve denetim kaydı üretir. OpenShift'in **etiket eşitleyicisi** her namespace'teki ServiceAccount'ların hangi SCC'leri kullanabildiğine bakar, bu SCC'leri PSA profillerine çevirir ve `warn`/`audit` etiketlerini namespace'teki **en ayrıcalıklı** profile ayarlar; böylece SCC'nin izin verdiği Pod'lar gereksiz uyarı üretmez. Eşitleme **kullanıcıların** yetkilerini değil, yalnızca namespace içindeki SA'ların yetkilerini dikkate alır. Eşitleme namespace etiketi `security.openshift.io/scc.podSecurityLabelSync` ile açılıp kapatılabilir; `default`, `kube-public`, `kube-system` gibi bazı sistem namespace'leri eşitlenmez.
 
-LAB-10-04'te bir SA'ya `anyuid` verdikten sonra namespace'in `warn`/`audit` etiketlerinin değişmesi gözlenir (`anyuid`'in hangi PSA profiline eşlendiği, yani beklenen yeni değer **doğrulanmalı**). PSA ile SCC'nin birlikte denetimi ve sıkılaştırma M33-A'dadır.
+LAB-10-04'te bir SA'ya `anyuid` verdikten sonra namespace'in `warn`/`audit` etiketlerinin değişmesi gözlenir: provada (5.0.0) iki etiket de `restricted` → `baseline` oldu. PSA ile SCC'nin birlikte denetimi ve sıkılaştırma M33-A'dadır.
 
 ### 5.11 `ResourceQuota` ve `LimitRange`
 

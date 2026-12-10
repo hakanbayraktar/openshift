@@ -2,7 +2,7 @@
 
 Bu dosya, M10 Blok A'yı sınıfta anlatacak eğitmen için bölüm bölüm zaman planını, demo özetini, vurgulanacak noktaları, sınıf sorularını, sık öğrenci hatalarını ve ele alınışını, ders öncesi ortam hazırlığını, ders sonrası sıfırlamayı ve plan–README–slayt–lab eşlemesini içerir. Öğrencilere dağıtılmaz. Blok B'nin eğitmen notları Blok B yazıldığında bu dosyaya ayrı bir bölüm olarak eklenecektir.
 
-> **Not — Durum:** Blok A `DOCUMENTED`; hiçbir lab henüz çalıştırılmadı. Süreler tahminidir; sahibin `field-notes.md` ölçümleriyle güncellenecektir. Operator yayılım süreleri (`authentication`, `openshift-apiserver`) ölçülmedi. Taint, topology spread ve preemption çıktıları `ENV-07` kanıtı gelene kadar "Örnek çıktı"dır (K-M10A-3). Bilgiler 2026-12-10 tarihinde `openshift-docs` `enterprise-4.22` ve `enterprise-5.0` dallarından ve ilgili kaynak kodundan doğrulandı.
+> **Not — Durum:** Blok A `DOCUMENTED`. LAB-10-01 … LAB-10-05 kursun GCP VM'inde prova edildi (OpenShift Local 5.0.0, `crc-host`, 2026-12-10; özet: `../evidence/README.md`); LAB-10-06 … LAB-10-08 henüz prova edilmedi. Lab süreleri tahminidir (prova betikle yapıldığı için okuma ve tartışma süresini ölçmez); sahibin `field-notes.md` ölçümleriyle güncellenecektir. `authentication` yayılımı provada ölçüldü (aşağıdaki tablo); `openshift-apiserver` yayılımı ölçülmedi. Taint, topology spread ve preemption çıktıları `ENV-07` kanıtı gelene kadar "Örnek çıktı"dır (K-M10A-3). Bilgiler 2026-12-10 tarihinde `openshift-docs` `enterprise-4.22` ve `enterprise-5.0` dallarından ve ilgili kaynak kodundan doğrulandı.
 >
 > **Son doğrulama tarihi (eğitmen doldurur):** `2026-12-10` (ilk yazım) · sonraki: ____
 
@@ -89,10 +89,10 @@ Oturumlar arasında lab kullanıcıları ve gruplar kalır; her oturum başında
 
 | Bekleme | Yaklaşık | Bu sırada anlatın |
 |---|---|---|
-| `authentication` yayılımı (LAB-10-02 Adım 5, LAB-10-08 G1, tam sıfırlama) | Ölçülmedi | User ↔ Identity ↔ Group şeması; "neden `kubeadmin` geçici?" |
+| `authentication` yayılımı (LAB-10-02 Adım 5, LAB-10-08 G1, tam sıfırlama) | Provada 1–3 dk (yeni `oauth-openshift` Pod'u ~27–80 sn, Operator 62–181 sn içinde `True False False`); tek kopya yüzünden ~25 sn giriş yapılamaz | User ↔ Identity ↔ Group şeması; "neden `kubeadmin` geçici?" |
 | `openshift-apiserver` yayılımı (LAB-10-06 Adım 4, 7, 9; D4 hazırlığı) | Ölçülmedi (süre doğrulanmadı). Tetikleyici kaynaktan kapatıldı: `projectRequestTemplate` ve `projectRequestMessage` değişikliği openshift-apiserver yayılımı başlatır (cluster-openshift-apiserver-operator, prova kanıtı değil) | Proje şablonu montaj hattı; "şablon geçmişe uygulanmaz" |
-| 10 dakikalık token'ın dolması (LAB-10-04) | En az 11 dk (10 dk + ~60 sn saat kayması toleransı) | PSA etiketleri ve eşitleyici; SCC ↔ PSA şeridi |
-| İlk `agnhost` / `ubi-minimal` image çekimi | Ölçülmedi | Ders öncesi önceden çekin (6.2) |
+| 10 dakikalık token'ın dolması (LAB-10-04) | En az 11 dk (10 dk + ~60 sn saat kayması toleransı; provada 659. sn kabul, 669. sn ret) | PSA etiketleri ve eşitleyici; SCC ↔ PSA şeridi |
+| İlk `agnhost` / `ubi-minimal` image çekimi | Ölçülmedi (provada image'lar önbellekteydi) | Ders öncesi önceden çekin (6.2) |
 
 ## 2. Demo özeti
 
@@ -123,6 +123,15 @@ Ek vurgular:
 - Varsayılan rolleri ve SCC'leri düzenlemeyin; yenisini yazın.
 - Tek node gerçeği: taint ve preemption tek node'da çalıştırılmaz.
 
+Provadan gelen vurgular (OpenShift Local 5.0.0):
+
+- **HTPasswd dosyasının son satır sonu yok.** `htpasswd` eklemesi son satırı bozar; LAB-10-02 Adım 2'deki satır sonu düzeltmesini atlatmayın. Bu, "önce yedek" kuralının neden önemli olduğunu gösteren gerçek bir örnektir.
+- **`oc set data`'dan hemen sonra `oc get co authentication` yalan söyler** (eski `True False False`). Önce `oauth-openshift` Pod'unun değiştiğini gösterin, sonra Operator'a bakın.
+- **Silinen kullanıcının token'ı ~2 dk daha çalışır** ve token kaydı kalır; offboarding = `User` + `Identity` + `oauthaccesstokens`.
+- **`cannot impersonate-on:user-info:list`**: Kubernetes 1.36'nın kısıtlı bürünme iletisi; eski belgelerdeki `cannot impersonate resource "users"` biçiminden farklıdır (LAB-10-01 Adım 8).
+- **RBAC önbelleği:** Rol bağlandıktan hemen sonraki `scc-subject-review` / `can-i` birkaç saniye eski yanıtı verebilir.
+- **Kota iletileri iki yerde:** `oc run` doğrudan ret alır; Deployment'ta ret yalnızca ReplicaSet olayındadır ve `(combined from similar events)` önekiyle görünebilir.
+
 ## 4. Sınıfa sorulacak sorular
 
 | Soru | Ne zaman | Beklenen yanıt |
@@ -148,7 +157,10 @@ Ek vurgular:
 | HTPasswd Secret'ını `--from-file` ile yeniden oluşturup mevcut kullanıcıları silmek | LAB-10-02 | `developer`/`kubeadmin` giremiyor | `system:admin` kubeconfig'iyle yedeği geri yükleyin (LAB-10-02 Sık hatalar) |
 | `htpasswd -c` ile dosyayı sıfırlamak | LAB-10-02 | Herkes giremiyor | Aynı kurtarma; "`-c` asla" tahtada kalsın |
 | Secret anahtar adını yanlış vermek (`users.htpasswd`) | LAB-10-02 | `authentication` `Degraded` | `--from-file=htpasswd=…` biçimi; yedekten geri yükleme |
-| Yayılım bitmeden giriş deneyip "çalışmadı" demek | LAB-10-02, 08 | `Login failed` | `oc get co authentication` `True False False` beklenir |
+| Yayılım bitmeden giriş deneyip "çalışmadı" demek | LAB-10-02, 08 | `Login failed` | Önce yeni `oauth-openshift` Pod'u `Running` ve eskisi gitmiş olmalı, sonra `oc get co authentication` `True False False`; hemen bakılan `co` yanıltır |
+| HTPasswd dosyasına satır sonu düzeltmesi yapmadan eklemek | LAB-10-02 Adım 2–4 | Son kullanıcı (`developer`) giremiyor veya yeni kullanıcının satırı bozuk | `wc -l` kullanıcı sayısına eşit mi? Değilse yedekten yeniden başlatın; Adım 2'deki `tail -c1` satırı |
+| Kullanıcıyı silince token'ın hemen öldüğünü sanmak | LAB-10-02 Adım 9 | `oc whoami` silinen kullanıcıyla hâlâ çalışıyor | ~2 dk bekleyin; `oc delete oauthaccesstokens --field-selector userName=<ad>` |
+| Sonuç Doğrulaması'ndaki `grep` çıktısında `Annotations:` satırını hata sanmak | LAB-10-05 | Uzun JSON satırı | `last-applied-configuration` içinde `pods` kelimesi geçer; `grep -E '^(pods\|requests.cpu)'` |
 | Silinen kullanıcının `Identity`'sini bırakıp aynı adla yeniden açmak | LAB-10-02 Adım 9 | Giriş hatası | `oc delete identity developer:<ad>` |
 | SCC'yi kullanıcıya verip Pod'un SA ile çalıştığını unutmak | LAB-10-04 | Deployment Pod'u yine reddediliyor | `oc get pod -o jsonpath='{.spec.serviceAccountName}'`; SCC'yi SA'ya |
 | `anyuid`'i `default` SA'ya vermek | LAB-10-04, D3 | Çalışır ama yanlış | Temizlikte `default` kontrolü; karar ağacını tekrar edin |
@@ -190,7 +202,7 @@ Ek vurgular:
 ### 6.3 Öğrenci ortamı (ders öncesi duyuru)
 
 - [ ] ENV-01 kurulumu tamam; `crc start` başarılı; `kubeadmin` girişi var (`crc console --credentials`, ekran paylaşımı kapalıyken).
-- [ ] `crc-host`'ta `htpasswd` aracı kurulu: `sudo dnf install -y httpd-tools` (RHEL; M01 paket yönetimi). Paket adının RHEL 10'da aynı olduğu **doğrulanmalı**. Bu kurulum öğrencinin kendi VM'inde yapılır; kurs sahibinin Mac'ine hiçbir şey kurulmaz.
+- [ ] `crc-host`'ta `htpasswd` aracı kurulu: `sudo dnf install -y httpd-tools` (RHEL; M01 paket yönetimi). Paket adı RHEL 10'da aynıdır (provada kursun VM'inde `httpd-tools` 2.4.63 kurulu bulundu). Bu kurulum öğrencinin kendi VM'inde yapılır; kurs sahibinin Mac'ine hiçbir şey kurulmaz.
 - [ ] Kurs deposu `~/openshift` altında güncel (`git pull`).
 - [ ] Ders günü: "VM'i ve `crc start`'ı ders başlamadan 20 dk önce başlatın."
 - [ ] Öğrenci lab kullanıcıları için kendi parolasını belirleyecek; parolayı hiçbir yere yazmayacak.

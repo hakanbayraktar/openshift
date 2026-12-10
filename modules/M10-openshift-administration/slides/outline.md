@@ -423,7 +423,7 @@ Soru: --as ile yes aldım; kullanıcı bunu gerçekten yapabilir mi? Beklenen: y
 ::: notes
 Süre: 5 dk.
 Eğitmen demosu D1, yaklaşık beş dakika, salt okunur, risk yok. Terminal yazı tipini büyütün; uzun custom-columns satırını önceden bir not dosyasına koyup kopyalayın.
-Birincisi: oc get pods -A custom-columns ile NS, POD ve SCC sütunları, sort-by namespace, ilk on beş satır. İkincisi: jsonpath ile SCC annotation'larını çekip sort ve uniq -c ile sayın. Örnek çıktıda platform Pod'larının çoğu privileged ya da host erişimli SCC ile, sizin uygulamalarınız restricted-v2 ile çalışır; sayılar örnektir.
+Birincisi: oc get pods -A custom-columns ile NS, POD ve SCC sütunları, sort-by namespace, ilk on beş satır. İkincisi: jsonpath ile SCC annotation'larını çekip sort ve uniq -c ile sayın. Provada OpenShift Local 5.0.0'da 40 Pod restricted-v2, 7 Pod privileged ile çalışıyordu; 21 Pod'da SCC annotation'ı yoktu, çünkü run-level namespace'lerindeki Pod'lar SCC kabulünden geçmez. Platform Pod'larının bir kısmı ayrıcalıklıdır, sizin uygulamalarınız restricted-v2 ile çalışır; sayılar kuruluma göre değişir.
 Üçüncüsü: oc get nodes dash dash as developer. Örnek çıktı: Error from server (Forbidden): nodes is forbidden: User developer cannot list resource nodes in API group at the cluster scope. İletiyi birlikte okuyun: kim, ne, hangi kaynak, hangi kapsam. Dördüncüsü oc auth can-i list nodes as developer: no.
 Paylaşılan ekranda oc whoami -t, crc console --credentials ve -v=8 çalıştırmayın.
 Soru: --as ile yes aldım; kullanıcı gerçekten giriş yapıp bunu yapabilir mi?
@@ -591,7 +591,7 @@ Soru: Neden kubeadmin'e kalıcı olarak dayanmamalıyız?
 ::: notes
 Süre: 4 dk.
 Veri akışı soldan sağa. Bir htpasswd dosyası, kullanıcı adı ve bcrypt özetlerinden oluşan düz dosya; openshift-config namespace'indeki bir Secret'a konur, anahtar adı mutlaka htpasswd. OAuth cluster kaynağının identityProviders listesi bu Secret'ı gösterir. authentication ClusterOperator'ı değişikliği görür ve openshift-authentication namespace'indeki oauth-openshift Pod'larını yeniden yayar. Sonra oc login ile token, User ve Identity oluşur.
-OpenShift Local'da hazır bir sağlayıcı var: adı developer, Secret htpass-secret; örnek çıktı bunu gösterir. HTPasswd küçük ortamlar ve laboratuvar içindir; üretimde kurumsal kimlik sağlayıcı kullanılır.
+OpenShift Local'da hazır bir sağlayıcı var: adı developer, Secret htpass-secret; provada da böyle çıktı. HTPasswd küçük ortamlar ve laboratuvar içindir; üretimde kurumsal kimlik sağlayıcı kullanılır.
 Uyarı: dosya parola özetleri taşır, parola gibi korunur. Kurtarma yolu system:admin kubeconfig'idir; OpenShift Local'da .crc altında, dosya ekranda gösterilmez ve paylaşılmaz.
 Soru: Yayılım bitmeden giriş denerseniz ne görürsünüz? Beklenen: Login failed; oc get co authentication True False False olana kadar bekleyin.
 :::
@@ -618,7 +618,8 @@ Soru: Yayılım bitmeden giriş denerseniz ne görürsünüz? Beklenen: Login fa
 
 ::: notes
 Süre: 4 dk.
-LAB-10-02'nin çekirdeği; belgedeki kullanıcı ekleme döngüsü. Birincisi yedek: oc extract secret/htpass-secret ile htpasswd anahtarını yerel dosyaya çıkarın, modu 600 yapın. İkincisi düzenle: htpasswd -B -i dosya kullanıcı; -B bcrypt, -i parolayı standart girdiden okur, komut satırında parola görünmez. Parolayı read -rs ile ekrana yazdırmadan bir kabuk değişkenine alın; değişken hiçbir dosyaya yazılmaz. Üçüncüsü oc set data ile Secret'ı kopyadan güncelleyin. Dördüncüsü yayılımı izleyin.
+LAB-10-02'nin çekirdeği; belgedeki kullanıcı ekleme döngüsü. Birincisi yedek: oc extract secret/htpass-secret ile htpasswd anahtarını yerel dosyaya çıkarın, modu 600 yapın. İkincisi düzenle: htpasswd -B -i dosya kullanıcı; -B bcrypt, -i parolayı standart girdiden okur, komut satırında parola görünmez. Parolayı read -rs ile ekrana yazdırmadan bir kabuk değişkenine alın; değişken hiçbir dosyaya yazılmaz. Üçüncüsü oc set data ile Secret'ı kopyadan güncelleyin. Dördüncüsü yayılımı izleyin: önce openshift-authentication'da yeni oauth-openshift Pod'u, sonra oc get co authentication. Provada oc set data'dan hemen sonra bakılan co eski True False False durumunu gösterdi; yayılım 1 ila 3 dakika sürdü ve tek kopyalı Pod yüzünden yaklaşık 25 saniye giriş yapılamadı.
+Provadan bir tuzak: OpenShift Local'ın Secret'ındaki dosya son satır sonu olmadan gelir; htpasswd yeni kaydı son satırın devamına yazar ve o satırı bozar. LAB-10-02 Adım 2'deki satır sonu düzeltmesi bu yüzden var.
 Tahtaya yazın: htpasswd -c asla. -c dosyayı sıfırdan oluşturur, developer ve kubeadmin dahil herkesi siler; kurtarma yedekten geri yüklemektir.
 Bu sırada yayılım beklenirken User, Identity, Group şemasını anlatın ve neden kubeadmin'in geçici olduğunu konuşun.
 Soru: Secret'ı --from-file ile yeniden oluşturursak ne olur? Beklenen: mevcut kullanıcılar silinir.
@@ -655,6 +656,7 @@ Soru: Secret'ı --from-file ile yeniden oluşturursak ne olur? Beklenen: mevcut 
 Süre: 2 dk.
 Silmede dosyadan kaldırmak yetmez. Belge uyarır: kullanıcıyı silmezseniz mevcut token'ıyla çalışmaya devam edebilir. Üç adım: HTPasswd satırı, User nesnesi ve Identity nesnesi. Aynı adla yeniden açılan kullanıcı eski Identity kaldıysa giremez; oc delete identity developer:ad ile temizlenir.
 Sağ sütun kurtarma: yedek geri yüklenir; OAuth'a bağlı olmayan system:admin kubeconfig'i son çaredir. Her yedek ve kurtarma da authentication yayılımı bekler.
+Provada User silindikten sonra eski token yaklaşık iki dakika daha kabul edildi ve token kaydı kaldı; bu yüzden offboarding'e oc delete oauthaccesstokens dash dash field-selector userName eşittir ad eklenir.
 LAB-10-02 Adım 9 bu döngüyü geçici bir kullanıcıyla yapar; zaman daralırsa demo olur. Öğrenci kubeadmin'i bozarsa sakin kalın: yedekten geri yükleyin.
 Soru: Ayrılan bir çalışanın token'ı hâlâ çalışıyorsa hangi iki nesneyi atladık?
 :::
@@ -1065,7 +1067,7 @@ Soru: Bir CI hattına süresiz token vermek yerine ne verirsiniz?
 - oc create sa
 - 1 · ServiceAccount
 - Projede kendi SA'nızı açın; default'u kullanmayın.
-- oc policy add-role-to-user -z
+- oc adm policy add-role-to-user -z
 - 2 · Dar rol bağla
 - view gibi rolü yalnızca bu SA'ya, -z ile bağlayın.
 - oc set serviceaccount
@@ -1079,7 +1081,7 @@ Soru: Bir CI hattına süresiz token vermek yerine ne verirsiniz?
 
 ::: notes
 Süre: 4 dk.
-SA'yı adım adım kuruyoruz; LAB-10-04 Bölüm A'nın akışı. Bir: oc create sa report-reader, proje m10-sa-scc. İki: oc policy add-role-to-user view -z report-reader; -z bu projedeki SA demek. Üç: oc set serviceaccount deployment/api-check report-reader; Deployment'ın Pod şablonuna SA'yı yazar. Dört: token'ı yalnızca kabuk değişkenine alın: TOKEN, oc create token ile duration 10m; ekrana basılmaz.
+SA'yı adım adım kuruyoruz; LAB-10-04 Bölüm A'nın akışı. Bir: oc create sa report-reader, proje m10-sa-scc. İki: oc adm policy add-role-to-user view -z report-reader; -z bu projedeki SA demek. Kısa biçim oc policy de vardır; kurs her yerde oc adm policy yazar. Üç: oc set serviceaccount deployment/api-check report-reader; Deployment'ın Pod şablonuna SA'yı yazar. Dört: token'ı yalnızca kabuk değişkenine alın: TOKEN, oc create token ile duration 10m; ekrana basılmaz.
 Doğrulama iki yönlü: Pod içinden API'ye kendi kimliğiyle çağrı, izinli kaynakta başarılı, Secret gibi izinsiz kaynakta 403. Bu 403 RBAC'ın çalıştığını gösterir; yanlış değil. Token'ı curl'e Authorization başlığında verirken değişken içinde kalır, ekrana düşmez.
 Soru: Pod içinden Secret okumayı denerseniz hangi kod gelmeli ve bu iyi mi kötü mü? Beklenen: 403, iyi.
 :::
@@ -1308,7 +1310,7 @@ Soru: Bir tedarikçi image'ı root istiyor ve değiştiremiyoruz; hangi basamakl
 - enforce privileged · warn, audit restricted
 - Etiket eşitleyici
 - SA'lar → en ayrıcalıklı profil
-- LAB-10-04'te gözlem: SA'ya anyuid verince namespace'in warn ve audit etiketleri değişir. Yeni değer doğrulanmalı.
+- LAB-10-04'te gözlem: SA'ya anyuid verince namespace'in warn ve audit etiketleri restricted'dan baseline'a döner.
 - Eşitleme kullanıcıların değil, yalnızca namespace içindeki SA'ların yetkilerine bakar; security.openshift.io/scc.podSecurityLabelSync ile kapatılabilir.
 
 **Ana mesaj:** OpenShift'te asıl engelleyici SCC'dir; PSA bu yapılandırmada uyarı ve denetim kaydı üretir.
@@ -2523,7 +2525,7 @@ Soru: Sıfırlamayı gösterdiniz mi? crc stop çalıştırdınız mı? TERMINAT
 ::: notes
 Süre: 2 dk.
 Blok A'yı topluyoruz. Kimlik ve yetki: kişiye değil gruba, cluster'a değil namespace'e bağlayın; kanıtlanmamış model, model değildir. RBAC API'de ne yapabileceğinizi, SCC Pod'un node'da ne yapabileceğini belirler; SCC ServiceAccount'a verilir, use fiiliyle ve en dar kapsamda. Kota ile LimitRange birlikte anlamlı; ekip toplamı ClusterResourceQuota ile. Self-servis, güvenli varsayılanlarla doğan projedir; şablon yalnızca yeni projelere uygulanır ve oc create namespace onu atlar. Zamanlamada Pending'in nedeni olayda yazar; toleration çekmez; tek node'da taint ve preemption çalıştırılmaz.
-Durum: DOCUMENTED; bilgiler 2026-12-10'da belge ve kaynak koddan doğrulandı; lablar henüz sahibi tarafından gerçek bir cluster'da çalıştırılmadı; bütün çıktılar örnektir; doğrulanmalı maddeleri field-notes dosyasında.
+Durum: DOCUMENTED; bilgiler 2026-12-10'da belge ve kaynak koddan doğrulandı; LAB-10-01'den 05'e kadar kursun VM'inde prova edildi ve çıktıları gerçek; LAB-10-06'dan 08'e henüz prova edilmedi; açık maddeler field-notes dosyasında.
 Sıradaki: M10 Blok B, Operator'lar, OLM, Kustomize ve Helm, registry, izleme; Blok A'nın NaaS paketi Kustomize overlay'ine dönüşecek. Önce quiz, cheatsheet ve mini proje.
 Soru: Bu bloktan yarın işinizde kullanacağınız tek şey ne?
 :::
@@ -2553,12 +2555,12 @@ Soru: Bu bloktan yarın işinizde kullanacağınız tek şey ne?
 - M10 README, bölüm 15 ve 17
 - Tam liste; doğrulama 2026-12-10
 
-**Ana mesaj:** Doğrulama 2026-12-10: belge ve kaynak kod; gerçek cluster'da çalıştırılmadı (DOCUMENTED).
+**Ana mesaj:** Doğrulama 2026-12-10: belge ve kaynak kod; LAB-10-01…05 VM'de prova edildi (DOCUMENTED).
 
 ::: notes
 Süre: 2 dk.
 Kaynakların tam listesi ders notunun 15. bölümünde, resmî doküman eşlemesi 17. bölümünde. Doğrulama tarihi 2026-12-10. docs.redhat.com otomatik erişime kapalı olduğu için belge içerikleri openshift-docs deposunun enterprise-4.22 ve enterprise-5.0 dallarından, komut davranışları oc ve openshift-apiserver kaynak kodundan, OpenShift Local davranışı crc-org snc ve crc kaynak kodundan, Kubernetes davranışı release-1.35 kaynak kodundan ve kubernetes.io'dan doğrulandı. Birincil kaynak resmî belgelerdir.
-Gerçek bir cluster'da çalıştırılmayan her madde doğrulanmalı olarak işaretli: anyuid'in PSA eşlemesi, FailedScheduling iletilerinin sürümler arası biçimi, openshift-apiserver ve authentication yayılım süreleri, taint, spread ve preemption'ın çok node çıktıları. Ders öncesi bir kez deneyip field-notes dosyasına yazın.
+Gerçek bir cluster'da çalıştırılmayan her madde doğrulanmalı olarak işaretli. Provada kapananlar: anyuid'in PSA eşlemesi baseline, authentication yayılımı 1 ila 3 dakika. Açık kalanlar: FailedScheduling iletilerinin sürümler arası biçimi, openshift-apiserver yayılım süresi, taint, spread ve preemption'ın çok node çıktıları. Ders öncesi bir kez deneyip field-notes dosyasına yazın.
 Hızlı not sayfası cheatsheet.md ve quiz quiz.md Blok A bölümleriyle gelecek. Blok B ders notunun 18. bölümünde ayrıca ele alınır.
 Soru: Takıldığınızda ilk hangi kaynağa bakacaksınız?
 :::

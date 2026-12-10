@@ -1,6 +1,6 @@
 # M10 — Challenge Çözümleri ve Cevap Anahtarı (Blok A)
 
-Bu dosya Blok A lablarının challenge görevleri, LAB-10-08'in tam çözüm yolu ve ders notundaki mülakat sorularının model yanıtları içindir. **Yalnızca eğitmen içindir**; öğrencilere dağıtılmaz. Komutlar henüz gerçek bir cluster'da çalıştırılmadı (`DOCUMENTED`); "doğrulanmalı" işaretli yanıtlar provadan sonra kesinleşir.
+Bu dosya Blok A lablarının challenge görevleri, LAB-10-08'in tam çözüm yolu ve ders notundaki mülakat sorularının model yanıtları içindir. **Yalnızca eğitmen içindir**; öğrencilere dağıtılmaz. LAB-10-02 (Challenge 1–3), LAB-10-03 (Challenge 2–3), LAB-10-04 (Challenge 2–3) ve LAB-10-05 (Challenge 1–2) kursun GCP VM'inde prova edildi (OpenShift Local 5.0.0, `crc-host`, 2026-12-10); bu yanıtlarda "Provada" diye geçen ileti ve çıktılar gerçektir, görüntüleri `instructor/images/` altındadır. Diğer yanıtlar prova edilmedi (`DOCUMENTED`); "doğrulanmalı" işaretli maddeler açıktır.
 
 ## İçindekiler
 
@@ -58,9 +58,18 @@ oc adm groups add-users team-a-dev zeynep
 
 `zeynep`'in giriş yapmış olması **gerekmez**: `Group` yalnızca bir ad listesidir, `User` nesnesinin varlığını denetlemez. Bu aynı zamanda bir tuzaktır: yanlış yazılmış bir ad (`zeynep2`) da hatasız eklenir.
 
-**Challenge 2:** Döngü aynıdır: `read -rs` → `printf '%s\n' "$M10_PW" | htpasswd -B -i ~/m10/work/users.htpasswd denetci` → `oc set data …` → yayılım. **Eski token çalışmaya devam eder:** OAuth erişim token'ı parolayla değil, kendi kaydıyla (`OAuthAccessToken`) doğrulanır ve süresi dolana kadar (OpenShift Local'da 365 gün) geçerlidir. Parola değişikliği yalnızca **yeni** girişi etkiler. Token'ı hemen geçersiz kılmak için kullanıcının oturumu kapatılır (`oc --kubeconfig ~/m10/kc/denetci logout`) veya yönetici kullanıcının token'larını siler: `oc get oauthaccesstokens -o custom-columns=NAME:.metadata.name,USER:.userName | grep denetci` ve `oc delete oauthaccesstoken <ad>` (sütun adı ve davranış **doğrulanmalı**; M31'de ayrıntılı).
+Provada (`zeynep` hiç giriş yapmamışken) iletiler `group.user.openshift.io/team-a-dev removed: "zeynep"` ve `group.user.openshift.io/team-a-ops added: "zeynep"` biçimindeydi; ara durumda `team-a-ops   mehmet, zeynep`, geri alınca `team-a-dev   ayse, zeynep` görüldü (`images/LAB-10-02-challenge-1-3.png`).
 
-**Challenge 3:** `oc get identity developer:ayse -o yaml` çıktısında `providerName: developer`, `providerUserName: ayse` ve `user.name: ayse` (ve `user.uid`) bulunur; `oc get user ayse -o yaml` çıktısında `identities: [developer:ayse]`. Tek cümle: "`Identity`, `developer` sağlayıcısındaki `ayse` hesabını temsil eder ve OpenShift'in `ayse` adlı `User` kaydına eşlenmiştir; bir `User` birden çok kimliğe eşlenebilir."
+**Challenge 2:** Döngü aynıdır: `read -rs` → `printf '%s\n' "$M10_PW" | htpasswd -B -i ~/m10/work/users.htpasswd denetci` → `oc set data …` → yayılım. **Eski token çalışmaya devam eder:** OAuth erişim token'ı parolayla değil, kendi kaydıyla (`OAuthAccessToken`) doğrulanır ve süresi dolana kadar (OpenShift Local'da 365 gün) geçerlidir. Parola değişikliği yalnızca **yeni** girişi etkiler. Token'ı hemen geçersiz kılmak için kullanıcının oturumu kapatılır (`oc --kubeconfig ~/m10/kc/denetci logout`) veya yönetici kullanıcının token'larını siler:
+
+```bash
+oc get oauthaccesstokens --field-selector userName=denetci
+oc delete oauthaccesstokens --field-selector userName=denetci
+```
+
+`userName` alan seçicisi provada (LAB-10-02 Adım 9 ve Temizlik) çalıştı; listede token adları `sha256~…` biçimindedir ve adın kendisi token değildir, yine de ekran paylaşımında göstermeyin. Provadan ek bilgi: Token kaydı silindikten (veya `User` silindikten) sonra da API sunucusu token'ı yaklaşık iki dakika kabul etti (token doğrulama önbelleği; ölçüm: `mehmet`, 121. saniyede `Unauthorized`). Parola değişikliğinin mevcut token'ı etkilemediği belgeye dayanır; provada ayrıca denenmedi (M31'de ayrıntılı).
+
+**Challenge 3:** `oc get identity developer:ayse -o yaml` çıktısında `providerName: developer`, `providerUserName: ayse` ve `user.name: ayse` (ve `user.uid`) bulunur; `oc get user ayse -o yaml` çıktısında `identities: [developer:ayse]`. Provada kısa biçimde: `oc get identity developer:ayse -o jsonpath='{.user}'` → `{"name":"ayse","uid":"…"}`; `oc get user ayse -o jsonpath='{.metadata.uid}{"  "}{.identities}'` → aynı UID ve `["developer:ayse"]`. İki UID'nin aynı olması eşlemenin kanıtıdır. Tek cümle: "`Identity`, `developer` sağlayıcısındaki `ayse` hesabını temsil eder ve OpenShift'in `ayse` adlı `User` kaydına eşlenmiştir; bir `User` birden çok kimliğe eşlenebilir."
 
 ## 3. LAB-10-03 — Rol matrisi
 
@@ -113,13 +122,23 @@ oc get rolebindings -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"/"}{
 
 `{.subjects[*].kind}` her bağın **bütün** özne türlerini tek satıra yazar; `grep -w User` en az birinde `User` olanları seçer. OpenShift Local'da `kubeadmin` `ClusterRoleBinding`'i ve her projede `admin` bağı (proje isteyene verilen) görünür; bunlar bilinçli istisnalardır ve denetim raporunda gerekçesiyle yazılır.
 
+Provada (5.0.0) birinci komut 12 satır verdi: `cluster-admins` (`Group User`), `kubeadmin`, `kube-apiserver` ve geri kalanı `system:` platform kullanıcıları (`system:kube-scheduler`, `system:node-admin`, `system:volume-scheduler` …). İkinci komut lab projelerinde yalnızca `m10-a-dev/admin` ve `m10-a-prod/admin` gösterdi (öğrencinin listesi, cluster'daki diğer projelere göre uzar; `grep -E '^m10-'` ile daraltın). Öğrenciye sorun: "`system:` ile başlayan kullanıcılar kişi mi?" Hayır; platform bileşenlerinin sertifika kimlikleridir ve dokunulmaz.
+
 **Challenge 3 — `admin` kendine `cluster-admin` verebilir mi?**
 
 ```bash
 oc create rolebinding self-escalate --clusterrole=cluster-admin --user=can -n m10-a-dev --as=can --as-group=team-a-leads
 ```
 
-Beklenen: `Forbidden` (ileti `…is attempting to grant RBAC permissions not currently held…` benzeri; metin **doğrulanmalı**). Açıklama: `admin` bağ kurabilir (`rolebindings` üzerinde `create`), ama Kubernetes yetki yükseltme engeli bir bağın verdiği izinlerin, bağı kuranın o kapsamda **zaten sahip olduğu** izinlerin alt kümesi olmasını ister. `cluster-admin`'in kuralları (her kaynakta her fiil, kota dahil) `admin`'in kurallarını aşar; `can`'de `bind` fiili de yoktur. Aynı komut `--clusterrole=edit` ile çalışır: `edit` `admin`'in alt kümesidir.
+Provada ileti:
+
+```text
+error: failed to create rolebinding: rolebindings.rbac.authorization.k8s.io "self-escalate" is forbidden: user "can" (groups=["team-a-leads" "system:authenticated"]) is attempting to grant RBAC permissions not currently held:
+{APIGroups:["*"], Resources:["*"], Verbs:["*"]}
+{NonResourceURLs:["*"], Verbs:["*"]}
+```
+
+(`images/LAB-10-03-challenge-3.png`). İleti eksik izinleri tek tek sayar: her API grubunda her kaynakta her fiil ve kaynak dışı her URL. Açıklama: `admin` bağ kurabilir (`rolebindings` üzerinde `create`), ama Kubernetes yetki yükseltme engeli bir bağın verdiği izinlerin, bağı kuranın o kapsamda **zaten sahip olduğu** izinlerin alt kümesi olmasını ister. `cluster-admin`'in kuralları (her kaynakta her fiil, kota dahil) `admin`'in kurallarını aşar; `can`'de `bind` fiili de yoktur. Aynı komut `--clusterrole=edit` ile çalışır: `edit` `admin`'in alt kümesidir (provada `rolebinding.rbac.authorization.k8s.io/self-edit created`; deneme bağı hemen silindi).
 
 ## 4. LAB-10-04 — ServiceAccount ve SCC
 
@@ -144,7 +163,24 @@ oc create rolebinding fixed-uid-use-scc-nonroot-v2 --role=use-scc-nonroot-v2 --s
 oc adm policy scc-subject-review -u system:serviceaccount:m10-sa-scc:fixed-uid -n m10-sa-scc -f fixed-uid-pod.yaml
 ```
 
-`fixed-uid-pod.yaml`: `runAsUser: 1001` ve `serviceAccountName: fixed-uid` taşıyan bir Pod. İlk `scc-subject-review` uygun SCC göstermez (`<none>` benzeri), ikincisi `nonroot-v2` gösterir (çıktı biçimi **doğrulanmalı**). `scc-subject-review` için `-z` kullanmayın: `oc` çıplak SA adını gruplarsız bir kullanıcı olarak ekler (`oc` `subject_review.go`); doğru biçim `-u system:serviceaccount:PROJE:SA`'dır. Ders: Sabit UID isteyen uygulamaya `anyuid` değil `nonroot-v2` yeter; en dar SCC seçilir.
+`fixed-uid-pod.yaml`: `runAsUser: 1001` ve `serviceAccountName: fixed-uid` taşıyan bir Pod (provada kullanılan dosya):
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: fixed-uid
+spec:
+  serviceAccountName: fixed-uid
+  containers:
+  - name: app
+    image: registry.access.redhat.com/ubi10/ubi-minimal:10.3
+    command: ["sleep", "infinity"]
+    securityContext:
+      runAsUser: 1001
+```
+
+Provada ilk `scc-subject-review` `Pod/fixed-uid   <none>` döndü. Rol bağlandıktan **hemen sonra** çalıştırılan ikinci sorgu da `<none>` döndü; birkaç saniye sonra yinelenince `Pod/fixed-uid   nonroot-v2` (`images/LAB-10-04-challenge-2.png`). Neden: RBAC yetkilendirme önbelleği yeni bağı birkaç saniye geç görür. Öğrenci "rol bağladım ama işe yaramadı" derse önce 5–10 saniye bekletip yeniden sordurun. `scc-subject-review` için `-z` kullanmayın: `oc` çıplak SA adını gruplarsız bir kullanıcı olarak ekler (`oc` `subject_review.go`); doğru biçim `-u system:serviceaccount:PROJE:SA`'dır. Ders: Sabit UID isteyen uygulamaya `anyuid` değil `nonroot-v2` yeter; en dar SCC seçilir.
 
 **Challenge 3 — Pod'a bağlı token:**
 
@@ -159,6 +195,8 @@ unset TOKEN
 
 Beklenen: `200`, sonra `401`. Bağlı nesne (Pod) silinince API sunucusu token'ı süresi dolmamış olsa bile reddeder; token'ın içindeki Pod adı ve UID'si artık var olan bir nesneyle eşleşmez. Pod içine bağlanan projected token'lar böyle çalışır: Pod giderse token'ı da geçersizleşir.
 
+Provada: Pod silmeden önce `200`; `oc delete pod` döndükten **hemen sonra** hâlâ `200`; 15 saniye sonra `401` (`images/LAB-10-04-challenge-3.png`). Ara durumun olası nedeni (provada ayrıca ölçülmedi): `oc delete` Pod'u önce sonlandırma sürecine sokar ve nesne API'den hemen kalkmaz; token doğrulaması bağlı nesneyi önbellekten okur ve Pod gerçekten silinip önbellek güncellenince reddeder. Sınıfta komutu iki `curl`'ün arasına `sleep 15` koyarak gösterin; aksi halde öğrenci "token hâlâ çalışıyor" sonucuna varır.
+
 ## 5. LAB-10-05 — Kota
 
 **Challenge 1 — nesne sayısı kotası:**
@@ -168,7 +206,9 @@ oc create quota m10-objects -n m10-quota-a --hard=configmaps=2,secrets=1
 oc describe quota m10-objects -n m10-quota-a
 ```
 
-Beklenen gözlem: Kota namespace'teki **bütün** nesneleri sayar. OpenShift'in her projeye koyduğu `kube-root-ca.crt` ve `openshift-service-ca.crt` ConfigMap'leri sayıldığı için `configmaps 2/2` dolu başlar ve kullanıcı yeni ConfigMap oluşturamaz. Secret sayısı ImageRegistry capability'sine bağlı olarak (SA `dockercfg` pull secret'ları) baştan sınırı aşmış olabilir; kota mevcut nesneleri silmez, yalnızca yenilerini reddeder (gözlem **doğrulanmalı**). Ders: nesne kotası koymadan önce `oc get configmaps,secrets` ile taban sayısı ölçülür.
+Beklenen gözlem: Kota namespace'teki **bütün** nesneleri sayar. OpenShift'in her projeye koyduğu `kube-root-ca.crt` ve `openshift-service-ca.crt` ConfigMap'leri sayıldığı için `configmaps 2/2` dolu başlar ve kullanıcı yeni ConfigMap oluşturamaz. Secret sayısı ImageRegistry capability'sine bağlı olarak (SA `dockercfg` pull secret'ları) baştan sınırı aşmış olabilir; kota mevcut nesneleri silmez, yalnızca yenilerini reddeder. Ders: nesne kotası koymadan önce `oc get configmaps,secrets` ile taban sayısı ölçülür.
+
+Provada (5.0.0, yeni proje): iki sistem ConfigMap'i ve üç `kubernetes.io/dockercfg` Secret'ı (`builder`, `default`, `deployer`) vardı; `oc describe quota m10-objects` → `configmaps 2 2`, `secrets 3 1`. `ayse` adına ConfigMap denemesi: `configmaps "extra" is forbidden: exceeded quota: m10-objects, requested: configmaps=1, used: configmaps=2, limited: configmaps=2`. Kullanımın sınırı aşması (`3/1`) hata değildir: kota sonradan kondu ve mevcut nesnelere dokunmaz (`images/LAB-10-05-challenge-1.png`). "Kullanıcı tanımlı" nesneleri ayrı saymanın yerleşik yolu yoktur; sınır taban sayısının üstüne konur (ör. `configmaps=4` → kullanıcıya 2).
 
 **Challenge 2 — `BestEffort` kapsamı:**
 
@@ -184,6 +224,8 @@ spec:
 ```
 
 `LimitRange` varken etkisi olmaz: `LimitRanger` değiştiren (mutating) kabulde değer yazmayan container'lara varsayılan istek/sınır ekler; kota ise daha sonra çalışan doğrulayan kabulde Pod'u değerlendirir. Pod artık `BestEffort` değil (`Burstable`) olduğu için bu kotanın kapsamına girmez. `LimitRange` olmayan bir projede ise değer yazmayan her Pod reddedilir. İki aracın sırası (M09 5.7) burada görünür.
+
+Provada (LimitRange'li `m10-quota-a`): `oc run be …` (değer yazmadan) → `pod/be created`, `qosClass` → `Burstable`; `oc describe quota no-besteffort` → `Scopes: BestEffort`, `pods 0 0` (`images/LAB-10-05-challenge-2.png`). Burada `Burstable` çıkmasının nedeni LimitRange'in istek (100m) ile sınırı (250m) farklı vermesidir; ikisi eşit olsaydı Pod `Guaranteed` olurdu.
 
 **Challenge 3 — istek sahibine göre ekip kotası:**
 

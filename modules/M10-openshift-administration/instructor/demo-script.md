@@ -30,16 +30,16 @@ oc get nodes --as=developer
 oc auth can-i list nodes --as=developer
 ```
 
-**Örnek çıktı:**
+**Örnek çıktı** (sayılar LAB-10-01 provasındaki OpenShift Local 5.0.0 dağılımıdır: 40 `restricted-v2`, 21 annotation'sız, 7 `privileged`; sizin cluster'ınızda farklı olabilir):
 
 ```text
 NS                                 POD                                      SCC
 openshift-apiserver                apiserver-6c8d9f7b5-abcde                privileged
 openshift-console                  console-7d9f8b6c5-fghij                  restricted-v2
 …
-     38 privileged
-     21 restricted-v2
-      9 hostnetwork-v2
+     40 restricted-v2
+     21 
+      7 privileged
       …
 Error from server (Forbidden): nodes is forbidden: User "developer" cannot list resource "nodes" in API group "" at the cluster scope
 no
@@ -47,7 +47,7 @@ no
 
 **Söylenecekler:**
 
-- "Bu cluster'da 70 civarı Pod var; hangisinin hangi ayrıcalıkla çalıştığını tek satırda gördük. Platform Pod'larının çoğu `privileged` veya host erişimli SCC ile çalışır; sizin uygulamalarınız `restricted-v2` ile."
+- "Bu cluster'da 70 civarı Pod var; hangisinin hangi ayrıcalıkla çalıştığını tek satırda gördük. Platform Pod'larının bir kısmı `privileged` veya host erişimli SCC ile çalışır; çoğu ise sizin uygulamalarınız gibi `restricted-v2` ile. Boş satır (annotation'ı olmayan Pod'lar) run-level namespace'lerinden gelir: oradaki Pod'lar SCC kabulünden geçmez."
 - "`--as=developer`: Aynı soruyu başkası adına sordum. 403 iletisini okuyalım: kim (`developer`), ne (`list`), hangi kaynak (`nodes`), hangi kapsam (cluster)."
 - **Soru:** "`--as` ile 'yes' aldım; kullanıcı gerçekten giriş yapıp bunu yapabilir mi?" (Yanıt: Yetkilendirme evet, ama parola/kimlik sağlayıcı sorunu varsa giremez; bürünme kimlik doğrulamayı sınamaz.)
 
@@ -110,6 +110,7 @@ oc adm policy scc-subject-review -n m10-demo-d3 -u system:serviceaccount:m10-dem
 **Örnek çıktı:**
 
 ```text
+Warning: would violate PodSecurity "restricted:latest": allowPrivilegeEscalation != false (…), unrestricted capabilities (…), runAsNonRoot != true (…), runAsUser=0 (…), seccompProfile (…)
 deployment.apps/legacy-root-app created
 No resources found in m10-demo-d3 namespace.
 MESSAGE
@@ -118,7 +119,7 @@ RESOURCE                         ALLOWED BY
 Deployment/legacy-root-app       <none>
 ```
 
-Ret iletisinin tam metni doğrulanmadı (provada `evidence/` çıktısıyla değiştirin). `scc-subject-review`'u `-u` ile SA adına sordunuz; `-u` olmadan sorsaydınız yanıt `kubeadmin`'in gözünden `anyuid` olurdu.
+İleti biçimi LAB-10-04 provasında (OpenShift Local 5.0.0, 2026-12-10) gerçek çıktıyla aynı çıktı; tam metin LAB-10-04 Adım 7'dedir (`restricted-v3` satırları da görünür). `oc apply`'ın ilk satırı PSA uyarısıdır: yalnızca uyarı, Pod'u reddeden SCC'dir; sınıf bunu sorarsa ayrımı burada yapın. `scc-subject-review`'u `-u` ile SA adına sordunuz; `-u` olmadan sorsaydınız yanıt `kubeadmin`'in gözünden `anyuid` olurdu.
 
 **Söylenecekler:**
 

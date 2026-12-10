@@ -23,14 +23,16 @@ M10 komutları iki bloktur ve her blok tek yazdırılabilir sayfadır. Yalnızca
 | Komut | Ne yapar |
 |---|---|
 | `oc extract secret/htpass-secret -n openshift-config --keys=htpasswd --to="$HOME/m10/backup" --confirm` (CA) | Yedek (dosya parola özeti taşır; repoya girmez) |
+| `[ -n "$(tail -c1 ~/m10/work/users.htpasswd)" ] && echo >> ~/m10/work/users.htpasswd` | Önce son satır sonunu tamamla (OpenShift Local dosyası satır sonsuz gelir; yoksa ekleme son satırı bozar) |
 | `printf '%s\n' "$M10_PW" \| htpasswd -B -i ~/m10/work/users.htpasswd ayse` | Kullanıcı ekle; parola standart girdiden |
 | `htpasswd -D ~/m10/work/users.htpasswd gecici` | Satırı sil |
 | `oc set data secret/htpass-secret -n openshift-config --from-file=htpasswd="$HOME/m10/work/users.htpasswd"` (CA) | Uygula; anahtar adı **`htpasswd`** |
-| `oc get co authentication` (CA) | Yayılım bitti mi: `True False False` |
+| `oc get pods -n openshift-authentication` · `oc get co authentication` (CA) | Yayılım bitti mi: önce yeni `oauth-openshift` Pod'u, sonra `True False False` (1–3 dk) |
 | `oc login -u ayse --server=https://api.crc.testing:6443 --certificate-authority="$HOME/m10/kc/ca.crt" --kubeconfig="$HOME/m10/kc/ayse"` | Gerçek giriş, ayrı kubeconfig |
 | `oc adm groups new team-a-dev ayse zeynep` (CA) | Grup; yalnızca ad listesi, yetki vermez |
 | `oc adm groups add-users GRUP KULLANICI` · `oc adm groups remove-users GRUP KULLANICI` (CA) | Üye ekle / çıkar |
 | `oc delete user gecici` · `oc delete identity developer:gecici` (CA) | Silmenin 2. ve 3. adımı (1. adım dosya) |
+| `oc delete oauthaccesstokens --field-selector userName=gecici` (CA) | Kalan token kayıtları (token `User` silindikten sonra ~2 dk daha geçerli kalabilir) |
 
 > **Uyarı:** `htpasswd -c` dosyayı sıfırlar, `kubeadmin` dahil herkesin girişi bozulur. Önce yedek. `User` ilk girişte doğar.
 

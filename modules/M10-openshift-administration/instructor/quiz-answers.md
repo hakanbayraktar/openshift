@@ -4,7 +4,7 @@ Bu belge, `quiz.md` sorularının cevaplarını, yanlış seçeneklerin neden ya
 
 **Kaynak kısaltmaları:** `DN` = M10 `README.md` bölümü; `LAB` = lab adımı; `CS` = `instructor/challenge-solutions.md`.
 
-> **Not — Durum:** Modül `DOCUMENTED`; lablar henüz gerçek bir cluster'da çalıştırılmadı. Sorulardaki bütün çıktılar ve ileti metinleri örnektir. Lab ve ders notunda "doğrulanmalı" diye işaretli maddeler (PSA etiketinin `anyuid` sonrası değeri, `sudoer` kural metni, `FailedScheduling` iletilerinin sürümler arası biçimi, `edit` rolünün `appliedclusterresourcequotas` okuyabilmesi, Sandbox'taki proje rolü, ileti metinlerinin tam biçimi, context adları, `projectRequestMessage` iletisinin `Forbidden` satırındaki görünümü) bilerek ölçüt noktası yapılmadı. İlk gerçek çalıştırmadan sonra `field-notes.md`'deki gerçek ileti metinleri D1–D3 çıktılarıyla karşılaştırılmalıdır.
+> **Not — Durum:** Modül `DOCUMENTED`. LAB-10-01 … LAB-10-05 kursun GCP VM'inde prova edildi (OpenShift Local 5.0.0, 2026-12-10); bu lablardaki ileti metinleri (`must specify …`, `exceeded quota …`, `maximum cpu usage …`, SCC `FailedCreate` iletisi, `is attempting to grant RBAC permissions not currently held`) gerçek çıktıyla aynıdır. Provada kapanan maddeler: PSA etiketinin `anyuid` sonrası değeri (`baseline`), `sudoer` kural metni, `edit` rolünün `appliedclusterresourcequotas` okuyabilmesi, context adları. Hâlâ açık olan ve bilerek ölçüt noktası yapılmayan maddeler: `FailedScheduling` iletilerinin sürümler arası biçimi, Sandbox'taki proje rolü, `projectRequestMessage` iletisinin `Forbidden` satırındaki görünümü (LAB-10-06 … 08 henüz prova edilmedi).
 
 ## İçindekiler
 
@@ -243,7 +243,7 @@ oc adm policy scc-subject-review -n "$PROJECT" -u system:serviceaccount:$PROJECT
 oc create role use-scc-anyuid --verb=use --resource=scc --resource-name=anyuid -n "$PROJECT"
 ```
 
-Notlar: (a) `oc create sa` eşdeğerdir. (b) `oc policy add-role-to-user` (ders notu 5.8'deki biçim) de kabul edilir. (c) `echo "$TOKEN"` yazan öğrenciye güvenlik uyarısı verin. (d) `scc-subject-review -z` **kabul edilmez** (0 puan): `oc` bu bayrağı tam SA kimliğine çevirmez; `-u` olmadan soru çağıran adına sorulur ve cluster-admin için yanıt `anyuid` olur, iş yükü hakkında bir şey söylemez. `scc-review -z SA -f …` farklı bir sorudur ("hangi SA'lar bu Pod'u oluşturabilir?") ve bu madde için yanlıştır. (e) Dosyadan `oc apply -f "$FILES/role-use-anyuid.yaml"` yazılırsa 0,5 puan (soru "komutla oluşturun" der).
+Notlar: (a) `oc create sa` eşdeğerdir. (b) Kısa biçim `oc policy add-role-to-user` da tam puan alır (komut 5.0.0'da mevcut; ders notu ve lab `oc adm policy` yazar). (c) `echo "$TOKEN"` yazan öğrenciye güvenlik uyarısı verin. (d) `scc-subject-review -z` **kabul edilmez** (0 puan): `oc` bu bayrağı tam SA kimliğine çevirmez; `-u` olmadan soru çağıran adına sorulur ve cluster-admin için yanıt `anyuid` olur, iş yükü hakkında bir şey söylemez. `scc-review -z SA -f …` farklı bir sorudur ("hangi SA'lar bu Pod'u oluşturabilir?") ve bu madde için yanlıştır. (e) Dosyadan `oc apply -f "$FILES/role-use-anyuid.yaml"` yazılırsa 0,5 puan (soru "komutla oluşturun" der).
 
 **C5. (H7, H8, H9)** · DN 5.11–5.14; LAB-10-05 Adım 1, 6; LAB-10-06 Adım 1, 7; LAB-10-07 Adım 2
 
