@@ -623,7 +623,24 @@ console.operator.openshift.io/cluster patched
 2. **2 numaralı çerçeve** — Eski Pod `Terminating`: Operator, yeni ayarla yeni bir Pod açıp eskisini kapatıyor.
 3. **3 numaralı çerçeve** — `state: Enabled`: Operator ayarı Console'un kendi yapılandırmasına (`console-config` ConfigMap'i) işledi. (Bu komut yalnızca gözlem içindir; labda zorunlu değil.)
 
-<!-- KONSOL-GORUNTUSU: LAB-06-01 Adım 10 — Enabled sonrası sayfa yenilenince sol üstte beliren görünüm seçici (Developer seçeneği) ve Developer görünümünde +Add / Topology menüleri çerçevelenecek; Disabled sonrası seçicinin kaybolduğu ekran -->
+**Console'da (OpenShift Local 5.0.0, crc-host, 2026-12-10, `kubeadmin` ile):**
+
+![LAB-06-01 Adım 10: sol üstte beliren görünüm seçici](images/LAB-06-01-konsol-29-gorunum-secici.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Görünüm seçici: `Enabled` sonrasında sol menünün üstünde açılır liste olarak belirdi; içinde o an seçili görünüm (**Core platform**) yazar.
+2. **2 numaralı çerçeve** — Seçenekler: **Core platform** ve **Developer**. Developer'ı seçin.
+
+![LAB-06-01 Adım 10: Developer görünümünün menüsü](images/LAB-06-01-konsol-30-developer-gorunumu.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Seçili görünüm: **Developer**.
+2. **2 numaralı çerçeve** — **+Add** ve **Topology**: Developer görünümünün ilk iki sayfası.
+3. **3 numaralı çerçeve** — **Builds**, **Helm**, **Project**: Geliştiriciye yönelik diğer sayfalar.
+
+> **Prova gözlemi:** Developer görünümüne ilk geçişte **Welcome to the Developer Perspective** penceresi açıldı (**Launch tour** / **Skip tour**). Ayar değiştikten sonra Console Pod'u yeniden başladığı için tarayıcıdaki oturum geçersiz oldu: sayfa önce "Unable to connect to the server", ardından "Authentication error" gösterdi. Console adresini yeniden açıp giriş yapınca düzeldi. Geri alma (`Disabled`) sonrasında da Console yeniden başlar ve yeniden giriş istenir; görünüm seçici kaybolur.
 
 ![LAB-06-01 Adım 10: geri alma](images/LAB-06-01-adim-10c.png)
 
@@ -760,7 +777,7 @@ oc get projects
 |---|---|
 | Durum | `DOCUMENTED` |
 | Tarih | 2026-12-10 |
-| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): kısmen. Console adımlarının CLI karşılıkları (proje, `oc apply`, ölçekleme, Pod ayrıntısı, log, olay, `exec`, etiketle arama, `oc explain`), Adım 10 (aç, izle, geri al) ve temizlik geçti. Console ekranları (Adım 1–9, temizlik) Mac'teki tarayıcıdan tünelle `kubeadmin` oturumuyla prova edildi; numaralı çerçeveli görüntüler `images/LAB-06-01-konsol-*.png`. `developer` oturumuyla Console turu ve Adım 10'un Console görüntüleri henüz alınmadı |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): kısmen. Console adımlarının CLI karşılıkları (proje, `oc apply`, ölçekleme, Pod ayrıntısı, log, olay, `exec`, etiketle arama, `oc explain`), Adım 10 (aç, izle, geri al) ve temizlik geçti. Console ekranları (Adım 1–9, temizlik) Mac'teki tarayıcıdan tünelle `kubeadmin` oturumuyla prova edildi; numaralı çerçeveli görüntüler `images/LAB-06-01-konsol-*.png`. Adım 10'un Console görüntüleri de alındı (görünüm seçici, Developer menüsü). `developer` oturumuyla Console turu henüz yapılmadı |
 | Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `developer` (Adım 10: `kubeadmin`) |
 | Ürün sürümleri | OpenShift 5.0.0, `ubi10/httpd-24:10.3` (Apache/2.4.63) |
 | Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-06-01-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |

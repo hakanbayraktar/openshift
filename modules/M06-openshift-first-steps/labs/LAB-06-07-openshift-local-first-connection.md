@@ -300,15 +300,24 @@ Prova VM'inde 25 Operator'ın hepsi `True False False` idi.
 
 ### Adım 6 — Web Console'u açın (Mac'te, isteğe bağlı ama önerilir)
 
-1. Mac'te ayrı bir terminalde SOCKS tünelini açın: `ssh -N -D 127.0.0.1:1080 crc-gcp` (veya kılavuz G.2 Yol B / `04-tunnel.sh`).
-2. Tüneli kullanan tarayıcıda (kılavuz G.5: Firefox SOCKS ayarı veya ayrı Chrome profili) Adım 3'teki `--show-console` adresini açın.
+1. Mac'te tüneli açın. Önerilen yol kılavuzun **G.6** bölümüdür: iki terminalli 443 tüneli ve `/etc/hosts` satırı. Normal tarayıcınızla çalışır. Eski yol SOCKS tünelidir: `ssh -N -D 127.0.0.1:1080 crc-gcp`, ardından kılavuz G.5'teki tarayıcı ayarı.
+2. Tarayıcıda Adım 3'teki `--show-console` adresini (`https://console-openshift-console.apps-crc.testing`) açın.
 3. Kendinden imzalı sertifika uyarısını (Console ve giriş sayfası için ayrı ayrı) lab ortamında kabul edin.
 4. Giriş sayfasında `developer` / `developer` ile girin.
 5. Sayfanın en üstünde kırmızı bir bant görmelisiniz: OpenShift Local'ın yalnızca geliştirme ve test için olduğunu söyler.
 
-**Açıklama:** OpenShift Local'ın kimlik sağlayıcısı `developer` adlı tek bir htpasswd sağlayıcısıdır; `kubeadmin` kullanıcısı da bu sağlayıcıdadır (kaynak: `crc-org/snc` `oauth_cr.yaml`). Bu yüzden giriş sayfasında bir sağlayıcı seçimi görürseniz `developer`'ı seçin. Kılavuzun G.5 bölümünde geçen `kube:admin` seçeneğinin bu sürümde görünüp görünmediği **doğrulanmalı**.
+**Açıklama:** OpenShift Local'ın kimlik sağlayıcısı `developer` adlı tek bir htpasswd sağlayıcısıdır; `kubeadmin` kullanıcısı da bu sağlayıcıdadır (kaynak: `crc-org/snc` `oauth_cr.yaml`). OpenShift Local 5.0.0 provasında giriş sayfasında sağlayıcı seçimi **çıkmadı**: doğrudan kullanıcı adı/parola formu açıldı ve `kubeadmin` de aynı formdan girdi. Seçim ekranı görürseniz `developer`'ı seçin.
 
-<!-- KONSOL-GORUNTUSU: LAB-06-07 Adım 6 — OpenShift Local giriş sayfası (kimlik sağlayıcı seçimi görünüyor mu: developer / kube:admin? çerçevele) ve girişten sonraki ilk Console sayfası (üstteki kırmızı geliştirme/test bandı ve sağ üstte kullanıcı adı developer çerçevelenecek) -->
+**Console'da (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
+
+![LAB-06-07 Adım 6: OpenShift Local giriş sayfası](images/LAB-06-07-konsol-01-giris-sayfasi.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — **Username** ve **Password**: Sağlayıcı seçimi olmadan doğrudan bu form gelir. `developer` / `developer` yazın.
+2. **2 numaralı çerçeve** — **Log in**: İki alan dolunca etkinleşir.
+
+Girişten sonraki ilk sayfa ve kırmızı geliştirme/test bandı LAB-06-01'in ilk görüntüsünde çerçeveli olarak gösterilir: [LAB-06-01 Adım 1](LAB-06-01-web-console-tour.md#adım-1--consoleu-açın-ve-sürümü-not-edin).
 
 **Doğrulama:** Console açıldı; sağ üstte kullanıcı adı `developer`; üstte geliştirme/test bandı görünüyor.
 
@@ -411,7 +420,7 @@ Bu lab OpenShift'te kalıcı nesne oluşturmaz. Temizlik, oturumun doğru kapat�
 |---|---|
 | Durum | `DOCUMENTED` |
 | Tarih | 2026-12-10 |
-| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): kısmen. Adım 2–5 geçti (gerçek çıktılar ve görüntüler metinde). Adım 1'de yalnızca durum sorgusu çalıştırıldı (VM zaten açıktı), `crc start` çalıştırılmadı (cluster zaten çalışıyordu), Adım 6 (Console, tarayıcı) ve Adım 7 (`crc stop`, VM durdurma) provada yapılmadı |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): kısmen. Adım 2–5 geçti (gerçek çıktılar ve görüntüler metinde). Adım 1'de yalnızca durum sorgusu çalıştırıldı (VM zaten açıktı), `crc start` çalıştırılmadı (cluster zaten çalışıyordu), Adım 6 Mac'teki tarayıcıdan G.6 tüneliyle prova edildi (giriş sayfası görüntüsü); Adım 7 (`crc stop`, VM durdurma) provada yapılmadı |
 | Ortam | ENV-01, GCP `n2-standard-8`, RHEL 10.3, OpenShift Local 2.65.0 / OpenShift 5.0.0, `oc` 5.0.0, `crc config`: 24576 MiB bellek, 6 CPU, `enable-cluster-monitoring: true` |
 | Kanıt | Lab metnindeki "Gerçek çıktı" blokları ve `images/LAB-06-07-adim-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
 | Statik kontrol | Komutlar ENV-01 kılavuzu Faz F–H ile karşılaştırıldı; `oc whoami --show-console` bayrağı `openshift/oc` kaynak kodunda (`release-4.22`, `release-5.0`) doğrulandı |
