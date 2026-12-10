@@ -1698,6 +1698,114 @@ Tarayıcı, OpenShift Local'ın kendinden imzalı sertifikası için uyarı gös
 
 > **Uyarı:** İşiniz bitince Firefox'ta proxy ayarını **No proxy** konumuna geri alın; yoksa tünel kapalıyken internete çıkamazsınız.
 
+### G.6 Mac'ten Web Console — normal tarayıcıyla, 443 tüneli üzerinden
+
+G.5'teki SOCKS yöntemi ayrı bir tarayıcı profili ister. Bu bölüm başka bir yol anlatır: Mac'inizdeki normal tarayıcı, Console adreslerini doğrudan açar. Bunun için iki şey yapılır: Mac'e iki ad satırı eklenir ve VM'deki 443 portu SSH tüneliyle Mac'e getirilir. Tünel yalnızca `127.0.0.1` üzerinde dinler; ağınızdaki başka cihazlar ona erişemez.
+
+Aşağıdaki sıra, bir çalışma oturumunun baştan sona akışıdır. Komutlar Mac'te çalışır; "VM'de" yazanlar SSH üzerinden VM'de çalışır.
+
+> **Not:** Mac'te `gcloud` için `CLOUDSDK_PYTHON` ayarı gerekiyorsa (ör. Homebrew Python), her `gcloud` komutunun başına `CLOUDSDK_PYTHON=/opt/homebrew/bin/python3.14` ekleyin. Aşağıdaki komutlar bu öneki taşır.
+
+**1. VM'i başlatın.**
+
+```bash
+CLOUDSDK_PYTHON=/opt/homebrew/bin/python3.14 gcloud compute instances start crc-host --zone europe-west1-b
+```
+
+- VM'in dış IP adresi her açılışta değişir. Bu önemli değildir: `gcloud` VM'i adıyla (`crc-host`) ve bölgesiyle bulur, `--tunnel-through-iap` ile bağlantı Google'ın IAP tünelinden geçer, dış IP kullanılmaz.
+- VM açıldıktan hemen sonraki ilk bağlantı `4003: failed to connect to backend` hatası verebilir. 20–30 saniye bekleyip aynı komutu tekrarlayın.
+
+**2. Pull secret'ı VM'e koyun (yalnızca ilk sefer).** Pull secret'ı <https://console.redhat.com/openshift/create/local> sayfasındaki **Download pull secret** düğmesiyle indirin, sonra:
+
+```bash
+CLOUDSDK_PYTHON=/opt/homebrew/bin/python3.14 gcloud compute scp ~/Downloads/pull-secret.txt crc-host:~/pull-secret.txt --zone europe-west1-b --tunnel-through-iap
+CLOUDSDK_PYTHON=/opt/homebrew/bin/python3.14 gcloud compute ssh crc-host --zone europe-west1-b --tunnel-through-iap --command 'chmod 600 ~/pull-secret.txt'
+```
+
+- Pull secret tek kullanımlık değildir: aynı dosyayla istediğiniz kadar kurulum yapabilirsiniz; kaybederseniz aynı sayfadan yeniden indirirsiniz.
+- `chmod 600`: dosyayı yalnızca sizin kullanıcınız okuyabilir. İçeriğini ekrana basmayın, sohbete veya repoya koymayın.
+
+**3. Cluster'ı izleme açık başlatın (VM'de).** İlk kurulum 15–25 dakika sürer; sonraki açılışlar daha kısadır.
+
+```bash
+CLOUDSDK_PYTHON=/opt/homebrew/bin/python3.14 gcloud compute ssh crc-host --zone europe-west1-b --tunnel-through-iap
+crc config set enable-cluster-monitoring true
+crc config view
+crc start -p ~/pull-secret.txt
+```
+
+- `enable-cluster-monitoring true`: Prometheus/Alertmanager ve Console'daki **Observe** menüsünü açar. HPA (M08) ve izleme labları (M10-B) bunu ister; bellek 24 GiB'ye (`crc config set memory 24576`) ayarlı olmalıdır.
+- `crc start` sonunda kubeadmin parolasını ekrana yazar. Ekran paylaşıyorsanız çıktıyı göstermeyin. Parolayı sonra da `crc console --credentials` ile (VM'de) okuyabilirsiniz.
+- `crc status` çıktısında `OpenShift: Running` görünce cluster hazırdır.
+
+**4. Mac'e iki ad satırı ekleyin (yalnızca ilk sefer).** Console ve giriş sayfasının adları yalnızca VM'de çözülür; Mac'e "bu adlar kendi bilgisayarımda" dersiniz, tünel de onları VM'e taşır. Mac şifrenizi sorar:
+
+```bash
+echo '127.0.0.1 console-openshift-console.apps-crc.testing oauth-openshift.apps-crc.testing' | sudo tee -a /etc/hosts
+dscacheutil -q host -a name console-openshift-console.apps-crc.testing
+```
+
+- `sudo tee -a /etc/hosts`: satırı Mac'in ad dosyasının sonuna ekler.
+- `dscacheutil -q host`: adın `127.0.0.1`'e çözüldüğünü gösterir.
+- Lablarda kendi uygulamanızın Route'unu (ör. `notes-app-lab08-notes.apps-crc.testing`) tarayıcıda açacaksanız o adı da aynı satıra ekleyin.
+
+**5. Tüneli iki terminalde açın.** macOS, 443 gibi 1024'ten küçük bir portu belirli bir adreste (`127.0.0.1`) açmak için yönetici izni ister. `gcloud`'u yönetici olarak çalıştırmak yerine iş ikiye bölünür: IAP tüneli normal kullanıcıyla, yalnızca 443 portunu açan SSH yönetici izniyle çalışır.
+
+Terminal 1 (açık bırakın):
+
+```bash
+CLOUDSDK_PYTHON=/opt/homebrew/bin/python3.14 gcloud compute start-iap-tunnel crc-host 22 --local-host-port=localhost:2222 --zone europe-west1-b
+```
+
+- `start-iap-tunnel crc-host 22`: VM'in SSH portunu (22) IAP üzerinden Mac'inizdeki `localhost:2222`'ye getirir. Çıktıda `Listening on port [2222]` görünür.
+
+Terminal 2 (açık bırakın; Mac şifrenizi sorar, sonra çıktı vermeden bekler):
+
+```bash
+sudo ssh -i ~/.ssh/google_compute_engine -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -N -L 127.0.0.1:443:127.0.0.1:443 "$USER"@localhost
+```
+
+- `-i ~/.ssh/google_compute_engine`: `gcloud compute ssh`'in ilk kullanımda oluşturduğu anahtar. `~`, `sudo`'dan önce sizin ev dizininize açılır.
+- `-p 2222 ... @localhost`: Terminal 1'in açtığı IAP tüneline bağlanır. Kullanıcı adı VM'deki kullanıcınızdır; `gcloud` bunu Mac kullanıcı adınızla aynı açar (`$USER`). Farklıysa VM'deki kullanıcı adını yazın.
+- `-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null`: `localhost:2222` her seferinde aynı VM'e gittiği için ana makine anahtarını kaydetmez. Yalnızca bu tünel için kullanın.
+- `-N -L 127.0.0.1:443:127.0.0.1:443`: Komut çalıştırmaz; Mac'teki `127.0.0.1:443`'ü VM'deki `127.0.0.1:443`'e (OpenShift Local'ın router'ı) bağlar.
+
+> **Uyarı:** `-L 0.0.0.0:443:...` biçimini kullanmayın. O biçim portu Mac'inizin bütün ağ arayüzlerinde açar ve aynı ağdaki herkes Console giriş sayfasına ulaşır.
+
+**6. Console'a girin.** Tarayıcıda <https://console-openshift-console.apps-crc.testing> adresini açın.
+
+- Kendinden imzalı sertifika uyarısı iki kez çıkar (Console ve `oauth-openshift`): **Advanced / Gelişmiş** → **Proceed / Devam et**.
+- Yönetici olarak: **kube:admin** sağlayıcısı, kullanıcı `kubeadmin`, parola VM'de `crc console --credentials` ile okunur. Geliştirici olarak: **developer** sağlayıcısı, `developer` / `developer`.
+- Parolayı sohbete, ekran görüntüsüne veya not dosyasına yazmayın.
+
+**7. Oturumu kapatın.** Sırayla:
+
+```bash
+# Terminal 2 ve Terminal 1'de Ctrl+C (tünelleri kapatır)
+CLOUDSDK_PYTHON=/opt/homebrew/bin/python3.14 gcloud compute ssh crc-host --zone europe-west1-b --tunnel-through-iap --command 'crc stop'
+CLOUDSDK_PYTHON=/opt/homebrew/bin/python3.14 gcloud compute instances stop crc-host --zone europe-west1-b
+CLOUDSDK_PYTHON=/opt/homebrew/bin/python3.14 gcloud compute instances describe crc-host --zone europe-west1-b --format='value(status)'
+```
+
+- Son komut `TERMINATED` yazmalıdır; VM çalıştığı her saat ücretlendirilir (deneme kredisinden düşer).
+- `/etc/hosts` satırını kalıcı bırakabilirsiniz; tünel kapalıyken bu adlar zaten hiçbir yere gitmez. Silmek isterseniz:
+
+```bash
+sudo sed -i '' '/apps-crc.testing/d' /etc/hosts
+```
+
+**Sık karşılaşılan durumlar:**
+
+| Belirti | Neden | Çözüm |
+|---|---|---|
+| Tarayıcı "DNS adresi bulunamadı" / `ERR_NAME_NOT_RESOLVED` | `/etc/hosts` satırı yok veya tarayıcı eski sonucu önbellekte tutuyor | `dscacheutil -q host -a name ...` ile kontrol edin; Chrome'da `chrome://net-internals/#dns` → **Clear host cache** |
+| `ERR_CONNECTION_REFUSED` | Tünel açık değil (Terminal 1 veya 2 kapalı) | İki terminali yeniden açın |
+| `bind [127.0.0.1]:443: Permission denied` | Terminal 2 `sudo` olmadan çalıştırıldı | Komutu `sudo` ile çalıştırın |
+| Terminal 2 `Connection refused` (port 2222) | Terminal 1 açık değil | Önce Terminal 1'i başlatın |
+| Console açılıyor ama giriş sonrası "Application is not available" | Cluster henüz dengelenmedi | VM'de `crc status`; `oc get co` hepsi `Available=True` olana kadar bekleyin |
+
+> **Not:** Bu bölümdeki yöntem 2026-12-10'da OpenShift Local 5.0.0 (crc 2.65.0) ile kuruldu. `127.0.0.1:443`'e `sudo`'suz bağlanmanın reddedildiği gerçek çıktıyla görüldü; iki terminalli tünelin uçtan uca çalışması ve giriş akışı sahibin ilk kullanımıyla doğrulanacaktır.
+
 ### Doğrulama (Faz G)
 
 | Kontrol | Nerede | Beklenen |
