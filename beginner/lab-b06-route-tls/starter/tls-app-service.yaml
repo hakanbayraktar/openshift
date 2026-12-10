@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: tls-app
+  labels:
+    app: tls-app
+  annotations:
+    # The service CA operator creates the Secret tls-app-cert with a
+    # certificate for tls-app.<project>.svc
+    service.beta.openshift.io/serving-cert-secret-name: tls-app-cert
+spec:
+  selector:
+    app: tls-app
+  ports:
+    - name: https
+      port: 8443
+      targetPort: 8443
