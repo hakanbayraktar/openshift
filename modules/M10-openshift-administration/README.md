@@ -812,7 +812,7 @@ Resmî belgeler `openshift/openshift-docs` deposunun `enterprise-4.22` ve `enter
 - [ ] Bütün "doğrulanmalı" maddeleri kapatıldı veya `instructor/field-notes.md`'de gerekçesiyle açık bırakıldı.
 - [ ] `scripts/m10/` betikleri (`seed-users.sh`, `verify-rbac-matrix.sh`, `verify-naas.sh`, `reset-block-a.sh`) yazıldı ve statik olarak doğrulandı.
 - [ ] Taint, topology spread ve preemption "Örnek çıktı"ları `ENV-07` kanıtıyla değiştirildi.
-- [ ] Slayt (`slides/outline.md`, Blok A destesi), quiz ve cheat sheet (Blok A bölümleri) üretildi.
+- [x] Slayt (`slides/outline.md`, Blok A destesi), quiz ve cheat sheet (Blok A bölümleri) üretildi.
 - [ ] Blok B yazıldı (bölüm 18).
 
 | Alan | Değer |
