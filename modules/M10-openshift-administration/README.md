@@ -507,10 +507,10 @@ oc patch project.config.openshift.io cluster --type=merge -p '{"spec":{"projectR
 Scheduler (M09 5.2) `Pending` bir Pod için üç adım uygular: **filtre** (Pod'un hiç yerleşemeyeceği node'ları eler), **puanlama** (kalanları sıralar), **bağlama** (seçilen node'u Pod'a yazar). Uygun node kalmazsa Pod `Pending` kalır ve bir `FailedScheduling` olayı nedenini söyler:
 
 ```text
-0/1 nodes are available: 1 node(s) didn't match Pod's node affinity/selector. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
+0/1 nodes are available: 1 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
 ```
 
-(Örnek ileti; biçim sürüme göre değişebilir.) İletinin anatomisi: kaç node'dan kaçı uygun, her nedenden kaç node elendi, preemption denemesinin sonucu.
+(Gerçek ileti, OpenShift Local 5.0.0 / Kubernetes 1.36, LAB-10-07 provası; biçim sürüme göre değişebilir.) İletinin anatomisi: kaç node'dan kaçı uygun, her nedenden kaç node elendi, preemption denemesinin sonucu. `no new claims to deallocate,` parçası 1.36'da dinamik kaynak tahsisi (Dynamic Resource Allocation, DRA) eklentisinden gelir; "serbest bırakılacak cihaz talebi yok" demektir ve buradaki teşhisi değiştirmez.
 
 | Araç | Ne der | Filtre mi puan mı | Tek node'da |
 |---|---|---|---|

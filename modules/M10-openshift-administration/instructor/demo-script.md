@@ -170,7 +170,7 @@ running as uid=0
 
 ## D4 — "Proje hazır doğdu" (S7, ~6 dk)
 
-**Hazırlık (ders öncesi, ~10 dk + yayılım):**
+**Hazırlık (ders öncesi, ~10 dk + yayılım; LAB-10-06 provasında `openshift-apiserver` yayılımı 2–3 dk sürdü ve bu sırada `oc new-project` `ServiceUnavailable` alabilir):**
 
 ```bash
 oc get project.config.openshift.io cluster -o yaml > ~/m10-demo-project-config.yaml
@@ -193,8 +193,8 @@ oc get quota,limitrange,networkpolicy -n m10-demo-plain
 
 ```text
 Now using project "m10-demo-team" on server "https://api.crc.testing:6443".
-NAME                         AGE   REQUEST                                  LIMIT
-resourcequota/naas-compute   3s    pods: 0/10, requests.cpu: 0/1, …          limits.cpu: 0/2, limits.memory: 0/2Gi
+NAME                         REQUEST                                     LIMIT                                   AGE
+resourcequota/naas-compute   persistentvolumeclaims: 0/2, pods: 0/10, …   limits.cpu: 0/2, limits.memory: 0/2Gi   3s
 NAME                     CREATED AT
 limitrange/naas-limits   2026-12-10T09:05:12Z
 NAME                                                                  POD-SELECTOR   AGE
@@ -227,7 +227,7 @@ oc get project.config.openshift.io cluster -o jsonpath='{.spec}{"\n"}'
 rm -f ~/m10-demo-project-config.yaml
 ```
 
-Son satırdan önce `spec`'in yedekteki değerle aynı olduğunu (genellikle `{}`) kontrol edin. Öğrenciler LAB-10-06'da şablonu kendileri kuracağı için demo instance'ında şablon etkin bırakılmaz.
+Son satırdan önce `spec`'in yedekteki değerle aynı olduğunu (OpenShift Local'da provada `{}`) kontrol edin. Temizliğin yayılımı da 2–3 dk sürer; bir sonraki konuya geçerken `oc get co openshift-apiserver` ile bitişini kontrol edin. Öğrenciler LAB-10-06'da şablonu kendileri kuracağı için demo instance'ında şablon etkin bırakılmaz.
 
 ## Demo sonrası kontrol
 

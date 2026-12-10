@@ -1834,7 +1834,7 @@ Soru: Şablonu değiştirdik; dünkü projeler değişir mi? Bir sonraki slaytta
 ::: notes
 Süre: 3 dk.
 Şablonu değiştirmek, belgedeki dört adım. Bir: oc adm create-bootstrap-project-template dash o yaml ile yerleşik şablonu alın. İki: objects listesine ResourceQuota, LimitRange, gruplara RoleBinding, varsayılan NetworkPolicy seti ekleyin. Üç: oc create dash f template.yaml dash n openshift-config; şablon mutlaka openshift-config'te olmalı. Dört: project.config.openshift.io cluster kaynağında spec.projectRequestTemplate.name alanına şablonun adını yazın.
-Dördüncü adım openshift-apiserver yayılımı başlatır; tetikleyici kaynaktan kapatıldı, prova kanıtı değil; yayılım süresi ölçülmedi. Beklerken montaj hattı diyagramını anlatın.
+Dördüncü adım openshift-apiserver yayılımı başlatır; provada her yayılım 2 ila 3 dakika sürdü ve bu sırada routes, projects, templates API'leri kısa süre ServiceUnavailable döndü. Beklerken montaj hattı diyagramını anlatın.
 Sık hata: şablonu yükleyip projectRequestTemplate'i ayarlamamak; yeni proje boş çıkar. Teşhis: oc get project.config.openshift.io cluster jsonpath spec.
 Soru: Hangi iki namespace adı bu dört adımda geçer ve ikisi birbirinden farklı mı? Beklenen: openshift-config; cluster nesnesi project.config.
 :::
@@ -1911,7 +1911,7 @@ Süre: 6 dk.
 Eğitmen demosu D4, altı dakika. Hazırlık ders öncesi, on dakika artı yayılım: proje yapılandırmasını yedekleyin, şablonu yükleyip etkinleştirin ve oc get co openshift-apiserver ile kararlılığı izleyin. Demo: oc new-project m10-demo-team; oc get quota, limitrange, networkpolicy; rolebindings listesinde admin ve auditors-view. Sonra oc create namespace m10-demo-plain ve aynı komutlar: No resources found.
 Söyleyin: ben hiçbir şey yazmadım; proje kota, sınır, denetçi erişimi ve ağ izolasyonuyla doğdu. create namespace Kubernetes yolu, şablon uygulanmaz. Şablonu yarın değiştirsem bu proje değişmez.
 Soru: Bu şablondaki admin bağı kime gidiyor? Bu en az yetkiye uygun mu? LAB-10-08'e köprü: kişiye değil gruba olmalı.
-Temizlik hemen: iki projeyi silin, projectRequestTemplate'i null yapın, şablonu silin, co openshift-apiserver'ı izleyin, spec yedekle aynı mı (genellikle süslü parantez boş) kontrol edin. Öğrenciler LAB-10-06'da kendi kuracağı için demo instance'ında şablon etkin bırakılmaz. Çıktılar örnektir.
+Temizlik hemen: iki projeyi silin, projectRequestTemplate'i null yapın, şablonu silin, co openshift-apiserver'ı izleyin, spec yedekle aynı mı (provada OpenShift Local'da süslü parantez boştu) kontrol edin. Öğrenciler LAB-10-06'da kendi kuracağı için demo instance'ında şablon etkin bırakılmaz. Çıktılar örnektir.
 :::
 
 ## 68. LAB-10-06 — Project Template ile Self-Servis ve Varsayılan NetworkPolicy
@@ -1986,7 +1986,7 @@ Soru: Pod Pending'de ve hiç event yok; hangi bileşen işini yapmamıştır? Be
 ::: notes
 Süre: 3 dk.
 Scheduler Pending bir Pod için üç adım uygular: filtre, Pod'un hiç yerleşemeyeceği node'ları eler; puanlama, kalanları sıralar; bağlama, seçilen node'u Pod'a yazar. Uygun node kalmazsa Pod Pending kalır ve bir FailedScheduling olayı nedenini söyler.
-Örnek ileti: 0 bölü 1 nodes are available; 1 node didn't match Pod's node affinity ya da selector; preemption denemesi de uygun değil. Biçim sürüme göre değişebilir; Kubernetes 1.35 ve 1.36 arasındaki fark doğrulanmalı. İletinin anatomisi altta: kaç node'dan kaçı uygun, her nedenden kaç node elendi, preemption denemesinin sonucu.
+Örnek ileti: 0 bölü 1 nodes are available; 1 node didn't match Pod's node affinity ya da selector; preemption denemesi de uygun değil. Biçim sürüme göre değişebilir: provada Kubernetes 1.36'da iki satırın arasında no new claims to deallocate parçası da vardı; bu DRA eklentisinden gelir ve teşhisi değiştirmez. 1.35 biçimi gözlenmedi. İletinin anatomisi altta: kaç node'dan kaçı uygun, her nedenden kaç node elendi, preemption denemesinin sonucu.
 Teşhis komutu: oc get events field-selector reason eşittir FailedScheduling. Hata ekranınıza değil olaya gelir; Pod var, yer yok.
 Soru: İletideki "didn't match Pod's node affinity ya da selector" ne söylüyor? Beklenen: nodeSelector ya da affinity hiçbir node'a uymuyor.
 :::
@@ -2560,7 +2560,7 @@ Soru: Bu bloktan yarın işinizde kullanacağınız tek şey ne?
 ::: notes
 Süre: 2 dk.
 Kaynakların tam listesi ders notunun 15. bölümünde, resmî doküman eşlemesi 17. bölümünde. Doğrulama tarihi 2026-12-10. docs.redhat.com otomatik erişime kapalı olduğu için belge içerikleri openshift-docs deposunun enterprise-4.22 ve enterprise-5.0 dallarından, komut davranışları oc ve openshift-apiserver kaynak kodundan, OpenShift Local davranışı crc-org snc ve crc kaynak kodundan, Kubernetes davranışı release-1.35 kaynak kodundan ve kubernetes.io'dan doğrulandı. Birincil kaynak resmî belgelerdir.
-Gerçek bir cluster'da çalıştırılmayan her madde doğrulanmalı olarak işaretli. Provada kapananlar: anyuid'in PSA eşlemesi baseline, authentication yayılımı 1 ila 3 dakika. Açık kalanlar: FailedScheduling iletilerinin sürümler arası biçimi, openshift-apiserver yayılım süresi, taint, spread ve preemption'ın çok node çıktıları. Ders öncesi bir kez deneyip field-notes dosyasına yazın.
+Gerçek bir cluster'da çalıştırılmayan her madde doğrulanmalı olarak işaretli. Provada kapananlar: anyuid'in PSA eşlemesi baseline, authentication yayılımı 1 ila 3 dakika, openshift-apiserver yayılımı 2 ila 3 dakika, Kubernetes 1.36'nın FailedScheduling biçimi, Forbidden artı projectRequestMessage biçimi. Açık kalanlar: 4.22.14 ve 1.35 davranışı, taint, spread ve preemption'ın çok node çıktıları. Ders öncesi bir kez deneyip field-notes dosyasına yazın.
 Hızlı not sayfası cheatsheet.md ve quiz quiz.md Blok A bölümleriyle gelecek. Blok B ders notunun 18. bölümünde ayrıca ele alınır.
 Soru: Takıldığınızda ilk hangi kaynağa bakacaksınız?
 :::

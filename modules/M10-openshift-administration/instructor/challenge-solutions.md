@@ -1,6 +1,6 @@
 # M10 — Challenge Çözümleri ve Cevap Anahtarı (Blok A)
 
-Bu dosya Blok A lablarının challenge görevleri, LAB-10-08'in tam çözüm yolu ve ders notundaki mülakat sorularının model yanıtları içindir. **Yalnızca eğitmen içindir**; öğrencilere dağıtılmaz. LAB-10-02 (Challenge 1–3), LAB-10-03 (Challenge 2–3), LAB-10-04 (Challenge 2–3) ve LAB-10-05 (Challenge 1–2) kursun GCP VM'inde prova edildi (OpenShift Local 5.0.0, `crc-host`, 2026-12-10); bu yanıtlarda "Provada" diye geçen ileti ve çıktılar gerçektir, görüntüleri `instructor/images/` altındadır. Diğer yanıtlar prova edilmedi (`DOCUMENTED`); "doğrulanmalı" işaretli maddeler açıktır.
+Bu dosya Blok A lablarının challenge görevleri, LAB-10-08'in tam çözüm yolu ve ders notundaki mülakat sorularının model yanıtları içindir. **Yalnızca eğitmen içindir**; öğrencilere dağıtılmaz. LAB-10-02 (Challenge 1–3), LAB-10-03 (Challenge 2–3), LAB-10-04 (Challenge 2–3), LAB-10-05 (Challenge 1–2), LAB-10-06 (Challenge 3), LAB-10-07 (Challenge 1–3) ve LAB-10-08'in çözüm yolu (G1–G6, Challenge 3) kursun GCP VM'inde prova edildi (OpenShift Local 5.0.0, `crc-host`, 2026-12-10); bu yanıtlarda "Provada" diye geçen ileti ve çıktılar gerçektir, görüntüleri `instructor/images/` altındadır. Diğer yanıtlar prova edilmedi (`DOCUMENTED`); "doğrulanmalı" işaretli maddeler açıktır.
 
 ## İçindekiler
 
@@ -253,6 +253,8 @@ Model yanıt: Kısa vadede birinci yol + kayıt; hedef üçüncü yol.
 
 **Challenge 3 — parametreler:** `oc new-project m10-x --display-name='Ekip X' --description='…'` → `PROJECT_NAME=m10-x`, `PROJECT_DISPLAYNAME='Ekip X'`, `PROJECT_DESCRIPTION='…'`; `PROJECT_ADMIN_USER` ve `PROJECT_REQUESTING_USER` isteği yapan kullanıcıdan doldurulur. Namespace'te `openshift.io/display-name`, `openshift.io/description` ve `openshift.io/requester` annotation'larında görünür (`oc get namespace m10-x -o yaml`).
 
+Provada (`can`, şablon etkin): `oc new-project m10-x --display-name='Ekip X' --description='NaaS deneme projesi'` → namespace annotation'ları `Ekip X | NaaS deneme projesi | can`, `admin` bağının öznesi `can` (`images/LAB-10-06-challenge-3.png`). `m10-x` labın Temizlik komutuna eklenerek silindi; öğrencilere de bunu hatırlatın.
+
 ## 7. LAB-10-07 — Pod yerleşimi
 
 **Challenge 1 — yumuşak tercih:**
@@ -269,7 +271,7 @@ Model yanıt: Kısa vadede birinci yol + kayıt; hedef üçüncü yol.
               topologyKey: kubernetes.io/hostname
 ```
 
-Tek node'da iki kopya da aynı node'da `Running` olur: tercih filtre değil puandır; tek aday node puanı düşük olsa da seçilir. Çok node'lu cluster'da scheduler kopyaları mümkünse farklı node'lara koyar ama yer yoksa aynı node'a koymaktan çekinmez. "Asla birlikte olmasın" için `required`, "mümkünse ayrı" için `preferred`.
+Provada (`spread-soft` adlı iki kopyalı Deployment): iki kopya da `crc`'de `Running` (`images/LAB-10-07-challenge-1.png`). Tek node'da iki kopya da aynı node'da `Running` olur: tercih filtre değil puandır; tek aday node puanı düşük olsa da seçilir. Çok node'lu cluster'da scheduler kopyaları mümkünse farklı node'lara koyar ama yer yoksa aynı node'a koymaktan çekinmez. "Asla birlikte olmasın" için `required`, "mümkünse ayrı" için `preferred`.
 
 **Challenge 2 — `maxUnavailable`:**
 
@@ -278,6 +280,8 @@ Tek node'da iki kopya da aynı node'da `Running` olur: tercih filtre değil puan
 | 2 | 0 | 1 |
 | 3 | 1 | 1 |
 | 5 | 3 | 1 |
+
+Provada (`web-pdb` yanında `web-pdb-max` adıyla ikinci bir PDB): 2 kopyada `web-pdb 0`, `web-pdb-max 1` (tabloyla aynı). 5 kopyaya çıkıp `rollout status` bittikten 5 saniye sonra `web-pdb 3` doğru çıktı, ama `web-pdb-max` **0** gösterdi (beklenen 1; `images/LAB-10-07-challenge-2.png`). Olası neden: PDB denetleyicisinin `maxUnavailable` için Deployment ölçeğini okuduğu durumun gecikmesi; provada birkaç saniye sonra yeniden okunmadı (**doğrulanmalı**). Sınıfta değeri 10–15 saniye sonra bir daha okutun.
 
 `maxUnavailable` kopya sayısıyla birlikte ölçeklenir: aynı anda en fazla bir Pod gider, kalanların hepsi korunur. `minAvailable: 2` ise HPA kopyayı 2'ye düşürdüğünde drain'i tamamen kilitler, 10'a çıkardığında aynı anda 8 Pod'un gitmesine izin verir. Otomatik ölçeklenen iş yükleri için `maxUnavailable` (veya yüzde) daha güvenlidir. Uyarı: `maxUnavailable: 0` drain'i her zaman kilitler.
 
@@ -298,7 +302,7 @@ spec:
       values: ["m10-high"]
 ```
 
-İkinci `m10-high` Pod'u: `pods "…" is forbidden: exceeded quota: m10-high-pods, requested: pods=1, used: pods=1, limited: pods=1` (biçim M08'deki kota iletisiyle aynı; tam metin **doğrulanmalı**). Sınıfsız Pod'lar bu kotaya sayılmaz.
+İkinci `m10-high` Pod'u reddedilir. Provada (Adım 7'nin `important` Pod'u zaten varken): `oc describe quota m10-high-pods` → `pods 1 1`; ikinci deneme `Error from server (Forbidden): pods "important2" is forbidden: exceeded quota: m10-high-pods, requested: pods=1, used: pods=1, limited: pods=1`; `m10-low` sınıflı Pod ise `pod/lowly created` (`images/LAB-10-07-challenge-3.png`). Kapsamın dışındaki Pod'lar (başka sınıf veya sınıfsız) bu kotaya sayılmaz.
 
 ## 8. LAB-10-08 — Namespace-as-a-Service v1 (tam çözüm)
 
@@ -345,7 +349,7 @@ for ns in m10-b-dev m10-b-prod; do
 done
 ```
 
-Sıra önemlidir: önce grup bağı, sonra şablonun kişiye verdiği `admin` bağı silinir. Etiketi `kubeadmin` koyar: proje `admin`'i namespace etiketini değiştiremez (kota seçicisi bu yüzden güvenlidir). Not: `oc adm policy` alt komutu proje `admin`'iyle de çalışır; yetki kontrolü API sunucusundadır.
+Provada iki proje de `deniz`'in ilk denemesinde açıldı (G2 yayılımı bittikten sonra); `deniz`'in `oc label namespace m10-b-dev team=x --overwrite` denemesi `Error from server (Forbidden): namespaces "m10-b-dev" is forbidden: User "deniz" cannot patch resource "namespaces" …` ile reddedildi (`images/LAB-10-08-g3.png`). Sıra önemlidir: önce grup bağı, sonra şablonun kişiye verdiği `admin` bağı silinir. Etiketi `kubeadmin` koyar: proje `admin`'i namespace etiketini değiştiremez (kota seçicisi bu yüzden güvenlidir). Not: `oc adm policy` alt komutu proje `admin`'iyle de çalışır; yetki kontrolü API sunucusundadır.
 
 **G4 — rol matrisi (`deniz` kurar):**
 
@@ -360,7 +364,7 @@ oc $KD create sa ci-deployer -n m10-b-prod
 oc $KD adm policy add-role-to-user deployer -z ci-deployer -n m10-b-prod --role-namespace=m10-b-prod --rolebinding-name=ci-deployer-deployer
 ```
 
-`deniz` (`admin`) `deployer` Role'ünü oluşturabilir, çünkü kurallarının hepsi `admin`'de vardır (yetki yükseltme engeline takılmaz; **doğrulanmalı**). `deniz`'in **yapamadıkları**: kota/`LimitRange` değiştirmek, namespace etiketi, `ClusterResourceQuota`, `self-provisioner` bağı, kullanıcı/grup. `auditors-view` şablondan gelir.
+`deniz` (`admin`) `deployer` Role'ünü oluşturabilir, çünkü kurallarının hepsi `admin`'de vardır (yetki yükseltme engeline takılmaz). Provada `role.rbac.authorization.k8s.io/deployer created` ve iki bağ da `deniz` ile kuruldu (`images/LAB-10-08-g4.png`). `deniz`'in **yapamadıkları**: kota/`LimitRange` değiştirmek, namespace etiketi, `ClusterResourceQuota`, `self-provisioner` bağı, kullanıcı/grup. `auditors-view` şablondan gelir.
 
 **G5 — sınırlar:**
 
@@ -388,7 +392,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $TOKEN" --cac
 unset TOKEN
 ```
 
-Beklenen: `200`, `403`. Ekip kotası iki projenin şablon kotalarının toplamından (20 Pod, 2 CPU isteği) **küçük** olmalı; aksi halde hiçbir zaman devreye girmez ve "ekip toplamı" sınırı anlamsız kalır.
+Beklenen: `200`, `403` (provada aynı: `images/LAB-10-08-g5-token.png`). Provada `ClusterResourceQuota` bloğu prova düzeneğinin bir kabuk hatası yüzünden asıl akışta çalışmadı; aynı YAML sıfırlamadan sonra iki boş `team=b` namespace üzerinde ek provada uygulandı: `Namespace Selector: ["m10-b-prod" "m10-b-dev"]`, tek bir 50m Pod ile `pods 1/12`, `requests.cpu 50m/1500m` (`images/LAB-10-08-g5-crq.png`). Ekip kotası iki projenin şablon kotalarının toplamından (20 Pod, 2 CPU isteği) **küçük** olmalı; aksi halde hiçbir zaman devreye girmez ve "ekip toplamı" sınırı anlamsız kalır.
 
 **G6 — ağ:**
 
@@ -402,7 +406,7 @@ oc $KD exec -n m10-b-dev client -- curl -s -m 3 http://echo.m10-b-prod.svc:8080/
 curl -s -m 5 "http://$(oc get route echo -n m10-b-prod -o jsonpath='{.spec.host}')/hostname"; echo
 ```
 
-Pod'lar ekip kotasına sayılır (`echo` + iki `client` = 3 Pod; şablon `LimitRange`'i her birine 50m istek ekler).
+Pod'lar ekip kotasına sayılır (`echo` + iki `client` = 3 Pod; şablon `LimitRange`'i her birine 50m istek ekler). Provada: aynı projeden `echo-c5c69bbb6-prf6s`, `m10-b-dev`'den `command terminated with exit code 28` + `blocked`, Route üzerinden (20 saniye bekledikten sonra) yine Pod adı (`images/LAB-10-08-g6.png`). G1 için `images/LAB-10-08-g1.png`, G2 için `images/LAB-10-08-g2.png`.
 
 **G7 — belge (model "bilinen açıklar"):**
 
@@ -417,7 +421,7 @@ Pod'lar ekip kotasına sayılır (`echo` + iki `client` = 3 Pod; şablon `LimitR
 
 1. "Orta" profil: `kubeadmin` `m10-b-prod`'daki `naas-compute` kotasını yamalar (`oc patch quota naas-compute -n m10-b-prod --type=merge -p '{"spec":{"hard":{"pods":"20","requests.cpu":"2"}}}'`). Yalnızca cluster-admin (proje `admin`'i kotayı değiştiremez). Ekip kotası (`m10-team-b`) yine üst sınırdır.
 2. Offboarding `elif`: `oc --kubeconfig ~/m10/kc/elif logout`; `oc adm groups remove-users team-b-dev elif`; `htpasswd -D ~/m10/work/users.htpasswd elif` + `oc set data …`; `oc delete user elif`; `oc delete identity developer:elif`. Sonra madde 1 → yalnızca `burak`, `deniz`; madde 2 → `team-b-dev` boş; madde 8 `--as=elif --as-group=team-b-dev` hâlâ `yes` döner (bürünme grup üyeliğini sormaz; `--as-group` verildi). Bu, bürünmenin sınırını gösteren iyi bir tartışma noktasıdır: gerçek girişle `elif` artık giremez.
-3. Egress: `m10-b-dev`'deki Pod internete çıkabilir (politikalar yalnızca `Ingress` türünde). Belgeye "Bilinen açık: çıkış trafiği sınırsız; veri sızdırma riski; M14'te `EgressFirewall`/egress NetworkPolicy ile kapatılacak" diye yazılır.
+3. Egress: `m10-b-dev`'deki Pod internete çıkabilir (politikalar yalnızca `Ingress` türünde). Provada `oc exec -n m10-b-dev client -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' https://registry.k8s.io/v2/` → `401`: HTTP yanıtı geldi, yani bağlantı kuruldu (401 yalnızca kimlik doğrulama istendiğini gösterir; `images/LAB-10-08-challenge-3.png`). Belgeye "Bilinen açık: çıkış trafiği sınırsız; veri sızdırma riski; M14'te `EgressFirewall`/egress NetworkPolicy ile kapatılacak" diye yazılır.
 
 ## 9. Mülakat soruları (README 14) — model yanıtlar
 

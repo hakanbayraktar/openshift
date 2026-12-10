@@ -48,10 +48,10 @@ Dosyayı ben doldururum. Her madde modül kapanmadan önce materyale işlenir ve
 | LAB-10-03 | 55 dk | | — | |
 | LAB-10-04 | 45 dk | | Token dolumu (10 dk): | Provada token 659. sn kabul, 669. sn ret |
 | LAB-10-05 | 35 dk | | — | Provada betikle ~3 dk (bekleme dahil) |
-| LAB-10-06 | 40 dk | | `openshift-apiserver` yayılımı (Adım 4 / 7 / 9): | |
-| LAB-10-07 | 35 dk | | — | |
-| LAB-10-08 | 50 dk | | `authentication` + `openshift-apiserver`: | |
-| Blok A tam sıfırlama | ~10 dk | | Yayılımlar: | |
+| LAB-10-06 | 40 dk | | `openshift-apiserver` yayılımı (Adım 4 / 7 / 9): | Provada eski Pod 121 / 159 / 170 sn'de gitti, Operator 132 / 170 / 180 sn'de oturdu; yayılım sırasında OpenShift API'leri `ServiceUnavailable` |
+| LAB-10-07 | 35 dk | | — | Provada bekleme yok; `picky` etiketten 3 sn sonra `Running` |
+| LAB-10-08 | 50 dk | | `authentication` + `openshift-apiserver`: | Provada G1 `authentication` 149 sn, G2 `openshift-apiserver` 180 sn |
+| Blok A tam sıfırlama | ~10 dk | | Yayılımlar: | Provada iki yayılım birlikte 151 sn (`openshift-apiserver` 151, `authentication` 138) |
 | Mini proje | — | | — | |
 | Demo D1 / D2 / D3 / D4 provası | ~5 / ~8 / ~8 / ~6 dk | | D4 hazırlığı: | |
 
@@ -78,6 +78,12 @@ Materyaldeki "Örnek çıktı" ile gerçek çıktının farklı olduğu yerler.
 | 5 | LAB-10-04 Adım 1 | `oc get sa` `SECRETS` sütunu | Sütun yok | Lab metni (Adım 1) |
 | 6 | LAB-10-04 Challenge 2 | Rol bağlanınca `scc-subject-review` hemen `nonroot-v2` | İlk sorgu `<none>`, birkaç sn sonra `nonroot-v2` | `instructor/images/LAB-10-04-challenge-2.png` |
 | 7 | LAB-10-05 Adım 6 | `describe clusterquota` `Annotations: <none>` | `last-applied-configuration` satırı; Sonuç Doğrulaması'ndaki `grep` bu satırı da yakalıyor | Lab metni (Adım 6, Sonuç Doğrulaması) |
+| 8 | LAB-10-06 Adım 4, 7, 9 | Yayılım süresi ölçülmedi | Her yayılım 2–3 dk; yeni Pod eskisi gidene kadar `Pending`; bu sırada `routes`/`projects`/`templates` `ServiceUnavailable` | Lab metni (uyarı kutusu, Adım 4, hata tablosu) |
+| 9 | LAB-10-06 Adım 6 | Router sınaması Pod adını döndürür | İlk denemede boş satır; iki dakika sonra `getent` satırıyla geçti. Olası neden Route adının `/etc/hosts`'a geç eklenmesi (kanıtlanmadı) | `labs/images/LAB-10-06-adim-6.png`, `-adim-6b.png` |
+| 10 | LAB-10-06 Adım 1 | `grep -E '^\s+kind:'` yalnızca nesneleri gösterir | İç içe `roleRef.kind`/`subjects[].kind` satırları da çıkıyor | Lab metni (Adım 1) |
+| 11 | LAB-10-07 Adım 2, 5 | `FailedScheduling` 1.35 biçimi | 1.36'da `no new claims to deallocate,` parçası | Lab metni (Adım 2, 5) |
+| 12 | LAB-10-07 Challenge 2 | 5 kopyada `maxUnavailable: 1` → ALLOWED 1 | `rollout status`'tan 5 sn sonra 0 (gecikme olabilir; doğrulanmalı) | `instructor/images/LAB-10-07-challenge-2.png` |
+| 13 | LAB-10-08 Sıfırlama 2 | Node etiketi satırı sessiz geçer | `label "m10-zone" not found.` ve `node/crc not labeled` yazıyor | Lab metni (Temizlik açıklaması) |
 
 ## Materyal düzeltmeleri
 
@@ -92,7 +98,7 @@ Her maddeyi ilk provada kapatın. "Sonuç" sütununa gözlemi (sırsız), "İşl
 
 > **Not — "Kaynaktan kapatıldı" ne demek?** 2026-12-10 yazımında bazı maddeler resmî belge veya kaynak kodla kesinleştirildi (lab "Doğrulama Durumu" tablolarında listeli). Bunlar **çalıştırma kanıtı değildir**: provada gözleminizi ekleyin; kaynakla çelişen bir gözlem olursa gözlem kazanır ve materyal düzeltilir.
 
-> **Not — VM provası (2026-12-10):** LAB-10-01 … LAB-10-05 kursun GCP VM'inde (OpenShift Local 5.0.0, `crc-host`) prova edildi; ilgili maddelerin "Sonuç" sütununa "Prova gözlemi" notu eklendi ve işlendiği yer yazıldı. LAB-10-06 … LAB-10-08 ertelendi (aynı cluster'ı kullanan başka çalışmalar etkilenmesin diye); onların maddeleri ve D-03, D-04, L2-04 (4.22.14) açık kalır. Prova, bu dosyanın sahibinin kendi çalıştırmasının yerini tutmaz: kendi notlarınızı yukarıdaki tablolara ekleyin.
+> **Not — VM provası (2026-12-10):** LAB-10-01 … LAB-10-05 kursun GCP VM'inde (OpenShift Local 5.0.0, `crc-host`) prova edildi; ilgili maddelerin "Sonuç" sütununa "Prova gözlemi" notu eklendi ve işlendiği yer yazıldı. LAB-10-06 … LAB-10-08 ikinci geçişte, cluster'ı başka çalışma kullanmıyorken aynı VM'de prova edildi; bütün cluster değişiklikleri sonunda geri alındı ve özetle (SHA-256) doğrulandı. D-04, L2-04 (4.22.14), L7-06 (`ENV-07`) ve LAB-10-07 Challenge 2'nin `web-pdb-max` değeri açık kalır. Prova, bu dosyanın sahibinin kendi çalıştırmasının yerini tutmaz: kendi notlarınızı yukarıdaki tablolara ekleyin.
 
 ### Ortak / ders notu
 
@@ -100,7 +106,7 @@ Her maddeyi ilk provada kapatın. "Sonuç" sütununa gözlemi (sırsız), "İşl
 |---|---|---|---|---|---|
 | D-01 | Kubernetes bürünmesinde (`--as`) OpenShift `Group` üyeliklerinin otomatik eklenip eklenmediği | README 5.2; LAB-10-01 Adım 8 | Gruba bağlı bir yetkiyi `--as=<üye>` ile `--as-group` vermeden sorun | Kaynaktan kapatıldı (`k8s.io/apiserver` `release-1.35` `impersonation.go`): yalnızca `system:authenticated` eklenir; OpenShift `Group` üyelikleri eklenmez. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `oc auth can-i create projectrequests --as=developer` → `no`; `--as-group=system:authenticated:oauth` eklenince `yes` (LAB-10-01 Adım 8). Grup yetkileri LAB-10-03'te yalnızca `--as-group` ile sınandı. Kaynakla aynı. | README 5.2; LAB-10-01 Adım 8 ve Doğrulama Durumu |
 | D-02 | Varsayılan SCC listesinin iki sürümdeki dağılımı (`restricted-v3`, `nested-container`) | README 5.9 | `oc get scc` (iki sürüm) | Kaynaktan kapatıldı (cluster-kube-apiserver-operator `bindata/bootkube/scc-manifests/`, `release-4.22` ve `release-5.0`): iki SCC de iki sürümde varsayılan; `restricted-v2`/`-v3` `groups: []`, erişim `system:openshift:scc:<scc>` CRB'si ile; `anyuid` `groups: [system:cluster-admins]`. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): 16 SCC listelendi; `restricted-v3` ve `nested-container` var (LAB-10-04 Adım 6). Kaynakla aynı. | README 5.9, 5.15; LAB-10-04 Adım 6; LAB-10-01 Adım 7 |
-| D-03 | `FailedScheduling` ileti biçimi (Kubernetes 1.35 ↔ 1.36) | README 5.14; LAB-10-07 | LAB-10-07 Adım 2, 5 | | |
+| D-03 | `FailedScheduling` ileti biçimi (Kubernetes 1.35 ↔ 1.36) | README 5.14; LAB-10-07 | LAB-10-07 Adım 2, 5 | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): 1.36.5'te: `0/1 nodes are available: 1 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.`; anti-affinity için `… didn't match pod anti-affinity rules. no new claims to deallocate, preemption: … 1 No preemption victims found for incoming pod.` 1.35 (4.22.14) gözlenmedi. | LAB-10-07 Adım 2, 5 |
 | D-04 | Developer Sandbox'ta kullanıcının proje rolü (`admin` mı `edit` mi) | README 7; LAB-10-03, LAB-10-04 | Sandbox'ta `oc get rolebindings`, `oc auth can-i --list` | | |
 | D-05 | `httpd-tools` paket adının RHEL 10'da aynı olması | README 3; notes.md 6.3 | `dnf info httpd-tools` | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `crc-host`'ta (RHEL 10.3) `htpasswd` hazırdı, paket `httpd-tools` 2.4.63-13.el10_2.8. Paket adı aynı. | README 3; LAB-10-02 ön kontrol |
 | D-06 | `remove-role/cluster-role-from-user`'ın boş kalan bağı silmesi | README 5.6; LAB-10-03 Adım 8; demo-script D2 | `oc get clusterrolebinding <ad>` → `NotFound` | Kaynaktan kapatıldı (`openshift/oc` `pkg/cli/admin/policy/modify_roles.go`): özne listesi boşalan bağ silinir; istisna `rbac.authorization.kubernetes.io/autoupdate: "false"` taşıyan bağ (boş haliyle korunur). Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): LAB-10-03'te `remove-cluster-role-from-user` sonrası bağ `NotFound`; LAB-10-04 Adım 11'de `remove-scc-from-user` sonrası RoleBinding `NotFound`. Kaynakla aynı. | LAB-10-03 Adım 8; demo-script D2 |
@@ -112,7 +118,7 @@ Bu maddeler materyalde zaten kesin dille yazılıdır; kaynakları burada toplan
 | # | Madde | Sonuç | İşlendi |
 |---|---|---|---|
 | E-01 | `add-scc-to-user` ile RoleBinding oluşması | Kaynaktan kapatıldı (`openshift/oc` `pkg/cli/admin/policy/modify_scc.go`, `ExplicitNamespace`): `-n` açıkça verilirse o projede `system:openshift:scc:<scc>` RoleBinding'i, verilmezse aynı adlı ClusterRoleBinding oluşur. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `add-scc-to-user anyuid -z scc-demo -n PROJE` → `ClusterRole/system:openshift:scc:anyuid -> scc-demo` RoleBinding'i; cluster kapsamlı bağda proje öznesi yok. `-n`'siz biçim denenmedi. | README 5.9; LAB-10-04 |
-| E-02 | Bootstrap proje şablonunun parametre sırası | Kaynaktan kapatıldı (`openshift/oc` `release-4.22` `pkg/cli/admin/createbootstrapprojecttemplate/sample_template.go`): `PROJECT_NAME`, `PROJECT_DISPLAYNAME`, `PROJECT_DESCRIPTION`, `PROJECT_ADMIN_USER`, `PROJECT_REQUESTING_USER`. Prova gözlemi: | LAB-10-06 Adım 1 |
+| E-02 | Bootstrap proje şablonunun parametre sırası | Kaynaktan kapatıldı (`openshift/oc` `release-4.22` `pkg/cli/admin/createbootstrapprojecttemplate/sample_template.go`): `PROJECT_NAME`, `PROJECT_DISPLAYNAME`, `PROJECT_DESCRIPTION`, `PROJECT_ADMIN_USER`, `PROJECT_REQUESTING_USER`. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `oc adm create-bootstrap-project-template` aynı beş parametreyi aynı sırayla üretti; kurs şablonuyla karşılaştırma `same parameters`. | LAB-10-06 Adım 1 |
 | E-03 | `oc adm policy remove-user` komutunun varlığı | Kaynaktan kapatıldı (`openshift/oc` `pkg/cli/admin/policy/`): komut var, öznenin projedeki bütün bağlarını kaldırır. Prova gözlemi: | README 5.6 |
 | E-04 | OpenShift Local'da Build, DeploymentConfig, ImageRegistry capability'leri | Kaynaktan kapatıldı (`crc-org/snc` kurulum yapılandırması): üçü de açık. `SECRETS` sütun değeri L4-09'da açık | README 5.8; LAB-10-04 Adım 1 |
 | E-05 | OpenShift Local OAuth CR değerleri | Kaynaktan kapatıldı (`crc-org/snc` `oauth_cr.yaml`): `accessTokenMaxAgeSeconds: 31536000`, sağlayıcı adı `developer`, Secret `htpass-secret`. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `htpass-secret` ve sağlayıcı adı `developer` doğrulandı (`oc get users` → `developer:developer`, `developer:kubeadmin` kimlikleri). 365 günlük token ömrü değeri ayrıca okunmadı. | LAB-10-02 Doğrulama Durumu |
@@ -173,32 +179,32 @@ Bu maddeler materyalde zaten kesin dille yazılıdır; kaynakları burada toplan
 
 | # | Madde | Sonuç | İşlendi |
 |---|---|---|---|
-| L6-01 | Şablon ve `projectRequestMessage` değişikliğinde `openshift-apiserver` Pod'larının yeniden yayılıp yayılmadığı ve süresi | Tetikleyici kaynaktan kapatıldı (cluster-openshift-apiserver-operator): iki alanın değişikliği de yayılım başlatır. Süre açık (ölçülmedi) | LAB-10-06 Adım 4, 7; notes.md zaman tablosu |
-| L6-02 | Şablondaki `Project` etiketinin (`m10.course/template`) namespace'e geçmesi | | |
-| L6-03 | Route trafiğinin `allow-from-openshift-ingress` ile izinli olması (OpenShift Local router'ı, host ağı) | Kaynaktan kapatıldı (cluster-network-operator `ingressconfig_controller.go`, `openshift-host-network-ns.yaml`): router HostNetwork ile çalıştığında trafik `openshift-host-network` namespace'inden gelir; bu namespace `policy-group.network.openshift.io/ingress=""` (eski: `network.openshift.io/policy-group=ingress`) etiketini taşır. Prova gözlemi: | LAB-10-06 Adım 6 ve hata tablosu |
-| L6-04 | `Forbidden` + `projectRequestMessage` iletisinin biçimi | | |
-| L6-05 | `oc process --local` ve `--dry-run=server` sınamasının sınırları | | |
-| L6-06 | OpenShift Local'da `project.config.openshift.io/cluster` varsayılan `spec`'i | | |
+| L6-01 | Şablon ve `projectRequestMessage` değişikliğinde `openshift-apiserver` Pod'larının yeniden yayılıp yayılmadığı ve süresi | Tetikleyici kaynaktan kapatıldı (cluster-openshift-apiserver-operator): iki alanın değişikliği de yayılım başlatır. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Üç değişikliğin üçü de yayılım başlattı (Adım 4: eski Pod 121 sn, Operator 132 sn; Adım 7: 159/170; Adım 9: 170/180; LAB-10-08 G2: 175/180, sıfırlama: 140/151). Yayılım `oc patch`'ten birkaç sn sonra başlıyor; tek kopya olduğundan yeni Pod eskisi gidene kadar `Pending` ve bu sırada OpenShift API'leri `ServiceUnavailable` döndürüyor. | LAB-10-06 uyarı kutusu, Adım 4, 7, 9, hata tablosu; LAB-10-08 Süre ve hata tablosu; notes.md zaman tablosu |
+| L6-02 | Şablondaki `Project` etiketinin (`m10.course/template`) namespace'e geçmesi | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Geçti: `m10-tpl-a` namespace'inde `m10.course/template=naas-v1`. | LAB-10-06 Adım 5 |
+| L6-03 | Route trafiğinin `allow-from-openshift-ingress` ile izinli olması (OpenShift Local router'ı, host ağı) | Kaynaktan kapatıldı (cluster-network-operator `ingressconfig_controller.go`, `openshift-host-network-ns.yaml`): router HostNetwork ile çalıştığında trafik `openshift-host-network` namespace'inden gelir; bu namespace `policy-group.network.openshift.io/ingress=""` (eski: `network.openshift.io/policy-group=ingress`) etiketini taşır. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `openshift-host-network` iki etiketi de taşıyor; router Pod'u `hostNetwork: true`; Route üzerinden istek Pod adını döndürdü (ilk deneme boş, ikinci deneme geçti; bkz. Beklenmeyen çıktılar 9). Kaynakla aynı. | LAB-10-06 Adım 6 ve hata tablosu |
+| L6-04 | `Forbidden` + `projectRequestMessage` iletisinin biçimi | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `Error from server (Forbidden): Proje acmak icin ekip liderinize basvurun veya platform ekibine talep acin (M10 lab).` Önekten sonra yalnızca ileti metni. | LAB-10-06 Adım 8; LAB-10-08 gerçek giriş kontrolü |
+| L6-05 | `oc process --local` ve `--dry-run=server` sınamasının sınırları | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `oc process --local` + `oc apply --dry-run=client` dokuz nesneyi hatasız üretti; `oc create --dry-run=server` şablonu kabul etti (`created (server dry run)`). Sınamalar şema/sözdizimi düzeyinde; NetworkPolicy'nin anlamını trafik sınaması gösterdi. | LAB-10-06 Adım 3 |
+| L6-06 | OpenShift Local'da `project.config.openshift.io/cluster` varsayılan `spec`'i | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `{}`. | LAB-10-06 ön kontrol, Adım 9 |
 
 ### LAB-10-07
 
 | # | Madde | Sonuç | İşlendi |
 |---|---|---|---|
-| L7-01 | OpenShift Local node'unun taint'siz olması | | |
-| L7-02 | Proje seçicisi çakışma iletisi | | |
-| L7-03 | Proje `admin`'inin `openshift.io/node-selector` annotation'ını değiştirememesi | | |
-| L7-04 | DNS Pod etiket seçicisi ve toleration'ları; DaemonSet listesi | | |
-| L7-05 | `typo` (`no PriorityClass with name …`) ret iletisi | | |
-| L7-06 | `Preempted` olay metni (`ENV-07`) | | |
+| L7-01 | OpenShift Local node'unun taint'siz olması | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `Taints: <none>`, `Unschedulable: false`. | LAB-10-07 ön kontrol |
+| L7-02 | Proje seçicisi çakışma iletisi | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `Error from server (Forbidden): pods "green" is forbidden: pod node label selector conflicts with its project node label selector` (belgeyle aynı). | LAB-10-07 Adım 3 |
+| L7-03 | Proje `admin`'inin `openshift.io/node-selector` annotation'ını değiştirememesi | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `ayse`'ye `admin` verilip `oc annotate namespace … --overwrite` denendi: `User "ayse" cannot patch resource "namespaces" …`; `can-i patch namespaces/m10-sched-ns` → `no`. LAB-10-08'de `deniz` için aynı ret (namespace etiketi). | LAB-10-07 Adım 3 |
+| L7-04 | DNS Pod etiket seçicisi ve toleration'ları; DaemonSet listesi | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Seçici `dns.operator.openshift.io/daemonset-dns=default` çalıştı; toleration'lar `node-role.kubernetes.io/master Exists`, `not-ready`/`unreachable` `NoExecute`, `disk-pressure`/`memory-pressure` `NoSchedule` … Toplam 15 DaemonSet; ilk 11'de `csi-hostpathplugin` (seçicisiz), `machine-config-server` (`node-role.kubernetes.io/master:`), diğerleri `kubernetes.io/os: linux`; `tuned` ilk 11'de yok. | LAB-10-07 Adım 4, 9 |
+| L7-05 | `typo` (`no PriorityClass with name …`) ret iletisi | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `Error from server (Forbidden): pods "typo" is forbidden: no PriorityClass with name m10-urgent was found`. | LAB-10-07 Adım 7 |
+| L7-06 | `Preempted` olay metni (`ENV-07`) | Tek node'da bilerek çalıştırılmadı (K-M10A-3); açık. | — |
 
 ### LAB-10-08
 
 | # | Madde | Sonuç | İşlendi |
 |---|---|---|---|
-| L8-01 | Kabul tablosunun 15 maddesinin beklenen değerleri | | |
-| L8-02 | Proje `admin`'inin `deployer` Role'ünü oluşturabilmesi | | |
-| L8-03 | Grup değişikliğinin yeniden giriş gerektirip gerektirmediği | Kaynaktan kapatıldı (oauth-apiserver `pkg/tokenvalidation/tokenauthenticator.go`): gruplar her istekte çözülür, yeniden giriş gerekmez. kube-apiserver webhook token önbelleği gecikmesinin süresi açık. Prova gözlemi: | LAB-10-08 hata tablosu ve Not; LAB-10-06 hata tablosu |
-| L8-04 | Tam sıfırlama sonrası `oc get users` listesi ve sıfırlamanın süresi | | |
+| L8-01 | Kabul tablosunun 15 maddesinin beklenen değerleri | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): 1–13 ve 15 beklenen değerleri verdi. Madde 14 prova betiği hatası yüzünden asıl akışta oluşmadı; ek provada aynı CRQ iki boş `team=b` namespace'te: `Namespace Selector: ["m10-b-prod" "m10-b-dev"]`, `pods 1/12`, `requests.cpu 50m/1500m`. Tam akıştaki `Used` (3 Pod / 150m) gözlenmedi. | LAB-10-08 Kabul Kontrolü |
+| L8-02 | Proje `admin`'inin `deployer` Role'ünü oluşturabilmesi | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `deniz` → `role.rbac.authorization.k8s.io/deployer created`; iki bağ da kuruldu. | LAB-10-08 Eğitmen Notu; challenge-solutions bölüm 8 |
+| L8-03 | Grup değişikliğinin yeniden giriş gerektirip gerektirmediği | Kaynaktan kapatıldı (oauth-apiserver `pkg/tokenvalidation/tokenauthenticator.go`): gruplar her istekte çözülür, yeniden giriş gerekmez. kube-apiserver webhook token önbelleği gecikmesinin süresi açık. Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): Gruplar girişten önce kurulduğu için gecikme sınanmadı; `deniz`'in proje açması ilk denemede çalıştı. Süre açık. | LAB-10-08 hata tablosu ve Not; LAB-10-06 hata tablosu |
+| L8-04 | Tam sıfırlama sonrası `oc get users` listesi ve sıfırlamanın süresi | Prova gözlemi (VM, OpenShift Local 5.0.0, 2026-12-10): `developer`, `kubeadmin`; yayılımlar birlikte 151 sn. Secret verisi ve OAuth `spec` özetleri lab öncesiyle aynı. | LAB-10-08 Temizlik |
 
 ## Örnek çıktıların kanıtla değiştirilmesi
 
@@ -211,10 +217,10 @@ Her lab "Örnek çıktı" blokları taşır. Gerçek çıktı `evidence/` altın
 | LAB-10-03 | `check-matrix.sh`, `who-can` | lab metni + `labs/images/LAB-10-03-*.png`; özet `evidence/README.md` | 2026-12-10 | evet (VM provası) |
 | LAB-10-04 | 200/403, SCC reddi, `anyuid`, PSA etiketleri (token **yok**) | lab metni + `labs/images/LAB-10-04-*.png`; özet `evidence/README.md` | 2026-12-10 | evet (VM provası) |
 | LAB-10-05 | Ret iletileri, `describe quota` | lab metni + `labs/images/LAB-10-05-*.png`; özet `evidence/README.md` | 2026-12-10 | evet (VM provası) |
-| LAB-10-06 | Doğan proje, NetworkPolicy sınaması, geri alma | `evidence/LAB-10-06/` | | |
-| LAB-10-07 | `FailedScheduling`, PDB | `evidence/LAB-10-07/` | | |
-| LAB-10-07 | Taint, spread, preemption | `ENV-07` kanıtı | | |
-| LAB-10-08 | Kabul tablosu, sıfırlama doğrulaması | `evidence/LAB-10-08/` | | |
+| LAB-10-06 | Doğan proje, NetworkPolicy sınaması, geri alma | lab metni + `labs/images/LAB-10-06-*.png`; özet `evidence/README.md` | 2026-12-10 | evet (VM provası) |
+| LAB-10-07 | `FailedScheduling`, anti-affinity, spread (tek node), PDB | lab metni + `labs/images/LAB-10-07-*.png`; özet `evidence/README.md` | 2026-12-10 | evet (VM provası) |
+| LAB-10-07 | Taint, spread (çok node), preemption | `ENV-07` kanıtı | | hayır (örnek kalır) |
+| LAB-10-08 | Kabul tablosu, sıfırlama doğrulaması | lab metni + `labs/images/LAB-10-08-*.png`, `instructor/images/LAB-10-08-*.png`; özet `evidence/README.md` | 2026-12-10 | evet (VM provası) |
 | `demo-script.md` D1–D4 | Demo çıktıları | `evidence/M10-demos/` | | |
 
 ## Durum değişikliği

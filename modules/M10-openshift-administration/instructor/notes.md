@@ -2,7 +2,7 @@
 
 Bu dosya, M10 Blok A'yı sınıfta anlatacak eğitmen için bölüm bölüm zaman planını, demo özetini, vurgulanacak noktaları, sınıf sorularını, sık öğrenci hatalarını ve ele alınışını, ders öncesi ortam hazırlığını, ders sonrası sıfırlamayı ve plan–README–slayt–lab eşlemesini içerir. Öğrencilere dağıtılmaz. Blok B'nin eğitmen notları Blok B yazıldığında bu dosyaya ayrı bir bölüm olarak eklenecektir.
 
-> **Not — Durum:** Blok A `DOCUMENTED`. LAB-10-01 … LAB-10-05 kursun GCP VM'inde prova edildi (OpenShift Local 5.0.0, `crc-host`, 2026-12-10; özet: `../evidence/README.md`); LAB-10-06 … LAB-10-08 henüz prova edilmedi. Lab süreleri tahminidir (prova betikle yapıldığı için okuma ve tartışma süresini ölçmez); sahibin `field-notes.md` ölçümleriyle güncellenecektir. `authentication` yayılımı provada ölçüldü (aşağıdaki tablo); `openshift-apiserver` yayılımı ölçülmedi. Taint, topology spread ve preemption çıktıları `ENV-07` kanıtı gelene kadar "Örnek çıktı"dır (K-M10A-3). Bilgiler 2026-12-10 tarihinde `openshift-docs` `enterprise-4.22` ve `enterprise-5.0` dallarından ve ilgili kaynak kodundan doğrulandı.
+> **Not — Durum:** Blok A `DOCUMENTED`. LAB-10-01 … LAB-10-08 kursun GCP VM'inde prova edildi (OpenShift Local 5.0.0, `crc-host`, 2026-12-10; özet: `../evidence/README.md`). LAB-10-07'nin taint ve preemption kısımları tek node'da bilerek çalıştırılmadı. Lab süreleri tahminidir (prova betikle yapıldığı için okuma ve tartışma süresini ölçmez); sahibin `field-notes.md` ölçümleriyle güncellenecektir. `authentication` ve `openshift-apiserver` yayılımları provada ölçüldü (aşağıdaki tablo). Taint, topology spread ve preemption çıktıları `ENV-07` kanıtı gelene kadar "Örnek çıktı"dır (K-M10A-3). Bilgiler 2026-12-10 tarihinde `openshift-docs` `enterprise-4.22` ve `enterprise-5.0` dallarından ve ilgili kaynak kodundan doğrulandı.
 >
 > **Son doğrulama tarihi (eğitmen doldurur):** `2026-12-10` (ilk yazım) · sonraki: ____
 
@@ -90,7 +90,7 @@ Oturumlar arasında lab kullanıcıları ve gruplar kalır; her oturum başında
 | Bekleme | Yaklaşık | Bu sırada anlatın |
 |---|---|---|
 | `authentication` yayılımı (LAB-10-02 Adım 5, LAB-10-08 G1, tam sıfırlama) | Provada 1–3 dk (yeni `oauth-openshift` Pod'u ~27–80 sn, Operator 62–181 sn içinde `True False False`); tek kopya yüzünden ~25 sn giriş yapılamaz | User ↔ Identity ↔ Group şeması; "neden `kubeadmin` geçici?" |
-| `openshift-apiserver` yayılımı (LAB-10-06 Adım 4, 7, 9; D4 hazırlığı) | Ölçülmedi (süre doğrulanmadı). Tetikleyici kaynaktan kapatıldı: `projectRequestTemplate` ve `projectRequestMessage` değişikliği openshift-apiserver yayılımı başlatır (cluster-openshift-apiserver-operator, prova kanıtı değil) | Proje şablonu montaj hattı; "şablon geçmişe uygulanmaz" |
+| `openshift-apiserver` yayılımı (LAB-10-06 Adım 4, 7, 9; LAB-10-08 G2 ve tam sıfırlama; D4 hazırlığı) | Provada her biri 2–3 dk: eski Pod 121–175 sn'de gitti, Operator 132–180 sn'de `True False False`. Tek kopya: yeni Pod eskisi gidene kadar `Pending`; bu sırada `routes`, `projects`, `templates` API'leri `ServiceUnavailable` döner. LAB-10-06'da üç yayılım toplam ~8 dk | Proje şablonu montaj hattı; "şablon geçmişe uygulanmaz"; README 5.13 |
 | 10 dakikalık token'ın dolması (LAB-10-04) | En az 11 dk (10 dk + ~60 sn saat kayması toleransı; provada 659. sn kabul, 669. sn ret) | PSA etiketleri ve eşitleyici; SCC ↔ PSA şeridi |
 | İlk `agnhost` / `ubi-minimal` image çekimi | Ölçülmedi (provada image'lar önbellekteydi) | Ders öncesi önceden çekin (6.2) |
 
@@ -131,6 +131,12 @@ Provadan gelen vurgular (OpenShift Local 5.0.0):
 - **`cannot impersonate-on:user-info:list`**: Kubernetes 1.36'nın kısıtlı bürünme iletisi; eski belgelerdeki `cannot impersonate resource "users"` biçiminden farklıdır (LAB-10-01 Adım 8).
 - **RBAC önbelleği:** Rol bağlandıktan hemen sonraki `scc-subject-review` / `can-i` birkaç saniye eski yanıtı verebilir.
 - **Kota iletileri iki yerde:** `oc run` doğrudan ret alır; Deployment'ta ret yalnızca ReplicaSet olayındadır ve `(combined from similar events)` önekiyle görünebilir.
+- **`openshift-apiserver` yayılımı OpenShift API'lerini kısa süre kapatır** (LAB-10-06, LAB-10-08): Yayılım sırasında `oc get route` / `oc new-project` `ServiceUnavailable` alabilir. Öğrenciye önceden söyleyin; "bozuldu" diye bir şeyi geri almaya kalkmasınlar.
+- **Forbidden iletisi yalnızca sizin metninizdir:** `Error from server (Forbidden): <projectRequestMessage>`. İletiye "kime başvurulacağını" yazın.
+- **Router sınaması ilk denemede boş dönebilir** (LAB-10-06 Adım 6): `getent hosts "$HOST"` ile adın çözülüp çözülmediğine baktırın, birkaç saniye sonra yeniden denetin.
+- **1.36 `FailedScheduling` iletisinde `no new claims to deallocate,`** parçası var (DRA eklentisi); öğrencinin dikkatini dağıtırsa "bu labda önemsiz" deyin.
+- **Proje `admin`'i namespace etiketini/annotation'ını değiştiremez** (LAB-10-07 Adım 3, LAB-10-08 G3): Kota seçicisinin ve proje node seçicisinin güvenliği buna dayanır.
+- **NaaS'ta egress açık:** LAB-10-08 Challenge 3'te `m10-b-dev`'deki Pod `registry.k8s.io`'ya ulaştı (`401` yanıtı). "Bilinen açıklar" tartışmasını canlı gösterin.
 
 ## 4. Sınıfa sorulacak sorular
 

@@ -6,13 +6,13 @@ Bu challenge'da Blok A'da öğrendiğiniz her şeyi bir araya getirip yeni bir e
 |---|---|
 | **Modül** | M10 — OpenShift Yönetimi (Blok A) |
 | **Seviye** | Seviye 2 |
-| **Süre** | ~50 dk (kurulum ~30 dk, kabul kontrolü ~10 dk, belge ~10 dk; tam sıfırlama ayrıca ~10 dk + yayılım beklemeleri) |
+| **Süre** | ~50 dk (kurulum ~30 dk, kabul kontrolü ~10 dk, belge ~10 dk; tam sıfırlama ayrıca ~10 dk + yayılım beklemeleri). Provada üç yayılım ölçüldü: G1'de `authentication` ~2,5 dk, G2'de `openshift-apiserver` 3 dk, sıfırlamada ikisi birlikte ~2,5 dk |
 | **Uyumlu ortamlar** | `ENV-01 (GCP VM)` (deneysel — desteklenmiyor) · `ENV-01 (yerel)` |
 | **Gerekli yetki** | **cluster-admin** (`kubeadmin`): kullanıcı, grup, şablon, `self-provisioner`, `ClusterResourceQuota`, proje etiketi. Proje içi işler Team B'nin kendi kullanıcılarıyla (self-servis) |
 | **Öğrenci başına ortam** | Kendi OpenShift Local instance'ı. Cluster genelini değiştirir; paylaşımlı cluster'da "Paylaşımlı sınıf varyantı" |
 | **Doğrulama durumu** | DOCUMENTED |
 
-> **Not — Prova durumu:** Bu challenge henüz gerçek bir cluster'da çalıştırılmadı. Kabul kontrolündeki beklenen değerler Blok A lablarının tasarımından türetildi; komut çıktıları **örnektir**. Kabul kontrolünü tek komutla çalıştıran betik (`scripts/m10/verify-naas.sh`) henüz yazılmadı; aşağıdaki el ile kontrol listesi onun yerine geçer.
+> **Not — Prova durumu:** Bu challenge kursun GCP VM'inde (OpenShift Local 5.0.0, `crc-host`, 2026-12-10) `instructor/challenge-solutions.md` bölüm 8'deki çözüm yoluyla uçtan uca prova edildi. Ön kontrol, kabul kontrolü, gerçek giriş kontrolü ve Blok A tam sıfırlamanın "Gerçek çıktı" blokları ve görüntüleri bu provadan alındı. Provada yönetici adımları `oc login -u kubeadmin` yerine `crc-admin` context'inin ayrı bir kubeconfig kopyasıyla çalıştırıldı; lab parolası `read -rs` yerine VM'de rastgele üretildi ve hiçbir yere yazdırılmadı. Kabul kontrolünün 14. maddesi (ekip kotası), prova betiğindeki bir hata yüzünden asıl akışta oluşturulamadı ve sıfırlamadan sonra ayrı bir ek provada gözlendi (aşağıda). Kabul kontrolünü tek komutla çalıştıran betik (`scripts/m10/verify-naas.sh`) henüz yazılmadı; aşağıdaki el ile kontrol listesi onun yerine geçer.
 
 > **Uyarı:** Bu lab LAB-10-02 (HTPasswd) ve LAB-10-06'daki (şablon, `self-provisioners`) cluster ayarlarını yeniden değiştirir. Aynı yedekler ve aynı geri alma kuralları geçerlidir. Sonundaki **Blok A tam sıfırlama** bölümünü atlamayın.
 
@@ -53,12 +53,13 @@ cp "$REPO/lab-10-08/naas-design-template.md" ~/m10/lab-10-08/naas-design.md
 
 **Açıklama:** Yedekler duruyor mu, proje yapılandırması varsayılan mı (`{}` veya ön kontroldeki LAB-10-06 değeri), `self-provisioners` yine `system:authenticated:oauth`'ı mı gösteriyor, şablon yok mu, Team A grupları ve `auditors` var mı, iki Operator kararlı mı? Son satır tasarım belgesi şablonunu çalışma klasörünüze kopyalar. Yedeklerden biri yoksa LAB-10-02 Adım 2 ve LAB-10-06 Ön kontrol'deki yedek komutlarını şimdi çalıştırın.
 
-**Örnek çıktı:**
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
--rw-------. 1 <KULLANICI> <KULLANICI>  122 Dec 10 10:22 htpasswd
--rw-------. 1 <KULLANICI> <KULLANICI>  512 Dec 10 11:20 project-config.yaml
--rw-------. 1 <KULLANICI> <KULLANICI>  620 Dec 10 11:20 self-provisioners.yaml
+total 12
+-rw-------. 1 kullaniciadi kullaniciadi 141 Dec 10 17:01 htpasswd
+-rw-------. 1 kullaniciadi kullaniciadi 552 Dec 10 17:06 project-config.yaml
+-rw-------. 1 kullaniciadi kullaniciadi 476 Dec 10 17:06 self-provisioners.yaml
 {}
 system:authenticated:oauth
 No resources found in openshift-config namespace.
@@ -67,10 +68,19 @@ auditors       denetci
 team-a-dev     ayse, zeynep
 team-a-leads   can
 team-a-ops     mehmet
-NAME                  VERSION   AVAILABLE   PROGRESSING   DEGRADED   SINCE
-authentication        5.0.0     True        False         False      1h
-openshift-apiserver   5.0.0     True        False         False      40m
+NAME                  VERSION   AVAILABLE   PROGRESSING   DEGRADED   SINCE   MESSAGE
+authentication        5.0.0     True        False         False      13m
+openshift-apiserver   5.0.0     True        False         False      3m30s
 ```
+
+![LAB-10-08 Ön kontrol: Blok A varsayılanlarda mı?](images/LAB-10-08-adim-0.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Üç yedek dosyası, yalnızca sahibinin okuyabileceği izinlerle (`-rw-------`) duruyor.
+2. **2 numaralı çerçeve** — `{}`: Proje yapılandırması varsayılanda (LAB-10-06'nın geri alması uygulanmış).
+3. **3 numaralı çerçeve** — `system:authenticated:oauth`: Varsayılan `self-provisioners` bağı geri gelmiş.
+4. **4 numaralı çerçeve** — İki Operator `True False False`: Değişikliğe başlamak güvenli.
 
 ## Uyumlu Ortamlar
 
@@ -187,17 +197,42 @@ AS_CI="--as=system:serviceaccount:m10-b-prod:ci-deployer --as-group=system:servi
 
 > **İpucu:** Matrisin tamamını LAB-10-03'teki `check-matrix.sh` ile de sınayabilirsiniz: `rbac-matrix.tsv` biçiminde bir `~/m10/lab-10-08/team-b-matrix.tsv` yazıp `bash "$REPO/lab-10-03/check-matrix.sh" ~/m10/lab-10-08/team-b-matrix.tsv` çalıştırın. Betik her satıra tek bir `--as-group` verir.
 
-**Örnek çıktı (madde 3, 7, 14):**
+Provadaki kabul kontrolünde 1–13. maddelerin hepsi beklenen değeri verdi (PASS):
+
+![LAB-10-08 Kabul kontrolü: madde 1–7](images/LAB-10-08-kabul-1.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Madde 1: Üç `User` nesnesi; her kullanıcı en az bir kez gerçek girişle girmiş.
+2. **2 numaralı çerçeve** — Madde 2: `[elif]`, `[burak]`, `[deniz]`.
+3. **3 numaralı çerçeve** — Madde 3: `elif` için `no` (her `can-i` önce bir `Warning` satırı ve boş satır yazar).
+4. **4 numaralı çerçeve** — Madde 3: `deniz` için `yes`.
+5. **5 numaralı çerçeve** — Madde 4: İki projede `openshift.io/requester: deniz` ve `team: b`.
+6. **6 numaralı çerçeve** — Madde 5: Her projede `naas-compute` ve `naas-limits`.
+7. **7 numaralı çerçeve** — Madde 6: `4`, `4`. Görüntünün son satırı madde 7'nin komutudur; altında **hiç çıktı yok**, yani kişiye verilmiş rol bağı kalmamış.
+
+![LAB-10-08 Kabul kontrolü: madde 8–13](images/LAB-10-08-kabul-2.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Madde 8: `yes`.
+2. **2 numaralı çerçeve** — Madde 9: `no`, `yes`.
+3. **3 numaralı çerçeve** — Madde 10: `yes`, `no`.
+4. **4 numaralı çerçeve** — Madde 11: `no`.
+5. **5 numaralı çerçeve** — Madde 12: `yes`, `no`.
+6. **6 numaralı çerçeve** — Madde 13: `yes`, `no`, `no`.
+
+**Madde 14 (ek prova):** Prova betiğinde `ClusterResourceQuota`'yı oluşturan blok bir kabuk hatası yüzünden çalışmadı (labın değil, prova düzeneğinin hatası); asıl akışta madde 14 `NotFound` döndü. Kota, sıfırlamadan sonra ayrı bir ek provada `kubeadmin` ile oluşturulan ve `team=b` etiketi verilen iki boş namespace üzerinde aynı YAML ile sınandı; `m10-b-dev`'e 50m CPU isteyen tek bir Pod kondu. Ardından namespace'ler ve kota silindi.
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):** (ek prova; `Annotations` satırındaki uzun `last-applied-configuration` değeri kısaltıldı):
 
 ```text
-no
-yes
-(madde 7: çıktı yok)
 Name:           m10-team-b
-Created:        5 minutes ago
+Created:        11 seconds ago
 Labels:         course=m10
-Annotations:    <none>
-Namespace Selector: ["m10-b-dev" "m10-b-prod"]
+Annotations:    kubectl.kubernetes.io/last-applied-configuration=…
+
+Namespace Selector: ["m10-b-prod" "m10-b-dev"]
 Label Selector: team=b
 AnnotationSelector: map[]
 Resource        Used    Hard
@@ -206,7 +241,16 @@ pods            1       12
 requests.cpu    50m     1500m
 ```
 
-`describe` çıktısının biçimi örnektir (**doğrulanmalı**).
+![LAB-10-08 Kabul kontrolü: madde 14](images/LAB-10-08-kabul-14.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `Namespace Selector: ["m10-b-prod" "m10-b-dev"]`: Kota `team=b` etiketli iki projeyi seçti. Sıra sabit değildir.
+2. **2 numaralı çerçeve** — `pods 1/12`, `requests.cpu 50m/1500m`: Kullanım iki projenin toplamıdır. Kotayı `oc apply` ile oluşturursanız `Annotations` satırında `last-applied-configuration` görünür; `oc create` ile oluşturursanız `<none>` olur.
+
+Tam akışta (şablonlu projeler, `echo` + iki `client`) `Used` sütununda 3 Pod ve 150m görmeyi bekleyin; bu değer provada **gözlenmedi**.
+
+**Madde 15:** Provada aynı projeden istek `echo-c5c69bbb6-prf6s` Pod adını döndürdü, `m10-b-dev`'den gelen istek `command terminated with exit code 28` ile zaman aşımına uğradı (`blocked`), Route üzerinden istek yine Pod adını döndürdü (PASS).
 
 Son olarak bir gerçek giriş kontrolü yapın (kimliğe bürünme kimlik doğrulamayı sınamaz):
 
@@ -217,19 +261,34 @@ oc --kubeconfig="$HOME/m10/kc/elif" new-project m10-b-sneaky
 
 **Beklenen:** `yes`, ardından `Forbidden` ve sizin `projectRequestMessage` iletiniz.
 
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
+
+```text
+yes
+Error from server (Forbidden): Proje acmak icin ekip liderinize basvurun (M10 NaaS).
+```
+
+![LAB-10-08 Gerçek giriş kontrolü](images/LAB-10-08-gercek-giris.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `yes`: `elif`'in gerçek token'ı `m10-b-dev`'de Deployment oluşturabilir.
+2. **2 numaralı çerçeve** — `Forbidden` ve NaaS iletisi: Proje açma yetkisi yalnızca liderlerde.
+
 ## Sık Karşılaşılan Hatalar
 
 | Belirti | Neden | Çözüm |
 |---|---|---|
 | `deniz` proje açamıyor | Yayılım bitmedi; `m10-self-provisioners-b` yanlış gruba bağlı; `deniz` gruba henüz eklenmedi veya grup değişikliği kube-apiserver'ın kısa token önbelleği nedeniyle birkaç saniye gecikti (bkz. not) | `oc get co openshift-apiserver`; `oc describe clusterrolebinding m10-self-provisioners-b`; `oc get group team-b-leads`; biraz bekleyip yeniden deneyin |
 | `deniz` `admin` bağını sildikten sonra hiçbir şey yapamıyor | Önce kendi bağını sildi, sonra grup bağını kurmaya çalıştı | Sıra: önce `team-b-leads-admin`, sonra `admin` silinir. Kurtarma: `kubeadmin` grup bağını kurar |
-| `team=b` etiketi `Forbidden` | Proje `admin`'i namespace etiketini değiştiremez | Etiketi `kubeadmin` koyar (bilinçli: kota seçicisini kiracı değiştirememeli) |
+| `team=b` etiketi `Forbidden` (`User "deniz" cannot patch resource "namespaces"`) | Proje `admin`'i namespace etiketini değiştiremez (provada gözlendi) | Etiketi `kubeadmin` koyar (bilinçli: kota seçicisini kiracı değiştirememeli) |
+| `Error from server (ServiceUnavailable)` (`projects`, `templates`, `routes`) | G2'deki şablon/ileti değişikliği `openshift-apiserver`'ı yeniden yayıyor (provada 3 dk) | `oc get co openshift-apiserver` `True False False` olana kadar bekleyin |
 | `deployer` Role'ü `deniz` ile oluşturulamıyor (`escalat…`) | Kural `deniz`'in kendi yetkilerini aşıyor (ör. yanlış `apiGroups`) | Kuralları LAB-10-03'teki dosyayla karşılaştırın; `admin` rolü bu kuralların hepsini içerir |
 | `ClusterResourceQuota` projeleri seçmiyor | Projelerde `team=b` yok veya seçici yazımı farklı | `oc get namespace -l team=b` |
 | Madde 13'te SA için `yes` yerine `no` | `deployer` bağı SA yerine kullanıcıya verildi; `-z` unutuldu | `oc get rolebinding -n m10-b-prod -o wide` |
 | Şablon nesneleri yok | Şablon yeniden etkinleştirilmedi | LAB-10-06 Adım 4 |
 
-> **Not:** OpenShift'te grup üyeliği her istekte `Group` nesnelerinden yeniden çözülür (oauth-apiserver token doğrulayıcısı kullanıcının gruplarını token'a gömmez, istek anında arar); bu yüzden grup değişikliği için yeniden giriş gerekmez. kube-apiserver'ın webhook token önbelleği nedeniyle değişiklik kısa bir gecikmeyle görünebilir; bu sürenin değeri doğrulanmadı. Gözleminizi `field-notes.md`'ye yazın.
+> **Not:** OpenShift'te grup üyeliği her istekte `Group` nesnelerinden yeniden çözülür (oauth-apiserver token doğrulayıcısı kullanıcının gruplarını token'a gömmez, istek anında arar); bu yüzden grup değişikliği için yeniden giriş gerekmez. kube-apiserver'ın webhook token önbelleği nedeniyle değişiklik kısa bir gecikmeyle görünebilir; bu sürenin değeri doğrulanmadı. Provada gruplar girişten önce kuruldu ve `deniz`'in iki `oc new-project` komutu, `openshift-apiserver` yayılımı bittikten hemen sonra ilk denemede çalıştı; gecikme gözlenmedi. Gözleminizi `field-notes.md`'ye yazın.
 
 ## Temizlik — Blok A tam sıfırlama
 
@@ -265,8 +324,13 @@ for u in ayse zeynep mehmet can denetci elif burak deniz; do oc delete user "$u"
 **Açıklama:**
 
 - 1: LAB-10-06 Adım 9 ile aynı; ek olarak Team B'nin bağı silinir.
-- 2: Adı `m10-` ile başlayan **bütün** projeler silinir (`xargs -r`: liste boşsa komutu çalıştırmaz). Kurs etiketli `ClusterResourceQuota`, `ClusterRoleBinding`, `ClusterRole` ve `PriorityClass` nesneleri tek komutla gider. Son satır her node'dan `m10-zone` etiketini kaldırır (yoksa sessiz geçer).
-- 3: Önce token'lar sunucuda geçersiz kılınır (`logout`), sonra Secret lab öncesi haline döner, gruplar, `User` ve `Identity` nesneleri silinir.
+- 2: Adı `m10-` ile başlayan **bütün** projeler silinir (`xargs -r`: liste boşsa komutu çalıştırmaz). Kurs etiketli `ClusterResourceQuota`, `ClusterRoleBinding`, `ClusterRole` ve `PriorityClass` nesneleri tek komutla gider. Son satır her node'dan `m10-zone` etiketini kaldırır. Etiket yoksa `label "m10-zone" not found.` ve `node/crc not labeled` yazar (provada böyle oldu); bu bir hata değildir.
+- 3: Önce token'lar sunucuda geçersiz kılınır (`logout`), sonra Secret lab öncesi haline döner, gruplar, `User` ve `Identity` nesneleri silinir. Hiç giriş yapmamış kullanıcılar (provada `zeynep`, `mehmet`) için `--ignore-not-found` sessiz geçer.
+- İsteğe bağlı güvenlik ağı: Bir kullanıcının kubeconfig dosyası kaybolduysa `logout` onun token'ını silemez. `kubeadmin` olarak şu döngü kalan OAuth erişim token'larını (`OAuthAccessToken`) siler; provada `logout`'lar token'ları zaten sildiği için her satır `No resources found` verdi:
+
+```bash
+for u in ayse zeynep mehmet can denetci elif burak deniz; do oc delete oauthaccesstokens --field-selector userName="$u"; done
+```
 
 `authentication` ve `openshift-apiserver` yayılımlarını bekleyin, sonra doğrulayın:
 
@@ -284,12 +348,40 @@ oc get nodes --show-labels | grep -c m10-zone
 oc get clusterrolebindings -o jsonpath='{range .items[?(@.metadata.name=="system:openshift:scc:anyuid")]}{.metadata.name}{"\n"}{end}'
 ```
 
-**Örnek çıktı:**
+Provada 1–3. adımların çıktısı:
+
+![LAB-10-08 Tam sıfırlama 1: proje yapılandırması](images/LAB-10-08-temizlik-1.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — `m10-self-provisioners-b" deleted`: Team B'nin bağı silindi; LAB-10-06'nın `m10-self-provisioners` bağı zaten yoktu (`--ignore-not-found`).
+2. **2 numaralı çerçeve** — İlk `self-provisioners patched`: Özne yeniden `system:authenticated:oauth`.
+3. **3 numaralı çerçeve** — İkinci `self-provisioners patched`: `autoupdate` yeniden `"true"`.
+
+![LAB-10-08 Tam sıfırlama 2: projeler ve kurs nesneleri](images/LAB-10-08-temizlik-2.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — İki Team B projesi silindi.
+2. **2 numaralı çerçeve** — `No resources found`: Provada ekip kotası asıl akışta oluşturulamadığı için silinecek kurs nesnesi kalmamıştı. Sizde burada `clusterresourcequota… "m10-team-b" deleted` görünmelidir.
+3. **3 numaralı çerçeve** — `label "m10-zone" not found.` / `node/crc not labeled`: Etiket LAB-10-07'nin temizliğinde zaten kaldırılmıştı.
+
+![LAB-10-08 Tam sıfırlama 3: kullanıcılar ve HTPasswd](images/LAB-10-08-temizlik-3.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — Kubeconfig dosyası olan altı kullanıcının token'ı sunucuda geçersiz kılındı.
+2. **2 numaralı çerçeve** — `secret/htpass-secret data updated`: Secret yedekteki lab öncesi haline döndü.
+3. **3 numaralı çerçeve** — İsteğe bağlı token döngüsü: Kalan token yok.
+
+Sıfırlamadaki iki yayılım (`authentication` ve `openshift-apiserver`) birlikte yürüdü ve provada 151 saniyede bitti. Ardından doğrulama:
+
+**Gerçek çıktı (OpenShift Local 5.0.0, crc-host, 2026-12-10):**
 
 ```text
-NAME                  VERSION   AVAILABLE   PROGRESSING   DEGRADED   SINCE
-authentication        5.0.0     True        False         False      30s
-openshift-apiserver   5.0.0     True        False         False      45s
+NAME                  VERSION   AVAILABLE   PROGRESSING   DEGRADED   SINCE   MESSAGE
+authentication        5.0.0     True        False         False      93s
+openshift-apiserver   5.0.0     True        False         False      3s
 {}
 system:authenticated:oauth  autoupdate=true
 No resources found in openshift-config namespace.
@@ -298,10 +390,22 @@ No resources found
 No resources found
 user.user.openshift.io/developer
 user.user.openshift.io/kubeadmin
-developer
 kubeadmin
+developer
 0
 ```
+
+![LAB-10-08 Tam sıfırlama: doğrulama](images/LAB-10-08-temizlik-dogrulama.png)
+
+**Görüntüde neye bakmalısınız?**
+
+1. **1 numaralı çerçeve** — İki Operator `True False False`.
+2. **2 numaralı çerçeve** — `{}`: Proje `spec`'i yedekle aynı.
+3. **3 numaralı çerçeve** — `system:authenticated:oauth  autoupdate=true`: Varsayılan `self-provisioners`.
+4. **4 numaralı çerçeve** — Kullanıcılar yalnızca `developer` ve `kubeadmin`.
+5. **5 numaralı çerçeve** — `0`: Node'da `m10-zone` etiketi yok. Son komutun boş çıktısı `system:openshift:scc:anyuid` bağının olmadığını gösterir.
+
+HTPasswd Secret'ında satır sırası `kubeadmin`, `developer` olarak geldi (OpenShift Local'ın özgün sırası). Provada ayrıca Secret verisinin ve OAuth `spec`'inin SHA-256 özetleri, `self-provisioners` bağının özeti ve node'un etiket/taint listesi lab öncesi kopyalarla karşılaştırıldı: hepsi **aynı**. `developer` kullanıcısı ayrı bir kubeconfig ile girip bir test projesi açabildi; projede kota, `LimitRange` veya NetworkPolicy yoktu (yalnızca `developer`'a `admin` bağı).
 
 Beklenen: kararlı Operator'lar; yedekle aynı proje `spec`'i; varsayılan `self-provisioners`; şablon, proje, kurs nesnesi, grup yok; kullanıcılar yalnızca `developer` ve `kubeadmin` (OpenShift Local'da yalnızca giriş yapmış olanlar listelenir); node etiketi yok; LAB-10-04'ün olası `system:openshift:scc:anyuid` `ClusterRoleBinding`'i yok (boş satır).
 
@@ -313,6 +417,8 @@ rm -rf ~/m10/kc ~/m10/work
 rm -f ~/m10/backup/htpasswd
 ls -la ~/m10
 ```
+
+Provada `ls -la ~/m10` yalnızca `backup` (artık yalnızca iki YAML yedeği), `lab-10-06` ve `lab-10-08` klasörlerini gösterdi.
 
 **Açıklama:** Kubeconfig'ler (token taşır), HTPasswd çalışma dosyası ve yedeği (parola özetleri taşır) silinir. `naas-design.md` ve rapor dosyaları `~/m10/lab-10-*` altında kalır; mini projeye taşıyacaksanız oradan alın. Sır içermedikleri için tutabilirsiniz; işiniz bitince `rm -rf ~/m10` ile tamamen kaldırın.
 
@@ -342,6 +448,7 @@ Bu challenge'ın kimlik, şablon, `self-provisioner` ve `ClusterResourceQuota` k
 - **Takılma noktaları:** `deniz`'in önce kendi `admin` bağını silmesi; `team=b` etiketini proje admin'i olarak koymaya çalışmak; SA bağında `-z` unutmak; sıfırlamada `m10-self-provisioners-b`'yi unutmak; `M10_PW` değişkeninin yeni kabukta boş olması.
 - **Sınıf ortamı:** "Paylaşımlı sınıf varyantı" (sahip kararı, K-M10A-5).
 - **Betikler:** `scripts/m10/verify-naas.sh` ve `scripts/m10/reset-block-a.sh` yazıldığında el ile kontrol listesi ve sıfırlama bölümü onlara işaret edecek şekilde güncellenecek.
+- **Provadan:** Çözüm yolu (bölüm 8) baştan sona çalıştı; kabul maddeleri 1–13 ve 15 PASS. Madde 14 ek provada gözlendi (prova betiği hatası; lab metni değil). `deniz` `deployer` Role'ünü kendisi oluşturabildi (yetki yükseltme engeline takılmadı) ve `team=b` etiketini değiştirmeye çalışınca `Forbidden` aldı. Bekleme: G1'de `authentication` 149 sn, G2'de `openshift-apiserver` 180 sn, sıfırlamada ikisi birlikte 151 sn. Challenge 3: `m10-b-dev`'deki Pod `https://registry.k8s.io/v2/` adresinden `401` aldı, yani internete çıkabiliyor (egress açık). Sınıfta bu, "bilinen açık" maddesinin canlı kanıtıdır. Görüntüler: `instructor/images/LAB-10-08-*.png`.
 
 ## Doğrulama Durumu
 
@@ -349,10 +456,13 @@ Bu challenge'ın kimlik, şablon, `self-provisioner` ve `ClusterResourceQuota` k
 |---|---|
 | Durum | `DOCUMENTED` |
 | Tarih | 2026-12-10 |
-| Ortam | — (hedef: `ENV-01 (GCP VM)` 5.0.0 ve 4.22.14) |
-| Kanıt | — (`evidence/LAB-10-08/` henüz yok) |
-| Statik kontrol | Komutlar LAB-10-02 … LAB-10-06'daki doğrulanmış kalıplardan türetildi; kabul tablosu henüz bir cluster'da çalıştırılmadı |
-| Gözlenmeli | Kabul tablosunun 15 maddesinin beklenen değerleri; `describe clusterresourcequota` biçimi; proje `admin`'inin `deployer` Role'ünü oluşturabilmesi; sıfırlama sonrası `oc get users` listesi; tam sıfırlamanın süresi; webhook token önbelleği gecikmesinin süresi. Kaynaktan kapatıldı (2026-12-10, prova kanıtı değil): grup üyeliği her istekte yeniden çözülür, yeniden giriş gerekmez (oauth-apiserver `pkg/tokenvalidation/tokenauthenticator.go`) |
+| Prova | VM'de prova edildi (2026-12-10, OpenShift Local 5.0.0): kısmen geçti (ENV-01; çözüm yolu G1–G6, kabul maddeleri 1–13 ve 15, gerçek giriş kontrolü, Challenge 3, Blok A tam sıfırlama ve doğrulaması). Madde 14 (`ClusterResourceQuota`) prova betiği hatası yüzünden asıl akışta oluşmadı; aynı YAML sıfırlamadan sonra ek provada iki boş `team=b` namespace üzerinde sınandı ve beklenen çıktıyı verdi. G7 (belge), Challenge 1 ve 2 prova edilmedi |
+| Ortam | ENV-01, GCP RHEL 10.3 VM, OpenShift Local 2.65.0 / OpenShift 5.0.0, `oc` 5.0.0; yönetici adımları `crc-admin` context'inin ayrı kubeconfig kopyasıyla; `elif`, `burak`, `deniz` gerçek girişle (ayrı kubeconfig). 4.22.14 prova edilmedi |
+| Kanıt | Lab metnindeki "Gerçek çıktı" blokları, `images/LAB-10-08-*.png` ve `../instructor/images/LAB-10-08-*.png`; özet: [`../evidence/README.md`](../evidence/README.md) |
+| Statik kontrol | Kabul tablosunun komutları cluster'da çalıştı |
+| Provada kapanan maddeler | Kabul maddelerinin beklenen değerleri (1–15); `describe clusterresourcequota` biçimi; proje `admin`'inin `deployer` Role'ünü oluşturabilmesi; proje `admin`'inin namespace etiketini değiştirememesi; sıfırlama sonrası `oc get users` listesi (`developer`, `kubeadmin`); tam sıfırlamanın yayılım süresi (151 sn) |
+| Provada farklı çıkan | `describe` çıktısında `Namespace Selector` sırası ve `oc apply`'ın `last-applied-configuration` annotation'ı; sıfırlamanın node etiketi satırı sessiz değil (`label "m10-zone" not found.`); HTPasswd satır sırası `kubeadmin`, `developer`; sıfırlamaya isteğe bağlı `oauthaccesstokens` döngüsü eklendi |
+| Gözlenmeli | Tam akışta ekip kotasının `Used` değeri (3 Pod / 150m beklenir); webhook token önbelleği gecikmesinin süresi (provada gecikme gözlenmedi); 4.22.14. Kaynaktan kapatıldı (2026-12-10, prova kanıtı değil): grup üyeliği her istekte yeniden çözülür, yeniden giriş gerekmez (oauth-apiserver `pkg/tokenvalidation/tokenauthenticator.go`) |
 
 ## Kaynaklar
 
