@@ -254,6 +254,12 @@ Probe'ları formla da düzenleyebilirsiniz. **Workloads → Deployments → web 
 
 **Actions → Edit resource limits** aynı şekilde `oc set resources`'un karşılığıdır.
 
+### 8. Kendiniz Deneyin
+
+1. Bellek isteğini limitten büyük yapmayı deneyin (`--requests=memory=256Mi`, limit `128Mi` kalırken). Hatayı kim veriyor, Deployment değişti mi? Sonra CPU ve bellek için request ile limiti eşitleyin ve QoS sınıfının `Guaranteed` olduğunu gösterin.
+2. Startup probe'u yanlış bir porta (`8081`) yönlendirin. Yeni Pod'un `READY` ve `RESTARTS` sütunları nasıl değişiyor? İlk yeniden başlatmanın ne zaman geleceğini `oc describe deployment web` çıktısındaki startup ayarlarından hesaplayın. 4. adımdaki bozuk readiness'tan farkı ne? `oc rollout undo` ile geri alın.
+3. `starter/memory-hog.yaml`'ın bir kopyasında bellek limitini `300Mi` yapın; `memory-hog` Pod'unu silip kopyadan yeniden oluşturun. Pod artık `Running` kalıyor mu? QoS sınıfı ne?
+
 ## Temizlik
 
 ```bash

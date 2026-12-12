@@ -254,6 +254,12 @@ Kullanıcı adınız → **User preferences**:
 
 Hiçbir ayarı değiştirmeden çıkın.
 
+### 11. Kendiniz Deneyin
+
+1. `hello-console` Deployment'ının **YAML** sekmesinde image etiketini var olmayan bir değere (`10.99`) çevirip kaydedin. Deployment sayfasındaki Pod halkası ve yeni Pod'un **Events** sekmesi ne gösteriyor? Etiketi `10.3`'e geri alarak düzeltin.
+2. Deployment'ın **Environment** sekmesinden `GREETING` adlı, değeri `Merhaba` olan bir ortam değişkeni ekleyin. Pod'un **Terminal** sekmesinde `printenv GREETING` ile doğrulayın. Pod'un adı neden değişti?
+3. **Home → Search**'te `course-lab=lab-06-01` etiketiyle bu kez `ReplicaSet` türünü de arayın. Kaç ReplicaSet görüyorsunuz, hangisinin Pod'u var? Sayıyı ilk iki görevde yaptıklarınızla ilişkilendirin.
+
 ## Temizlik
 
 **Workloads → Deployments → hello-console → Actions → Delete Deployment**:

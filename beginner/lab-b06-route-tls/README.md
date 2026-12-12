@@ -280,6 +280,12 @@ Console'da sol menüden **Networking → Routes**'u açın (Project: `b06-route`
 
 **Create Route** düğmesi aynı Route'u form ile oluşturur. Formdaki **Secure Route** kutusu ve **TLS termination** seçimi, `oc create route edge|passthrough|reencrypt` komutlarının karşılığıdır.
 
+### 9. Kendiniz Deneyin
+
+1. `web` Service'inde olmayan bir portu hedefleyen (`--port=9090`) `web-bad` adlı bir edge Route açın. `curl -k` hangi HTTP kodunu döndürüyor? Route'un nereye gittiğini ve Service'in hangi portları sunduğunu hangi komutlarla karşılaştırarak hatayı bulursunuz? Developer Sandbox'ta temizlikte bu Route'u da silin.
+2. `tls-app` Service'i için `tls-app-edge` adlı bir edge Route açın. Router Pod'a düz HTTP gönderir, Pod ise 8443'te yalnızca HTTPS konuşur. `curl -k` ne döndürüyor? Bu uygulama için hangi Route türleri doğrudur? Developer Sandbox'ta temizlikte bu Route'u da silin.
+3. OpenShift Local'da `--hostname` ile adresi kendiniz seçerek (`merhaba-b06.apps-crc.testing`) `web` için bir edge Route açın ve `curl -k` ile deneyin. `openssl s_client` ile sertifikaya bakın: router'ın joker sertifikası bu adı da kapsıyor mu? `merhaba.b06.apps-crc.testing` gibi bir nokta daha içeren bir ad seçseydiniz `curl -k` olmadan ne olurdu?
+
 ## Temizlik
 
 ```bash

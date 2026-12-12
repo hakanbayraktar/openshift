@@ -289,6 +289,12 @@ Sol menüden **Networking → Services → web**'i açın ve **Pods** sekmesine 
 1. **Pods** sekmesi: Service'in seçicisine (`app=web`) uyan Pod'lar.
 2. Üç Pod da listede. 7. adımda bir Pod'un etiketini kaldırdığınızda o Pod bu listeden düşer; EndpointSlice da aynı listeyi tutar.
 
+### 9. Kendiniz Deneyin
+
+1. `web` Deployment'ı için hedef portu yanlış olan (`--target-port=9090`) `web-bad` adlı ikinci bir Service açın. EndpointSlice'ında Pod IP'leri var mı? `client` Pod'undan `web-bad`'e `curl` ne döndürüyor? "Uç nokta var" ile "uygulama yanıt veriyor" neden aynı şey değil? Developer Sandbox'ta temizlikte `web-bad` Service'ini de silin.
+2. 7. adımın tersini yapın: `client` Pod'una `app=web` etiketini ekleyin. `web` Service'inin EndpointSlice'ında artık kaç IP var? 6. adımdaki `curl` döngüsünü tekrar çalıştırın; ne görüyorsunuz? ReplicaSet bu yüzden kendi Pod sayısını azalttı mı?
+3. `oc delete rs` ile `web`'in ReplicaSet'ini silin. Deployment ne yapıyor? Yeni ReplicaSet'in adının sonundaki ek değişti mi, neden?
+
 ## Temizlik
 
 ```bash

@@ -301,6 +301,12 @@ Console'da sol menüden **Workloads → Pods**'u açın, üstten **Project: b04-
 2. **Terminal** sekmesi: Pod'un içinde bir kabuk açar.
 3. `id` çıktısı 4. adımdakiyle aynı: projeye ayrılmış rastgele UID, grup `0`. Image'da `ps` ve `hostname` gibi araçlar yoktur; küçük image'larda bu normaldir.
 
+### 11. Kendiniz Deneyin
+
+1. `ubi-minimal` image'ıyla var olmayan bir dosyayı okuyan (`cat /yok`) iki Pod açın: birini `--restart=Never` ile, diğerini bu bayrak olmadan. `STATUS` sütunları neden farklı? Container'ın çıkış kodunu (exit code) `oc describe` çıktısında bulun. Developer Sandbox'ta temizlikte bu iki Pod'u da silin.
+2. `hello` Pod'una `oc port-forward` ile yanlış bir porta (Pod tarafında `9090`) tünel açıp `curl` gönderin. Hatayı hangi satır söylüyor? Doğru portu Pod'un YAML'ında hangi alandan okursunuz? Bitince tüneli kapatın.
+3. `starter/pod.yaml`'ın bir kopyasında `GREETING` değerini değiştirip `oc apply` ile `hello` Pod'una uygulayın. Hata mesajı ne diyor? 9. adımda image alanı değişebilmişti; çalışan bir Pod'un ortam değişkenini değiştirmenin yolu ne?
+
 ## Temizlik
 
 ```bash

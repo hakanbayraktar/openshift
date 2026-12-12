@@ -263,6 +263,12 @@ Beklenen (Pod adı farklı olur):
 {"app": "notes-api", "version": "v1", "env": "local", "hostname": "notes-api-ui-54f4d7fdd8-hz8mx", "store": "memory"}
 ```
 
+### 7. Kendiniz Deneyin
+
+1. `oc set triggers` ile `notes-api` Deployment'ının tetikleyicilerini elle moda alın (`--manual`) ve yeni bir build başlatın. `oc rollout history` çıktısında revizyon sayısı arttı mı? Tetikleyicileri `--auto` ile geri açınca ne oluyor?
+2. Yeni bir build başlatıp bitmeden durdurun (`oc cancel-build`). `oc get builds` hangi durumu gösteriyor? `notes-api:latest` etiketi ve çalışan Pod bundan etkilendi mi?
+3. `--context-dir` değerini yanlış yazarak (`applications/notes-app/apix`) `notes-bad` adlı ikinci bir uygulama açın. Build hangi durumda kalıyor? Nedenini hangi komutla okursunuz? Developer Sandbox'ta temizlikte `oc delete all -l app=notes-bad` ile bu uygulamayı da silin.
+
 ## Temizlik
 
 ```bash

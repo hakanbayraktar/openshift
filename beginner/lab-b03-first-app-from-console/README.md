@@ -125,6 +125,12 @@ Beklenen:
 <title>Welcome to OpenShift</title>
 ```
 
+### 6. Kendiniz Deneyin
+
+1. Topology'de `hello-httpd` dairesine tıklayın ve sağdaki panelin **Resources** sekmesinden **Start Build** ile ikinci bir build başlatın. Build bitince Pod'un adı değişti mi? Kodda hiçbir şey değişmediği hâlde uygulama neden yeniden dağıtıldı?
+2. Route sayfasında **Actions → Edit Route** ile Route'u güvenli hâle getirin (**Secure Route**, TLS termination `Edge`, insecure traffic `Redirect`). **Location** nasıl değişti? Tarayıcınıza yalnızca 443 portu taşınıyorsa sayfa artık tarayıcıda açılıyor mu?
+3. Deployment'ı Topology'den 0 Pod'a indirip **Open URL**'e tıklayın. Hangi sayfa geliyor? Route'un **Status** alanı hâlâ `Accepted` mı? Sorunun Route'ta değil Pod'larda olduğunu Console'da nereden anlarsınız? Bitince 1 Pod'a geri çıkın.
+
 ## Temizlik
 
 Topology'de `sample-app` grubunun üç nokta menüsü → **Delete application**. Menüye ulaşamıyorsanız önce sağdaki paneli kapatın:

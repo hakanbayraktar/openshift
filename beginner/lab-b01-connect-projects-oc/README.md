@@ -294,6 +294,12 @@ Console'u açın (`crc console --url` adresi, kullanıcı `developer`). Sol men�
 1. **Schema** sekmesi; **Instances** bu türden projedeki nesneleri, **Access review** kimin ne yapabileceğini gösterir.
 2. `spec` alanı; **View details** ile `oc explain route.spec` gibi bir alt seviyeye inersiniz.
 
+### 9. Kendiniz Deneyin
+
+1. `oc project` ile `b01-second`'a geçin ve `oc config get-contexts` çıktısını 2. adımdakiyle karşılaştırın. Hangi sütun değişti? Bu bilgi hangi dosyada tutuluyor?
+2. Var olmayan bir projeye (`b01-yok`) `-n` ile `oc get pods` gönderin. Hata `NotFound` mu, `Forbidden` mı? OpenShift size neden "böyle bir proje yok" demiyor?
+3. `B01-Third` ve `openshift-b01` adlarıyla proje açmayı deneyin. İkisi de reddedilir; her birinin nedenini hata mesajından çıkarın. 3. adımdaki `oc auth can-i create projectrequests` bunu önceden söyleyebilir miydi?
+
 ## Temizlik
 
 ```bash

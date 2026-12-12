@@ -229,6 +229,12 @@ Console'da sol menüden **Storage → PersistentVolumeClaims → web-data**'yı 
 
 **Storage → PersistentVolumeClaims → Create PersistentVolumeClaim** formu `starter/pvc.yaml`'ın karşılığıdır: StorageClass, ad, erişim modu ve boyut seçilir.
 
+### 8. Kendiniz Deneyin
+
+1. `starter/deployment-pvc.yaml`'ın bir kopyasında `claimName`'i yanlış yazın (`web-dat`) ve uygulayın. Yeni Pod hangi durumda kalıyor ve nedeni hangi olayda yazıyor? `strategy: Recreate` yüzünden uygulamaya `curl` gönderince ne görüyorsunuz? Doğru dosyayı yeniden uygulayarak düzeltin.
+2. Deployment'ın `strategy` alanını `RollingUpdate` yapın ve `oc rollout restart` ile yeni bir rollout başlatın. Bir süre iki Pod aynı PVC'yi aynı anda bağlıyor mu? Tek node'lu OpenShift Local'da bu neden çalışıyor, çok node'lu bir kümede ne olabilirdi?
+3. Bu görev veriyi siler, en son yapın: Pod çalışırken `web-data` PVC'sini silin; komut takılıp kalmasın diye `--wait=false` ekleyin. PVC hangi durumda kalıyor? PVC'nin YAML'ındaki `finalizers` alanı neyi koruyor? Ardından Deployment'ı silin ve PVC'nin ne olduğuna bakın. Temizlik'teki PV silme komutu bu durumda da çalışır; Developer Sandbox'ta temizlik komutuna `--ignore-not-found` ekleyin.
+
 ## Temizlik
 
 ```bash
