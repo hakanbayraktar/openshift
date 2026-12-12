@@ -99,6 +99,7 @@ cd ~/openshift
 | I05 | [Bir İsteğin Yolculuğu](intermediate/lab-i05-journey-of-a-request/README.md) | API istekleri, Pod oluşma sırası, admission |
 | I06 | [Node İçi: RHCOS, CRI-O ve crictl](intermediate/lab-i06-inside-the-node/README.md) | `oc debug node`, değişmez işletim sistemi, kubelet, `crictl` |
 | I07 | [HTTP Olmayan Uygulamayı Dışarı Açma](intermediate/lab-i07-non-http-exposure/README.md) | Redis, `port-forward`, NodePort, SNI ile passthrough Route |
+| **I08\*** | [Veritabanlı Çok Katmanlı Uygulama](intermediate/lab-i08-multi-tier-app/README.md) | notes-app: PostgreSQL + PVC, iki S2I katmanı, ortak Secret, readiness, veri kalıcılığı (görselli) |
 
 ### Advanced
 

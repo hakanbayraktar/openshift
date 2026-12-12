@@ -1,0 +1,74 @@
+# Database tier: storage, PostgreSQL and a cluster-internal Service.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: notes-db
+  labels:
+    app.kubernetes.io/part-of: notes-app
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-db
+  labels:
+    app: notes-db
+    app.kubernetes.io/part-of: notes-app
+    app.openshift.io/runtime: postgresql
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate            # the ReadWriteOnce volume is released before the new pod starts
+  selector:
+    matchLabels:
+      app: notes-db
+  template:
+    metadata:
+      labels:
+        app: notes-db
+    spec:
+      containers:
+        - name: postgresql
+          image: registry.redhat.io/rhel9/postgresql-16:9.9
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: notes-db
+              prefix: POSTGRESQL_   # USER -> POSTGRESQL_USER, and so on
+          readinessProbe:
+            exec:
+              command: ["/usr/libexec/check-container"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/pgsql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: notes-db
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-db
+  labels:
+    app.kubernetes.io/part-of: notes-app
+spec:
+  selector:
+    app: notes-db
+  ports:
+    - port: 5432
+      targetPort: 5432
