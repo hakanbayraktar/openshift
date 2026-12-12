@@ -173,7 +173,7 @@ system:image-pullers    ClusterRole/system:image-puller                system:se
 view                    ClusterRole/view                   ayse
 ```
 
-`admin` bağı projeyi açan kullanıcıya otomatik verildi; aynı ad dolu olduğu için `can`'in bağı `admin-0` oldu. `system:` bağlarını OpenShift her projede kendisi oluşturur.
+`admin` bağı projeyi açan kullanıcıya otomatik verildi; aynı ad dolu olduğu için `can`'in bağı `admin-0` oldu. `system:` bağlarını OpenShift her projede kendisi oluşturur. OpenShift Pipelines kuruluysa (I10) `pipeline` SA'sı için iki bağ daha görünür: `openshift-pipelines-edit` ve `pipelines-scc-rolebinding`.
 
 ### 6. Yetki Matrisi
 
@@ -210,6 +210,22 @@ bash starter/check-matrix.sh starter/matrix.txt a02-rbac
 ```
 
 `FAIL ayse - get pods expected=yes got=no`; diğer satırlar `PASS`.
+
+### 7. Aynısı Web Console'da
+
+5. adımdan sonraki durum (6. adımda `ayse`'den geri aldığınız `view`'u görmek için bağı yeniden ekleyin ya da bu adıma 6. adımdan önce bakın). Console'da **User Management → RoleBindings**'i açın (Project: `a02-rbac`):
+
+![Projedeki rol bağları](images/01-console-rolebindings.png)
+
+1. İki `admin` bağı: `kubeadmin` (projeyi açan) ve `can`.
+2. `edit` bir gruba (`a02-devs`) bağlı; **Subject kind** `Group`.
+3. `mehmet-deployer`, ClusterRole (`CR`) değil projedeki Role'ü (`R deployer`) bağlıyor.
+4. `view` → `ayse`.
+5. **Create binding**: `oc adm policy add-role-to-user`'ın form karşılığı. Rolü, kişiyi ya da grubu ve projeyi seçersiniz.
+
+> **Not:** Görüntüde bulanık satır, görüntüyü almak için geçici olarak eklenen bir bağdır; sizin listenizde olmaz.
+
+**Role ref** sütunundaki `deployer` bağlantısı rolün sayfasını açar; kuralları (fiil, kaynak) orada görürsünüz. `oc describe role deployer`'ın karşılığıdır.
 
 ## Temizlik
 
