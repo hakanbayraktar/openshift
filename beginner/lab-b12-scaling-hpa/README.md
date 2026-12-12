@@ -9,11 +9,14 @@
 - Yatay Pod otomatik ölçekleyicisi (HorizontalPodAutoscaler, HPA) tanımlamak.
 - Yük altında HPA'nın kopya sayısını artırdığını izlemek.
 - Pod'ların anlık CPU ve bellek kullanımını okumak.
+- HPA varken `oc scale` ile kopya sayısını değiştirmenin neden işe yaramadığını görmek.
+- Küçültme kararlılık penceresini (stabilization window) kısaltmak.
+- CPU isteği olmayan bir Deployment'ta HPA'nın neden ölçemediğini bulup düzeltmek.
 
 ## Ön Koşullar
 
 - B07 ve B11 tamamlanmış olmalı (elle ölçekleme, request ve limit).
-- Cluster'da izleme (monitoring) açık olmalı; OpenShift Local'da varsayılan olarak kapalıdır, kursun VM'inde açıktır.
+- Cluster'da izleme (monitoring) açık olmalı. OpenShift Local'da varsayılan olarak kapalıdır; açmak için kök README'deki `crc config set enable-cluster-monitoring true` adımına bakın.
 
 ## Mimari ve Çalışma Modeli
 
@@ -142,19 +145,135 @@ oc describe hpa web | sed -n '/Events:/,$p'
 
 `SuccessfulRescale ... New size: 3; reason: cpu resource utilization (percentage of request) above target`. Üstteki `FailedGetResourceMetric` uyarıları, ilk ölçüm gelmeden önceki denemelerdir.
 
-### 4. Yük Bitince
+### 4. HPA ile `oc scale` Çatışması
+
+Yoğun saatte biri "Pod sayısını elle düşüreyim" derse ne olur? Yük hâlâ sürerken deneyin:
+
+```bash
+oc scale deployment/web --replicas=1
+```
+
+```bash
+oc get deployment web -w
+```
+
+Beklenen (kısaltılmış):
+
+```text
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE
+web    1/1     1            1           2m16s
+web    1/3     3            1           2m21s
+web    3/3     3            3           2m26s
+```
+
+Yaklaşık 15 saniye içinde Deployment yeniden 3 kopyaya çıktı. `Ctrl+C` ile çıkın. HPA kopya sayısını sürekli kendisi ayarlar ve elle yaptığınız değişikliği bir sonraki ölçümde ezer; `oc describe hpa web` olaylarında `SuccessfulRescale` artık `(x2 ...)` olarak görünür.
+
+HPA olan bir Deployment'ta kopya sayısını Deployment'ta değil, HPA'nın `minReplicas` ve `maxReplicas` alanlarında değiştirin. GitOps manifestlerinde HPA'lı Deployment'lara `replicas` yazılmamasının nedeni de budur: Aksi hâlde iki denetleyici aynı alan için çekişir.
+
+### 5. Yük Bitince: Küçültmeyi Hızlandırma
+
+HPA büyütürken hızlıdır, küçültürken temkinlidir: Yük dalgalandıkça Pod açıp kapatmamak için küçültmeden önce varsayılan olarak 5 dakika (300 saniye) bekler. Bu süreye kararlılık penceresi (stabilization window) denir. Lab'da beklememek için yükü silmeden önce bu süreyi 60 saniyeye indirin:
+
+```bash
+oc patch hpa web --type=merge -p '{"spec":{"behavior":{"scaleDown":{"stabilizationWindowSeconds":60}}}}'
+```
+
+`--type=merge`: Verilen JSON'u mevcut nesneyle birleştirir; yalnız yazdığınız alan değişir.
+
+```bash
+oc get hpa web -o jsonpath='{.spec.behavior.scaleDown}{"\n"}'
+```
+
+Beklenen:
+
+```text
+{"policies":[{"periodSeconds":15,"type":"Percent","value":100}],"selectPolicy":"Max","stabilizationWindowSeconds":60}
+```
+
+- `stabilizationWindowSeconds: 60`: Az önce verdiğiniz değer.
+- `policies`: Siz yazmadığınız için otomatik doldurulan varsayılan kural; 15 saniyede fazla Pod'ların tamamı (%100) kapatılabilir.
+
+Şimdi yükü kaldırın:
 
 ```bash
 oc delete pod load
 ```
 
 ```bash
-oc get hpa web
+oc get hpa web -w
 ```
 
-Yaklaşık bir dakika içinde CPU `%2` civarına düşer ama `REPLICAS` 3'te kalır: HPA, yük dalgalanınca Pod açıp kapatmamak için küçültmeden önce 5 dakika bekler (stabilization window). Sonra kopya sayısını 1'e indirir.
+Yaklaşık 40 saniye içinde CPU `%2` civarına düşer ama `REPLICAS` 3'te kalır. Yaklaşık 100. saniyede (CPU düştükten 60 saniye sonra) `REPLICAS` 1'e iner. Varsayılan 300 saniyede bu, 5 dakikadan uzun sürerdi. `Ctrl+C` ile çıkın.
 
-### 5. Aynısı Web Console'da
+Üretimde bu pencereyi çok kısaltmayın: Kısa süreli bir düşüşte Pod'lar kapanır, yük geri gelince yeniden açılır.
+
+### 6. Sık Hata: CPU İsteği Yok
+
+En sık görülen HPA sorunu, `TARGETS` sütununun hiç `<unknown>` durumundan çıkmamasıdır. CPU isteği olmayan bir Deployment ile deneyin:
+
+```bash
+oc create deployment nores --image=ghcr.io/hakanbayraktar/hello-web:v3
+```
+
+`oc create deployment` ile açılan Pod'da `resources` alanı yoktur.
+
+```bash
+oc autoscale deployment/nores --min=1 --max=3 --cpu=50%
+```
+
+Yaklaşık bir dakika bekleyin, sonra:
+
+```bash
+oc get hpa nores
+```
+
+Beklenen:
+
+```text
+NAME    REFERENCE          TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+nores   Deployment/nores   cpu: <unknown>/50%   1         3         1          61s
+```
+
+Bir dakika geçti, değer hâlâ `<unknown>`. Nedenini sorun:
+
+```bash
+oc describe hpa nores | grep -i 'missing request'
+```
+
+Beklenen (kısaltılmış):
+
+```text
+  ScalingActive  False   FailedGetResourceMetric  the HPA was unable to compute the replica count: failed to get cpu utilization: missing request for cpu in container hello-web of Pod nores-cf69dd464-54zmd
+  Warning  FailedGetResourceMetric       2s (x2 over 18s)   horizontal-pod-autoscaler  failed to get cpu utilization: missing request for cpu in container hello-web of Pod nores-cf69dd464-54zmd
+  ...
+```
+
+`ScalingActive False`: HPA çalışmıyor. `missing request for cpu`: Yüzde, isteğe göre hesaplanır; istek yoksa bölünecek sayı da yoktur. Düzeltin:
+
+```bash
+oc set resources deployment/nores --requests=cpu=50m
+```
+
+`oc set resources` Deployment şablonuna isteği ekler; Pod'lar yeni değerle yeniden oluşturulur. Yaklaşık bir dakika sonra:
+
+```bash
+oc get hpa nores
+```
+
+Beklenen:
+
+```text
+NAME    REFERENCE          TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+nores   Deployment/nores   cpu: 2%/50%   1         3         1          2m11s
+```
+
+HPA artık ölçüyor. Bu denemenin nesnelerini silin:
+
+```bash
+oc delete hpa/nores deployment/nores
+```
+
+### 7. Aynısı Web Console'da
 
 Console'da sol menüden **Workloads → HorizontalPodAutoscalers → web**'i açın (Project: `b12-hpa`). Görüntü 3. adımda yük sürerken alındı:
 
@@ -164,7 +283,13 @@ Console'da sol menüden **Workloads → HorizontalPodAutoscalers → web**'i aç
 2. **Current replicas** ve **Desired replicas** `3`: HPA üst sınıra (`--max=3`) çıktı.
 3. **Conditions**: HPA'nın neden ölçeklediğini veya beklediğini yazar (`oc describe hpa` karşılığı).
 
-Yük bittikten sonra bu sayfayı açık tutun: **Current replicas** yaklaşık 5 dakika içinde `1`'e iner (4. adım).
+Yükü 5. adımda kaldırdığınız için sizin ekranınızda **Current replicas** `1` görünür.
+
+### 8. Kendiniz Deneyin
+
+1. `web` HPA'sının üst sınırını 5'e çıkarın ve `load` Pod'unu yeniden oluşturun. HPA kaç kopyaya çıkıyor? `TARGETS` hedefin altına iniyor mu?
+2. `oc set resources deployment/web --requests=cpu=100m` ile isteği iki katına çıkarın ve yük altında `TARGETS` yüzdesini 3. adımdakiyle karşılaştırın. Fark neden oluştu?
+3. `web` HPA'sını silin ve aynı işi gören bir HPA'yı YAML olarak (`apiVersion: autoscaling/v2`) yazın: en az 2, en çok 4 kopya, CPU hedefi %70, küçültme penceresi 120 saniye. `oc apply` ile uygulayıp `oc get hpa` ile kontrol edin.
 
 ## Temizlik
 
@@ -175,5 +300,5 @@ oc delete project b12-hpa
 Developer Sandbox'ta projeyi silmeyin; yalnızca bu labın nesnelerini silin:
 
 ```bash
-oc delete hpa/web service/web deployment/web pod/load --ignore-not-found
+oc delete hpa/web service/web deployment/web pod/load hpa/nores deployment/nores --ignore-not-found
 ```
