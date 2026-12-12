@@ -61,6 +61,33 @@ Lablarda en çok kullanılan `oc` komutları, konu sırasıyla. Köşeli parante
 | Probe | `oc set probe deployment/<ad> --readiness --get-url=http://:8080/healthz` |
 | PVC listesi | `oc get pvc` · `oc get storageclass` |
 
+## Image, Build ve Job
+
+| İş | Komut |
+|---|---|
+| Dış image'ı ImageStream'e al | `oc import-image <is>:<tag> --from=<registry>/<image>:<tag> --confirm` |
+| Etiketi taşı (terfi, geri alma) | `oc tag <is>:<kaynak> <is>:<hedef>` |
+| ImageStream etiketlerini listele | `oc get istag` |
+| Deployment'ı etikete bağla | `oc set triggers deployment/<ad> --from-image=<is>:<tag> -c <container>` |
+| Klasörden Containerfile build'i | `oc new-build --name=<ad> --binary --strategy=docker` · `oc start-build <ad> --from-dir=. --follow` |
+| Tek seferlik Job | `oc create job <ad> --image=<image> -- <komut>` |
+| CronJob'u hemen çalıştır | `oc create job <ad> --from=cronjob/<cronjob>` |
+| CronJob'u durdur | `oc patch cronjob <ad> -p '{"spec":{"suspend":true}}'` |
+| Job'un bitmesini bekle | `oc wait --for=condition=Complete job/<ad> --timeout=120s` |
+
+## Pipeline, GitOps ve İzleme
+
+| İş | Komut |
+|---|---|
+| Pipeline'lar ve çalıştırmalar | `tkn pipeline list` · `tkn pipelinerun list` |
+| Son çalıştırmanın logu / özeti | `tkn pipelinerun logs --last -f` · `tkn pipelinerun describe --last` |
+| Projeyi Argo CD'ye aç | `oc label namespace <proje> argocd.argoproj.io/managed-by=openshift-gitops` |
+| Application durumu | `oc get application -n openshift-gitops` |
+| Elle senkron | `oc patch application <ad> -n openshift-gitops --type merge -p '{"operation":{"sync":{}}}'` |
+| Otomatik senkron + self-heal | `oc patch application <ad> -n openshift-gitops --type merge -p '{"spec":{"syncPolicy":{"automated":{"prune":true,"selfHeal":true}}}}'` |
+| CLI ile kurulan Operator'ın Console eklentisi | `oc patch consoles.operator.openshift.io cluster --type=json -p '[{"op":"add","path":"/spec/plugins/-","value":"<eklenti>"}]'` |
+| İzleme nesneleri | `oc get servicemonitor,prometheusrule` |
+
 ## Yönetici (kubeadmin)
 
 | İş | Komut |
