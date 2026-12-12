@@ -226,6 +226,21 @@ openssl s_client -brief -connect "$HOST:443" -noservername </dev/null 2>&1 | gre
 
 `Peer certificate: CN=*.apps-crc.testing`: bu router'ın kendi sertifikasıdır. SNI olmadan router hangi Route'a gideceğini bilemez, bağlantı Redis'e ulaşmaz. Passthrough Route, yalnızca SNI gönderen TLS istemcileriyle çalışır.
 
+### 7. Aynısı Web Console'da
+
+Console'da sol menüden **Networking → Services → redis-nodeport**'u açın (Project: `i07-tcp`):
+
+![redis-nodeport Service'i](images/01-console-nodeport.png)
+
+1. **Type** `Node port`, **Location** `(all nodes): 30598`: Bu port her node'da açılır. Numara sizde farklı olur; 4. adımdaki `NODE_PORT` değişkeni aynı değeri okur.
+2. **Hostname**: Cluster içinden erişim adı. Console "Accessible within the cluster only" yazsa da NodePort ayrıca dışarıdan erişilebilir.
+
+Sol menüden **Networking → Routes → redis-tls**'i açıp **TLS Settings** bölümüne kaydırın:
+
+![redis-tls Route'u](images/02-console-passthrough.png)
+
+1. **Termination type** `passthrough`: Router TLS'i açmaz, SNI'ya bakıp bağlantıyı olduğu gibi Pod'a iletir. Bu yüzden **Certificate** ve **Key** alanları boştur; sertifika Pod'dadır (`redis-tls` Secret'ı).
+
 ## Temizlik
 
 ```bash

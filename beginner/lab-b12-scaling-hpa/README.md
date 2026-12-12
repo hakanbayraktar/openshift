@@ -154,6 +154,18 @@ oc get hpa web
 
 Yaklaşık bir dakika içinde CPU `%2` civarına düşer ama `REPLICAS` 3'te kalır: HPA, yük dalgalanınca Pod açıp kapatmamak için küçültmeden önce 5 dakika bekler (stabilization window). Sonra kopya sayısını 1'e indirir.
 
+### 5. Aynısı Web Console'da
+
+Console'da sol menüden **Workloads → HorizontalPodAutoscalers → web**'i açın (Project: `b12-hpa`). Görüntü 3. adımda yük sürerken alındı:
+
+![web HPA'sı yük altında](images/01-console-hpa.png)
+
+1. **Metrics**: CPU kullanımı isteğin (request) %233'ü, hedef %50. `oc get hpa` çıktısındaki `TARGETS` sütunu.
+2. **Current replicas** ve **Desired replicas** `3`: HPA üst sınıra (`--max=3`) çıktı.
+3. **Conditions**: HPA'nın neden ölçeklediğini veya beklediğini yazar (`oc describe hpa` karşılığı).
+
+Yük bittikten sonra bu sayfayı açık tutun: **Current replicas** yaklaşık 5 dakika içinde `1`'e iner (4. adım).
+
 ## Temizlik
 
 ```bash

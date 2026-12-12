@@ -238,6 +238,16 @@ for i in $(seq 1 20); do curl -sk "https://$HOST/" | grep -o 'version: v[0-9]'; 
 
 `20 version: v2`. `blue` Route'ta ağırlık `0` ile duruyor: geri dönmek için tek komut yeter (`oc set route-backends web blue=100 green=0`).
 
+### 7. Aynısı Web Console'da
+
+Console'da 6. adımın başındaki `blue=90 green=10` ayarını görün. Sol menüden **Networking → Routes → web**'i açın (Project: `i01-strategies`) ve sayfayı **Traffic** bölümüne kaydırın:
+
+![web Route'unun trafik dağılımı](images/01-console-route-traffic.png)
+
+1. **Traffic**: Route'un arkasındaki iki Service ve ağırlıkları. `oc set route-backends web` çıktısının aynısı; yüzde sütunu ağırlıklardan hesaplanır.
+
+Ağırlıkları formla değiştirmek için **Actions → Edit Route**'u açın: Ana Service için **Service weight**, ikinci Service için **Alternate Service** ve **Alternate Service weight** alanları vardır (0–255 arası).
+
 ## Temizlik
 
 ```bash

@@ -237,6 +237,23 @@ Beklenen:
 oc delete pod memory-hog
 ```
 
+### 7. Aynısı Web Console'da
+
+Console'da 4. adımdaki bozuk readiness durumunu görün. Sol menüden **Workloads → Pods**'u açın (Project: `b11-probes`), `0/1` hazır olan Pod'a tıklayın ve **Events** sekmesine geçin:
+
+![Readiness hatası olayları](images/01-console-pod-events.png)
+
+1. `Readiness probe failed: HTTP probe failed with statuscode: 404`: `oc get events --field-selector reason=Unhealthy` karşılığı. Olay tekrarlandıkça sayaç artar ("25 times in the last 3 minutes").
+
+Probe'ları formla da düzenleyebilirsiniz. **Workloads → Deployments → web → Actions → Edit Health Checks**:
+
+![Edit Health Checks](images/02-console-health-checks.png)
+
+1. **Readiness probe** ve **Edit Probe**: `oc set probe --readiness` karşılığı. Yol, port, periyot ve eşik burada değiştirilir.
+2. **Liveness probe**: Başarısız olursa container yeniden başlatılır. Sayfanın altında **Startup probe** da vardır.
+
+**Actions → Edit resource limits** aynı şekilde `oc set resources`'un karşılığıdır.
+
 ## Temizlik
 
 ```bash

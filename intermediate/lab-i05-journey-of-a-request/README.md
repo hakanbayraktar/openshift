@@ -190,6 +190,18 @@ oc get pod privileged
 
 `NotFound`: Scheduler ve kubelet bu Pod'u hiç görmedi.
 
+### 7. Aynısı Web Console'da
+
+Console'da sol menüden **Workloads → Pods → journey**'yi açın (Project: `i05-request`) ve **Events** sekmesine geçip aşağı kaydırın. Olaylar yeniden eskiye doğru sıralıdır; 3. adımdaki yolculuğu aşağıdan yukarı okuyun:
+
+![journey Pod'unun olayları](images/01-console-pod-events.png)
+
+1. `default-scheduler`: Pod'u node'a (`crc`) atadı.
+2. `multus`: Pod'a ağ arayüzünü (`eth0`) ve IP'yi verdi (OVN-Kubernetes).
+3. `kubelet`: Image'ı çekti, container'ı oluşturdu ve başlattı (CRI-O üzerinden).
+
+6. adımda reddedilen `privileged` Pod'u Console'da hiçbir yerde görünmez: İstek kabul denetiminde reddedildiği için ne nesne ne de olay oluştu.
+
 ## Temizlik
 
 ```bash

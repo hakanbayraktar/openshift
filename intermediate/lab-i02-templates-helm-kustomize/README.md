@@ -281,6 +281,17 @@ curl -sk "https://$HOST/"
 oc delete -k starter/kustomize/overlays/prod
 ```
 
+### 5. Aynısı Web Console'da
+
+Console Helm sürümlerini (release) de gösterir. 3. adımda `helm upgrade`'den sonra sol menüden **Ecosystem → Helm**'i açın (Project: `i02-packages`), `helm-web`'e tıklayın ve **Revision history** sekmesine geçin:
+
+![helm-web sürüm geçmişi](images/01-console-helm-history.png)
+
+1. İki revizyon: `1` install, `2` upgrade. `helm history helm-web` çıktısının aynısı. **App version** sütunu `Chart.yaml`'daki `appVersion`'dır (`v3`); `--set appVersion=v2` ise bir değerdir (value) ve bu sütunu değiştirmez.
+2. Eski revizyonun menüsünde **Rollback to Revision 1**: `helm rollback helm-web 1` karşılığı.
+
+**Resources** sekmesi release'in oluşturduğu Deployment, Service ve Route'u listeler. Console, `helm` komutunun yazdığı `sh.helm.release.v1.*` Secret'larını okuyarak bu sayfayı oluşturur.
+
 ## Temizlik
 
 ```bash

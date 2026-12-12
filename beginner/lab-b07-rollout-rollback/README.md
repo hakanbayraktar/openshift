@@ -199,6 +199,17 @@ curl -sk "https://$HOST/"
 
 `version: v2`.
 
+### 7. Aynısı Web Console'da
+
+Console'da sol menüden **Workloads → Deployments → web**'i açın (Project: `b07-rollout`) ve **ReplicaSets** sekmesine geçin. Görüntü 6. adımdaki geri almadan sonraki durumu gösterir:
+
+![web Deployment'ının ReplicaSet'leri](images/01-console-replicasets.png)
+
+1. Her rollout yeni bir ReplicaSet oluşturur; eski ReplicaSet'ler 0 Pod'la saklanır. Geri alma, `v2` ReplicaSet'ini yeniden `3 of 3`'e çıkardı. Bozuk `v9` ReplicaSet'i `0 of 0`'da kaldı.
+2. Satırın sonundaki menüde **Rollback**: `oc rollout undo --to-revision` karşılığı. Seçtiğiniz ReplicaSet'in şablonu Deployment'a geri yazılır.
+
+**Pods** sekmesi aynı anda çalışan Pod'ları gösterir; 5. adımdaki `ImagePullBackOff` Pod'u da rollout sürerken burada görünür.
+
 ## Temizlik
 
 ```bash

@@ -203,6 +203,66 @@ curl -sk "https://$HOST/api/version"
 
 `version` hâlâ `v1` (kod değişmedi), `hostname` yeni Pod'un adıdır.
 
+### 6. Aynısı Web Console'da: Import from Git
+
+Aynı S2I akışını bu kez formla kurun. Komut satırında oluşturduğunuz `notes-api`'yle çakışmasın diye adı `notes-api-ui` olacak.
+
+Console'da sağ üstteki **+** (Quick create) menüsünden **Import from Git**'i seçin (Project: `b08-s2i`). **Git Repo URL** alanına `https://github.com/hakanbayraktar/openshift.git` yazın, **Show advanced Git options**'ı açın ve **Context dir** alanına `/applications/notes-app/api` yazın:
+
+![Import from Git: depo ve strateji](images/01-console-import-git.png)
+
+1. **Context dir**: `--context-dir` karşılığı.
+2. Console klasörde `Containerfile` buldu ve **Dockerfile** stratejisini önerdi. Bu labın konusu S2I; önerilen strateji image'ı `Containerfile` ile build ederdi (I09'un konusu).
+3. **Edit Import Strategy**'ye tıklayın.
+
+![Builder Image seçimi](images/02-console-builder-image.png)
+
+1. **Builder Image** stratejisini seçin. Bu, `oc new-app python~...` yazımındaki `python~` kısmıdır.
+2. Console dili kaynak koddan tanıdı ve **Python**'u işaretledi.
+3. **Builder Image version** listesinden `3.12-ubi9`'u seçin.
+
+Aşağı kaydırın. **Application name** alanına `notes-app`, **Name** alanına `notes-api-ui` yazın:
+
+![Deploy ve Route seçenekleri](images/03-console-deploy-route.png)
+
+1. **Resource type** `Deployment`: Komut satırındaki `oc new-app` de Deployment oluşturur.
+2. **Create a route** işaretli: Ayrıca `oc create route` yazmanız gerekmez.
+3. **Create**'e tıklayın.
+
+Console sizi Topology'ye götürür. Build yaklaşık 1 dakika sürer:
+
+![notes-api-ui Topology'de](images/04-console-topology.png)
+
+1. Route simgesi: Uygulamayı yeni sekmede açar.
+2. Build durumu: Build sürerken dönen simge, bitince yeşil onay.
+3. **Builds**: BuildConfig `notes-api-ui`, tamamlanan build `#1`, **Start Build** (`oc start-build` karşılığı).
+4. **Pods**: Build bitince başlayan Pod.
+
+Form, komut satırının oluşturduğu nesnelerin aynısını oluşturdu (BuildConfig, ImageStream, Deployment, Service, Route). Komut satırından fark iki tanedir:
+
+```bash
+oc get route notes-api-ui -o jsonpath='{.spec.tls}{"\n"}'
+```
+
+Beklenen:
+
+```text
+{"insecureEdgeTerminationPolicy":"Redirect","termination":"edge"}
+```
+
+1. Console, Route'u edge TLS ile ve HTTP'den HTTPS'e yönlendirmeyle açtı (B06).
+2. Webhook Secret'ları da oluşturdu (`notes-api-ui-generic-webhook-secret`, `notes-api-ui-github-webhook-secret`); Git'e push yapıldığında build başlatmak için kullanılır.
+
+```bash
+curl -sk https://$(oc get route notes-api-ui -o jsonpath='{.spec.host}')/api/version
+```
+
+Beklenen (Pod adı farklı olur):
+
+```text
+{"app": "notes-api", "version": "v1", "env": "local", "hostname": "notes-api-ui-54f4d7fdd8-hz8mx", "store": "memory"}
+```
+
 ## Temizlik
 
 ```bash
@@ -213,4 +273,8 @@ Developer Sandbox'ta projeyi silmeyin; yalnızca bu labın nesnelerini silin (Bu
 
 ```bash
 oc delete all -l app=notes-api
+```
+
+```bash
+oc delete all,secret -l app=notes-api-ui
 ```
