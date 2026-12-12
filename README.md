@@ -17,7 +17,7 @@ Lablar OpenShift Local 2.65.0 (OpenShift 5.0.0) üzerinde yazılmış ve çalı�
 | OpenShift Local | Bütün lablar | En az 4 vCPU, 10.5 GB bellek, 35 GB disk; izleme için 14 GiB bellek |
 | Developer Sandbox | Beginner labları ve bazı Intermediate lablar | Yönetici yetkisi yok, tek proje; her lab farkı kendi içinde bir cümleyle söyler |
 
-OpenShift Local'ı kurduktan sonra izlemeyi (monitoring) ilk başlatmadan önce açın. B12 (HPA) ve Observe ekranları buna ihtiyaç duyar:
+OpenShift Local'ı kurduktan sonra izlemeyi (monitoring) ilk başlatmadan önce açın. B12 (HPA), A11, P03 ve Observe ekranları buna ihtiyaç duyar:
 
 ```bash
 crc config set memory 14336
