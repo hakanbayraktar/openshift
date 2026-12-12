@@ -224,6 +224,26 @@ oc adm node-logs crc -u kubelet --tail=5
 
 kubelet servisinin son beş log satırı. Satırlarda az önce kapattığınız `crc-debug-...` Pod'unun `SyncLoop DELETE` ve `SyncLoop REMOVE` kayıtlarını görürsünüz. `-u crio` ile CRI-O loglarını okursunuz.
 
+### 7. Aynısı Web Console'da
+
+Console'a `kubeadmin` ile girip **Compute → Nodes → crc**'yi açın, **Details** sekmesine geçin:
+
+![Node ayrıntıları](images/01-console-node-details.png)
+
+1. **OS image**: 3. adımda `/etc/os-release`'te okuduğunuz RHCOS 10.2.
+2. **Container runtime** `cri-o://1.36.6-...` ve **Kubelet version** `v1.36.5`: 4. adımdaki `crictl version` ve `oc get nodes` çıktısındaki `VERSION` sütunu.
+3. **Labels**: `node-role.kubernetes.io/master`, `worker` ve `control-plane` etiketleri. `oc get nodes` çıktısındaki `ROLES` sütunu bu etiketlerden gelir (I04).
+
+**Terminal** sekmesi `oc debug node/crc`'nin Console karşılığıdır:
+
+![Node terminali](images/02-console-node-terminal.png)
+
+1. Sekme açılınca `openshift-debug-xxxxx` adlı geçici bir namespace'te `crc-debug` Pod'u başlar ve kabuğu açılır.
+2. Aynı ipucu: node'un komutları için `chroot /host`.
+3. Aynı komutlar (3. ve 4. adım) burada da aynı sonucu verir.
+
+Sekmeden ayrılınca debug Pod'u ve namespace'i silinir. Sayfa "Leave site?" diye sorarsa onaylayın.
+
 ## Temizlik
 
 Lab node'da ve kümede hiçbir şey değiştirmedi. `oc debug node` Pod'u etkin projede ya da `openshift-debug-` ile başlayan geçici bir namespace'te açar ve çıkışta siler. İkisinin de kalmadığını doğrulayın:
