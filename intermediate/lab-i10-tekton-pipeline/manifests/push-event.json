@@ -1,0 +1,7 @@
+{
+  "ref": "refs/heads/new-openshift",
+  "after": "COMMIT",
+  "repository": {
+    "clone_url": "https://github.com/hakanbayraktar/openshift.git"
+  }
+}

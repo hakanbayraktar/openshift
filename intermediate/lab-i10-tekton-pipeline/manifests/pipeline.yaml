@@ -1,0 +1,90 @@
+# fetch -> test -> build -> deploy for notes-api.
+# git-clone, buildah and openshift-client are the Tasks shipped with
+# OpenShift Pipelines in the openshift-pipelines namespace (cluster resolver).
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: notes-api
+spec:
+  params:
+    - name: git-url
+      type: string
+      default: https://github.com/hakanbayraktar/openshift.git
+    - name: git-revision
+      type: string
+      default: new-openshift
+    - name: context-dir
+      type: string
+      default: applications/notes-app/api
+  workspaces:
+    - name: source
+  tasks:
+    - name: fetch
+      taskRef:
+        resolver: cluster
+        params:
+          - name: kind
+            value: task
+          - name: name
+            value: git-clone
+          - name: namespace
+            value: openshift-pipelines
+      params:
+        - name: URL
+          value: $(params.git-url)
+        - name: REVISION
+          value: $(params.git-revision)
+      workspaces:
+        - name: output
+          workspace: source
+
+    - name: test
+      runAfter: [fetch]
+      taskRef:
+        name: unit-test
+      params:
+        - name: context-dir
+          value: $(params.context-dir)
+      workspaces:
+        - name: source
+          workspace: source
+
+    - name: build
+      runAfter: [test]
+      taskRef:
+        resolver: cluster
+        params:
+          - name: kind
+            value: task
+          - name: name
+            value: buildah
+          - name: namespace
+            value: openshift-pipelines
+      params:
+        - name: IMAGE
+          value: image-registry.openshift-image-registry.svc:5000/$(context.pipelineRun.namespace)/notes-api:latest
+        - name: CONTEXT
+          value: $(params.context-dir)
+        - name: DOCKERFILE
+          value: $(params.context-dir)/Containerfile
+      workspaces:
+        - name: source
+          workspace: source
+
+    - name: deploy
+      runAfter: [build]
+      taskRef:
+        resolver: cluster
+        params:
+          - name: kind
+            value: task
+          - name: name
+            value: openshift-client
+          - name: namespace
+            value: openshift-pipelines
+      params:
+        - name: SCRIPT
+          value: |
+            IMAGE=image-registry.openshift-image-registry.svc:5000/$(context.pipelineRun.namespace)/notes-api@$(tasks.build.results.IMAGE_DIGEST)
+            oc create deployment notes-api --image="$IMAGE" --port=8080 --dry-run=client -o yaml | oc apply -f -
+            oc rollout status deployment/notes-api --timeout=180s

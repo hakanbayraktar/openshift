@@ -101,6 +101,7 @@ cd ~/openshift
 | I07 | [HTTP Olmayan Uygulamayı Dışarı Açma](intermediate/lab-i07-non-http-exposure/README.md) | Redis, `port-forward`, NodePort, SNI ile passthrough Route |
 | **I08\*** | [Veritabanlı Çok Katmanlı Uygulama](intermediate/lab-i08-multi-tier-app/README.md) | notes-app: PostgreSQL + PVC, iki S2I katmanı, ortak Secret, readiness, veri kalıcılığı (görselli) |
 | **I09\*** | [Uygulamayı Container'a Çevirme ve Dağıtma](intermediate/lab-i09-containerize-deploy/README.md) | Containerfile yazma, podman build/run, binary Docker build, rastgele UID, yeni sürüm, iç registry'ye push |
+| **I10\*** | [Tekton ile CI Pipeline](intermediate/lab-i10-tekton-pipeline/README.md) | OpenShift Pipelines kurulumu, kendi Task'ınız, fetch → test → build → deploy, `tkn`, başarısız çalıştırma, push olayıyla tetikleme (görselli) |
 
 ### Advanced
 
@@ -117,6 +118,7 @@ Advanced lablar küme yöneticisi (`kubeadmin`) ister ve OpenShift Local'da yap�
 | A07 | [Pod Yerleşimi: nodeSelector, Affinity, Taint](advanced/lab-a07-pod-placement/README.md) | Node etiketi, required ve preferred affinity, anti-affinity, taint, toleration, cordon |
 | A08 | [Operator Kurulumu ve Yönetimi](advanced/lab-a08-operators/README.md) | Software Catalog, Subscription, InstallPlan, CSV, CR ile uygulama, elle onaylı kurulum, iz bırakmadan kaldırma (görsellerle) |
 | **A09\*** | [Capstone: Namespace as a Service](advanced/lab-a09-capstone-naas/README.md) | Grup, şablondan proje, rol bağlamaları, kota, ağ izolasyonu, yetki matrisi |
+| **A10\*** | [Argo CD ile GitOps](advanced/lab-a10-gitops-argocd/README.md) | OpenShift GitOps kurulumu, Application, elle ve otomatik senkron, sapmayı geri alma, prune (görselli) |
 
 ### Projects
 

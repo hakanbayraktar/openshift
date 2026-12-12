@@ -1,0 +1,12 @@
+# Shared workspace for every PipelineRun: git-clone writes the source here,
+# the test and build tasks read it. DELETE_EXISTING=true cleans it per run.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: source
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

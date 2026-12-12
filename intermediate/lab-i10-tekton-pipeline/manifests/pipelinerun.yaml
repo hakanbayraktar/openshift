@@ -1,0 +1,15 @@
+# One run of the notes-api Pipeline. generateName gives every run a new name:
+# create it with "oc create -f", not "oc apply -f".
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: notes-api-
+spec:
+  pipelineRef:
+    name: notes-api
+  taskRunTemplate:
+    serviceAccountName: pipeline
+  workspaces:
+    - name: source
+      persistentVolumeClaim:
+        claimName: source

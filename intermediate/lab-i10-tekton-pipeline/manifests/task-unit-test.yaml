@@ -1,0 +1,23 @@
+# Our own Task: runs the notes-api unit tests (standard library only).
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: unit-test
+spec:
+  params:
+    - name: context-dir
+      type: string
+      description: Folder of the application inside the source workspace
+  workspaces:
+    - name: source
+  steps:
+    - name: unittest
+      image: registry.access.redhat.com/ubi9/python-312:9.9
+      workingDir: $(workspaces.source.path)/$(params.context-dir)
+      env:
+        - name: PYTHONDONTWRITEBYTECODE
+          value: "1"
+      script: |
+        #!/usr/bin/env bash
+        set -eu
+        python3 -m unittest discover -s tests -v

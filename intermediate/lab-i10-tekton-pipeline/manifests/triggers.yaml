@@ -1,0 +1,61 @@
+# Start the Pipeline from a GitHub-style push event.
+# TriggerBinding: event JSON -> parameters
+# TriggerTemplate: parameters -> new PipelineRun
+# EventListener: HTTP endpoint; the CEL filter ignores other branches.
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerBinding
+metadata:
+  name: github-push
+spec:
+  params:
+    - name: git-url
+      value: $(body.repository.clone_url)
+    - name: git-revision
+      value: $(body.after)
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerTemplate
+metadata:
+  name: notes-api
+spec:
+  params:
+    - name: git-url
+    - name: git-revision
+  resourcetemplates:
+    - apiVersion: tekton.dev/v1
+      kind: PipelineRun
+      metadata:
+        generateName: notes-api-push-
+      spec:
+        pipelineRef:
+          name: notes-api
+        params:
+          - name: git-url
+            value: $(tt.params.git-url)
+          - name: git-revision
+            value: $(tt.params.git-revision)
+        taskRunTemplate:
+          serviceAccountName: pipeline
+        workspaces:
+          - name: source
+            persistentVolumeClaim:
+              claimName: source
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: EventListener
+metadata:
+  name: notes-api
+spec:
+  serviceAccountName: pipeline
+  triggers:
+    - name: push-to-new-openshift
+      interceptors:
+        - ref:
+            name: cel
+          params:
+            - name: filter
+              value: body.ref == 'refs/heads/new-openshift'
+      bindings:
+        - ref: github-push
+      template:
+        ref: notes-api
