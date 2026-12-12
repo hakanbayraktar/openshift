@@ -9,6 +9,9 @@
 - Node'un rollerini ve control plane bileşenlerinin hangi namespace'te çalıştığını bulmak.
 - ClusterOperator'ların durumunu ve koşullarını okuyarak kümenin sağlığını yorumlamak.
 - ClusterVersion'ı, güncelleme kanalını ve önerilen güncellemeleri salt okunur incelemek.
+- Operator'ın yönettiği bir kaynağı elle değiştirince Operator'ın değişikliği nasıl geri aldığını görmek.
+- Node'un baskı koşullarını, ayrılmış kaynakları (requests), gerçek kullanımı ve aşırı taahhüdü (overcommit) ayırt etmek.
+- Bir küme sorununda ilk 60 saniyede çalıştırılan üç komutluk triyaj rutinini uygulamak.
 
 ## Ön Koşullar
 
@@ -281,7 +284,132 @@ ls inspect-kube-apiserver/namespaces
 
 Operator'ın `relatedObjects` listesindeki namespace'ler ve bağlantılı oldukları namespace'ler toplanmıştır: Pod tanımları, loglar ve event'ler bu klasörlerdedir.
 
-### 7. Aynısı Web Console'da
+### 7. Operator İstenen Durumu Korur
+
+Bir yönetici, Console'u "geçici olarak" kapatmak için Deployment'ını sıfıra indirir. Ne olur?
+
+> **Uyarı:** Bu adım Console'u yaklaşık 15 saniye erişilemez yapar. Paylaşımlı bir kümede yapmayın.
+
+```bash
+oc scale deployment/console -n openshift-console --replicas=0
+```
+
+`deployment.apps/console scaled` yazar. Öncesindeki `nodeSelector ... use "node-role.kubernetes.io/control-plane" instead` uyarısı zararsızdır.
+
+```bash
+oc get deployment console -n openshift-console -w
+```
+
+`-w` (watch) değişiklikleri geldikçe yazar. Yaklaşık 15 saniye bekleyin, sonra `Ctrl+C` ile çıkın.
+
+Beklenen (kısaltılmış):
+
+```text
+NAME      READY   UP-TO-DATE   AVAILABLE   AGE
+console   0/0     0            0           41d
+console   0/1     0            0           41d
+console   0/1     1            0           41d
+console   1/1     1            1           41d
+```
+
+İlk satır sizin verdiğiniz `0/0`. Hemen ardından istenen kopya `1`'e döner (`0/1`): Console Operator, Deployment'ı birkaç saniye içinde kendi istediği değere geri yazdı (uzlaştırma, reconcile). Yeni Pod hazır olunca `READY` `1/1` olur.
+
+Operator'ın yönettiği bir kaynağı (Deployment, ConfigMap, Secret) elle değiştirmeyin; değişikliğiniz geri alınır. Kalıcı bir ayar için Operator'ın yapılandırma kaynağını değiştirin; Console için bu `consoles.operator.openshift.io` türündeki `cluster` nesnesidir.
+
+### 8. Node Kapasitesi
+
+Yeni bir Pod `Pending` kalıyor; önce node'un dolu olup olmadığına bakarsınız.
+
+```bash
+oc describe node crc | sed -n '/^Conditions:/,/^Addresses:/p'
+```
+
+`sed -n '/A/,/B/p'` uzun `describe` çıktısından yalnızca iki başlık arasını yazdırır.
+
+Beklenen (kısaltılmış):
+
+```text
+Conditions:
+  Type             Status  ...   Reason                       Message
+  MemoryPressure   False   ...   KubeletHasSufficientMemory   kubelet has sufficient memory available
+  DiskPressure     False   ...   KubeletHasNoDiskPressure     kubelet has no disk pressure
+  PIDPressure      False   ...   KubeletHasSufficientPID      kubelet has sufficient PID available
+  Ready            True    ...   KubeletReady                 kubelet is posting ready status
+```
+
+Üç baskı (pressure) koşulu `False`, `Ready` `True` olmalı. Bellek veya disk baskısında kubelet Pod'ları node'dan çıkarmaya (eviction) başlar.
+
+```bash
+oc describe node crc | sed -n '/^Allocated resources:/,/^Events:/p'
+```
+
+Beklenen (kısaltılmış):
+
+```text
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests       Limits
+  --------           --------       ------
+  cpu                5188m (89%)    9510m (163%)
+  memory             15261Mi (64%)  13480Mi (57%)
+```
+
+```bash
+oc adm top nodes
+```
+
+Beklenen:
+
+```text
+NAME   CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)
+crc    4831m        83%      14911Mi         63%
+```
+
+Değerler makineye ve çalışan Pod'lara göre değişir. Üç sayıyı ayırın:
+
+| Sayı | Nereden | Anlamı |
+|---|---|---|
+| Requests (`89%`) | Pod tanımlarındaki `requests` toplamı | Scheduler bu ayrılmış payı sayar. Yüzde 100'e yaklaşınca yeni Pod sığmaz. |
+| Gerçek kullanım (`83%`) | `oc adm top`, izleme verisi | O anki tüketim. Scheduler buna bakmaz. |
+| Limits (`163%`) | Pod tanımlarındaki `limits` toplamı | Yüzde 100'ü aşabilir (aşırı taahhüt, overcommit). Herkes aynı anda limitine çıkarsa node yetmez. |
+
+Kalan ayrılabilir pay yeni Pod'un isteğinden azsa Pod `Pending` kalır ve event'inde `Insufficient cpu` yazar; bunu I05'te kendiniz göreceksiniz.
+
+### 9. İlk 60 Saniye Triyajı
+
+"Küme bozuldu" mesajı geldiğinde her seferinde aynı üç komutla başlayın.
+
+```bash
+oc get co --no-headers | awk '$3!="True" || $4!="False" || $5!="False"'
+```
+
+Sağlıksız ClusterOperator var mı? Bu, 4. adımdaki süzgeçtir.
+
+```bash
+oc get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded
+```
+
+Bütün namespace'lerde (`-A`) çalışmayan ve başarıyla bitmemiş Pod'lar.
+
+```bash
+oc get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail
+```
+
+Son uyarı event'leri; en yenisi en alttadır.
+
+Beklenen (iki komutun çıktısı, kısaltılmış; içerik kümeye ve o anki duruma göre tamamen değişir):
+
+```text
+NAMESPACE       NAME                            READY   STATUS   RESTARTS   AGE
+i10-pipelines   notes-api-run-9cxbx-fetch-pod   0/1     Error    0          5h37m
+...
+openshift-console   3s   Warning   ProbeError   pod/downloads-788cf488b-qcfjl    Liveness probe error: Get "http://10.217.0.76:8080/": context deadline exceeded ...
+a11-monitoring      2s   Warning   Unhealthy    pod/notes-api-64df6d74d-r876x    Readiness probe failed: Get "http://10.217.1.38:8080/readyz": context deadline exceeded ...
+```
+
+İlk komut boşsa sorun platformda değil, iş yükündedir. İkinci ve üçüncü komut, hangi namespace'e ve hangi Pod'a bakacağınızı söyler.
+
+### 10. Aynısı Web Console'da
 
 Console'a `kubeadmin` ile girip **Compute → Nodes**'u açın:
 
@@ -305,10 +433,22 @@ Console'a `kubeadmin` ile girip **Compute → Nodes**'u açın:
 
 Bir Operator'a tıklayınca **Conditions** tablosu `oc get co <ad> -o jsonpath=...` ile okuduğunuz koşulları gösterir.
 
+### 11. Kendiniz Deneyin
+
+1. `openshift-console` namespace'indeki `downloads` Deployment'ını sıfıra indirin. Geri geliyor mu, ne kadar sürede? `relatedObjects` listesinde `openshift-console` namespace'i bulunan ClusterOperator'ları bulun.
+2. `oc describe node crc` çıktısının `Non-terminated Pods` bölümünde en çok CPU isteyen (`CPU Requests`) Pod'u bulun. Hangi namespace'te, hangi bileşen?
+3. Triyaj komutlarını çalıştırın ve bir uyarı event'i seçin. Bu event'i hangi bileşen yazmış, sorun platformda mı iş yükünde mi?
+
 ## Temizlik
 
 ```bash
 rm -rf inspect-kube-apiserver
 ```
 
-Lab kümede hiçbir nesne oluşturmadı; silinecek başka bir şey yoktur.
+Sıfıra indirdiğiniz Console'u (7. adım) Operator kendisi geri getirdi. Kontrol edin:
+
+```bash
+oc get deployment console -n openshift-console
+```
+
+`READY` `1/1` olmalı. Lab kümede başka bir nesne oluşturmadı; silinecek başka bir şey yoktur.
