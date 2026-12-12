@@ -281,6 +281,30 @@ ls inspect-kube-apiserver/namespaces
 
 Operator'ın `relatedObjects` listesindeki namespace'ler ve bağlantılı oldukları namespace'ler toplanmıştır: Pod tanımları, loglar ve event'ler bu klasörlerdedir.
 
+### 7. Aynısı Web Console'da
+
+Console'a `kubeadmin` ile girip **Compute → Nodes**'u açın:
+
+![Nodes listesi](images/01-console-nodes.png)
+
+1. Tek node `crc`, durumu `Ready`. Pod sayısı, bellek ve CPU sütunları izleme (monitoring) verisinden gelir. **Machine set** sütunu boştur: OpenShift Local'da MachineSet yoktur. Roller bu tabloda görünmez; node'a tıklayıp **Details** sekmesindeki etiketlere bakın (I06).
+
+**Administration → Cluster Settings**:
+
+![Cluster Settings](images/02-console-cluster-settings.png)
+
+1. **Current version** `5.0.0`, **Channel** `stable-5.0` ve kanaldaki güncellemeler: 5. adımdaki `oc adm upgrade` çıktısının karşılığıdır. **Select a version** güncellemeye giden düğmedir; bu labda tıklamayın.
+2. Sarı uyarı `Upgradeable=False` koşuludur: override'lar alt ve ana sürüm güncellemesini engeller (5. adım).
+
+**ClusterOperators** sekmesi:
+
+![ClusterOperators](images/03-console-clusteroperators.png)
+
+1. **Status** sütunu 4. adımdaki üç koşulu tek kelimede toplar; sağlıklı Operator `Available` gösterir. Sorunlu bir Operator'da **Message** sütunu nedeni yazar.
+2. `1 - 25 of 25`: `oc get co --no-headers | wc -l` çıktısı.
+
+Bir Operator'a tıklayınca **Conditions** tablosu `oc get co <ad> -o jsonpath=...` ile okuduğunuz koşulları gösterir.
+
 ## Temizlik
 
 ```bash
