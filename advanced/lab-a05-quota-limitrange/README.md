@@ -234,6 +234,21 @@ a05-team   team=a05          <none>
 
 ClusterResourceQuota küme genelinde bir nesnedir; proje kullanıcıları kendi projelerine uygulanan kotayı `appliedclusterresourcequota` ile görür.
 
+### 7. Aynısı Web Console'da
+
+5. adımdan sonraki durum. Console'da **Administration → ResourceQuotas**'ı açın (Project: `a05-quota`) ve `a05-compute`'a tıklayın:
+
+![Kota kullanımı](images/01-console-quota.png)
+
+1. `oc describe quota`'nın `Used/Hard` sütunları burada halka olarak görünür. `pods` 4/4 dolu; CPU ve bellek limitin altında. Yeni Pod'u engelleyen, bu tek dolu kalem.
+
+**Workloads → Deployments → filler**:
+
+![filler 5 yerine 3 Pod'da](images/02-console-filler-scaling.png)
+
+1. `3 Scaling to 5`: Deployment 5 Pod istiyor, kota ancak 3'üne yer bırakıyor.
+2. Durum `Updating` olarak kalır. Nedeni sayfanın en altındaki **Conditions** tablosunda yazar: `FailedCreate` satırında `exceeded quota: a05-compute ... limited: pods=4` (5. adımdaki `oc get events` iletisinin aynısı).
+
 ## Temizlik
 
 ```bash
