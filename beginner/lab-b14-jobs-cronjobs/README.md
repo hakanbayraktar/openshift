@@ -308,6 +308,22 @@ tick   */1 * * * *   Europe/Istanbul   True      0        13s             4m39s
 
 `SUSPEND True`: Yeni Job açılmaz; mevcut Job'lar ve geçmiş yerinde kalır. Devam ettirmek için aynı komutu `false` ile çalıştırın.
 
+### 7. Aynısı Web Console'da
+
+Console'da sol menüden **Workloads → Jobs**'u açın (Project: `b14-jobs`):
+
+![Job listesi](images/01-console-jobs.png)
+
+1. `fail`: **Completions** `0 of 1`. Üç deneme de başarısız oldu, Job durdu (4. adım).
+2. `report`: `3 of 3`, **Type** `Fixed completion count`. `completions: 3` olan Job (3. adım).
+
+Sol menüden **Workloads → CronJobs → tick**'i açın ve sağ üstten **Actions**'a tıklayın:
+
+![tick CronJob'ı](images/02-console-cronjob.png)
+
+1. **Start Job**: `oc create job tick-manual --from=cronjob/tick` karşılığı. CronJob şablonundan hemen bir Job oluşturur.
+2. **Schedule**, **Suspend** ve **Concurrency policy**: `starter/tick-cronjob.yaml`'daki alanlar. `Suspend: True` olunca yeni Job oluşmaz (6. adım).
+
 ## Temizlik
 
 ```bash

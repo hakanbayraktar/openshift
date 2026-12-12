@@ -263,6 +263,23 @@ web-edge     web-edge-b06-route.apps-crc.testing            web        <all>   e
 
 `TERMINATION` sütunu TLS'in nerede çözüldüğünü özetler. `web-edge`'in `PORT` değeri `<all>`: `oc create route` ile port vermediğiniz için Route Service'in bütün portlarına gider.
 
+### 8. Aynısı Web Console'da
+
+Console'da sol menüden **Networking → Routes**'u açın (Project: `b06-route`):
+
+![Route listesi](images/01-console-routes.png)
+
+1. **Location**: `web` için `http://`, diğer üçü için `https://`. Bağlantıya tıklayınca uygulama yeni sekmede açılır.
+2. **Backend health** `1/1`: Route'un arkasındaki Service'te hazır Pod sayısı.
+
+`web-edge`'e tıklayın ve sayfayı **TLS Settings** bölümüne kaydırın:
+
+![web-edge TLS ayarları](images/02-console-route-tls.png)
+
+1. **Termination type** `edge` ve **Insecure traffic** `Redirect`: 3. adımdaki `oc patch` sonucu. `passthrough` ve `reencrypt` Route'larında bu alanlar kendi türlerini gösterir.
+
+**Create Route** düğmesi aynı Route'u form ile oluşturur. Formdaki **Secure Route** kutusu ve **TLS termination** seçimi, `oc create route edge|passthrough|reencrypt` komutlarının karşılığıdır.
+
 ## Temizlik
 
 ```bash

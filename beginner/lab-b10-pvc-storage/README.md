@@ -217,6 +217,18 @@ curl -sk "https://$HOST/" | grep visits
 
 `visits: 5`.
 
+### 7. Aynısı Web Console'da
+
+Console'da sol menüden **Storage → PersistentVolumeClaims → web-data**'yı açın (Project: `b10-storage`):
+
+![web-data PVC'si](images/01-console-pvc.png)
+
+1. **Bound**: PVC bir PV'ye bağlandı. Pod çalışmadan önce `Pending`'di (3. adım, `WaitForFirstConsumer`).
+2. **Requested capacity** `1 GiB`, **Capacity** `79 GiB`: 3. adımda açıklanan hostpath davranışı. Gerçek depolama sağlayıcılarında ikisi eşittir.
+3. **Access modes** `ReadWriteOnce`: Disk aynı anda tek node'a bağlanabilir.
+
+**Storage → PersistentVolumeClaims → Create PersistentVolumeClaim** formu `starter/pvc.yaml`'ın karşılığıdır: StorageClass, ad, erişim modu ve boyut seçilir.
+
 ## Temizlik
 
 ```bash

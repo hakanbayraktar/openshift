@@ -272,6 +272,23 @@ Yine iki IP vardır; etiketsiz Pod'un IP'si listede yoktur. Sahipsiz kalan Pod'u
 oc delete pod "$POD"
 ```
 
+### 8. Aynısı Web Console'da
+
+Console'da sol menüden **Workloads → Deployments → web**'i açın (Project: `b05-deploy`). 6. adımdaki gibi 3 kopyaya ölçeklenmiş hâli:
+
+![web Deployment'ı](images/01-console-deployment.png)
+
+1. Pod halkası ve oklar. Yukarı/aşağı ok `oc scale` yapar; halka istenen ve hazır Pod sayısını gösterir.
+2. **ReplicaSets** ve **Pods** sekmeleri: Deployment'ın oluşturduğu ReplicaSet ve onun Pod'ları.
+3. **Pod selector** `app=web`: Deployment hangi Pod'ların kendisine ait olduğunu bu etiketle bilir.
+
+Sol menüden **Networking → Services → web**'i açın ve **Pods** sekmesine geçin:
+
+![Service'in arkasındaki Pod'lar](images/02-console-service-pods.png)
+
+1. **Pods** sekmesi: Service'in seçicisine (`app=web`) uyan Pod'lar.
+2. Üç Pod da listede. 7. adımda bir Pod'un etiketini kaldırdığınızda o Pod bu listeden düşer; EndpointSlice da aynı listeyi tutar.
+
 ## Temizlik
 
 ```bash

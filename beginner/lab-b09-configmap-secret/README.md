@@ -249,6 +249,24 @@ oc rollout history deployment/web
 
 Beş revizyon: ConfigMap değişikliği yeni revizyon açmadı.
 
+### 7. Aynısı Web Console'da
+
+Console'da sol menüden **Workloads → Deployments → web**'i açın (Project: `b09-config`) ve **Environment** sekmesine geçin:
+
+![web Deployment'ının ortam değişkenleri](images/01-console-environment.png)
+
+1. **Environment** sekmesi: `oc set env --list` karşılığı.
+2. **All values from existing ConfigMaps or Secrets (envFrom)**: 4. adımdaki `envFrom`. `web-config` ve `web-secret`'in bütün anahtarları değişken olur.
+3. **Add from ConfigMap or Secret**: Tek bir anahtarı tek bir değişkene bağlar (`env` + `valueFrom`).
+
+Burada yapılan değişiklik **Save** ile Deployment'a yazılır ve yeni rollout başlatır, `oc set env` gibi.
+
+Sol menüden **Workloads → ConfigMaps → web-files**'ı açıp aşağı kaydırın:
+
+![web-files ConfigMap'i](images/02-console-configmap.png)
+
+1. `motd.txt` anahtarı ve içeriği. Volume olarak bağlandığı için Pod'da `/etc/web/motd.txt` dosyası olarak görünür (5. adım).
+
 ## Temizlik
 
 ```bash

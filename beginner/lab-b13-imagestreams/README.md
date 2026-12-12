@@ -287,6 +287,17 @@ web-b5df789b7    1         1         1       74s
 
 Yeni ReplicaSet açılmadı: v1.0 şablonu ilk ReplicaSet ile aynı olduğu için o yeniden kullanıldı ve 1. revizyon 3. revizyon oldu. B07'deki `oc rollout undo` ile aynı sonuç, ama bu kez kaynak etiket.
 
+### 7. Aynısı Web Console'da
+
+Console'da sol menüden **Builds → ImageStreams → hello**'yu açın (Project: `b13-images`) ve sayfayı **Tags** bölümüne kaydırın. Görüntü 5. adımdan sonraki durumu gösterir (`prod` → `v1.1`):
+
+![hello ImageStream etiketleri](images/01-console-imagestream.png)
+
+1. `hello:prod`: Kaynağı bir özet (`hello@sha256:834d…`). `oc tag` etiketi bir sürüme değil, o sürümün özetine bağladı.
+2. `hello:v1.1`: Aynı özet. `prod` ile `v1.1` aynı image'ı gösteriyor; Deployment'taki tetikleyici bu değişikliği gördü ve rollout başlattı.
+
+6. adımda `prod`'u `v1.0`'a geri aldığınızda `hello:prod` satırındaki özet `66e0…` olur.
+
 ## Temizlik
 
 ```bash

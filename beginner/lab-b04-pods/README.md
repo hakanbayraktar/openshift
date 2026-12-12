@@ -283,6 +283,24 @@ oc get pod broken
 
 Birkaç saniye içinde `Running`.
 
+### 10. Aynısı Web Console'da
+
+Console'da sol menüden **Workloads → Pods**'u açın, üstten **Project: b04-pods**'u seçin. Bu labda oluşturduğunuz Pod'lar burada listelenir (temizlik öncesi):
+
+![Pod listesi](images/01-console-pods.png)
+
+1. `web`: `Running`, `1/1` hazır. `oc get pods` çıktısının aynısı; ek olarak bellek ve CPU kullanımı görünür.
+2. `broken`: `ImagePullBackOff`. Duruma tıklayınca nedeni açılır (9. adım).
+3. `once`: `Completed`. Tek seferlik Pod işini bitirdi ve yeniden başlatılmadı (8. adım).
+
+`web`'e tıklayın. Üstteki sekmeler komutların karşılığıdır: **Logs** = `oc logs`, **Events** = `oc describe` altındaki olaylar, **Terminal** = `oc rsh`. **Terminal**'i açıp `id` ve `echo $HOSTNAME` yazın:
+
+![Pod terminali](images/02-console-terminal.png)
+
+1. **Logs** ve **Events** sekmeleri.
+2. **Terminal** sekmesi: Pod'un içinde bir kabuk açar.
+3. `id` çıktısı 4. adımdakiyle aynı: projeye ayrılmış rastgele UID, grup `0`. Image'da `ps` ve `hostname` gibi araçlar yoktur; küçük image'larda bu normaldir.
+
 ## Temizlik
 
 ```bash
