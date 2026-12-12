@@ -232,7 +232,7 @@ NAME       LABELS SELECTOR   ANNOTATIONS SELECTOR
 a05-team   team=a05          <none>
 ```
 
-ClusterResourceQuota küme genelinde bir nesnedir; proje kullanıcıları kendi projelerine uygulanan kotayı `appliedclusterresourcequota` ile görür.
+ClusterResourceQuota küme genelinde bir nesnedir ve proje kullanıcıları onu okuyamaz. Projede `view`, `edit` veya `admin` rolü olan herkes ise kendi projesine uygulanan kotayı `appliedclusterresourcequota` ile görür; üç rol de bu kaynağı okur.
 
 ### 7. Aynısı Web Console'da
 

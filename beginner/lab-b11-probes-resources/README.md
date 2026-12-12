@@ -60,7 +60,7 @@ oc rollout status deployment/web --timeout=120s
 oc get pods -o custom-columns=NAME:.metadata.name,QOS:.status.qosClass
 ```
 
-`custom-columns` istediğiniz alanları sütun olarak yazar. `QOS` `BestEffort`: request ve limit yok, node'da bellek daralınca ilk bu Pod'lar öldürülür. Developer Sandbox'ta projedeki LimitRange varsayılan değerler yazdığı için `Burstable` görürsünüz.
+`custom-columns` istediğiniz alanları sütun olarak yazar. `QOS` `BestEffort`: request ve limit yok, node'da bellek daralınca ilk bu Pod'lar öldürülür. Projede varsayılan değer yazan bir LimitRange varsa (Developer Sandbox'ta olabilir; `oc get limitrange` ile bakın) `Burstable` görürsünüz.
 
 ### 2. Request ve Limit
 
