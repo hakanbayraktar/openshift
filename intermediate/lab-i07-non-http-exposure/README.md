@@ -241,6 +241,12 @@ Sol menüden **Networking → Routes → redis-tls**'i açıp **TLS Settings** b
 
 1. **Termination type** `passthrough`: Router TLS'i açmaz, SNI'ya bakıp bağlantıyı olduğu gibi Pod'a iletir. Bu yüzden **Certificate** ve **Key** alanları boştur; sertifika Pod'dadır (`redis-tls` Secret'ı).
 
+### 8. Kendiniz Deneyin
+
+1. `starter/redis-nodeport.yaml`'ı bir kopyaya alın, Service adını `redis-np2` yapın ve `nodePort` alanına önce `8080`, sonra `31379` yazarak uygulamayı deneyin. API hangisini reddediyor, hata mesajı ne diyor? Kabul edilen portla `PING` gönderin. Bitince `redis-np2`'yi silin.
+2. Düz `redis` Service'ine edge bir Route (`redis-edge`) açın ve 6. adımdaki `nc --ssl` komutuyla `PING` gönderin. `+PONG` yerine ne geldi, yanıtı kim üretti? Edge ile passthrough arasındaki farkla açıklayın. Bitince Route'u silin.
+3. Bu kez düz `redis` Service'ine passthrough bir Route (`redis-plain`) açın ve `openssl s_client` ile bağlanın. TLS el sıkışması (handshake) neden tamamlanmıyor; bağlantıyı router mı kapatıyor, Redis mi? Bitince Route'u silin.
+
 ## Temizlik
 
 ```bash

@@ -248,6 +248,12 @@ Console'da 6. adımın başındaki `blue=90 green=10` ayarını görün. Sol men
 
 Ağırlıkları formla değiştirmek için **Actions → Edit Route**'u açın: Ana Service için **Service weight**, ikinci Service için **Alternate Service** ve **Alternate Service weight** alanları vardır (0–255 arası).
 
+### 8. Kendiniz Deneyin
+
+1. İkinci terminalde 2. adımdaki döngüyü yeniden başlatın. `green` Deployment'ının hazırlık kontrolünü var olmayan bir yola çevirin (`oc set probe ... --readiness --get-url=...`). Rollout neden ilerlemiyor, trafik neden hiç kesilmiyor? `oc rollout status` ve `oc get pods` ile gösterin, sonra `oc rollout undo` ile geri alın.
+2. `starter/blue.yaml`'daki Service'i ayrı bir dosyaya kopyalayın; adını `blue2`, port adını `web` yapıp uygulayın. Trafiği `green` ile `blue2` arasında yarı yarıya bölün ve 50 isteği sayın. `version: v1` neden hiç gelmiyor? Nedeni Route'un YAML'ında gösterin (`spec.port`). Bitince `blue2` Service'ini silin.
+3. Ağırlıkları `blue=50 green=50` yapın ve `green`'i 1 kopyaya indirin (`blue` 3 kopyada kalsın). 50 isteği yeniden sayın: Oran 50/50'ye mi, 3/1'e mi yakın? Sonucu, Route ağırlığının Service'e mi Pod'a mı uygulandığıyla açıklayın.
+
 ## Temizlik
 
 ```bash

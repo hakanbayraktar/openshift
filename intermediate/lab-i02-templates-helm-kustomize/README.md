@@ -292,6 +292,12 @@ Console Helm sürümlerini (release) de gösterir. 3. adımda `helm upgrade`'den
 
 **Resources** sekmesi release'in oluşturduğu Deployment, Service ve Route'u listeler. Console, `helm` komutunun yazdığı `sh.helm.release.v1.*` Secret'larını okuyarak bu sayfayı oluşturur.
 
+### 6. Kendiniz Deneyin
+
+1. Template'i tanımlı olmayan bir parametreyle (`-p COLOR=red`) işlemeyi deneyin. Hata hangi aşamada çıkıyor, kümeye bir şey gitti mi? Ardından Template'i `NAME=tpl-test` ile kurun ve 1. adımdaki `tpl-web` ile aynı projede yan yana çalıştırın. Bitince ikisini de Template ile silin; silerken `NAME`'i vermeyi unutmayın.
+2. `helm-web`'i yeniden kurun, sonra `image` değerini var olmayan bir etikete (`ghcr.io/hakanbayraktar/hello-web:v99`) çevirerek yükseltin. `helm history` neden `deployed` gösteriyor, Pod'lar ne durumda, uygulama neden hâlâ yanıt veriyor? Aynı yükseltmeyi `--wait --timeout 60s` ile tekrarlayın ve farkı açıklayın. Çalışan son revizyona geri dönün, bitince `helm uninstall` çalıştırın.
+3. `overlays/prod` klasörünü `overlays/dev` olarak kopyalayın. Kopyada `replicas` ve `patches` bölümlerini silin, etiketi `env: dev` yapın ve `namePrefix: dev-` ekleyin. `oc kustomize` çıktısında nesne adlarına ve Route'un hangi Service'i gösterdiğine bakın. Uygulayıp `curl` ile deneyin: Neden yanıt alamıyorsunuz? Bitince `oc delete -k` ile silin ve `overlays/dev` klasörünü kaldırın.
+
 ## Temizlik
 
 ```bash

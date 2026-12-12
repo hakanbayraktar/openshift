@@ -244,6 +244,14 @@ Console'a `kubeadmin` ile girip **Compute → Nodes → crc**'yi açın, **Detai
 
 Sekmeden ayrılınca debug Pod'u ve namespace'i silinir. Sayfa "Leave site?" diye sorarsa onaylayın.
 
+### 8. Kendiniz Deneyin
+
+Bu görevlerde de node'da yalnızca okuma komutları çalıştırın.
+
+1. `openshift-etcd` namespace'indeki `etcd` container'ını `crictl` ile bulun (`--namespace '^openshift-etcd$' --name '^etcd$'`). Node'daki PID'sini ve `USER` sütununu console container'ıyla karşılaştırın. Fark varsa nedenini statik Pod ve SCC bilgisiyle açıklayın.
+2. `oc debug node/crc` oturumu açıkken ikinci bir terminalde debug Pod'unun adını ve namespace'ini bulun (`oc get pods -A`). Node'da bu Pod'un container'ını `crictl` ile bulup süreç kullanıcısına bakın. Console container'ından neden farklı?
+3. Console Pod'unun `imageID` alanını `oc` ile okuyun (`.status.containerStatuses[0].imageID`). Node'da `crictl images --digests` listesinde aynı özeti (digest) bulun. Pod'daki `image` alanı ile `imageID` neden aynı olmak zorunda değil?
+
 ## Temizlik
 
 Lab node'da ve kümede hiçbir şey değiştirmedi. `oc debug node` Pod'u etkin projede ya da `openshift-debug-` ile başlayan geçici bir namespace'te açar ve çıkışta siler. İkisinin de kalmadığını doğrulayın:

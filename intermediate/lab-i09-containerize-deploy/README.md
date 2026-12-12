@@ -441,6 +441,12 @@ Beklenen:
 podman logout $REG
 ```
 
+### 9. Kendiniz Deneyin
+
+1. Yayındaki `v3`'ten `v2`'ye geri dönün: Deployment'ı düzenlemeden, yalnız ImageStream etiketini taşıyarak. `v2`'nin özetini `oc describe is notes-api` çıktısındaki geçmişte bulun (`oc tag notes-api@sha256:...`). `curl` ile doğrulayın.
+2. `oc set env` ile `notes-api`'ye `PORT=9090` verin. Pod `1/1 Running` görünürken `curl` neden hata alıyor? Nedeni `oc logs` ve Service'in `targetPort`'u ile gösterin. Deployment'ta bir hazırlık kontrolü (readiness probe) olsaydı ne değişirdi? Bitince değişkeni kaldırın (`PORT-`).
+3. `requirements.txt`'te `gunicorn` sürümünü var olmayan bir sürüme çevirin (`gunicorn==0.0.0`) ve `oc start-build` çalıştırın. Build hangi adımda düşüyor? Çalışan uygulamanın sürümü değişti mi, neden? Bitince `requirements.txt`'i eski hâline getirin.
+
 ## Temizlik
 
 ```bash

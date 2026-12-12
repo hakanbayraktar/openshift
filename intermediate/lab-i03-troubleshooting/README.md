@@ -294,6 +294,12 @@ oc get pods
 
 Üç uygulama da `1/1 Running`, `RESTARTS 0`.
 
+### 5. Kendiniz Deneyin
+
+1. `payment` Service'inin seçicisini yanlış bir etikete çevirin (`oc set selector`). Pod `1/1 Running` iken `curl` neden yine `503` alıyor? 4. adımdaki arızadan farkını EndpointSlice ile gösterin, sonra seçiciyi düzeltin.
+2. `catalog`'a yanlış porta bakan bir canlılık kontrolü (liveness probe) ekleyin (`oc set probe ... --liveness`). Bir iki dakika sonra Pod'u `orders` gibi teşhis edin: `RESTARTS`, `Last State`, çıkış kodu, event'ler ve log ne diyor? Bu arızayı `orders`'tan ayıran ipucu nedir? Sonra yanlış kontrolü kaldırın (`--remove`).
+3. `orders-config`'in yedeğini bir dosyaya alın (`oc get ... -o yaml`), ConfigMap'i silin ve `orders`'ı yeniden başlatın. Yeni Pod hangi durumda kalıyor, eski Pod neden hâlâ çalışıyor? ConfigMap'i yedekten geri yükleyin; `resourceVersion` ile ilgili bir hata alırsanız nedenini bulun. Bitince yedek dosyasını silin.
+
 ## Temizlik
 
 ```bash

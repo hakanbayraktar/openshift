@@ -406,6 +406,12 @@ Beklenen:
 
 Veritabanı Pod'u ikinci kez yeniden açıldı (7. adımda ölçekleyerek, şimdi silerek); notlar PVC'de durduğu için hepsi yerinde.
 
+### 10. Kendiniz Deneyin
+
+1. `notes-db` Secret'ındaki `PASSWORD`'ü yeni rastgele bir değerle değiştirin (`oc set data`) ve yalnız `notes-api`'yi yeniden başlatın. Yeni Pod neden hazır olmuyor, uygulama neden hâlâ yanıt veriyor? Nedeni API logunda bulun. Hangi Deployment'ı da yeniden başlatmanız gerekiyor? Deneyip tahmininizi doğrulayın.
+2. `notes-api`'deki `POSTGRESQL_HOST` değişkenini yanlış bir ada çevirin (`notes-database`). Uygulama neden kesintiye uğramıyor? `oc rollout status`, `oc get pods` ve API logu ile gösterin, sonra `oc rollout undo` ile geri dönün.
+3. 8. adımda API yokken `502` aldınız. Bu kez `notes-frontend`'i sıfıra indirip aynı `curl` komutunu çalıştırın. Hangi kodu alıyorsunuz, yanıtı kim üretti: ön yüz mü, router mı? Yanıtın gövdesi ipucu verir. Bitince ön yüzü 1 kopyaya geri getirin.
+
 ## Temizlik
 
 ```bash

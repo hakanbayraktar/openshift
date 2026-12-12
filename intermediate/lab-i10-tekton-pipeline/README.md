@@ -434,6 +434,12 @@ Başarılı bir PipelineRun'ı açıp **Logs** sekmesinde `test`'i seçin:
 1. Soldaki Task listesi: Her Task'ın logu ayrı.
 2. `unittest` adımının çıktısı: `Ran ... tests` ve `OK`.
 
+### 10. Kendiniz Deneyin
+
+1. Pipeline'ı `tkn` ile `context-dir` parametresini yanlış yazarak (`applications/notes-app/apii`) başlatın. Hangi Task başarısız oldu, hangileri atlandı, logda hata ne diyor? Çalışan uygulamanın image özeti değişti mi?
+2. `unit-test` Task'ını örnek alarak, aynı image ve klasörde `python3 -m compileall -q .` çalıştıran bir `compile` Task'ı yazın. `manifests/pipeline.yaml`'ın bir kopyasında bu Task'ı `fetch`'ten sonra `test` ile aynı anda çalıştırın; `build` ikisini de beklesin (`runAfter`). `tkn pipelinerun describe --last` çıktısında iki Task'ın başlama zamanlarını karşılaştırın. Bitince `compile` Task'ını silin ve asıl Pipeline'ı `manifests/pipeline.yaml`'dan yeniden uygulayın.
+3. `oc rollout undo deployment/notes-api` ile önceki image özetine dönün ve özeti not edin. Sonra Pipeline'ı yeniden çalıştırın. Hangi özet yayında kaldı, neden? Gerçek bir projede geri almanın kalıcı olması için ne yapardınız?
+
 ## Temizlik
 
 ```bash
