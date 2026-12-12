@@ -9,6 +9,9 @@
 - Uygulama ayarlarını image'dan ayırıp ConfigMap ve Secret'ta tutmak.
 - Ayarları ortam değişkeni (`env`, `envFrom`) ve dosya (volume) olarak vermek.
 - Ayar değişince ne zaman rollout gerektiğini görmek.
+- Eksik ConfigMap'in yeni Pod'u nasıl durdurduğunu ve hizmetin neden kesilmediğini görmek.
+- `subPath` ile bağlanan dosyanın ConfigMap değişince güncellenmediğini görmek.
+- ConfigMap'i değişmez (immutable) yapmak.
 
 ## Ön Koşullar
 
@@ -249,7 +252,126 @@ oc rollout history deployment/web
 
 Beş revizyon: ConfigMap değişikliği yeni revizyon açmadı.
 
-### 7. Aynısı Web Console'da
+### 7. Eksik ConfigMap
+
+Biri temizlik yaparken `web-config`'i sildi; bir sonraki yeniden başlatmada ne olur?
+
+```bash
+oc delete configmap web-config
+```
+
+```bash
+oc rollout restart deployment/web
+```
+
+```bash
+oc get pods
+```
+
+Restart'tan yaklaşık 20 saniye sonra çalıştırın.
+
+Beklenen:
+
+```text
+NAME                   READY   STATUS                       RESTARTS   AGE
+web-8654f8d9f8-cqrqz   1/1     Running                      0          24s
+web-d5c946fbb-959fh    0/1     CreateContainerConfigError   0          21s
+```
+
+Yeni Pod `CreateContainerConfigError`: `envFrom` ile bağlı ConfigMap yok, container oluşturulamıyor. Eski Pod `Running` kalır; yeni Pod hazır olmadığı için Deployment onu silmez ve uygulama yanıt vermeye devam eder.
+
+```bash
+oc get events --field-selector reason=Failed -o custom-columns=OBJ:.involvedObject.name,MSG:.message
+```
+
+`--field-selector reason=Failed`: yalnızca başarısız olay (event) kayıtlarını getirir; `custom-columns` iki sütun seçer.
+
+Beklenen (kısaltılmış):
+
+```text
+OBJ                   MSG
+web-d5c946fbb-959fh   Error: configmap "web-config" not found
+```
+
+ConfigMap'i aynı değerlerle geri oluşturun:
+
+```bash
+oc create configmap web-config --from-literal=GREETING=Selam --from-literal=APP_VERSION=v3-cm
+```
+
+```bash
+oc rollout status deployment/web --timeout=120s
+```
+
+Elle başka bir şey yapmadan, yaklaşık 4 saniyede `successfully rolled out` gelir: kubelet ConfigMap'i bulunca container'ı açar. Eksik ConfigMap hizmeti kesmez ama rollout'u durdurur.
+
+### 8. subPath Tuzağı
+
+Uygulama dosyayı `/etc/motd.txt` gibi tek bir yolda bekliyor; dizin değil, tek dosya bağlamanız gerekiyor.
+
+```bash
+oc set volume deployment/web --add --name=motd --type=configmap --configmap-name=web-files --mount-path=/etc/motd.txt --sub-path=motd.txt
+```
+
+`--sub-path=motd.txt`: ConfigMap'in yalnızca `motd.txt` anahtarını `--mount-path`'teki tek dosya olarak bağlar. Aynı ConfigMap artık iki yerde: `/etc/web` dizini ve `/etc/motd.txt` dosyası.
+
+```bash
+oc rollout status deployment/web --timeout=120s
+```
+
+```bash
+oc exec deployment/web -- grep -H . /etc/web/motd.txt /etc/motd.txt
+```
+
+`grep -H .` her dosyanın içeriğini başına dosya adını yazarak gösterir. Beklenen:
+
+```text
+/etc/web/motd.txt:Duyuru: pazar 02.00'de bakim var.
+/etc/motd.txt:Duyuru: pazar 02.00'de bakim var.
+```
+
+İki dosyada da 6. adımdaki duyuru var.
+
+```bash
+oc set data configmap/web-files motd.txt="Duyuru: bakim iptal."
+```
+
+```bash
+for i in 1 2 3 4; do sleep 15; oc exec deployment/web -- grep -H . /etc/web/motd.txt /etc/motd.txt; done
+```
+
+Dört kez, 15 saniye arayla iki dosyayı okur. Beklenen (son tur):
+
+```text
+/etc/web/motd.txt:Duyuru: bakim iptal.
+/etc/motd.txt:Duyuru: pazar 02.00'de bakim var.
+```
+
+Dizindeki dosya yaklaşık 10 saniye ile bir dakika arasında `Duyuru: bakim iptal.` olur. `subPath` ile bağlanan dosya eski metinde kalır; Pod yeniden başlatılana kadar güncellenmez. `subPath` kullanıyorsanız ConfigMap değişikliğinden sonra `oc rollout restart` gerekir.
+
+### 9. Değişmez (immutable) ConfigMap
+
+`web-config` üretimde hiç değişmemeli; yanlışlıkla yapılan bir `oc set data` bütün Pod'ları etkilemesin.
+
+```bash
+oc patch configmap web-config -p '{"immutable":true}'
+```
+
+`immutable: true`: ConfigMap'in `data` alanı artık değiştirilemez. Kubelet de değişmez ConfigMap'leri izlemeyi bırakır; çok sayıda ConfigMap olan kümelerde API sunucusunun yükü azalır.
+
+```bash
+oc set data configmap/web-config GREETING=Merhaba
+```
+
+Beklenen:
+
+```text
+The ConfigMap "web-config" is invalid: data: Forbidden: field is immutable when `immutable` is set
+```
+
+Değişiklik reddedildi. Bu ayar geri alınamaz: `immutable` alanını `false` yapamazsınız. Değeri değiştirmek için ConfigMap'i silip yeniden oluşturur, ardından `oc rollout restart` ile Pod'ları yenilersiniz.
+
+### 10. Aynısı Web Console'da
 
 Console'da sol menüden **Workloads → Deployments → web**'i açın (Project: `b09-config`) ve **Environment** sekmesine geçin:
 
@@ -266,6 +388,12 @@ Sol menüden **Workloads → ConfigMaps → web-files**'ı açıp aşağı kayd�
 ![web-files ConfigMap'i](images/02-console-configmap.png)
 
 1. `motd.txt` anahtarı ve içeriği. Volume olarak bağlandığı için Pod'da `/etc/web/motd.txt` dosyası olarak görünür (5. adım).
+
+### 11. Kendiniz Deneyin
+
+1. `web-secret`'i `/etc/secret` dizinine volume olarak bağlayın ve `API_TOKEN` dosyasını okuyun. Secret'ı `oc set data` ile değiştirin; dosya güncelleniyor mu, ortam değişkeni güncelleniyor mu?
+2. Değişmez `web-config`'te `GREETING` değerini `Merhaba` yapın. Yeni değerin `curl` çıktısına ulaşması için hangi komutlar gerekti?
+3. Var olmayan bir ConfigMap'teki tek bir anahtarı `env` + `valueFrom.configMapKeyRef` ile, `optional: true` ekleyerek bağlayın (`oc edit deployment/web`). Pod bu sefer neden açılıyor? Değişkenin değeri ne?
 
 ## Temizlik
 
