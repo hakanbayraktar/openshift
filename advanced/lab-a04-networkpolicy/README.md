@@ -234,6 +234,23 @@ deny-all                       <none>         73s
 
 `<none>` projedeki bütün Pod'lar demektir. Dört politikanın izinleri toplanır; `deny-all` diğerlerini ezmez.
 
+### 7. Aynısı Web Console'da
+
+Console'da **Networking → NetworkPolicies**'i açın (Project: `a04-netpol`):
+
+![NetworkPolicy listesi](images/01-console-networkpolicies.png)
+
+1. `allow-client-from-other` yalnız `app=web` etiketli Pod'ları seçer.
+2. Diğer üçü projedeki bütün Pod'ları seçer: `oc get networkpolicy` çıktısındaki `<none>` burada **All pods within a04-netpol** olarak yazar.
+
+`allow-client-from-other`'a tıklayın; **Ingress rules** bölümü YAML'ı tabloya çevirir:
+
+![Politikanın kuralı](images/02-console-policy-details.png)
+
+1. **Target pods** `app=web`; **From** `a04-other` projesi (**NS selector**) ve o projedeki `app=client` Pod'ları (**Pod selector**), ikisi aynı satırda yani ikisi birden; **To ports** `TCP/8080`.
+
+Politikayı Console'dan da yazabilirsiniz: **Create NetworkPolicy** bir düzenleyici açar; sağdaki **Schema** paneli `oc explain networkpolicy`'nin karşılığıdır.
+
 ## Temizlik
 
 ```bash
