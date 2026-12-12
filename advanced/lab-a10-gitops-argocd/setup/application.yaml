@@ -1,0 +1,16 @@
+# Argo CD Application: keep namespace a10-gitops equal to the files in
+# deploy/v1 on the new-openshift branch. No automated sync yet.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: a10-web
+  namespace: openshift-gitops
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/hakanbayraktar/openshift.git
+    targetRevision: new-openshift
+    path: advanced/lab-a10-gitops-argocd/deploy/v1
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: a10-gitops
