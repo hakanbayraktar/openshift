@@ -1,0 +1,26 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: tick
+spec:
+  schedule: "*/1 * * * *"         # every minute
+  timeZone: "Europe/Istanbul"
+  concurrencyPolicy: Forbid       # skip a run while the previous one is still running
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: tick
+              image: registry.access.redhat.com/ubi10/ubi-minimal:10.3
+              command: ["sh", "-c", "echo \"tick: $(date '+%Y-%m-%d %H:%M:%S')\""]
+              resources:
+                requests:
+                  cpu: 20m
+                  memory: 16Mi
+                limits:
+                  memory: 32Mi

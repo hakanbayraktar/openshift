@@ -1,0 +1,21 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: report
+spec:
+  completions: 3      # the job is done after 3 successful pods
+  parallelism: 2      # at most 2 pods run at the same time
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: report
+          image: registry.access.redhat.com/ubi10/ubi-minimal:10.3
+          command: ["sh", "-c", "echo \"$HOSTNAME started\"; sleep 5; echo \"$HOSTNAME done\""]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 64Mi

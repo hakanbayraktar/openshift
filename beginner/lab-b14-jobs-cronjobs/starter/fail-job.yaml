@@ -1,0 +1,19 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: fail
+spec:
+  backoffLimit: 2     # give up after 2 retries (3 pods in total)
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: fail
+          image: registry.access.redhat.com/ubi10/ubi-minimal:10.3
+          command: ["sh", "-c", "echo 'cannot connect to database'; exit 1"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 64Mi

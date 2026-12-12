@@ -85,6 +85,8 @@ cd ~/openshift
 | **B10\*** | [PVC ile Kalıcı Veri](beginner/lab-b10-pvc-storage/README.md) | Kaybolan veri, PVC bağlama, Pod ve Deployment silinince verinin kalması |
 | **B11\*** | [Probe ve Kaynak İstekleri/Limitleri](beginner/lab-b11-probes-resources/README.md) | Request, limit, QoS, startup/readiness/liveness, `OOMKilled` |
 | B12 | [Ölçekleme ve HPA](beginner/lab-b12-scaling-hpa/README.md) | HorizontalPodAutoscaler, yük altında ölçeklenme, `oc adm top` |
+| B13 | [ImageStream, Etiket ve Image Tetikleyicisi](beginner/lab-b13-imagestreams/README.md) | `import-image`, `oc tag`, image lookup, etiketle yayınlama ve geri dönme |
+| B14 | [Job ve CronJob](beginner/lab-b14-jobs-cronjobs/README.md) | `completions`, `parallelism`, `backoffLimit`, zamanlama, elle tetikleme, askıya alma |
 
 ### Intermediate
 
