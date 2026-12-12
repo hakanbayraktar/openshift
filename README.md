@@ -1,9 +1,9 @@
 # OpenShift Labları
 
-Red Hat OpenShift'i temel nesnelerden uygulama dağıtımına, sorun gidermeye, küme mimarisine ve yönetici işlerine kadar sırayla uygulatan lab serisidir. Her lab kendi klasöründedir, kendi projesini açar ve kendi temizliğini yapar. Lablar üç seviyededir ve her seviye bir öncekinin konularını kullanır:
+Red Hat OpenShift'i temel nesnelerden uygulama dağıtımına, sorun gidermeye, küme mimarisine ve yönetici işlerine kadar sırayla uygulatan lab serisidir. Her lab kendi klasöründedir, kendi projesini açar ve kendi temizliğini yapar. Lablar üç seviyededir ve her seviye bir öncekinin konularını kullanır. Seviyelerden sonra gelen projeler, öğrendiklerinizi tek bir gerçek uygulamada birleştirir:
 
 ```text
-Beginner → Intermediate → Advanced
+Beginner → Intermediate → Advanced → Projects
 ```
 
 Katalogda `*` ile işaretli lablar eğitimde mutlaka yapılması gereken çekirdek lablardır. Diğerleri zaman kaldıkça veya eğitimden sonra yapılabilir.
@@ -117,6 +117,14 @@ Advanced lablar küme yöneticisi (`kubeadmin`) ister ve OpenShift Local'da yap�
 | A07 | [Pod Yerleşimi: nodeSelector, Affinity, Taint](advanced/lab-a07-pod-placement/README.md) | Node etiketi, required ve preferred affinity, anti-affinity, taint, toleration, cordon |
 | A08 | [Operator Kurulumu ve Yönetimi](advanced/lab-a08-operators/README.md) | Software Catalog, Subscription, InstallPlan, CSV, CR ile uygulama, elle onaylı kurulum, iz bırakmadan kaldırma (görsellerle) |
 | **A09\*** | [Capstone: Namespace as a Service](advanced/lab-a09-capstone-naas/README.md) | Grup, şablondan proje, rol bağlamaları, kota, ağ izolasyonu, yetki matrisi |
+
+### Projects
+
+Projeler birkaç labın konusunu tek bir gerçek uygulamada birleştirir ve bir kabul testiyle (`verify.sh`) biter.
+
+| Proje | Konu | Öğrenilenler |
+|---|---|---|
+| **P01\*** | [Notlar Uygulamasını Üretime Hazırlama](projects/p01-notes-production/README.md) | İki Containerfile'dan cluster içinde build, PostgreSQL + PVC + Secret, probe, kaynak, edge Route, HPA, NetworkPolicy, kabul testi (görselli) |
 
 ## 4. Hızlı Başvuru
 

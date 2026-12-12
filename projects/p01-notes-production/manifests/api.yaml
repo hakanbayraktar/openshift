@@ -1,0 +1,84 @@
+# notes-api: image from the notes-api ImageStream. The trigger annotation
+# rolls the Deployment out again after every successful build.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-api
+  labels:
+    app.kubernetes.io/name: notes-api
+    app.kubernetes.io/part-of: notes-app
+    app.openshift.io/runtime: python
+  annotations:
+    image.openshift.io/triggers: >-
+      [{"from":{"kind":"ImageStreamTag","name":"notes-api:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"notes-api\")].image"}]
+    app.openshift.io/connects-to: >-
+      [{"apiVersion":"apps/v1","kind":"Deployment","name":"notes-db"}]
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: notes-api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: notes-api
+        app.kubernetes.io/part-of: notes-app
+    spec:
+      # Service links would set POSTGRESQL_PORT=tcp://... and break the config.
+      enableServiceLinks: false
+      containers:
+        - name: notes-api
+          image: notes-api:latest
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: notes-db
+              prefix: POSTGRESQL_
+          env:
+            - name: POSTGRESQL_HOST
+              value: notes-db
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-api
+  labels:
+    app.kubernetes.io/name: notes-api
+    app.kubernetes.io/part-of: notes-app
+spec:
+  selector:
+    app.kubernetes.io/name: notes-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

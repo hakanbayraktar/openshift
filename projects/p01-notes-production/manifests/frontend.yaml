@@ -1,0 +1,83 @@
+# notes-frontend: serves the page and forwards /api/* to notes-api.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-frontend
+  labels:
+    app.kubernetes.io/name: notes-frontend
+    app.kubernetes.io/part-of: notes-app
+    app.openshift.io/runtime: python
+  annotations:
+    image.openshift.io/triggers: >-
+      [{"from":{"kind":"ImageStreamTag","name":"notes-frontend:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"notes-frontend\")].image"}]
+    app.openshift.io/connects-to: >-
+      [{"apiVersion":"apps/v1","kind":"Deployment","name":"notes-api"}]
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: notes-frontend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: notes-frontend
+        app.kubernetes.io/part-of: notes-app
+    spec:
+      containers:
+        - name: notes-frontend
+          image: notes-frontend:latest
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: API_URL
+              value: http://notes-api:8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-frontend
+  labels:
+    app.kubernetes.io/name: notes-frontend
+    app.kubernetes.io/part-of: notes-app
+spec:
+  selector:
+    app.kubernetes.io/name: notes-frontend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+# HTTPS only: TLS ends at the router, plain HTTP is redirected.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: notes-frontend
+  labels:
+    app.kubernetes.io/name: notes-frontend
+    app.kubernetes.io/part-of: notes-app
+spec:
+  to:
+    kind: Service
+    name: notes-frontend
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
