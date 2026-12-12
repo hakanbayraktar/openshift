@@ -217,6 +217,17 @@ oc get deployment web
 oc scale deployment web --replicas=2
 ```
 
+**Aynısı Web Console'da:** `developer` olarak **Workloads → Topology**'yi açın (Project: `a09-blue`) ve `web`'e tıklayın:
+
+![Ekip projesi developer gözünden](images/01-console-team-topology.png)
+
+1. `developer` projeyi açmadı ama listesinde görür: `a09-blue-devs` grubu üzerinden `edit` yetkisi var.
+2. `client` Pod'u ve `web` Deployment'ı; ikisini de `developer` oluşturdu.
+3. `web`'in iki Pod'u `Running`.
+4. Route `https://web-a09-blue.apps-crc.testing`: Router'dan gelen trafiğe şablondaki `allow-from-openshift-ingress` izin veriyor (6. adım).
+
+`edit` rol bağlarını okuyamadığı için `developer` projenin **RoleBindings** sekmesinde bir şey göremez; aynı sayfayı yönetici olarak açarsanız 3. adımdaki üç grup bağını görürsünüz.
+
 ### 6. Ağ İzolasyonu
 
 ```bash
