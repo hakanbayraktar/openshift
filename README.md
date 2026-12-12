@@ -129,6 +129,7 @@ Projeler birkaç labın konusunu tek bir gerçek uygulamada birleştirir ve bir 
 |---|---|---|
 | **P01\*** | [Notlar Uygulamasını Üretime Hazırlama](projects/p01-notes-production/README.md) | İki Containerfile'dan cluster içinde build, PostgreSQL + PVC + Secret, probe, kaynak, edge Route, HPA, NetworkPolicy, kabul testi (görselli) |
 | **P02\*** | [Notlar Uygulaması için CI/CD](projects/p02-notes-cicd/README.md) | Argo CD ile Git'ten dağıtım, Tekton ile paralel build, image tetikleyicisi, `ignoreDifferences`, image özetinin izlenmesi, kabul testi (görselli) |
+| **P03\*** | [Notlar Uygulamasını İşletmek](projects/p03-notes-operations/README.md) | ServiceMonitor, uygulama ve yedek alarmları, CronJob ile `pg_dump` yedeği, alarmdan arıza analizi (NetworkPolicy), kazadan geri yükleme, RPO/RTO, kabul testi (görselli) |
 
 ## 4. Hızlı Başvuru
 

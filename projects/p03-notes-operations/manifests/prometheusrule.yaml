@@ -1,0 +1,46 @@
+# Alerts for operating notes-app. Expressions are limited to this
+# namespace automatically. kube_job_* comes from the platform's
+# kube-state-metrics; Thanos Ruler can read platform metrics.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: notes-app
+  labels:
+    app.kubernetes.io/part-of: notes-app
+spec:
+  groups:
+    - name: notes-api
+      rules:
+        - alert: NotesApiHighErrorRate
+          expr: |
+            sum(rate(notes_api_http_requests_total{handler=~"notes|note", code=~"5.."}[2m]))
+              /
+            sum(rate(notes_api_http_requests_total{handler=~"notes|note"}[2m]))
+              > 0.1
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: More than 10% of note requests fail
+        - alert: NotesStoreDown
+          expr: max(notes_api_store_up) == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: notes-api cannot reach the database
+    - name: notes-backup
+      rules:
+        - alert: NotesBackupFailed
+          expr: max by (job_name) (kube_job_status_failed{job_name=~"notes-db-backup.*"}) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Backup job {{ $labels.job_name }} failed'
+            description: Read the job log, fix the cause, run a new backup and delete the failed job.
+        - alert: NotesBackupTooOld
+          expr: time() - max(kube_job_status_completion_time{job_name=~"notes-db-backup.*"}) > 26 * 3600
+          labels:
+            severity: warning
+          annotations:
+            summary: The last successful database backup is older than 26 hours

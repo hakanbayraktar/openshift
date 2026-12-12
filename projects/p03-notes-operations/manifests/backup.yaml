@@ -1,0 +1,75 @@
+# Nightly pg_dump of the notes database into its own PVC; keeps 7 files.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: notes-db-backup
+  labels:
+    app.kubernetes.io/name: notes-db-backup
+    app.kubernetes.io/part-of: notes-app
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: notes-db-backup
+  labels:
+    app.kubernetes.io/name: notes-db-backup
+    app.kubernetes.io/part-of: notes-app
+spec:
+  schedule: "0 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: notes-db-backup
+        app.kubernetes.io/part-of: notes-app
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: notes-db-backup
+            app.kubernetes.io/part-of: notes-app
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: backup
+              image: registry.redhat.io/rhel9/postgresql-16:9.9
+              envFrom:
+                - secretRef:
+                    name: notes-db
+                  prefix: DB_
+              env:
+                - name: PGCONNECT_TIMEOUT
+                  value: "10"
+              command: ["/bin/bash", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  export PGPASSWORD="$DB_PASSWORD"
+                  file=/backup/notes-$(date -u +%Y%m%dT%H%M%SZ).sql.gz
+                  trap 'rm -f "$file.tmp"' EXIT   # no half-written file after a failure
+                  pg_dump --clean --if-exists -h notes-db -U "$DB_USER" -d "$DB_DATABASE" | gzip > "$file.tmp"
+                  mv "$file.tmp" "$file"
+                  ls -1t /backup/notes-*.sql.gz | tail -n +8 | xargs -r rm --
+                  echo "backup written: $file ($(stat -c %s "$file") bytes)"
+                  ls -l /backup
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+              resources:
+                requests:
+                  cpu: 20m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: notes-db-backup

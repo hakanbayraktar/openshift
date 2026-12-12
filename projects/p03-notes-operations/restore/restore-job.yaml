@@ -1,0 +1,54 @@
+# Restore the newest backup file (or BACKUP_FILE) into the notes database.
+# The dump was taken with --clean --if-exists: it drops and recreates the
+# table, so the database ends up exactly as it was at backup time.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: notes-db-restore
+  labels:
+    app.kubernetes.io/name: notes-db-backup
+    app.kubernetes.io/component: restore
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: notes-db-backup
+        app.kubernetes.io/component: restore
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: restore
+          image: registry.redhat.io/rhel9/postgresql-16:9.9
+          envFrom:
+            - secretRef:
+                name: notes-db
+              prefix: DB_
+          env:
+            - name: PGCONNECT_TIMEOUT
+              value: "10"
+            - name: BACKUP_FILE
+              value: ""
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              export PGPASSWORD="$DB_PASSWORD"
+              file=${BACKUP_FILE:-$(ls -1t /backup/notes-*.sql.gz | head -1)}
+              echo "restoring $file"
+              gunzip -c "$file" | psql -v ON_ERROR_STOP=1 -q -h notes-db -U "$DB_USER" -d "$DB_DATABASE"
+              echo "restore finished"
+          volumeMounts:
+            - name: backup
+              mountPath: /backup
+              readOnly: true
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: backup
+          persistentVolumeClaim:
+            claimName: notes-db-backup
