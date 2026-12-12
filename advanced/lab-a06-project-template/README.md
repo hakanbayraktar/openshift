@@ -277,6 +277,14 @@ oc get clusterrolebinding self-provisioners -o jsonpath='{.metadata.annotations}
 
 Çıktı adımın başındaki iki satırla aynı olmalı: `developer` yeniden proje açabilir.
 
+### 7. Kendiniz Deneyin
+
+Bu görevler küme genelindeki ayarlara dokunur. Her görevin sonundaki geri alma adımını atlamayın; bitirince Temizlik'i yazıldığı gibi çalıştırın: şablonu ve proje ayarını ilk haline o döndürür.
+
+1. Şablonu yerinde güncelleyin: Her yeni projede `a06-auditors` grubuna `view` veren bir RoleBinding olsun. Önce `starter/project-template.yaml`'ın bir kopyasında yazıp `oc process --local` ile sınayın, sonra `openshift-config`'teki `project-request` şablonunu güncelleyin. `oc get co openshift-apiserver` ile bu kez API sunucusunun yeniden başlayıp başlamadığına bakın. `developer` ile `a06-third` adında bir proje açıp bağın geldiğini, `a06-team`'de ise olmadığını gösterin; nedenini açıklayın. Bitirince `a06-third`'ü silin; şablonu Temizlik siler.
+2. Bozuk bir şablonu etkinleştirmeden yakalayın: Şablonun ayrı bir kopyasında LimitRange'in `default.cpu` değerini `"1"` yapın (`max` 500m). `oc process --local` hatayı yakalıyor mu? Yakalamıyorsa, kopyayı `openshift-config`'e yüklemeden hatayı nasıl görürsünüz? İpucu: İşlenmiş çıktıyı `-p PROJECT_NAME=a06-team` ile üretip `--dry-run=server` ile sunucuya sorun. Böyle bir şablon etkin olsaydı `developer`'ın `oc new-project` isteği ne olurdu? Bu kopyayı asla etkinleştirmeyin; bitirince silin.
+3. Proje açmayı yalnızca bir gruba verin: `a06-leads` adında bir grup açın, `self-provisioner` küme rolünü bu gruba bağlayın (ipucu: `oc adm policy add-cluster-role-to-group`) ve 6. adımdaki gibi `self-provisioners` bağının öznelerini boşaltıp `autoupdate`'i `"false"` yapın. `developer` grupta değilken `oc new-project` reddedilmeli, gruba ekleyince proje açabilmeli. Bitirince ayarları birebir geri alın: `developer`'ın açtığı projeyi silin, rolü gruptan `oc adm policy remove-cluster-role-from-group` ile kaldırın, grubu silin ve `self-provisioners` bağını 6. adımdaki "Yetkiyi hemen geri verin" komutlarıyla geri yükleyin. Kontrol komutunun çıktısı 6. adımın başındaki iki satırla aynı olmalı.
+
 ## Temizlik
 
 ```bash

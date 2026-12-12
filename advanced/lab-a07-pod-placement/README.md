@@ -286,6 +286,14 @@ diff node-before.txt node-after.txt && echo "node restored"
 
 `node restored`: Etiketler, taint'ler ve `unschedulable` alanı başlangıçtakiyle aynı.
 
+### 8. Kendiniz Deneyin
+
+Node küme genelinde paylaşılan bir nesnedir. Node'a dokunan her görevden sonra 7. adımdaki `node-after.txt` ve `diff` kontrolünü tekrarlayın; `node restored` görmeden Temizlik'e geçmeyin. Taint ve `cordon` kullanmayın: tek node'da bütün yeni Pod'ları durdururlar.
+
+1. Bir ekip "Pod'larımız SSD node'a gitmiyor" diyor. Node'u yeniden `disktype=ssd` ile etiketleyin ve `nodeSelector`'ında `disktype: SSD` yazan `fast` adında bir Deployment oluşturun. Pod neden `Pending`? Nedeni olaylardan ve `oc get nodes -L disktype` çıktısından bulun; düzeltmeyi node'da değil Deployment'ta yapın. Bitirince node'dan `disktype` etiketini kaldırın ve `diff` kontrolünü tekrarlayın.
+2. Proje düzeyinde node seçici: `a07-placement` namespace'ine `openshift.io/node-selector` annotation'ını `zone=a07` değeriyle ekleyin (ipucu: `oc annotate namespace`). `nodeSelector` yazmayan yeni bir Pod neden bekliyor? Node'a `zone=a07` etiketini verince ne oluyor? Sonra kendi `nodeSelector`'ında `zone: other` yazan bir Pod oluşturmayı deneyin: Hata hangi aşamada ve hangi iletiyle geliyor, `Pending`'den farkı ne? Bitirince node'dan `zone` etiketini kaldırın, annotation'ı silin ve `diff` kontrolünü tekrarlayın.
+3. `solo`'nun ikinci kopyası tek node'da hep `Pending`. Kuralı zorunluluktan tercihe çevirin (ipucu: `preferredDuringSchedulingIgnoredDuringExecution` altında `weight` ve `podAffinityTerm`) ve iki kopyanın da `Running` olduğunu gösterin. Çok node'lu bir kümede iki kural arasındaki fark ne olurdu; bir veritabanı kümesi için hangisini, bir web uygulaması için hangisini seçerdiniz? Bu görev node'u değiştirmez.
+
 ## Temizlik
 
 ```bash

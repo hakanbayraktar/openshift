@@ -262,6 +262,12 @@ Console'a `kubeadmin` ile girip **Administration → Cluster Settings → Config
 
 **RoleBindings** sekmesi grubun bağlamasını listeler: `a01-team`'deki `view` rolü, **Subject kind** `Group`.
 
+### 9. Kendiniz Deneyin
+
+1. `a01-leads` adında yeni bir grup açın, yalnızca `ayse`'yi ekleyin ve bu gruba `a01-team`'de `edit` verin. `ayse.kc` ile projede bir ConfigMap oluşturabildiğinizi gösterin. Sonra `ayse`'yi `a01-leads`'ten çıkarın ve aynı denemeyi yeniden giriş yapmadan tekrarlayın: Grup değişikliğinin etkili olması için yeniden giriş gerekiyor mu? Yetkinin kimden geldiğini `oc adm policy who-can create configmaps -n a01-team` ile okuyun. Bitirince `a01-leads` grubunu silin.
+2. Bir arkadaşınız yeni kullanıcı eklerken `htpasswd -B -c` kullanmış. Bunu yalnızca atılacak bir kopyada canlandırın: `~/a01/users.htpasswd`'yi `~/a01/broken.htpasswd` adıyla kopyalayın, komutu bu kopyaya uygulayın ve iki dosyanın kullanıcı listesini `cut -d: -f1` ile karşılaştırın. Bu dosya Secret'a yüklenseydi kimler giriş yapamazdı? Açık `kubeadmin` oturumunuz neden yine de bir süre çalışırdı ve kümeyi hangi dosyayla, hangi komutla kurtarırdınız? `broken.htpasswd`'yi Secret'a asla yüklemeyin; işiniz bitince silin.
+3. `ayse` parolasını unuttu. Yalnızca çalışma kopyası `~/a01/users.htpasswd` üzerinde, `-c` kullanmadan ve yedek `~/a01/htpasswd`'ye dokunmadan ona yeni bir parola verin. Yüklemeden önce `cut -d: -f1` ile `kubeadmin` ve `developer` satırlarının yerinde olduğunu kontrol edin, Secret'ı güncelleyin ve 4. adımdaki gibi OAuth Pod'unun yenilenmesini bekleyin. Eski parolanın reddedildiğini, yenisinin kabul edildiğini ayrı bir deneme dosyasıyla (`--kubeconfig=$HOME/a01/ayse-test.kc`) gösterin. Eski parolayla alınmış `ayse.kc` token'ı hâlâ çalışıyor mu, neden? Bitirince `ayse-test.kc`'den `oc logout` ile çıkın ve Temizlik'in ilk adımı onu kullandığı için `ayse.kc`'ye yeni parolayla yeniden giriş yapın. Temizlik, Secret'ı yine yedekten geri yükler.
+
 ## Temizlik
 
 ```bash

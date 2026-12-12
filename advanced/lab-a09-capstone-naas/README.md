@@ -262,6 +262,12 @@ oc exec client -n a09-outside -- curl -s -m 5 -o /dev/null -w '%{http_code}\n' h
 
 `000` ve `command terminated with exit code 28`: 5 saniyede yanıt gelmedi, paket düşürüldü. Aynı kullanıcının iki projesi bile birbirinden yalıtılmış.
 
+### 7. Kendiniz Deneyin
+
+1. Mavi ekip, `a09-outside`'daki `client`'ın `web`'e yalnızca TCP 8080'den erişmesini istiyor. Önce `developer`'ın `a09-blue`'da NetworkPolicy oluşturma yetkisi olup olmadığını `oc auth can-i` ile öğrenin. Sonra yalnızca `a09-outside` projesinden gelen ve yalnızca `app=web` Pod'larının 8080 portuna giden trafiğe izin veren bir politika yazın (ipucu: her namespace'te kendiliğinden bulunan `kubernetes.io/metadata.name` etiketi) ve 6. adımdaki `000`'ın `200`'e döndüğünü gösterin. `a09-outside`'da başka etiketle açtığınız ikinci bir Pod da erişebiliyor mu, neden? Politika ve Pod'lar projelerle birlikte silinir.
+2. "Pod'larım gelmiyor" vakası: `developer` olarak `web`'in CPU limitini `600m` yapın (`oc set resources`). Komut hatasız bitiyor; `oc rollout status --timeout=60s` neden tamamlanmıyor ve eski Pod'lar neden çalışmaya devam ediyor? Asıl hatayı nerede bulursunuz? Sınırı koyan nesneyi bulun ve `developer`'ın onu neden değiştiremediğini gösterin. Sonra izin verilen bir değerle düzeltip rollout'un tamamlandığını gösterin.
+3. Ekip içi görev değişikliği: `developer` geliştirici ekibinden ayrılıp denetçi oluyor. `kubeadmin` ile `developer`'ı `a09-blue-devs`'ten çıkarıp `a09-auditors`'a ekleyin; hiçbir RoleBinding'e dokunmayın. Sonra `developer` olarak (ipucu: `oc config get-contexts`, `oc config use-context`) Deployment oluşturup oluşturamadığını, Pod listeleyip listeleyemediğini ve Secret okuyup okuyamadığını `oc auth can-i` ile sınayın. Bu kez neden `--as-group` gerekmedi? Matrisin bir kopyasına `developer`'ın yeni beklentilerini yazıp betiği çalıştırın. Temizlik grupları zaten siler.
+
 ## Temizlik
 
 ```bash

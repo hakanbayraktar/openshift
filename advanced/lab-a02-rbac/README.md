@@ -227,6 +227,12 @@ bash starter/check-matrix.sh starter/matrix.txt a02-rbac
 
 **Role ref** sütunundaki `deployer` bağlantısı rolün sayfasını açar; kuralları (fiil, kaynak) orada görürsünüz. `oc describe role deployer`'ın karşılığıdır.
 
+### 8. Kendiniz Deneyin
+
+1. `mehmet` hata ayıklamak için `web` Pod'una `oc rsh` ile girebilmeli; başka hiçbir yetki eklenmemeli. `starter/role-deployer.yaml`'ın bir kopyasında `deployer` rolüne yalnızca gereken kuralı ekleyip uygulayın (ipucu: `oc rsh` Pod'un bir alt kaynağını (subresource) kullanır). `oc auth can-i ... --subresource=... --as=mehmet` ile sınayın, ardından matrisin bir kopyasına bu satırı ekleyip betiği yeniden çalıştırın. `starter/` altındaki dosyaları değiştirmeyin.
+2. Bir arkadaşınız `ayse`'ye okuma yetkisini geri vermek için `oc create rolebinding ayse-view --role=view --user=ayse -n a02-rbac` çalıştırmış. Komut hatasız bitmiş ama `oc auth can-i get pods -n a02-rbac --as=ayse` hâlâ `no` diyor (7. adım için `view`'u yeniden eklediyseniz önce kaldırın). Komutu siz de çalıştırın, nedeni `oc get rolebinding ayse-view -o wide` çıktısından bulun ve düzeltin. Bağın `roleRef`'ini `oc edit` ile neden değiştiremiyorsunuz?
+3. Denetim ekibi `denetci`'nin bütün projeleri okuyabilmesini ama hiçbir şeyi değiştirememesini istiyor. Bunu tek bir küme rolüyle verin (ipucu: `oc adm policy add-cluster-role-to-user` ve hazır `cluster-reader` rolü). `denetci`'nin `openshift-console` projesinde Pod okuyabildiğini, Secret okuyup okuyamadığını ve hiçbir yerde Deployment silemediğini `oc auth can-i` ile gösterin. Ardından matris betiğini çalıştırın: `denetci` satırı neden `FAIL`, matrisi mi yoksa yetkiyi mi düzeltmelisiniz? Bu bağ küme genelindedir ve proje silinince gitmez: bitirince `oc adm policy remove-cluster-role-from-user` ile kaldırın ve `oc get clusterrolebindings -o wide | grep denetci` komutunun boş döndüğünü görün.
+
 ## Temizlik
 
 ```bash

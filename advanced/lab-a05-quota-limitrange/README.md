@@ -249,6 +249,12 @@ ClusterResourceQuota küme genelinde bir nesnedir ve proje kullanıcıları onu 
 1. `3 Scaling to 5`: Deployment 5 Pod istiyor, kota ancak 3'üne yer bırakıyor.
 2. Durum `Updating` olarak kalır. Nedeni sayfanın en altındaki **Conditions** tablosunda yazar: `FailedCreate` satırında `exceeded quota: a05-compute ... limited: pods=4` (5. adımdaki `oc get events` iletisinin aynısı).
 
+### 8. Kendiniz Deneyin
+
+1. `a05-quota`'ya ConfigMap sayısını `3` ve Service sayısını `1` ile sınırlayan ikinci bir kota ekleyin (ipucu: `oc create quota --hard=count/configmaps=...,services=...`). Daha hiçbir şey oluşturmadan `oc describe quota` çıktısına bakın: ConfigMap sayısı neden `0` değil? Kaç ConfigMap daha oluşturabildiğinizi deneyerek bulun ve ret iletisini okuyun. Bu kota projeyle birlikte silinir.
+2. Bir ekip yalnızca `limits` yazıyor ve kotanın `requests.cpu` kalemi beklenenden hızlı doluyor. Önce yer açın (`filler`'ı sıfıra ölçekleyin), sonra `starter/big-pod.yaml`'ın bir kopyasından yalnızca `limits.cpu: 400m` ve `limits.memory: 256Mi` yazan, `requests` yazmayan bir Pod oluşturun. Pod'un `requests` değeri ne oldu, neden LimitRange'in `defaultRequest`'i (`100m`) değil? Etkisini `oc describe quota a05-compute` ile gösterin. Bitirince Pod'u silin.
+3. Küme kotasını genişletin: `a05-team`'e `requests.memory: 1Gi` ekleyin. `filler-b`'yi silip 6. adımdaki komutla yeniden oluşturun: neden hiç Pod oluşmuyor? Nedeni `a05-quota-b`'nin olaylarından bulun ve iki ayrı yoldan düzeltin (ipucu: projeye bir LimitRange vermek ya da Deployment'a `oc set resources` uygulamak). Küme kotası ve iki proje Temizlik'te zaten siliniyor.
+
 ## Temizlik
 
 ```bash

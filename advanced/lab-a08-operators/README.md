@@ -428,6 +428,12 @@ NAME                       DISPLAY            VERSION   RELEASE   REPLACES      
 grafana-operator.v5.26.0   Grafana Operator   5.26.0              grafana-operator.v5.21.2   Succeeded
 ```
 
+### 10. Kendiniz Deneyin
+
+1. Operator yalnızca izlediği projelere bakar. `a08-other` adında bir proje açın ve `starter/grafana.yaml`'ı oraya uygulayın. `oc get grafana -n a08-other` neden boş durumda kalıyor? Nedeni OperatorGroup'tan (`oc get operatorgroup -o yaml`) ve Operator'ün loglarından bulun. Düzeltmeyi deneyin: OperatorGroup'un `targetNamespaces` listesine `a08-other`'ı ekleyin ve `oc get csv -n a08-other` ile CSV'nin oraya kopyalanıp kopyalanmadığına bakın. Operator bu kurulum modunu desteklemiyorsa CSV'nin `PHASE` sütunu ve `.status.reason` alanı ne diyor? Bitirince sırayı bozmayın: Önce `a08-other`'daki Grafana'yı silin, sonra `targetNamespaces`'i yalnızca `a08-operators`'a döndürün ve `a08-other` projesini silin.
+2. "Dashboard görünmüyor" vakası: `starter/grafana.yaml`'ı yeniden uygulayın, sonra `starter/dashboard.yaml`'ın bir kopyasında `instanceSelector`'ı `dashboards: a8` yapıp uygulayın. Dashboard'un durumu ne diyor? Hatayı yalnızca GrafanaDashboard'un `.status.conditions` alanından ve Grafana CR'ının etiketlerinden bulup düzeltin. İki yol var: dashboard'ı mı, Grafana'nın etiketini mi değiştirmek daha doğru, neden? Bitirince 8. adımdaki gibi önce dashboard'u, sonra Grafana'yı silin; Operator kaldırıldıktan sonra silerseniz finalizer yüzünden silme takılır.
+3. Elle onaylı güncelleme: Operator'ü Temizlik'teki Subscription, CSV ve CRD komutlarıyla kaldırın; projeyi ve OperatorGroup'u silmeyin. Ardından `starter/subscription.yaml`'ın bir kopyasına `startingCSV` ile katalogdaki daha eski bir sürümü yazıp yeniden kurun (ipucu: `oc get csv`'deki `REPLACES` sütunu bir aday verir; katalogda olup olmadığını `oc get packagemanifest grafana-operator -o yaml` ile kontrol edin) ve ilk InstallPlan'ı onaylayın. Birkaç dakika sonra `oc get installplan` ne gösteriyor, hangi sürüm çalışıyor ve yeni sürüm neden kendiliğinden kurulmadı? İkinci InstallPlan'ı onaylamadan Temizlik'e geçebilirsiniz; Temizlik kurulu CSV'nin adını Subscription'dan okur.
+
 ## Temizlik
 
 Subscription'ı ve kurulu CSV'yi silin:

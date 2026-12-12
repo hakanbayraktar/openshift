@@ -291,6 +291,12 @@ Kubernetes'in Pod Security Admission (PSA) etiketleri. OpenShift bu etiketleri p
 
 SCC'lerin kendisi küme genelindeki nesnelerdir; listeyi yönetici olarak `oc get scc` ile görürsünüz.
 
+### 9. Kendiniz Deneyin
+
+1. Bir arkadaşınız `web-uid1001`'in ServiceAccount'unu `default` yapmış; bunu `oc set serviceaccount deployment/web-uid1001 default` ile canlandırın. Rollout tamamlanmıyor ama eski Pod çalışmaya devam ediyor: neden? Hatayı 4. adımdaki gibi ReplicaSet olaylarından ve `oc adm policy scc-subject-review` ile bulun. Sonra `default` SA'ya hiçbir SCC vermeden düzeltin ve `id` çıktısının yine `uid=1001` olduğunu gösterin.
+2. `web`'i `app-sa` ile çalıştırın (`oc set serviceaccount`). Yeni Pod hangi SCC ile ve hangi UID ile başladı? Sonra `app-sa`'ya geçici olarak `anyuid` de verin ve `web`'i yeniden başlatın: SCC ve UID neden değişti, yeni UID nereden geldi? İpucu: SCC'lerin `priority` alanını karşılaştırın (`oc get scc anyuid nonroot-v2 restricted-v2 -o custom-columns=...`). Bitirince `anyuid`'i `oc adm policy remove-scc-from-user ... -n a03-scc` ile geri alın ve bu denemenin `anyuid`'i "geçici kolaylık" diye vermenin neden riskli olduğunu nasıl gösterdiğini tek cümleyle yazın.
+3. Yalnızca ölçekleme yapabilen bir otomasyon hesabı kurun: `scaler` adında bir SA oluşturun ve ona yalnızca `oc scale`'in ihtiyaç duyduğu yetkiyi veren bir Role bağlayın (ipucu: `oc create role --verb=... --resource=deployments/scale`). 5 dakikalık bir token'la `web`'i ölçekleyebildiğinizi, ama silemediğinizi ve Pod listeleyemediğinizi gösterin. `oc scale` için `deployments` kaynağında ayrıca `get` yetkisi gerekiyor mu? Deneyerek bulun. Token'ı ekrana yazdırmayın; bitirince değişkeni `unset` ile silin. SA ve Role projeyle birlikte silinir.
+
 ## Temizlik
 
 ```bash
