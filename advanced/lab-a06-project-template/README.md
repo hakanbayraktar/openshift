@@ -199,6 +199,19 @@ Error from server (Forbidden): resourcequotas "a06-compute" is forbidden: User "
 
 `developer` projenin yöneticisi (`admin`) ama kotasını kaldıramaz: Sınırı platform ekibi koyar.
 
+**Aynısı Web Console'da:** `developer` olarak **Home → Projects → a06-team**'i açın. **Overview** sekmesinde aşağı kaydırın:
+
+![Şablonla doğan projenin özeti](images/01-console-project-overview.png)
+
+1. **Requester** `developer`: Projeyi o açtı.
+2. **ResourceQuotas** kartında `a06-compute`: Kotayı `developer` eklemedi, şablon ekledi. `5 resources, none are at quota`: Beş kalemin hiçbiri dolmadı.
+
+**Networking → NetworkPolicies**:
+
+![Şablondan gelen politikalar](images/02-console-networkpolicies.png)
+
+1. Şablondaki iki politika. Yeni açılan her proje bunlarla doğar; A04'te elle yazdıklarınızın aynısı.
+
 ### 6. Proje Açmayı Kısıtlama
 
 ```bash
