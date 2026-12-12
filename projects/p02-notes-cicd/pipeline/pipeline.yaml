@@ -1,0 +1,122 @@
+# CI for notes-app: test the API, build both images in parallel and wait
+# until the ImageStream triggers have rolled the new images out.
+# Deployments, Services and the Route are not created here: Argo CD
+# applies them from Git (projects/p01-notes-production/manifests).
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: notes-app
+spec:
+  params:
+    - name: git-url
+      type: string
+      default: https://github.com/hakanbayraktar/openshift.git
+    - name: git-revision
+      type: string
+      default: new-openshift
+  workspaces:
+    - name: source
+  tasks:
+    - name: fetch
+      taskRef:
+        resolver: cluster
+        params:
+          - name: kind
+            value: task
+          - name: name
+            value: git-clone
+          - name: namespace
+            value: openshift-pipelines
+      params:
+        - name: URL
+          value: $(params.git-url)
+        - name: REVISION
+          value: $(params.git-revision)
+      workspaces:
+        - name: output
+          workspace: source
+
+    - name: test-api
+      runAfter: [fetch]
+      taskRef:
+        name: unit-test
+      params:
+        - name: context-dir
+          value: applications/notes-app/api
+      workspaces:
+        - name: source
+          workspace: source
+
+    - name: build-api
+      runAfter: [test-api]
+      taskRef:
+        resolver: cluster
+        params:
+          - name: kind
+            value: task
+          - name: name
+            value: buildah
+          - name: namespace
+            value: openshift-pipelines
+      params:
+        - name: IMAGE
+          value: image-registry.openshift-image-registry.svc:5000/$(context.pipelineRun.namespace)/notes-api:latest
+        - name: CONTEXT
+          value: applications/notes-app/api
+        - name: DOCKERFILE
+          value: applications/notes-app/api/Containerfile
+      workspaces:
+        - name: source
+          workspace: source
+
+    - name: build-frontend
+      runAfter: [test-api]
+      taskRef:
+        resolver: cluster
+        params:
+          - name: kind
+            value: task
+          - name: name
+            value: buildah
+          - name: namespace
+            value: openshift-pipelines
+      params:
+        - name: IMAGE
+          value: image-registry.openshift-image-registry.svc:5000/$(context.pipelineRun.namespace)/notes-frontend:latest
+        - name: CONTEXT
+          value: applications/notes-app/frontend
+        - name: DOCKERFILE
+          value: applications/notes-app/frontend/Containerfile
+      workspaces:
+        - name: source
+          workspace: source
+
+    - name: wait-rollout
+      runAfter: [build-api, build-frontend]
+      taskRef:
+        resolver: cluster
+        params:
+          - name: kind
+            value: task
+          - name: name
+            value: openshift-client
+          - name: namespace
+            value: openshift-pipelines
+      params:
+        - name: SCRIPT
+          value: |
+            # The image.openshift.io/triggers annotation puts the new digest
+            # into each Deployment. Wait for it, then for the rollout.
+            check() {
+              app=$1; want=$2; i=0
+              while [ $i -lt 60 ]; do
+                img=$(oc get deployment "$app" -o jsonpath='{.spec.template.spec.containers[0].image}')
+                case "$img" in *"$want") break ;; esac
+                i=$((i + 1)); sleep 2
+              done
+              echo "$app -> $img"
+              case "$img" in *"$want") ;; *) echo "trigger did not update $app"; exit 1 ;; esac
+              oc rollout status deployment/"$app" --timeout=300s
+            }
+            check notes-api "$(tasks.build-api.results.IMAGE_DIGEST)"
+            check notes-frontend "$(tasks.build-frontend.results.IMAGE_DIGEST)"

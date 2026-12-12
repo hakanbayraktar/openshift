@@ -1,0 +1,41 @@
+# Argo CD deploys the P01 manifests from Git into p02-notes.
+# Two fields are changed in the cluster on purpose, so Argo CD must not
+# treat them as drift:
+#   - container images: set by the ImageStream triggers after each build
+#   - notes-api replicas: set by the HorizontalPodAutoscaler
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: p02-notes
+  namespace: openshift-gitops
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/hakanbayraktar/openshift.git
+    targetRevision: new-openshift
+    path: projects/p01-notes-production/manifests
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: p02-notes
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: notes-api
+      jqPathExpressions:
+        - .spec.template.spec.containers[].image
+    - group: apps
+      kind: Deployment
+      name: notes-frontend
+      jqPathExpressions:
+        - .spec.template.spec.containers[].image
+    - group: apps
+      kind: Deployment
+      name: notes-api
+      jsonPointers:
+        - /spec/replicas
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - RespectIgnoreDifferences=true

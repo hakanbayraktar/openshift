@@ -1,0 +1,14 @@
+# One run of the notes-app Pipeline: create it with "oc create -f".
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: notes-app-
+spec:
+  pipelineRef:
+    name: notes-app
+  taskRunTemplate:
+    serviceAccountName: pipeline
+  workspaces:
+    - name: source
+      persistentVolumeClaim:
+        claimName: source
