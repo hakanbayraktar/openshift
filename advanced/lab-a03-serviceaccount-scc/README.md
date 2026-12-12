@@ -48,7 +48,7 @@ oc new-project a03-scc
 oc get serviceaccounts
 ```
 
-Her projede üç SA hazır gelir: `builder`, `default`, `deployer`. Bu sürümde çıktıda yalnızca `NAME` ve `AGE` vardır; eski sürümlerdeki `SECRETS` sütunu yoktur, çünkü SA'lar artık kalıcı token Secret'ı taşımaz.
+Her projede üç SA hazır gelir: `builder`, `default`, `deployer`. Bu sürümde çıktıda yalnızca `NAME` ve `AGE` vardır; eski sürümlerdeki `SECRETS` sütunu yoktur, çünkü SA'lar artık kalıcı token Secret'ı taşımaz. OpenShift Pipelines kuruluysa (I10) dördüncü olarak `pipeline` SA'sı da gelir.
 
 ```bash
 oc create serviceaccount reader
@@ -271,6 +271,25 @@ pod-security.kubernetes.io/audit=baseline,...,pod-security.kubernetes.io/warn=ba
 ```
 
 Kubernetes'in Pod Security Admission (PSA) etiketleri. OpenShift bu etiketleri projedeki SA'ların kullanabildiği SCC'lere göre kendisi ayarlar: proje `restricted` ile başladı, `anyuid` verilince uyarı ve denetim düzeyi `baseline`'a indi. Projeyi açtıktan sonra bakarsanız `restricted` görürsünüz.
+
+### 8. Aynısı Web Console'da
+
+6. adımdan sonraki durum. **Workloads → Pods**'ta `web-root` Pod'unu açıp **YAML** sekmesine geçin:
+
+![Pod'u kabul eden SCC](images/01-console-pod-scc.png)
+
+1. Pod `Running`.
+2. `openshift.io/scc: anyuid`: Pod'u kabul eden SCC. `web` Pod'unda `restricted-v2`, `web-uid1001`'de `nonroot-v2` yazar. Console'da bir Pod'un neden root çalışabildiğini böyle görürsünüz.
+
+**User Management → ServiceAccounts**:
+
+![Projedeki ServiceAccount'lar](images/02-console-serviceaccounts.png)
+
+1. `app-sa`: `nonroot-v2` izni bu SA'ya bağlı.
+2. `root-sa`: `anyuid` izni bu SA'ya bağlı.
+3. **Secrets** sütunundaki `1` token değil; her SA'ya otomatik verilen iç registry çekme Secret'ıdır (`<sa>-dockercfg-...`, türü `kubernetes.io/dockercfg`).
+
+SCC'lerin kendisi küme genelindeki nesnelerdir; listeyi yönetici olarak `oc get scc` ile görürsünüz.
 
 ## Temizlik
 
