@@ -9,6 +9,8 @@
 - Bir projeye gelen bütün trafiği kapatmak ve gerekenleri tek tek açmak.
 - Router'ın (Route) trafiğine izin veren politikayı yazmak.
 - Başka bir projeden yalnızca belirli Pod'lara, belirli porttan erişim vermek.
+- Pod'ların çıkış trafiğini (egress) kapatmak ve DNS'e çıkışı açık bırakmanın neden zorunlu olduğunu görmek.
+- `curl` hata mesajından sorunun ad çözümlemede mi yoksa bağlantıda mı olduğunu ayırt etmek.
 
 ## Ön Koşullar
 
@@ -17,7 +19,7 @@
 
 ## Mimari ve Çalışma Modeli
 
-Ağ politikası (NetworkPolicy) yoksa projedeki Pod'lar her yerden bağlantı kabul eder. Bir politika bir Pod'u seçtiği anda o Pod'a yalnızca politikaların izin verdiği trafik ve Pod'un kendi node'undan gelen trafik girebilir; birden fazla politika varsa izinler toplanır. İzin verilmeyen paket reddedilmez, sessizce düşürülür: istemci zaman aşımı görür.
+Ağ politikası (NetworkPolicy) yoksa projedeki Pod'lar her yerden bağlantı kabul eder. Bir politika bir Pod'u seçtiği anda o Pod'a yalnızca politikaların izin verdiği trafik ve Pod'un kendi node'undan gelen trafik girebilir; birden fazla politika varsa izinler toplanır. İzin verilmeyen paket reddedilmez, sessizce düşürülür: istemci zaman aşımı görür. Aynı kurallar `policyTypes` içinde `Egress` olan politikalarda Pod'dan çıkan bağlantılara uygulanır (7–9. adımlar).
 
 ```mermaid
 flowchart LR
@@ -234,14 +236,108 @@ deny-all                       <none>         73s
 
 `<none>` projedeki bütün Pod'lar demektir. Dört politikanın izinleri toplanır; `deny-all` diğerlerini ezmez.
 
-### 7. Aynısı Web Console'da
+### 7. Dışarı Çıkışı Kapatmak (Egress)
+
+Bir güvenlik denetimi "Pod'lar istedikleri yere bağlanamasın" der ve ekip çıkış trafiğini (egress) kapatır. Şimdiye kadarki dört politika yalnızca gelen trafiği (ingress) düzenliyordu.
+
+```bash
+cat starter/deny-egress.yaml
+```
+
+`policyTypes` içinde `Egress` var ama `egress` listesi yok: seçilen Pod'lar hiçbir yere bağlantı açamaz.
+
+```bash
+oc apply -f starter/deny-egress.yaml
+```
+
+```bash
+oc exec client -- curl -sS -m 5 -o /dev/null -w '%{http_code}\n' http://web:8080/
+```
+
+`-sS` ilerleme çıktısını gizler ama hata mesajını gösterir.
+
+Beklenen:
+
+```text
+000
+curl: (28) Resolving timed out after 5002 milliseconds
+command terminated with exit code 28
+```
+
+`Resolving timed out`: `curl` `web` adını IP adresine bile çeviremedi. DNS sorgusu da Pod'dan çıkan bir bağlantıdır ve o da kapandı. Web Pod'larının ingress izinleri burada işe yaramaz; paket `client`'tan hiç çıkmıyor. Gerçek kümelerde NetworkPolicy kaynaklı kesintilerin en sık nedeni budur: egress kapatılır, DNS unutulur ve uygulama her yere "bağlanamıyor" görünür.
+
+### 8. DNS'e İzin
+
+```bash
+cat starter/allow-dns-egress.yaml
+```
+
+Küme DNS'i `openshift-dns` projesinde çalışır; politika bu projeye yalnızca DNS portlarından çıkışa izin verir. Neden hem 53 hem 5353? Pod'lar `dns-default` Service'ine 53 portundan sorar; Service sorguyu DNS Pod'larının dinlediği 5353 portuna iletir. Politika bu iletimden sonra, yani Pod'un portuna göre denetlenir. Bu lab hazırlanırken yalnızca 53'e izin veren bir politika denendi ve sonuç değişmedi: yine `Resolving timed out`.
+
+```bash
+oc apply -f starter/allow-dns-egress.yaml
+```
+
+```bash
+oc exec client -- curl -sS -m 5 -o /dev/null -w '%{http_code}\n' http://web:8080/
+```
+
+Beklenen:
+
+```text
+000
+curl: (28) Connection timed out after 5001 milliseconds
+command terminated with exit code 28
+```
+
+Hata değişti: `Connection timed out`. Ad çözüldü, ama `web` Pod'una giden bağlantı hâlâ kapalı. Bu iki mesajın farkı, sorunun DNS'te mi yoksa hedefe giden yolda mı olduğunu söyler.
+
+### 9. Aynı Projeye Çıkış
+
+```bash
+cat starter/allow-egress-same-namespace.yaml
+```
+
+`egress.to` altındaki `podSelector: {}` aynı projedeki bütün Pod'lar demektir.
+
+```bash
+oc apply -f starter/allow-egress-same-namespace.yaml
+```
+
+```bash
+oc exec client -- curl -sS -m 5 -o /dev/null -w '%{http_code}\n' http://web:8080/
+```
+
+Beklenen:
+
+```text
+200
+```
+
+Bağlantı için iki izin birlikte gerekir: `client`'ın çıkışı (`allow-egress-same-namespace`) ve `web`'in girişi (`allow-same-namespace`). İnternete deneyin:
+
+```bash
+oc exec client -- curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://quay.io/
+```
+
+Beklenen:
+
+```text
+curl: (28) Connection timed out after 5001 milliseconds
+000
+command terminated with exit code 28
+```
+
+`quay.io` adı çözüldü (DNS açık) ama bağlantı düştü: internet kapalı kalır, çünkü izin yalnızca DNS'e ve aynı projeye. `a04-other`'daki `client` bundan etkilenmez; politikalar yalnızca kendi projelerindeki Pod'ları seçer.
+
+### 10. Aynısı Web Console'da
 
 Console'da **Networking → NetworkPolicies**'i açın (Project: `a04-netpol`):
 
 ![NetworkPolicy listesi](images/01-console-networkpolicies.png)
 
 1. `allow-client-from-other` yalnız `app=web` etiketli Pod'ları seçer.
-2. Diğer üçü projedeki bütün Pod'ları seçer: `oc get networkpolicy` çıktısındaki `<none>` burada **All pods within a04-netpol** olarak yazar.
+2. Diğerleri projedeki bütün Pod'ları seçer: `oc get networkpolicy` çıktısındaki `<none>` burada **All pods within a04-netpol** olarak yazar. Görüntü 7. adımdan önce alındı; sizin listenizde `deny-egress`, `allow-dns-egress` ve `allow-egress-same-namespace` de vardır.
 
 `allow-client-from-other`'a tıklayın; **Ingress rules** bölümü YAML'ı tabloya çevirir:
 
@@ -250,6 +346,12 @@ Console'da **Networking → NetworkPolicies**'i açın (Project: `a04-netpol`):
 1. **Target pods** `app=web`; **From** `a04-other` projesi (**NS selector**) ve o projedeki `app=client` Pod'ları (**Pod selector**), ikisi aynı satırda yani ikisi birden; **To ports** `TCP/8080`.
 
 Politikayı Console'dan da yazabilirsiniz: **Create NetworkPolicy** bir düzenleyici açar; sağdaki **Schema** paneli `oc explain networkpolicy`'nin karşılığıdır.
+
+### 11. Kendiniz Deneyin
+
+1. İnternete çıkışı açan `allow-internet-egress` adlı bir politika yazın: `to` altında `ipBlock` ile `cidr: 0.0.0.0/0`, `except` ile kümenin Pod ve Service ağları. Ağları `kubeadmin` ile `oc get network.config.openshift.io cluster -o jsonpath='{.spec.clusterNetwork} {.spec.serviceNetwork}'` gösterir. `https://quay.io/` denemesini tekrarlayın. Politikaya neden `quay.io` adını yazamıyorsunuz?
+2. Çıkış kısıtını yalnızca `app=client` Pod'larına uygulayın. `app=tester` etiketli yeni bir `agnhost` Pod'u açın ve `quay.io`'ya `client`'tan ulaşılamazken `tester`'dan ulaşıldığını gösterin. Yalnızca `deny-egress`'in `podSelector`'ını değiştirmek neden yetmez?
+3. `allow-egress-same-namespace`'i daraltın: yalnızca `app=web` Pod'larına ve yalnızca TCP 8080'e çıkış. `client`'tan `web`'e hâlâ `200` aldığınızı gösterin.
 
 ## Temizlik
 

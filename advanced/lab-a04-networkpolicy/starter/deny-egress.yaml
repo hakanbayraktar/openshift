@@ -1,0 +1,9 @@
+# Select every Pod in the project and allow no egress traffic.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-egress
+spec:
+  podSelector: {}
+  policyTypes:
+  - Egress
