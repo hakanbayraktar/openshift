@@ -119,6 +119,7 @@ Advanced lablar küme yöneticisi (`kubeadmin`) ister ve OpenShift Local'da yap�
 | A08 | [Operator Kurulumu ve Yönetimi](advanced/lab-a08-operators/README.md) | Software Catalog, Subscription, InstallPlan, CSV, CR ile uygulama, elle onaylı kurulum, iz bırakmadan kaldırma (görsellerle) |
 | **A09\*** | [Capstone: Namespace as a Service](advanced/lab-a09-capstone-naas/README.md) | Grup, şablondan proje, rol bağlamaları, kota, ağ izolasyonu, yetki matrisi |
 | **A10\*** | [Argo CD ile GitOps](advanced/lab-a10-gitops-argocd/README.md) | OpenShift GitOps kurulumu, Application, elle ve otomatik senkron, sapmayı geri alma, prune (görselli) |
+| **A11\*** | [Kendi Uygulamanızı İzleme](advanced/lab-a11-user-workload-monitoring/README.md) | Kullanıcı iş yükü izleme, `ServiceMonitor`, PromQL (`rate`, `histogram_quantile`), `PrometheusRule`, alarm tatbikatı (görselli) |
 
 ### Projects
 

@@ -1,0 +1,14 @@
+# Tell the user workload Prometheus to scrape /metrics of every Pod behind
+# Services labelled app=notes-api, on the port named http.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: notes-api
+spec:
+  selector:
+    matchLabels:
+      app: notes-api
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

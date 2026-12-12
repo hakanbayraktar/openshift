@@ -1,0 +1,30 @@
+# Alerts for notes-api. In a user-defined project every expression is
+# limited to this namespace automatically.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: notes-api
+spec:
+  groups:
+    - name: notes-api
+      rules:
+        - alert: NotesApiHighErrorRate
+          expr: |
+            sum(rate(notes_api_http_requests_total{handler=~"notes|note", code=~"5.."}[2m]))
+              /
+            sum(rate(notes_api_http_requests_total{handler=~"notes|note"}[2m]))
+              > 0.1
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: More than 10% of note requests fail
+            description: '{{ $value | humanizePercentage }} of /api/notes requests returned 5xx in the last 2 minutes.'
+        - alert: NotesApiDown
+          expr: absent(up{job="notes-api"} == 1)
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: No notes-api Pod can be scraped
+            description: Prometheus has not reached any notes-api Pod for at least one minute.

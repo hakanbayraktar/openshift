@@ -1,0 +1,11 @@
+# Turn on monitoring for user-defined projects. Apply once as kubeadmin.
+# If this ConfigMap already exists, edit it instead of applying this file:
+# "oc apply" replaces the whole config.yaml key.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-monitoring-config
+  namespace: openshift-monitoring
+data:
+  config.yaml: |
+    enableUserWorkload: true
