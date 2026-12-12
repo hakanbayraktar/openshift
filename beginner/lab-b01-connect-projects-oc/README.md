@@ -278,6 +278,22 @@ Error from server (Forbidden): pods is forbidden: User "developer" cannot list r
 
 Yalnızca üyesi olduğunuz projeleri görebilirsiniz.
 
+### 8. Aynısı Web Console'da
+
+Console'u açın (`crc console --url` adresi, kullanıcı `developer`). Sol menüden **Home → Projects**'u açın ve filtreye `b01` yazın:
+
+![Projeler ve kullanıcı menüsü](images/01-console-projects.png)
+
+1. `oc projects`'in karşılığı. `b01-first`'ün görünen adı (`B01 ilk proje`) burada da görünür; `b01-second`'ın görünen adı yok. **Requester**: Projeyi açan kullanıcı.
+2. Sağ üstteki kullanıcı menüsü. **Copy login command**, `oc login` için token'lı komutu verir: Developer Sandbox'ta ve parolayla giriş olmayan kümelerde terminali böyle bağlarsınız. Token parola gibidir; kimseyle paylaşmayın.
+
+`oc explain`'in karşılığı **Home → API Explorer**'dır. Listede `Route`'u bulup **Schema** sekmesini açın:
+
+![Route şeması](images/02-console-api-explorer.png)
+
+1. **Schema** sekmesi; **Instances** bu türden projedeki nesneleri, **Access review** kimin ne yapabileceğini gösterir.
+2. `spec` alanı; **View details** ile `oc explain route.spec` gibi bir alt seviyeye inersiniz.
+
 ## Temizlik
 
 ```bash
