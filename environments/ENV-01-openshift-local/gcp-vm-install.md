@@ -5,7 +5,7 @@ Bu rehber, OpenShift Local'ı (CRC) Google Cloud Compute Engine üzerindeki bir 
 | | |
 |---|---|
 | **Ortam** | ENV-01 (OpenShift Local) — varyant B: Google Cloud Linux VM |
-| **Seviye** | Ön koşul rehberi (Seviye 1 lablarından önce) |
+| **Seviye** | Ön koşul rehberi (lablardan önce) |
 | **Süre** | İlk kurulum ~2–3 saat, çoğu bekleme (tahmin). İsteğe bağlı BYOS yolunu seçerseniz, Red Hat Cloud Access bağlantısının etkinleşmesi için ayrıca tek seferlik 3–4 saat bekleme. Günlük açılış ~10–20 dk (tahmin) |
 | **Gerekli yetki** | Google Cloud projesinde Owner (veya Compute Admin + IAM yönetimi); bütçe için faturalandırma hesabında bütçe oluşturma yetkisi; VM içinde `sudo` yetkili normal kullanıcı; cluster içinde `kubeadmin` (cluster-admin) ve `developer` |
 | **Öğrenci başına ortam** | Her öğrenciye kendi Google Cloud projesi, kendi Red Hat hesabı (pull secret için) ve kendi VM'i. Paylaşımlı VM uygun değildir |
@@ -263,7 +263,7 @@ gcloud billing budgets describe BUTCE_KIMLIGI --billing-account="$BILLING_ACCOUN
 - [ ] *(Yalnızca isteğe bağlı BYOS yolu için)* **Google Grubu:** Red Hat Cloud Access, BYOS imajlarını bir Google Grubu e-posta adresine açar (Faz A.3'te oluşturacaksınız).
 - [ ] **Pull secret:** Red Hat hesabınızla <https://console.redhat.com/openshift/create/local> sayfasından indirilir (Faz F). Sayfadaki düğme adları giriş gerektirdiği için doğrulanmadı.
 - [ ] **Bilgisayarınızda:** güncel bir tarayıcı ve macOS'un kendi `ssh` istemcisi. `gcloud` komutları için iki yol da geçerlidir: tarayıcıdaki **Cloud Shell** (kurulum gerekmez) veya bilgisayarınıza kurduğunuz **Google Cloud CLI** ile yerel terminal. Komutlar iki yerde de aynıdır.
-- [ ] **Bilgi:** Linux komut satırına temel aşinalık (M01) ve SSH'nin ne olduğu (M02). Bilmiyorsanız da komutlar tek tek açıklanmıştır.
+- [ ] **Bilgi:** Linux komut satırına temel aşinalık ve SSH'nin ne olduğu. Bilmiyorsanız da komutlar tek tek açıklanmıştır.
 
 > **Uyarı — Gizli bilgiler:** Pull secret, Red Hat parolanız, `kubeadmin` parolası, SSH özel anahtarı ve oturum token'ları gizlidir. Bunları hiçbir repoya, ekran görüntüsüne, sohbet kanalına veya `evidence/` dosyasına koymayın. Kanıt kaydederken proje kimliğinizi, grup e-postanızı ve IP adreslerinizi de maskeleyin.
 
@@ -1324,7 +1324,7 @@ crc config set pull-secret-file ~/pull-secret.txt
 
 Bu değerler varsayılanlardan küçük olamaz; ilk `crc start`'tan **önce** ayarlayın.
 
-> **Not:** İzlemeyi (Cluster Monitoring) baştan açmak isterseniz `crc config set enable-cluster-monitoring true` ekleyin. İzleme sonradan **kapatılamaz**; kapatmak için instance'ı silmeniz gerekir. M06–M07 için gerekmez. M08'deki HPA labı için gerekebilir (Ek B).
+> **Not:** İzlemeyi (Cluster Monitoring) baştan açmak isterseniz `crc config set enable-cluster-monitoring true` ekleyin. İzleme sonradan **kapatılamaz**; kapatmak için instance'ı silmeniz gerekir. Başlangıç lablarının çoğu için gerekmez; B12 (HPA), A11 ve P03 için gerekir (Ek B).
 
 ### F.4 Cluster'ı başlatın (VM'de)
 
@@ -1356,7 +1356,7 @@ Use the 'oc' command line interface:
 ```
 
 - `kubeadmin`: **cluster-admin** yetkili kullanıcı. Parolası her instance için rastgele üretilir; `crc console --credentials` ile tekrar görebilirsiniz. Parolayı kimseyle paylaşmayın.
-- `developer`: Normal (yetkisiz) kullanıcı; parolası `developer`. Seviye 1 lablarında bu kullanıcıyı kullanacaksınız.
+- `developer`: Normal (yetkisiz) kullanıcı; parolası `developer`. Başlangıç lablarında bu kullanıcıyı kullanacaksınız.
 
 ### F.5 Aynı işi betikle yapmak (VM'de)
 
@@ -1734,7 +1734,7 @@ crc config view
 crc start -p ~/pull-secret.txt
 ```
 
-- `enable-cluster-monitoring true`: Prometheus/Alertmanager ve Console'daki **Observe** menüsünü açar. HPA (M08) ve izleme labları (M10-B) bunu ister; bellek 24 GiB'ye (`crc config set memory 24576`) ayarlı olmalıdır.
+- `enable-cluster-monitoring true`: Prometheus/Alertmanager ve Console'daki **Observe** menüsünü açar. HPA (B12) ve izleme labları (A11, P03) bunu ister; bellek 24 GiB'ye (`crc config set memory 24576`) ayarlı olmalıdır.
 - `crc start` sonunda kubeadmin parolasını ekrana yazar. Ekran paylaşıyorsanız çıktıyı göstermeyin. Parolayı sonra da `crc console --credentials` ile (VM'de) okuyabilirsiniz.
 - `crc status` çıktısında `OpenShift: Running` görünce cluster hazırdır.
 
@@ -2153,27 +2153,23 @@ Yol değiştirmek için mevcut VM'i silin (J.1 + J.2; RHEL BYOS'tan çıkıyorsa
 
 Kurs hem OpenShift 4.22 hem 5.0 öğretir. Bir lab hangi sürüm için yazıldıysa o sürümün cluster'ını çalıştırın (H.5); labın başlığında hedef sürüm belirtilir.
 
-| Modül / lab | Durum | Not |
+| Bölüm | Durum | Not |
 |---|---|---|
-| M06 — LAB-06-01 … LAB-06-06 | Çalışır | `developer` kullanıcısıyla. LAB-06-03'te proje oluşturma burada tam yapılabilir |
-| M06 — LAB-06-07 (OpenShift Local'e ilk bağlantı) | Çalışır, bu ortam için yazıldı | Bu rehberin Faz G ve H'sine dayanır |
-| M07 — LAB-07-01 … LAB-07-07 | Çalışır | Route adreslerine Mac'ten SOCKS tüneliyle erişilir (Faz G.5). Route adının VM'de çözüldüğünü kontrol edin (Faz I) |
-| M08 — LAB-08-01, 02, 03, 05, 06, 07 | Çalışır | PVC'ler OpenShift Local'ın yerel depolamasıyla karşılanır |
-| M08 — LAB-08-04 (HPA) | Koşullu | HPA için kaynak metrikleri gerekir. İzleme kapalıyken metriklerin olup olmadığı doğrulanmalı; gerekirse `enable-cluster-monitoring true` (sonradan kapatılamaz) |
-| M09, M10 (tek node'da yapılabilen kısımlar) | Kısmen | Çok node'lu konular anlatılır, uygulanamaz |
-| M14, M15 (tek node'da yapılabilen kısımlar) | Kısmen | |
-| M28, M29 (hafif lablar) | Kısmen | Operator kurulumu kaynak ister; 24 GiB ile doğrulanmalı |
-| M18 (kurulum), M19 (yaşam döngüsü, yükseltme) | Çalışmaz | OpenShift Local'da yükseltme yolu yok; kurulum yöntemi farklı. 4.22 → 5.0 farkını bu ortamda iki ayrı cluster kurarak *karşılaştırabilirsiniz*, ama yükseltme işlemi yapılamaz |
+| Başlangıç B01–B14 | Çalışır | `developer` kullanıcısıyla. Route adreslerine Mac'ten tünelle erişilir (Faz G.5). B12 (HPA) için izleme açık olmalı (`enable-cluster-monitoring true`, sonradan kapatılamaz) |
+| Orta I01–I10 | Çalışır | I04 ve I06 `kubeadmin` ister. I10 OpenShift Pipelines Operator'ını kurar |
+| İleri A01–A11 | Çalışır | A07 tek node'da yapılır; çok node'lu davranış anlatılır. A10 OpenShift GitOps, A11 kullanıcı iş yükü izleme ister |
+| Projeler P01–P03 | Çalışır | P02 Pipelines ve GitOps, P03 izleme ister |
+| Kurulum, yaşam döngüsü, yükseltme | Çalışmaz | OpenShift Local'da yükseltme yolu yok; kurulum yöntemi farklı. 4.22 → 5.0 farkını bu ortamda iki ayrı cluster kurarak *karşılaştırabilirsiniz*, ama yükseltme işlemi yapılamaz |
 | Machine API, autoscaler, çok node, HA | Çalışmaz | İlgili Operator'lar kapalı; tek node |
-| Seviye 3 VM lablar (M22–M26, VM-01…VM-30) | Çalışmaz | OpenShift Virtualization burada üç kat iç içe sanallaştırma gerektirir |
+| OpenShift Virtualization | Çalışmaz | Burada üç kat iç içe sanallaştırma gerektirir |
 
-> **Not:** GCP VM'inin kendisi (RHEL 10) RHCSA tarzı Linux yönetim alıştırmaları ve Seviye 0 container alıştırmaları için de kullanılabilir. Ancak CRC'nin kullandığı libvirt ve ağ ayarlarını bozmamak için host'ta deneysel ağ ve sanallaştırma değişiklikleri yapmayın; bu tür alıştırmalar için ayrı bir VM daha güvenlidir.
+> **Not:** GCP VM'inin kendisi (RHEL 10) RHCSA tarzı Linux yönetim alıştırmaları ve container alıştırmaları için de kullanılabilir. Ancak CRC'nin kullandığı libvirt ve ağ ayarlarını bozmamak için host'ta deneysel ağ ve sanallaştırma değişiklikleri yapmayın; bu tür alıştırmalar için ayrı bir VM daha güvenlidir.
 
 ---
 
 ## Eğitmen Notu
 
-**Ne zaman bu ortam:** Donanımı OpenShift Local'a yetmeyen öğrenciler için ücretli bir seçenektir. Seviye 1 lablarının hepsi ücretsiz Developer Sandbox (ENV-00) ile de yapılabilir; hiçbir öğrenciyi bu ortama zorlamayın.
+**Ne zaman bu ortam:** Donanımı OpenShift Local'a yetmeyen öğrenciler için ücretli bir seçenektir. Developer Sandbox'ta yapılabilen lablar Ön Koşullar bölümlerinde belirtilir; hiçbir öğrenciyi bu ortama zorlamayın.
 
 **Öğrenci başına maliyet:** Her öğrenciye kendi projesi ve kendi VM'i gerekir. 6 saatlik bir ders gününde europe-west1 on-demand, RHEL 10 PAYG ile ≈ 3.29 USD (lisans ücretsiz imajla ≈ 2.59 USD; Spot yalnızca ücretli hesapta, ≈ 0.59 USD + varsa lisans), artı VM durdurulmuşken ≈ 15 USD/ay disk (150 GB; tek sürüm yeterliyse 100 GB ile ≈ 10 USD/ay). 5 günlük bir Seviye 1 bloğu, VM her akşam durdurulursa öğrenci başına kabaca 16 USD (PAYG, on-demand) + disk eder; 2026-12-07 fiyatlarıyla tahmindir, güncel fiyatla yeniden hesaplayın.
 
@@ -2185,7 +2181,7 @@ Kurs hem OpenShift 4.22 hem 5.0 öğretir. Bir lab hangi sürüm için yazıldı
 
 **Spot mı on-demand mı:** Ücretsiz denemede Spot yoktur. Ücretli hesapta evde pratik ve hazırlık için Spot önerilebilir. Canlı derste on-demand kullanın: Spot kesintisi bir öğrencinin cluster'ını ders ortasında bozabilir.
 
-**Paylaşımlı VM uygun değildir:** OpenShift Local tek kullanıcılı bir geliştirici aracıdır; bakımcılar çok geliştiricili kullanım için tam OpenShift kurulumunu önerir. Bir VM'de aynı anda tek instance çalışır; tek cluster'ı paylaşmak ise `kubeadmin` parolasını paylaşmak demektir. Paylaşımlı ortam gerekiyorsa ENV-04/ENV-07 gibi gerçek bir cluster ve öğrenci başına namespace + kota kullanın.
+**Paylaşımlı VM uygun değildir:** OpenShift Local tek kullanıcılı bir geliştirici aracıdır; bakımcılar çok geliştiricili kullanım için tam OpenShift kurulumunu önerir. Bir VM'de aynı anda tek instance çalışır; tek cluster'ı paylaşmak ise `kubeadmin` parolasını paylaşmak demektir. Paylaşımlı ortam gerekiyorsa gerçek bir cluster ve öğrenci başına namespace + kota kullanın.
 
 **İki sürüm:** Sınıfta aynı gün hem 4.22 hem 5.0 labı yaptırmayın; geçiş (H.5) cluster silip yeniden kurmak demektir ve iç içe sanallaştırmada uzun sürer. Gün başında hedef sürümü duyurun.
 
@@ -2250,7 +2246,7 @@ Bu rehberde "doğrulanmalı" olarak işaretlenen noktalar:
 - Compute Engine'in "spend cap" bütçe türüne uygunluğu.
 - Pull secret sayfasındaki düğme adları.
 - PAYG RHEL imajlarının OpenShift Local'ın "Customer Portal'a kayıtlı host" şartını resmî olarak karşılayıp karşılamadığı.
-- LAB-08-04 (HPA) için izlemenin gerekip gerekmediği.
+- B12 (HPA) için izlemenin gerekip gerekmediği.
 
 ## Kaynaklar
 

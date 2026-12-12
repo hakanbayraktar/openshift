@@ -25,7 +25,7 @@ OpenShift Local (eski adıyla CodeReady Containers, kısaca **CRC**), tek bir bi
 
 - OpenShift'i kendi kontrolünüzdeki bir cluster'da, **cluster-admin** yetkisiyle (`kubeadmin` kullanıcısı) denemek.
 - Web Console, `oc` komut satırı aracı, project, Deployment, Service, Route, build ve kalıcı birim talebi (PersistentVolumeClaim, PVC) lablarını yapmak.
-- Developer Sandbox (ENV-00) üzerinde yetki nedeniyle yapılamayan gözlemleri (node, cluster Operator'ları, cluster sürümü) yapabilmek.
+- Developer Sandbox üzerinde yetki nedeniyle yapılamayan gözlemleri (node, cluster Operator'ları, cluster sürümü) yapabilmek.
 
 OpenShift Local bir üretim (production) ortamı değildir ve gerçek bir OpenShift kurulumunun yerini tutmaz. Ayrıntılar [Bölüm 8](#8-sınırlar)'de.
 
@@ -138,19 +138,16 @@ Varyant B için özet (europe-west1, `n2-standard-8` + 150 GB disk — iki OpenS
 
 > **Uyarı:** Varyant B'de en büyük risk, VM'i açık unutmaktır. Rehberdeki otomatik durdurma, çalışma süresi sınırı ve bütçe uyarısı adımlarını atlamayın.
 
-## 7. Bu ortamı kullanan modüller ve lablar
+## 7. Bu ortamda yapılan lablar
 
-| Modül | Kullanım | Not |
+| Bölüm | Kullanım | Not |
 |---|---|---|
-| M06 — OpenShift ile İlk Adımlar | Tüm lablar; LAB-06-07 yalnızca ENV-01 içindir | Ana ortamlardan biri (ENV-00 ile birlikte) |
-| M07 — Uygulama Dağıtımı | Tüm lablar | Varyant B'de Route adreslerine Mac'ten SOCKS tüneli ile erişilir |
-| M08 — Yapılandırma, Kalıcı Veri, Sorun Giderme | Tüm lablar | HPA labı (LAB-08-04) için izleme açılması gerekebilir — doğrulanmalı |
-| M09 — OpenShift Mimarisi | Tek node'da yapılabilen gözlem lablar | Çok node'lu konular anlatılır, uygulanamaz |
-| M10 — OpenShift Yönetimi | Kullanıcı, rol, kota gibi tek node'da yapılabilen kısımlar | |
-| M14, M15 | Tek node'da yapılabilen ağ ve depolama kısımları | |
-| M28, M29 | Hafif CI/CD ve GitOps lablar | Kaynak yeterliliği doğrulanmalı |
+| Başlangıç (B01–B14) | Hepsi | `developer` kullanıcısıyla. B12 (HPA) için izleme açık olmalı |
+| Orta (I01–I10) | Hepsi | I04 ve I06 `kubeadmin` ister. I10 OpenShift Pipelines Operator'ını kurar |
+| İleri (A01–A11) | Hepsi | Çoğu `kubeadmin` ister. A07 tek node'da çalışır, çok node'lu davranışı anlatır. A10 OpenShift GitOps kurar; A11 izleme ister |
+| Projeler (P01–P03) | Hepsi | P02 Pipelines ve GitOps, P03 kullanıcı iş yükü izleme ister |
 
-Yapılamayanlar: kurulum (M18), cluster yükseltme (M19), çok node'lu senaryolar, Machine API ve autoscaler, OpenShift Virtualization (Seviye 3 VM lablar). Ayrıntılı eşleme: [gcp-vm-install.md, Ek B](gcp-vm-install.md#ek-b--bu-ortamda-hangi-lablar-çalışır).
+Bütün lablar bu ortamda (varyant B, OpenShift 5.0) README sırasıyla çalıştırıldı. Yapılamayanlar: kurulum, cluster yükseltme, çok node'lu senaryolar, Machine API ve autoscaler, OpenShift Virtualization. Ayrıntı: [gcp-vm-install.md, Ek B](gcp-vm-install.md#ek-b--bu-ortamda-hangi-lablar-çalışır).
 
 ## 8. Sınırlar
 
@@ -159,7 +156,7 @@ Yapılamayanlar: kurulum (M18), cluster yükseltme (M19), çok node'lu senaryola
 - **İzleme varsayılan olarak kapalı:** Cluster Monitoring Operator kapalıdır; Web Console'un izleme (Observe) bölümleri çalışmaz. `crc config set enable-cluster-monitoring true` ile açılabilir, ama sonradan kapatılamaz (instance silinmelidir).
 - **Bazı Operator'lar kapalı:** Cloud Credential, Cluster Autoscaler ve Cloud Controller Manager Operator'ları kapalıdır.
 - **Geçici ortam:** Cluster bir geliştirme ortamıdır; veriyi kalıcı saklamak için kullanmayın.
-- **OpenShift Virtualization pratik değil:** Özellikle varyant B'de üç kat iç içe sanallaştırma gerekir; Seviye 3 VM lablar için ENV-04, ENV-07, ENV-08 veya ENV-10 gerekir.
+- **OpenShift Virtualization pratik değil:** Özellikle varyant B'de üç kat iç içe sanallaştırma gerekir; sanal makine (VM) lablar için gerçek, bare metal bir cluster gerekir.
 - **Uzaktan erişim resmî olarak yalnızca yerel ağda:** Resmî uzak sunucu prosedürü "yalnızca yerel ağda uygulayın" uyarısı taşır. Bu yüzden varyant B'de 80, 443 ve 6443 portları internete **açılmaz**; erişim SSH tüneliyle yapılır.
 
 ## 9. Kurulum, doğrulama ve sorun giderme
@@ -191,7 +188,7 @@ crc cleanup
 
 ## 11. Eğitmen notu
 
-- Sınıfta ENV-01'i zorunlu tutmayın: M06–M08 labları ENV-00 (Developer Sandbox) ile de yapılabilir.
+- Sınıfta ENV-01'i zorunlu tutmayın: Developer Sandbox'ta yapılabilen lablar, Ön Koşullar bölümlerinde belirtilir.
 - Varyant A için öğrencilerden ders öncesinde gereksinim kontrolü isteyin (bellek, işletim sistemi sürümü, sanallaştırma desteği). Kurulum sorunlarını ders saatine bırakmayın.
 - Varyant B ücretlidir; kimin ödeyeceği ve bütçe ders öncesinde netleşmelidir. Ana yol (RHEL 10 PAYG) Cloud Access beklemesi istemez; lisans ücreti ödemek istemeyen öğrenci CentOS Stream 9 yedek yoluyla başlayabilir. Ücretsiz denemedeki öğrenciler Spot kullanamaz ve bütçeyi krediler hariç kurmalıdır. Ayrıntılı sınıf notu: [gcp-vm-install.md, Eğitmen Notu](gcp-vm-install.md#eğitmen-notu).
 
