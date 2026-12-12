@@ -9,6 +9,8 @@
 - `oc` komutunun API sunucusuna gönderdiği HTTP isteklerini görmek.
 - Bir Pod'un oluşturulmasından çalışmasına kadar hangi bileşenin ne yaptığını event'lerden izlemek.
 - Kabul denetiminin (admission) Pod'u nasıl değiştirdiğini ve gerektiğinde nasıl reddettiğini görmek.
+- `401 Unauthorized` (kimlik doğrulama) ile `403 Forbidden` (yetkilendirme) hatalarını ayırt etmek.
+- API'nin kabul ettiği ama scheduler'ın yerleştiremediği `Pending` bir Pod'u event'lerden teşhis etmek.
 
 ## Ön Koşullar
 
@@ -190,7 +192,118 @@ oc get pod privileged
 
 `NotFound`: Scheduler ve kubelet bu Pod'u hiç görmedi.
 
-### 7. Aynısı Web Console'da
+### 7. 401 mi 403 mü?
+
+Bir betik (script) API'den hata alıyor; önce isteğin hangi kapıda durduğunu ayırmanız gerekir.
+
+```bash
+oc get pods --token=invalid -v=6 2>&1 | grep -E 'Response|error'
+```
+
+`--token=invalid` oturumunuzun token'ı yerine geçersiz bir token gönderir.
+
+Beklenen:
+
+```text
+... "Response" verb="GET" url="https://api.crc.testing:6443/api/v1/namespaces/i05-request/pods?limit=500" status="401 Unauthorized" milliseconds=1578
+error: You must be logged in to the server (Unauthorized)
+```
+
+`401 Unauthorized`: Kimlik doğrulama başarısız. API sunucusu sizin kim olduğunuzu bilmiyor.
+
+```bash
+oc get nodes -v=6 2>&1 | grep -E 'Response|Error'
+```
+
+Bu sefer geçerli token'ınızla, developer'ın yetkisi olmayan bir kaynağı isteyin.
+
+Beklenen:
+
+```text
+... "Response" verb="GET" url="https://api.crc.testing:6443/api/v1/nodes?limit=500" status="403 Forbidden" milliseconds=176
+Error from server (Forbidden): nodes is forbidden: User "developer" cannot list resource "nodes" in API group "" at the cluster scope
+```
+
+`403 Forbidden`: Kimliğiniz doğrulandı (`User "developer"`), ama yetkilendirme reddetti.
+
+```bash
+oc auth can-i list nodes
+```
+
+Beklenen:
+
+```text
+Warning: resource 'nodes' is not namespace scoped
+
+no
+```
+
+`oc auth can-i` aynı yetki kararını isteği göndermeden sorar. Uyarı, node'un bir namespace'e ait olmadığını hatırlatır; zararsızdır. Kısacası `401` "sizi tanımıyorum", `403` "sizi tanıyorum ama izniniz yok" demektir. 6. adımdaki SCC reddi de `Forbidden` döner, ama mesajı yetkiden değil kabul denetiminden geldiğini söyler.
+
+### 8. Kabul Edildi Ama Çalışmıyor
+
+`oc apply` başarılı oldu, ama Pod dakikalardır başlamıyor.
+
+```bash
+cat starter/too-big-pod.yaml
+```
+
+`toobig` Pod'u 64 CPU ister; bu, OpenShift Local node'unun kapasitesinden çok fazladır.
+
+```bash
+oc apply -f starter/too-big-pod.yaml -v=6 2>&1 | grep -E 'POST|created'
+```
+
+Beklenen:
+
+```text
+... "Response" verb="POST" url="https://api.crc.testing:6443/api/v1/namespaces/i05-request/pods?fieldManager=kubectl-client-side-apply&fieldValidation=Ignore" status="201 Created" milliseconds=99
+pod/toobig created
+```
+
+`201 Created`: Kimlik doğrulama, yetkilendirme ve kabul denetimi geçti; Pod etcd'ye yazıldı.
+
+```bash
+oc get pod toobig -o wide
+```
+
+Beklenen:
+
+```text
+NAME     READY   STATUS    RESTARTS   AGE   IP       NODE     NOMINATED NODE   READINESS GATES
+toobig   0/1     Pending   0          10s   <none>   <none>   <none>           <none>
+```
+
+`NODE` `<none>`: Scheduler Pod'a node atayamadı.
+
+```bash
+oc get pod toobig -o jsonpath='{range .status.conditions[*]}{.type}={.status}  {.reason}{"\n"}{end}'
+```
+
+`PodScheduled=False  Unschedulable`: 4. adımdaki koşulların ilki bile `True` olmadı.
+
+```bash
+oc get events --field-selector involvedObject.name=toobig --sort-by=.lastTimestamp -o custom-columns=REASON:.reason,FROM:.source.component,MESSAGE:.message
+```
+
+Beklenen:
+
+```text
+REASON             FROM                MESSAGE
+FailedScheduling   default-scheduler   0/1 nodes are available: 1 Insufficient cpu. no new claims to deallocate, preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
+```
+
+Tek event scheduler'dan gelir: `Insufficient cpu`, node'da bu kadar ayrılabilir CPU (requests) kalmadığını söyler. Kubelet event'i yoktur, çünkü Pod hiçbir node'a atanmadı; kubelet onu hiç görmedi. Node'un ayrılmış kaynaklarını I04'te `oc describe node` ile okumuştunuz.
+
+> **Not:** Developer Sandbox'ta projenizde kaynak kotası (ResourceQuota) vardır. Bu Pod orada büyük olasılıkla `Pending` kalmaz, kabul denetiminde kota aşıldığı için `Forbidden` ile reddedilir.
+
+Pod'u silin:
+
+```bash
+oc delete pod toobig
+```
+
+### 9. Aynısı Web Console'da
 
 Console'da sol menüden **Workloads → Pods → journey**'yi açın (Project: `i05-request`) ve **Events** sekmesine geçip aşağı kaydırın. Olaylar yeniden eskiye doğru sıralıdır; 3. adımdaki yolculuğu aşağıdan yukarı okuyun:
 
@@ -200,7 +313,21 @@ Console'da sol menüden **Workloads → Pods → journey**'yi açın (Project: `
 2. `multus`: Pod'a ağ arayüzünü (`eth0`) ve IP'yi verdi (OVN-Kubernetes).
 3. `kubelet`: Image'ı çekti, container'ı oluşturdu ve başlattı (CRI-O üzerinden).
 
-6. adımda reddedilen `privileged` Pod'u Console'da hiçbir yerde görünmez: İstek kabul denetiminde reddedildiği için ne nesne ne de olay oluştu.
+Reddedilen `privileged` Pod'u (6. adım) Console'da hiçbir yerde görünmez: İstek kabul denetiminde reddedildiği için ne nesne ne de olay oluştu.
+
+### 10. Kendiniz Deneyin
+
+1. Aşağıdaki tabloyu kendi defterinizde doldurun. Her satır için isteği hangi bileşenin (veya hangi aşamanın) durdurduğunu ve bunu kanıtlayan komutu yazın:
+
+   | Belirti | İsteği kim durdurdu? | Kanıtlayan komut |
+   |---|---|---|
+   | `401 Unauthorized` | | |
+   | `403 Forbidden` (yetki) | | |
+   | `Forbidden: unable to validate against any security context constraint` | | |
+   | Pod `Pending`, `NODE` `<none>` | | |
+
+2. `starter/too-big-pod.yaml` dosyasının bir kopyasında CPU isteğini ve sınırını `100m` yapın, Pod'u yeniden oluşturun. Event listesinde artık hangi bileşenler görünüyor?
+3. `oc get pods -n openshift-etcd -v=6` çalıştırın. Hangi yanıt kodunu alırsınız ve bu tablonun hangi satırına denk gelir?
 
 ## Temizlik
 
@@ -210,8 +337,10 @@ oc delete project i05-request
 
 Silme birkaç saniye sürer. Bu sırada `oc get project i05-request` `NotFound` yerine `Forbidden` döndürebilir: proje silinirken size verilen yetki de silinir.
 
-Developer Sandbox'ta projeyi silmeyin; yalnızca bu labın Pod'unu silin:
+Developer Sandbox'ta projeyi silmeyin; yalnızca bu labın Pod'larını silin:
 
 ```bash
-oc delete pod journey
+oc delete pod journey toobig --ignore-not-found
 ```
+
+`--ignore-not-found`, 8. adımda zaten sildiğiniz `toobig` için hata vermez.
