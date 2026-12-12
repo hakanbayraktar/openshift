@@ -105,6 +105,7 @@ notes-app/
 | `POST /api/notes` | Not ekler; gövde `{"text": "..."}`, `Content-Type: application/json` | `201` + not |
 | `GET /api/notes/<id>` | Tek not | `200` veya `404` |
 | `DELETE /api/notes/<id>` | Notu siler | `204` veya `404` |
+| `GET /metrics` | Prometheus metrikleri: istek sayısı (`notes_api_http_requests_total`), süre histogramı (`notes_api_http_request_duration_seconds`), depolamanın durumu (`notes_api_store_up`), not sayısı (`notes_api_notes`). Bütün gunicorn worker'larının toplamıdır. | `200`, `text/plain` |
 
 Hatalı istekler `400` (boş metin, geçersiz JSON), `405` (yanlış yöntem), `413` (16 KiB'tan büyük gövde) veya `415` (yanlış `Content-Type`) döner. Veritabanına ulaşılamazsa not uç noktaları `503` döner.
 
@@ -115,6 +116,7 @@ Hatalı istekler `400` (boş metin, geçersiz JSON), `405` (yanlış yöntem), `
 | Değişken | Kaynak | Varsayılan | Açıklama |
 |---|---|---|---|
 | `PORT` | — | `8080` | Dinlenen port |
+| `METRICS_DIR` | — | `/dev/shm/notes-api-metrics` | Worker'ların metrik dosyalarını paylaştığı klasör |
 | `APP_VERSION` | (isteğe bağlı) | koddaki `DEFAULT_APP_VERSION` (`v1`) | `/api/version` çıktısındaki sürüm. Deploy dosyaları bunu bilerek ayarlamaz; bkz. [bölüm 9](#9-v2-sürümü-kendi-forkunuzda-kod-değişikliği). |
 | `APP_ENV` | ConfigMap | `local` | Ortam adı (`dev`, `test`); sürüm rozetinde görünür |
 | `LOG_LEVEL` | ConfigMap | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
@@ -137,6 +139,7 @@ Hatalı istekler `400` (boş metin, geçersiz JSON), `405` (yanlış yöntem), `
 | Değişken | Kaynak | Varsayılan | Açıklama |
 |---|---|---|---|
 | `PORT` | — | `8080` | Dinlenen port |
+| `METRICS_DIR` | — | `/dev/shm/notes-api-metrics` | Worker'ların metrik dosyalarını paylaştığı klasör |
 | `API_URL` | ConfigMap | `http://notes-api:8080` | `/api/*` isteklerinin cluster içinde iletileceği adres (yapılandırılabilir API taban adresi) |
 | `PUBLIC_API_BASE_URL` | ConfigMap | boş | Doluysa tarayıcı API'yi bu adresten doğrudan çağırır (ör. API'nin kendi Route'u). Bu durumda API'de `CORS_ALLOW_ORIGIN` ayarlanmalıdır. |
 | `APP_VERSION` | (isteğe bağlı) | koddaki `DEFAULT_APP_VERSION` (`v1`) | Sayfadaki `frontend` rozeti |

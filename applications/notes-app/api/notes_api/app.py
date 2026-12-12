@@ -8,9 +8,11 @@ Endpoints:
   POST   /api/notes          create a note: {"text": "..."}
   GET    /api/notes/<id>     read one note
   DELETE /api/notes/<id>     delete one note
+  GET    /metrics            Prometheus metrics (requests, durations, storage)
 """
 import json
 import logging
+import os
 import re
 import socket
 import sys
@@ -18,6 +20,7 @@ import time
 from typing import Callable, Iterable, List, Optional, Tuple
 
 from .config import Settings, load_settings
+from .metrics import DEFAULT_DIR, Metrics
 from .store import StoreError, make_store
 
 MAX_BODY_BYTES = 16 * 1024
@@ -54,10 +57,12 @@ def configure_logging(level: str) -> None:
 class NotesApp:
     """A callable WSGI application."""
 
-    def __init__(self, settings: Settings, store=None, clock: Callable[[], float] = time.monotonic):
+    def __init__(self, settings: Settings, store=None, clock: Callable[[], float] = time.monotonic,
+                 metrics: Optional[Metrics] = None):
         self.settings = settings
         self.store = store if store is not None else make_store(settings.database)
         self.clock = clock
+        self.metrics = metrics if metrics is not None else Metrics()
         self.started_at = clock()
         self.hostname = socket.gethostname()
 
@@ -65,6 +70,7 @@ class NotesApp:
     def __call__(self, environ: dict, start_response: StartResponse) -> Iterable[bytes]:
         method = environ.get("REQUEST_METHOD", "GET").upper()
         path = environ.get("PATH_INFO", "") or "/"
+        started = time.perf_counter()
         try:
             status, body, headers = self.dispatch(method, path, environ)
         except HttpError as err:
@@ -75,13 +81,19 @@ class NotesApp:
         except Exception:  # pragma: no cover - last-resort guard
             log.exception("unhandled error on %s %s", method, path)
             status, body, headers = 500, {"error": "internal server error"}, []
+        self.metrics.observe(_handler(path), method, status, time.perf_counter() - started)
         return self._respond(start_response, status, body, headers)
 
     def _respond(self, start_response: StartResponse, status: int, body, headers) -> Iterable[bytes]:
-        payload = b"" if body is None else (json.dumps(body, ensure_ascii=False) + "\n").encode("utf-8")
+        if isinstance(body, str):  # /metrics: Prometheus text format
+            payload = body.encode("utf-8")
+            content_type = "text/plain; version=0.0.4; charset=utf-8"
+        else:
+            payload = b"" if body is None else (json.dumps(body, ensure_ascii=False) + "\n").encode("utf-8")
+            content_type = "application/json; charset=utf-8"
         all_headers = [("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff")]
         if payload:
-            all_headers.append(("Content-Type", "application/json; charset=utf-8"))
+            all_headers.append(("Content-Type", content_type))
         if status != 204:  # a 204 response carries no body and no length
             all_headers.append(("Content-Length", str(len(payload))))
         if self.settings.cors_allow_origin:
@@ -108,6 +120,9 @@ class NotesApp:
         if path == "/api/version":
             self._allow(method, "GET")
             return 200, self.version(), []
+        if path == "/metrics":
+            self._allow(method, "GET")
+            return 200, self.render_metrics(), []
         if path in ("/api/notes", "/api/notes/"):
             self._allow(method, "GET", "POST")
             self._maybe_fail()
@@ -155,6 +170,14 @@ class NotesApp:
             return 503, {"status": "not ready", "store": self.store.kind, "reason": str(err)}, []
         return 200, {"status": "ready", "store": self.store.kind}, []
 
+    def render_metrics(self) -> str:
+        try:
+            notes = len(self.store.list_notes())
+            store_up = True
+        except StoreError:
+            notes, store_up = None, False
+        return self.metrics.render(self.settings.app_version, store_up, notes)
+
     def version(self) -> dict:
         return {
             "app": "notes-api",
@@ -189,6 +212,16 @@ class NotesApp:
         return text
 
 
+def _handler(path: str) -> str:
+    """A small, fixed set of label values: never put raw paths in metrics."""
+    if path in ("/api/notes", "/api/notes/"):
+        return "notes"
+    if _NOTE_PATH.match(path):
+        return "note"
+    return {"/healthz": "healthz", "/readyz": "readyz", "/api/version": "version",
+            "/metrics": "metrics"}.get(path, "other")
+
+
 def create_app(env=None) -> NotesApp:
     """Read settings, configure logging and build the application."""
     settings = load_settings(env)
@@ -198,7 +231,8 @@ def create_app(env=None) -> NotesApp:
         # Exit code 3 tells gunicorn that the worker failed to boot, so the
         # whole server stops and the container exits (CrashLoopBackOff).
         raise SystemExit(3)
-    app = NotesApp(settings)
+    metrics_dir = (os.environ if env is None else env).get("METRICS_DIR", DEFAULT_DIR)
+    app = NotesApp(settings, metrics=Metrics(metrics_dir))
     log.info(
         "notes-api %s (env=%s) starting on %s; storage: %s",
         settings.app_version, settings.app_env, app.hostname, app.store.describe(),

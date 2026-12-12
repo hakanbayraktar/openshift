@@ -137,7 +137,7 @@ tkn pipelinerun logs --last -f | grep -E 'unittest\] (Ran|OK)|Successfuly built|
 Beklenen (4 dakika kadar):
 
 ```text
-[test-api : unittest] Ran 39 tests in 0.009s
+[test-api : unittest] Ran 45 tests in 0.009s
 [test-api : unittest] OK
 [build-frontend : build] ---> Phase: Successfuly built container image 'image-registry.openshift-image-registry.svc:5000/p02-notes/notes-frontend:latest' ('sha256:5fb315cfd7ecd56b0aeb5ab0a51d1d2b4f06db8a0a2d9c8f9f4eee5cac629ca0')...
 [build-api : build] ---> Phase: Successfuly built container image 'image-registry.openshift-image-registry.svc:5000/p02-notes/notes-api:latest' ('sha256:da0fa4261d33e30e2218ace250408e35594d980638038fc6a21157752fd0ed8c')...

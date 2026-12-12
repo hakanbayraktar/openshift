@@ -7,6 +7,7 @@ import io
 import json
 import os
 import sys
+import tempfile
 import unittest
 from wsgiref.util import setup_testing_defaults
 
@@ -15,6 +16,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from notes_api import DEFAULT_APP_VERSION  # noqa: E402
 from notes_api.app import NotesApp, create_app  # noqa: E402
 from notes_api.config import load_settings  # noqa: E402
+from notes_api.metrics import Metrics  # noqa: E402
 from notes_api.store import MemoryStore, StoreError  # noqa: E402
 
 
@@ -54,6 +56,8 @@ def call(app, method, path, body=None, content_type="application/json", raw=None
         captured["headers"] = dict(headers)
 
     payload = b"".join(app(environ, start_response))
+    if captured["headers"].get("Content-Type", "").startswith("text/plain"):
+        return captured["status"], payload.decode("utf-8"), captured["headers"]
     parsed = json.loads(payload) if payload else None
     return captured["status"], parsed, captured["headers"]
 
@@ -200,6 +204,63 @@ class CorsTests(unittest.TestCase):
         self.assertEqual(headers["Access-Control-Allow-Origin"], "https://notes.example.com")
         status, body, _ = call(app, "OPTIONS", "/api/notes")
         self.assertEqual((status, body), (204, None))
+
+
+class MetricsTests(unittest.TestCase):
+    def test_metrics_count_requests(self):
+        app = make_app()
+        call(app, "GET", "/api/notes")
+        call(app, "POST", "/api/notes", {"text": "hello"})
+        call(app, "GET", "/api/notes/999")
+        status, text, headers = call(app, "GET", "/metrics")
+        self.assertEqual(status, 200)
+        self.assertTrue(headers["Content-Type"].startswith("text/plain; version=0.0.4"))
+        self.assertIn('notes_api_http_requests_total{handler="notes",method="GET",code="200"} 1', text)
+        self.assertIn('notes_api_http_requests_total{handler="notes",method="POST",code="201"} 1', text)
+        self.assertIn('notes_api_http_requests_total{handler="note",method="GET",code="404"} 1', text)
+        self.assertIn('notes_api_http_request_duration_seconds_count{handler="notes"} 2', text)
+        self.assertIn("notes_api_store_up 1", text)
+        self.assertIn("notes_api_notes 1", text)
+        self.assertIn('notes_api_info{version="%s"} 1' % DEFAULT_APP_VERSION, text)
+
+    def test_metrics_store_down(self):
+        app = make_app(store=FailingStore())
+        _, text, _ = call(app, "GET", "/metrics")
+        self.assertIn("notes_api_store_up 0", text)
+        self.assertNotIn("notes_api_notes ", text)
+
+    def test_metrics_errors_are_counted(self):
+        app = make_app({"FAULT_MODE": "errors"})
+        call(app, "GET", "/api/notes")
+        _, text, _ = call(app, "GET", "/metrics")
+        self.assertIn('notes_api_http_requests_total{handler="notes",method="GET",code="500"} 1', text)
+
+    def test_histogram_buckets_are_cumulative(self):
+        metrics = Metrics()
+        metrics.observe("notes", "GET", 200, 0.003)
+        metrics.observe("notes", "GET", 200, 0.2)
+        text = metrics.render("v1", True, 0)
+        self.assertIn('notes_api_http_request_duration_seconds_bucket{handler="notes",le="0.005"} 1', text)
+        self.assertIn('notes_api_http_request_duration_seconds_bucket{handler="notes",le="0.25"} 2', text)
+        self.assertIn('notes_api_http_request_duration_seconds_bucket{handler="notes",le="+Inf"} 2', text)
+
+    def test_workers_are_added_up(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            metrics = Metrics(tmp)
+            metrics.observe("notes", "GET", 200, 0.01)
+            # A second worker process wrote its own file.
+            other = {"requests": {"notes|GET|200": 4}, "durations": {}}
+            with open(os.path.join(tmp, "worker-1.json"), "w") as fh:
+                json.dump(other, fh)
+            text = metrics.render("v1", True, None)
+        self.assertIn('notes_api_http_requests_total{handler="notes",method="GET",code="200"} 5', text)
+
+    def test_unknown_paths_share_one_label(self):
+        app = make_app()
+        call(app, "GET", "/a")
+        call(app, "GET", "/b")
+        _, text, _ = call(app, "GET", "/metrics")
+        self.assertIn('notes_api_http_requests_total{handler="other",method="GET",code="404"} 2', text)
 
 
 class CreateAppTests(unittest.TestCase):

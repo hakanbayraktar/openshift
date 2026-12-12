@@ -231,7 +231,7 @@ tkn pipelinerun logs --last -t test | tail -4
 Beklenen:
 
 ```text
-[test : unittest] Ran 39 tests in 0.012s
+[test : unittest] Ran 45 tests in 0.012s
 [test : unittest] 
 [test : unittest] OK
 
@@ -432,7 +432,7 @@ Başarılı bir PipelineRun'ı açıp **Logs** sekmesinde `test`'i seçin:
 ![test Task'ının logu](images/03-console-test-log.png)
 
 1. Soldaki Task listesi: Her Task'ın logu ayrı.
-2. `unittest` adımının çıktısı: `Ran 39 tests ... OK`.
+2. `unittest` adımının çıktısı: `Ran ... tests` ve `OK`.
 
 ## Temizlik
 
