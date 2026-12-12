@@ -298,7 +298,46 @@ Sayfada **Sürümü 2 saniyede bir yenile** kutusunu işaretleyin ve 10 saniye b
 2. İki komutla eklenen not ve tarayıcıdan eklenen üçüncü not.
 3. `Yanıtlar`: İstekleri iki farklı API Pod'u karşıladı. Notlar ikisinde de aynı, çünkü veri Pod'da değil, veritabanında.
 
-### 7. Veritabanı Yokken
+### 7. Aynısı Web Console'da
+
+Komutla kurduğunuz üç katmanı Console'da görün. Önce Topology'nin katmanlar arasına ok çizmesi için bağlantıları not (annotation) olarak ekleyin:
+
+```bash
+oc annotate deployment/notes-frontend app.openshift.io/connects-to='[{"apiVersion":"apps/v1","kind":"Deployment","name":"notes-api"}]'
+```
+
+```bash
+oc annotate deployment/notes-api app.openshift.io/connects-to='[{"apiVersion":"apps/v1","kind":"Deployment","name":"notes-db"}]'
+```
+
+Bu not yalnız görsel içindir; ağ trafiğine etkisi yoktur.
+
+Console'da sol menüden **Workloads → Topology**'yi açın, üstten **Project: i08-notes**'u seçin.
+
+![Topology: notes-app grubu](images/02-console-topology.png)
+
+1. `notes-app` uygulama grubu. `-l app.kubernetes.io/part-of=notes-app` etiketi üç Deployment'ı tek kutuda topladı.
+2. `connects-to` notunun çizdiği ok: `notes-api` → `notes-db`.
+3. Route simgesi. Tıklayınca uygulama yeni sekmede açılır (6. adımdaki adres).
+
+`notes-db` simgesindeki fil, `starter/notes-db.yaml` içindeki `app.openshift.io/runtime: postgresql` etiketinden gelir.
+
+`notes-api` dairesine tıklayın, sağdaki panelde **Resources** sekmesini açın:
+
+![notes-api kaynakları](images/03-console-api-resources.png)
+
+1. **Pods**: Çalışan Pod ve **View logs** (`oc logs` karşılığı).
+2. **Builds**: S2I BuildConfig'i, tamamlanan build ve **Start Build** (`oc start-build` karşılığı).
+3. **Services**: `notes-api` Service'i, 8080 → 8080.
+
+Son olarak sol menüden **Workloads → Secrets → notes-db**'yi açın ve sayfayı aşağı kaydırın:
+
+![notes-db Secret'ı](images/04-console-secret.png)
+
+1. Üç anahtar: `DATABASE`, `PASSWORD`, `USER`. Değerler gizlidir.
+2. **Reveal values** değerleri açar. Bu projede yetkisi olan herkes parolayı görebilir; Secret şifreleme değil, erişim denetimidir.
+
+### 8. Veritabanı Yokken
 
 ```bash
 oc scale deployment/notes-db --replicas=0
@@ -345,7 +384,7 @@ oc rollout status deployment/notes-db --timeout=200s
 oc wait --for=condition=Available deployment/notes-api --timeout=120s
 ```
 
-### 8. Veri Kalıcılığı
+### 9. Veri Kalıcılığı
 
 ```bash
 oc delete pod -l app=notes-db

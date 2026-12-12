@@ -2,7 +2,7 @@
 
 | Profil / Araçlar | Açık Portlar |
 |---|---|
-| `oc`, `podman` (3. ve 7. adım), `curl`; `applications/notes-app/api` (Python, gunicorn) | 443 (Route, edge TLS), 18080 (yerel test) |
+| `oc`, `podman` (3. ve 8. adım), `curl`; `applications/notes-app/api` (Python, gunicorn) | 443 (Route, edge TLS), 18080 (yerel test) |
 
 ## Amaç
 
@@ -15,7 +15,7 @@
 ## Ön Koşullar
 
 - B08 ve B13 tamamlanmış olmalı (S2I build, ImageStream, image tetikleyicisi).
-- 3. ve 7. adım için `podman`. Yoksa bu iki adımı atlayın; geri kalanı yalnız `oc` ile çalışır.
+- 3. ve 8. adım için `podman`. Yoksa bu iki adımı atlayın; geri kalanı yalnız `oc` ile çalışır.
 
 ## Mimari ve Çalışma Modeli
 
@@ -324,7 +324,31 @@ notes-api-2   Docker   Binary   Complete                          3 minutes ago 
 notes-api-3   Docker   Binary   Complete                          About a minute ago   1m1s
 ```
 
-### 7. Yerel Image'ı İç Registry'ye Gönderme (podman)
+### 7. Aynısı Web Console'da
+
+Console'da sol menüden **Builds → BuildConfigs**'i açın, üstten **Project: i09-containerize**'ı seçin. `notes-api`'ye tıklayıp **Builds** sekmesine geçin:
+
+![notes-api build'leri](images/01-console-builds.png)
+
+1. `notes-api-1`: `Containerfile` adı verilmeden başlatılan, başarısız build.
+2. `notes-api-2` (v1) ve `notes-api-3` (v2): `oc start-build` ile başlatılan, tamamlanan build'ler.
+
+`notes-api-1`'e tıklayın ve **Logs** sekmesini açın:
+
+![Başarısız build'in günlüğü](images/02-console-build-log.png)
+
+1. **Logs** sekmesi: `oc logs build/notes-api-1` karşılığı.
+2. 4. adımda komut satırında gördüğünüz hata: build `Dockerfile` adlı dosyayı aradı.
+
+Sol menüden **Builds → ImageStreams → notes-api**'yi açın ve sayfayı aşağı kaydırın:
+
+![notes-api ImageStream'i](images/03-console-imagestream.png)
+
+1. **Image repository**: Cluster içindeki registry adresi. Pod'lar image'ı buradan çeker.
+2. **Public image repository**: Aynı registry'nin dışarıya açık Route'u. 8. adımda podman bu adrese push edecek.
+3. `notes-api:latest` etiketi ve gösterdiği image'ın özeti (digest). Her başarılı build bu özeti değiştirir; değişiklik Deployment'taki tetikleyiciyi çalıştırır.
+
+### 8. Yerel Image'ı İç Registry'ye Gönderme (podman)
 
 Developer Sandbox'ta bu adımı atlayın.
 
