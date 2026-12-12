@@ -100,6 +100,7 @@ cd ~/openshift
 | I06 | [Node İçi: RHCOS, CRI-O ve crictl](intermediate/lab-i06-inside-the-node/README.md) | `oc debug node`, değişmez işletim sistemi, kubelet, `crictl` |
 | I07 | [HTTP Olmayan Uygulamayı Dışarı Açma](intermediate/lab-i07-non-http-exposure/README.md) | Redis, `port-forward`, NodePort, SNI ile passthrough Route |
 | **I08\*** | [Veritabanlı Çok Katmanlı Uygulama](intermediate/lab-i08-multi-tier-app/README.md) | notes-app: PostgreSQL + PVC, iki S2I katmanı, ortak Secret, readiness, veri kalıcılığı (görselli) |
+| **I09\*** | [Uygulamayı Container'a Çevirme ve Dağıtma](intermediate/lab-i09-containerize-deploy/README.md) | Containerfile yazma, podman build/run, binary Docker build, rastgele UID, yeni sürüm, iç registry'ye push |
 
 ### Advanced
 
