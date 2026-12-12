@@ -1,0 +1,21 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: stuck
+spec:
+  activeDeadlineSeconds: 20   # kill the whole job after 20 seconds, retries included
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: backup
+          image: registry.access.redhat.com/ubi10/ubi-minimal:10.3
+          # simulates a backup that hangs waiting for a lock
+          command: ["sh", "-c", "echo 'backup started'; sleep 600; echo 'backup done'"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 64Mi

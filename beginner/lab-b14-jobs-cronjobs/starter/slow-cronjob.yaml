@@ -1,0 +1,24 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: slow
+spec:
+  schedule: "*/1 * * * *"
+  concurrencyPolicy: Allow        # default: a new run starts even if the last one is still running
+  successfulJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: slow
+              image: registry.access.redhat.com/ubi10/ubi-minimal:10.3
+              # takes longer than the schedule interval, like a big pg_dump
+              command: ["sh", "-c", "echo \"dump started $(date +%T)\"; sleep 150; echo done"]
+              resources:
+                requests:
+                  cpu: 20m
+                  memory: 16Mi
+                limits:
+                  memory: 32Mi

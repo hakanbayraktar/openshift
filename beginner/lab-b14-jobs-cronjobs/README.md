@@ -10,6 +10,9 @@
 - `completions` ve `parallelism` ile işi birden çok Pod'a bölmek.
 - Başarısız bir işin `backoffLimit` sonunda nasıl durduğunu görmek.
 - Zamanlanmış işleri CronJob ile kurmak, elle tetiklemek ve askıya almak.
+- Takılan bir işi `activeDeadlineSeconds` ile süre sınırına bağlamak.
+- `restartPolicy: OnFailure` ile `Never` arasındaki farkı görmek.
+- Üst üste binen CronJob çalışmalarını `concurrencyPolicy: Forbid` ile önlemek.
 
 ## Ön Koşullar
 
@@ -210,7 +213,143 @@ Pod adını kendi çıktınızdan alın. Beklenen:
 cannot connect to database
 ```
 
-### 5. CronJob
+### 5. Takılan İş: activeDeadlineSeconds
+
+Gece yedeği bir kilidi beklerken takılırsa hata vermez, saatlerce kaynak tutarak bekler. `backoffLimit` burada işe yaramaz, çünkü Pod hiç çıkmaz. Çözüm, Job'a toplam süre sınırı koymaktır:
+
+```bash
+cat starter/stuck-job.yaml
+```
+
+- `sleep 600`: Kilit bekleyen yedeği taklit eder.
+- `activeDeadlineSeconds: 20`: Job, denemeler dahil en fazla 20 saniye çalışabilir.
+
+```bash
+oc apply -f starter/stuck-job.yaml
+```
+
+```bash
+oc wait --for=condition=Failed job/stuck --timeout=120s
+```
+
+Yaklaşık 50 saniye sürer.
+
+```bash
+oc get job stuck
+```
+
+Beklenen:
+
+```text
+NAME    STATUS   COMPLETIONS   DURATION   AGE
+stuck   Failed   0/1           51s        51s
+```
+
+```bash
+oc get job stuck -o jsonpath='{.status.conditions[?(@.type=="Failed")].reason}{"\n"}'
+```
+
+`-o jsonpath`: Çıktıdan yalnız istenen alanı seçer; burada `Failed` koşulunun nedenini. Beklenen:
+
+```text
+DeadlineExceeded
+```
+
+```bash
+oc get pods -l batch.kubernetes.io/job-name=stuck
+```
+
+Beklenen:
+
+```text
+No resources found in b14-jobs namespace.
+```
+
+4. adımdaki Pod'lar duruyordu; bu Pod silindi.
+
+```bash
+oc describe job stuck | sed -n '/Events:/,$p'
+```
+
+Beklenen:
+
+```text
+Events:
+  Type     Reason            Age   From            Message
+  ----     ------            ----  ----            -------
+  Normal   SuccessfulCreate  73s   job-controller  Created pod: stuck-mjmbn
+  Normal   SuccessfulDelete  54s   job-controller  Deleted pod: stuck-mjmbn
+  Warning  DeadlineExceeded  23s   job-controller  Job was active longer than specified deadline
+```
+
+Pod, açıldıktan yaklaşık 20 saniye sonra silindi. Job, Pod tamamen kapanana kadar bekledi ve yaklaşık 50. saniyede `Failed` oldu. `backoffLimit: 2` olduğu hâlde yeniden deneme yapılmadı: Süre sınırı dolunca deneme hakkı kalsa bile Job durur.
+
+```bash
+oc logs job/stuck
+```
+
+Beklenen:
+
+```text
+error: timed out waiting for the condition
+```
+
+Pod silindiği için okunacak log yok; `oc` bir süre Pod bekler ve vazgeçer. Süre sınırı koyduğunuz işlerde logları Pod dışına (merkezi log sistemine) gönderin.
+
+### 6. OnFailure ile Never Farkı
+
+4. adımda `restartPolicy: Never` kullandınız: Her denemede yeni Pod açıldı ve üç Pod'un logu da okunabilir kaldı. Aynı işi `OnFailure` ile çalıştırın:
+
+```bash
+cat starter/fail-onfailure-job.yaml
+```
+
+Tek fark `restartPolicy: OnFailure`: Hata olunca aynı Pod içinde container yeniden başlatılır.
+
+```bash
+oc apply -f starter/fail-onfailure-job.yaml
+```
+
+```bash
+oc get pods -l batch.kubernetes.io/job-name=fail-onfailure -w
+```
+
+Beklenen (kısaltılmış):
+
+```text
+NAME                   READY   STATUS        RESTARTS      AGE
+fail-onfailure-5krtb   0/1     Error         1 (6s ago)    13s
+fail-onfailure-5krtb   1/1     Terminating   2 (15s ago)   23s
+```
+
+Tek Pod var, `RESTARTS` 1'e, sonra 2'ye çıkıyor. `backoffLimit: 2` bu kez container yeniden başlatmalarını saydı; sınır dolunca Pod silindi. `Ctrl+C` ile çıkın.
+
+```bash
+oc get job fail-onfailure
+```
+
+Beklenen:
+
+```text
+NAME             STATUS   COMPLETIONS   DURATION   AGE
+fail-onfailure   Failed   0/1           34s        34s
+```
+
+Pod silinmeden hemen önce bakarsanız `STATUS` kısa bir süre `FailureTarget` görünür: Job başarısız sayıldı, Pod'un kapanması bekleniyor.
+
+```bash
+oc logs job/fail-onfailure
+```
+
+Beklenen:
+
+```text
+error: timed out waiting for the condition
+```
+
+Bu kez de okunacak log yok; 5. adımdaki gibi `oc` bir süre bekleyip vazgeçti. Hatanın nedeni Pod'la birlikte gitti. Bir işin neden çöktüğünü ararken `restartPolicy: Never` kullanın; her deneme ayrı Pod olarak kalır.
+
+### 7. CronJob
 
 ```bash
 cat starter/tick-cronjob.yaml
@@ -242,7 +381,7 @@ Dört dakika kadar bekleyin, sonra:
 oc get jobs
 ```
 
-Beklenen:
+Beklenen (kısaltılmış; `stuck` ve `fail-onfailure` da listede `Failed` olarak görünür):
 
 ```text
 NAME            STATUS     COMPLETIONS   DURATION   AGE
@@ -269,7 +408,7 @@ tick: 2026-12-12 10:02:01
 
 Saat UTC'dir: `timeZone` yalnız zamanlamayı etkiler, container'ın saat dilimini değiştirmez.
 
-### 6. Elle Tetikleme ve Askıya Alma
+### 8. Elle Tetikleme ve Askıya Alma
 
 ```bash
 oc create job tick-manual --from=cronjob/tick
@@ -308,7 +447,78 @@ tick   */1 * * * *   Europe/Istanbul   True      0        13s             4m39s
 
 `SUSPEND True`: Yeni Job açılmaz; mevcut Job'lar ve geçmiş yerinde kalır. Devam ettirmek için aynı komutu `false` ile çalıştırın.
 
-### 7. Aynısı Web Console'da
+### 9. Üst Üste Binen Çalışmalar: concurrencyPolicy
+
+Gece `pg_dump` yedeği beklenenden uzun sürerse, bir sonraki çalışma öncekinin üstüne başlayabilir: İki döküm aynı anda veritabanını yorar ve aynı dosyaya yazar. Bunu bilerek oluşturun. Bu adım yaklaşık 5-6 dakika sürer.
+
+```bash
+cat starter/slow-cronjob.yaml
+```
+
+- `schedule: "*/1 * * * *"`: Her dakika.
+- `sleep 150`: Her çalışma 2,5 dakika sürer, yani aralıktan uzun.
+- `concurrencyPolicy: Allow`: Varsayılan değer; önceki çalışma sürse de yenisi başlar.
+
+```bash
+oc apply -f starter/slow-cronjob.yaml
+```
+
+```bash
+oc get cronjob slow -w
+```
+
+Beklenen (kısaltılmış):
+
+```text
+NAME   SCHEDULE      TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+slow   */1 * * * *   <none>     False     1        9s              20s
+slow   */1 * * * *   <none>     False     2        9s              80s
+slow   */1 * * * *   <none>     False     3        10s             2m21s
+```
+
+`ACTIVE` 1'den 2'ye, sonra 3'e çıktı: Aynı anda üç çalışma var. Yaklaşık 4 dakika izleyip `Ctrl+C` ile çıkın.
+
+```bash
+oc get jobs
+```
+
+Beklenen (kısaltılmış, `slow` satırları):
+
+```text
+NAME            STATUS     COMPLETIONS   DURATION   AGE
+slow-29951683   Complete   1/1           2m34s      2m51s
+slow-29951684   Running    0/1           111s       111s
+slow-29951685   Running    0/1           51s        51s
+```
+
+İki `slow` Job'u aynı anda `Running`. Şimdi üst üste binmeyi yasaklayın:
+
+```bash
+oc patch cronjob slow -p '{"spec":{"concurrencyPolicy":"Forbid"}}'
+```
+
+```bash
+oc get cronjob slow -w
+```
+
+Beklenen (kısaltılmış):
+
+```text
+NAME   SCHEDULE      TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+slow   */1 * * * *   <none>     False     2        71s             4m22s
+slow   */1 * * * *   <none>     False     1        112s            5m3s
+slow   */1 * * * *   <none>     False     1        52s             6m3s
+```
+
+`Forbid` çalışan Job'ları durdurmaz; onlar bitince `ACTIVE` 1'e iner ve öyle kalır. Bir çalışma sürerken gelen zamanlar atlanır, yenisi ancak önceki bitince başlar. `Ctrl+C` ile çıkın. 7. adımdaki `tick` CronJob'u en baştan `Forbid` kullanıyordu; veritabanı yedeği gibi işlerde varsayılan `Allow`'u bırakmayın.
+
+```bash
+oc delete cronjob slow
+```
+
+CronJob ile birlikte `slow-...` Job'ları ve Pod'ları da silinir.
+
+### 10. Aynısı Web Console'da
 
 Console'da sol menüden **Workloads → Jobs**'u açın (Project: `b14-jobs`):
 
@@ -322,7 +532,13 @@ Sol menüden **Workloads → CronJobs → tick**'i açın ve sağ üstten **Acti
 ![tick CronJob'ı](images/02-console-cronjob.png)
 
 1. **Start Job**: `oc create job tick-manual --from=cronjob/tick` karşılığı. CronJob şablonundan hemen bir Job oluşturur.
-2. **Schedule**, **Suspend** ve **Concurrency policy**: `starter/tick-cronjob.yaml`'daki alanlar. `Suspend: True` olunca yeni Job oluşmaz (6. adım).
+2. **Schedule**, **Suspend** ve **Concurrency policy**: `starter/tick-cronjob.yaml`'daki alanlar. `Suspend: True` olunca yeni Job oluşmaz (8. adım).
+
+### 11. Kendiniz Deneyin
+
+1. "Her gece 02:30'da İstanbul saatiyle çalışan, üst üste binmeyen, 30 dakikada bitmezse öldürülen ve son 7 başarılı çalışmayı tutan" bir CronJob için gereken alanları YAML olarak yazın. `oc apply --dry-run=server -f <dosya>` ile kümeye göndermeden kontrol edin. Gerçek bir `pg_dump` CronJob'u için `projects/p03-notes-operations` projesine bakın.
+2. `report` Job'unu `completions: 6` ve `parallelism: 3` ile yeni bir adla çalıştırın. Aynı anda en fazla kaç Pod gördünüz, Job ne kadar sürdü?
+3. `hello` Job'una benzer bir Job'a `ttlSecondsAfterFinished: 30` ekleyin. Job bittikten bir dakika sonra `oc get jobs` ve `oc get pods` ne gösteriyor?
 
 ## Temizlik
 
@@ -333,7 +549,7 @@ oc delete project b14-jobs
 Developer Sandbox'ta projeyi silmeyin; yalnızca bu labın nesnelerini silin:
 
 ```bash
-oc delete cronjob/tick job/hello job/report job/fail job/tick-manual --ignore-not-found
+oc delete cronjob/tick cronjob/slow job/hello job/report job/fail job/stuck job/fail-onfailure job/tick-manual --ignore-not-found
 ```
 
-CronJob silinince onun açtığı `tick-...` Job'ları ve Pod'ları da silinir.
+CronJob silinince onun açtığı `tick-...` ve `slow-...` Job'ları ve Pod'ları da silinir.
