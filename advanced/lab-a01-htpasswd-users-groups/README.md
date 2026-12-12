@@ -236,6 +236,32 @@ oc --kubeconfig ~/a01/zeynep.kc whoami
 
 API sunucusu doğrulanmış token'ları kısa süre önbellekte tutar: bir dakika kadar `zeynep` dönebilir, sonra `error: You must be logged in to the server (Unauthorized)`.
 
+### 8. Aynısı Web Console'da
+
+Console'a `kubeadmin` ile girip **Administration → Cluster Settings → Configuration → OAuth**'u açın:
+
+![OAuth ayarı](images/01-console-oauth.png)
+
+1. **Identity providers** tablosu 1. adımdaki `oc get oauth cluster` çıktısıdır: ad `developer`, tür `HTPasswd`. **Mapping method** `claim`: İlk girişte kimliğin adıyla bir `User` oluşturulur; o ad başka bir kimliğe bağlıysa giriş reddedilir.
+2. **Access token max age** `52w 1d`, yani 365 gün: 7. adımda token kaydında gördüğünüz `31536000` saniye.
+
+**User Management → Users**:
+
+![Users listesi](images/02-console-users.png)
+
+1. **Identities** sütunu `oc get identities` çıktısının karşılığıdır: her `User` bir kimliğe bağlıdır.
+2. Sayfanın açıklaması: `User` nesnesi ilk girişte otomatik oluşur.
+
+> **Not:** Görseller lab bittikten sonra `a01-devs` grubu ve `a01-team` projesi yeniden oluşturularak alındı; o kümede `ayse` hiç giriş yapmadığı için Users listesinde yok. Siz 6. adımda giriş yaptığınız için listenizde `ayse` de görünür.
+
+**User Management → Groups → a01-devs**:
+
+![a01-devs grubu](images/03-console-group.png)
+
+1. **Users** bölümünde yalnızca `ayse` var: 7. adımda `zeynep`'i gruptan çıkardınız. Görseldeki kümede `ayse` adlı bir `User` yoktu ama grupta görünüyor; 5. adımdaki gibi grup yalnızca ad listesidir.
+
+**RoleBindings** sekmesi grubun bağlamasını listeler: `a01-team`'deki `view` rolü, **Subject kind** `Group`.
+
 ## Temizlik
 
 ```bash
