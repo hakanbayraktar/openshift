@@ -174,6 +174,19 @@ Beklenen (kısaltılmış):
 
 Önceki adımların olayları da listelenir; `anti-affinity` geçen satır `solo`'nun bekleyen kopyasına aittir.
 
+**Aynısı Web Console'da:** **Workloads → Pods** (Project: `a07-placement`):
+
+![Bekleyen Pod'lar](images/01-console-pods.png)
+
+1. `gpu-required` `Pending`: Zorunlu affinity kuralına uyan node yok.
+2. `solo`'nun iki kopyası: biri `Running`, diğeri `Pending` (anti-affinity).
+
+`Pending` yazısına tıklayın; zamanlayıcının nedeni, `oc get events`'teki `FailedScheduling` iletisi, açılır:
+
+![Zamanlanamayan Pod](images/02-console-unschedulable.png)
+
+1. `Pod unschedulable`: `0/1 nodes are available: 1 node(s) didn't match Pod's node affinity/selector`. `solo`'nun bekleyen kopyasında aynı kutu `didn't match pod anti-affinity rules` der.
+
 ### 5. Taint ve Toleration
 
 Bu adımda node'a taint eklersiniz; taint kalktığı ana kadar kümede tolerasyonu olmayan hiçbir yeni Pod başlamaz. Komutları ara vermeden çalıştırın. `NoSchedule` yalnızca yeni Pod'ları etkiler; çalışan Pod'ları çıkaran `NoExecute` etkisini tek node'lu kümede kullanmayın.
